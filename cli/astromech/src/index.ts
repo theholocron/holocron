@@ -50,15 +50,7 @@ export type { Astromech, AstromechOptions, RunOptions } from "./astromech.type.j
 export type { AggregateChecks } from "./generators/aggregate-checks/index.js";
 export { aggregateChecks } from "./generators/aggregate-checks/index.js";
 export { aggregatePoster } from "./generators/aggregate-poster/index.js";
-export {
-	DEFAULT_ORG,
-	DOT_GITHUB_REPO,
-	HOLOCRON_REPO,
-	legacyGate,
-	localize,
-	localizeActions,
-	TEMPLATE_HOME,
-} from "./generators/ci-ref/index.js";
+export { DEFAULT_ORG, DOT_GITHUB_REPO, HOLOCRON_REPO, localize, TEMPLATE_HOME } from "./generators/ci-ref/index.js";
 export type { DocsCoverageMode, WorkspacePackage } from "./generators/codecov/index.js";
 export {
 	codecovFlagNames,
@@ -138,10 +130,7 @@ export {
 	isTask,
 	KNOWN_TASKS,
 	LEGACY_NAMES,
-	legacyCaller,
-	legacyCallerFile,
 	legacyName,
-	legacyWorkflowKey,
 	PNPM_BUILTIN_COMMANDS,
 	RESERVED_SCRIPT_NAMES,
 	resolveTaskName,

@@ -13,10 +13,10 @@ const SAYS: Record<CallerHome, string> = {
 /**
  * The `home` row: where the callers point. All at `theholocron/.github` is the frozen, legacy-named home; all at holocron
  * `ci-v1` (or at this repo's own reusables, in the repo that hosts them) is the flat one. Callers split between homes
- * fail, since the names and the checks they post then follow two vocabularies. `gateShut` says the generator still
- * writes the legacy names for a repo that does not host the reusables (`legacyGate()`), and is only worded into the detail.
+ * fail, since the names and the checks they post then follow two vocabularies. The generator writes only flat names
+ * now, so a legacy home is one the next `sync` moves.
  */
-export function homeRow(callers: readonly ParsedCaller[], gateShut: boolean): CheckRow {
+export function homeRow(callers: readonly ParsedCaller[]): CheckRow {
 	const id = "home";
 	const title = "callers point at one home";
 	const homes = new Map<CallerHome, string[]>();
@@ -32,7 +32,6 @@ export function homeRow(callers: readonly ParsedCaller[], gateShut: boolean): Ch
 		return { id, title, status: "fail", detail: `${homes.size} homes`, problems };
 	}
 	const [home] = [...homes.keys()] as [CallerHome];
-	const gate =
-		home === "legacy" ? (gateShut ? "; sync still writes these names" : "; sync now writes flat names") : "";
+	const gate = home === "legacy" ? "; sync writes flat names" : "";
 	return { id, title, status: "ok", detail: `${SAYS[home]}${gate}`, problems: [] };
 }

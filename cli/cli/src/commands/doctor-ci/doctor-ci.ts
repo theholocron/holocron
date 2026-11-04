@@ -8,7 +8,7 @@
  * check's.
  */
 
-import { aggregateChecks, aggregatePoster, legacyGate } from "@theholocron/astromech";
+import { aggregateChecks, aggregatePoster } from "@theholocron/astromech";
 import type { TasksConfig } from "@theholocron/astromech/config";
 import { printCheckRows, printCheckSummary, summariseChecks } from "@theholocron/kyber/ui";
 
@@ -39,7 +39,7 @@ export async function runDoctorCi(input: RunDoctorCiInput): Promise<DoctorCiRepo
 		tasksRow(names),
 		callersRow(callers),
 		aggregateRow(callers, aggregateChecks(tasksConfig).expected, aggregatePoster(tasksConfig)),
-		homeRow(callers, input.legacyGate ?? legacyGate()),
+		homeRow(callers),
 		...(input.shadow ? await shadowRows(input) : []),
 	];
 
