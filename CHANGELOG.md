@@ -1,3 +1,15 @@
+## [5.0.0-alpha.552](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.551...v5.0.0-alpha.552) (2026-11-28)
+
+### Features
+
+* **cli:** ✨ a preview secrets layer, so --env preview reads its own Environment ([#2668](https://github.com/theholocron/holocron/issues/2668)) ([ff5e43a](https://github.com/theholocron/holocron/commit/ff5e43a128aef64e8ae3cb01a8817db6911ae820)), closes [#2662](https://github.com/theholocron/holocron/issues/2662), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+* **cli:** ✨ an app declares a preview instance that deploy and sync address ([#2670](https://github.com/theholocron/holocron/issues/2670)) ([0f574b9](https://github.com/theholocron/holocron/commit/0f574b9b1378020bbf28a165b9eca3efefc8c7c3)), closes [#2663](https://github.com/theholocron/holocron/issues/2663), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+* **cli:** ✨ setup makes the preview instance's project and domain, and its GitHub App is declared ([#2672](https://github.com/theholocron/holocron/issues/2672)) ([8e56446](https://github.com/theholocron/holocron/commit/8e5644643911521fbe3a1afe92d95d4ba9d6c5b9)), closes [#2664](https://github.com/theholocron/holocron/issues/2664), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
+### Documentation
+
+* **specs:** 📚️ production deploys from main behind an approval, in the preview instance spec ([#2667](https://github.com/theholocron/holocron/issues/2667)) ([7fd9f28](https://github.com/theholocron/holocron/commit/7fd9f28367067d75ce3d2bb385d5b8d39f74809e)), references [#2659](https://github.com/theholocron/holocron/issues/2659)
+
 ## [5.0.0-alpha.551](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.550...v5.0.0-alpha.551) (2026-11-28)
 
 ### Bug Fixes
