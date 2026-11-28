@@ -1,10 +1,6 @@
 name: deploy-sentinel
 
 on: # yamllint disable-line rule:truthy
-  push:
-    branches: [main]
-    paths:
-      - "apps/sentinel/**"
   workflow_dispatch: {}
 
 permissions:

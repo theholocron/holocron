@@ -305,45 +305,34 @@ the 1Password Environments, `<org>/<repo> - prod`) providers.
 pnpm run deploy
 ```
 
-**CI-triggered, too** (holocron#800) — the `deploy-sentinel` task
-(`.github/workflows/ci.deploy-sentinel.yml`, generated) runs this same command
-on every merge to `main` (not `alpha` — this repo's stable channel only,
-matching the release-branch split in the repo root's `CLAUDE.md`), scoped to
-`apps/sentinel/**` changes, or on demand via
-`gh workflow run ci.deploy-sentinel.yml`. See `docs/tokens.md` (repo
-root) for the `VERCEL_TOKEN` repo secret it needs.
+**Production is deployed by CI after a stable release, behind an approval**
+(holocron#800, #2665). `.github/workflows/deploy-sentinel-production.yml` runs
+when the `release` workflow has finished a push to `main`, and calls the
+`deploy-sentinel` job (`.github/workflows/deploy-sentinel.yml`), the same one
+`gh workflow run ci.deploy-sentinel.yml` starts by hand. That job declares the
+`sentinel-production` GitHub Environment, so it stops at "waiting" until a
+required reviewer approves it, and the Vercel token is that Environment's
+secret, so no other job can read it. A rejected or unanswered deploy fails the
+job and nothing is deployed. See `docs/tokens.md` (repo root) for the
+`VERCEL_TOKEN` it needs. Create the Environment, its reviewers and the secret
+**before** the first run: GitHub makes a missing Environment on first use,
+with no reviewers.
 
-**After every alpha release that touches it** (holocron#928, #930) — Sentinel
-declares it in its own `holocron.config.ts`:
+**`alpha` code never reaches production.** Sentinel no longer declares a
+release-time `deploy` task (it was `on: "release", channel: "alpha"`, and ran
+`pnpm run deploy`, which deploys with `--target production`). An `alpha`
+release deploys the **preview instance** instead
+(`.github/workflows/deploy-sentinel-preview.yml`, on the `release` workflow
+finishing a push to `alpha`): `holocron deploy sentinel --env preview`, the
+`sentinel-preview` project, its own GitHub App and its own `preview` secrets
+(spec `tech-sentinel-preview-instance`). It has no approval. Both workflows
+run after the release has published every package, and `deploy stage` looks
+the `alpha` tags up again if they still disagree (#2657). A repo's other apps
+can still use `holocron deploy on-release` with a `deploy` task whose
+`with.on` is `"release"`.
 
-```ts
-tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }];
-```
-
-The shared `release` workflow then runs a separate **Deploy** job
-after the release job, which calls `holocron deploy on-release`: it scans every
-workspace package for such a task and, for each, runs the package's
-`deploy` script when the release is on its `channel` (default `main`,
-the stable release; Sentinel sets `alpha`) and changes the package or one of its `workspace:*` dependencies (the
-packages inlined into `dist/`) — derived from `package.json` so there's no
-second list to keep in sync; an explicit `with.paths` overrides it. Before
-deploying it waits (up to five minutes) for npm to serve the release's new
-versions of those dependencies: the release job returns once `npm publish`
-has, but the registry can take a moment to serve a version it accepted seconds
-ago, and Vercel's `npm install` runs the instant the deploy starts (a
-hand-dispatched deploy once raced the release and lost by five seconds).
-
-Because it is its own job it is its own check in the run, with its own log, and
-`Re-run failed jobs` re-runs only the deploy, never the release. A broken
-deploy (a missing Vercel token, a Vercel build error, npm not serving the
-versions in time) marks that job red and nothing else: the release is already
-published and stays so. `VERCEL_TOKEN` reaches only the Deploy job, never the
-release job, and only because this repo opts in: `astromech.config.ts` sets
-`deploy-on-release: true` on its `release` task. A second app needs
-only its own `deploy` task with `on: "release"`.
-
-A real, production deploy — there's no separate staging/dev
-environment for Sentinel (see "Why production only" below). Builds,
+A real, production deploy (the preview instance is a separate project,
+above; see "Why production only" below for the older reasoning). Builds,
 assembles the deploy payload, then calls `holocron deploy --files
 --target production`, which calls `deployFunction()` — no linked Git
 repo required, since this ships as an npm package, not a
