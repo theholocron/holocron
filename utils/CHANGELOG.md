@@ -1,3 +1,9 @@
+## [1.17.0-alpha.8](https://github.com/theholocron/holocron/compare/utils-v1.17.0-alpha.7...utils-v1.17.0-alpha.8) (2026-11-28)
+
+### Bug Fixes
+
+* 🐛 close the CodeQL alerts that outlived [#2654](https://github.com/theholocron/holocron/issues/2654) ([#2666](https://github.com/theholocron/holocron/issues/2666)) ([ae398d5](https://github.com/theholocron/holocron/commit/ae398d500e1621749308974659689f31b4da14a4)), references [#2651](https://github.com/theholocron/holocron/issues/2651)
+
 ## [1.17.0-alpha.7](https://github.com/theholocron/holocron/compare/utils-v1.17.0-alpha.6...utils-v1.17.0-alpha.7) (2026-11-28)
 
 ### Bug Fixes
