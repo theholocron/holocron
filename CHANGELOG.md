@@ -1,3 +1,9 @@
+## [5.0.0-alpha.550](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.549...v5.0.0-alpha.550) (2026-11-28)
+
+### Bug Fixes
+
+* 🐛 close the CodeQL alerts that outlived [#2654](https://github.com/theholocron/holocron/issues/2654) ([#2666](https://github.com/theholocron/holocron/issues/2666)) ([ae398d5](https://github.com/theholocron/holocron/commit/ae398d500e1621749308974659689f31b4da14a4)), references [#2651](https://github.com/theholocron/holocron/issues/2651)
+
 ## [5.0.0-alpha.549](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.548...v5.0.0-alpha.549) (2026-11-28)
 
 ### Bug Fixes
