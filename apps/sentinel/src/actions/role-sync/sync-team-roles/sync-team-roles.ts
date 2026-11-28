@@ -9,8 +9,8 @@
  */
 
 import { readLinks, roleTeamProblem, sourceProblem, syncRoles } from "@theholocron/cli";
-import { errorMessage } from "@theholocron/misc-utils";
 
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import type { SyncTeamRolesInput, SyncTeamRolesResult } from "./sync-team-roles.type.js";
 
 export async function syncTeamRoles(input: SyncTeamRolesInput): Promise<SyncTeamRolesResult> {
@@ -41,7 +41,7 @@ export async function syncTeamRoles(input: SyncTeamRolesInput): Promise<SyncTeam
 	try {
 		links = await readLinks(source, layout, org, notifications.providerName);
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 
 	const result = await syncRoles({

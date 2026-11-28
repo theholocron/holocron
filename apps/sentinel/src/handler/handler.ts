@@ -226,6 +226,7 @@ import {
 	validateAdrs,
 	validateDocsPresence,
 } from "../actions/index.js";
+import { failureReason } from "../utils/failure-reason/index.js";
 import { loggedFetch } from "../utils/github-call-log/index.js";
 import { describeGitHubDelivery, logGitHubDelivery, runWithGitHubCalls } from "../utils/github-delivery-calls/index.js";
 import { currentQuota, quotaIsLow } from "../utils/github-quota/index.js";
@@ -621,7 +622,7 @@ async function runCiAggregateFor(
 		}
 	} catch (err) {
 		thrown = err;
-		ciAggregate = { status: "fail", reason: err instanceof Error ? err.message : String(err) };
+		ciAggregate = { status: "fail", reason: failureReason(err) };
 	}
 	if (ciAggregate.status === "fail") {
 		errors.capture(thrown ?? new Error(`ci aggregate failed: ${ciAggregate.reason}`));
@@ -695,7 +696,7 @@ async function runFeed(event: SentinelEvent, repo: string, trigger: PrFeedTrigge
 		prFeed = await runPrFeed({ client, env, repo, trigger });
 	} catch (err) {
 		thrown = err;
-		prFeed = { status: "fail", reason: err instanceof Error ? err.message : String(err) };
+		prFeed = { status: "fail", reason: failureReason(err) };
 	}
 	// A feed that fails is usually a returned `fail` result, not a throw, so both reach the error tracker.
 	if (prFeed.status === "fail") errors.capture(thrown ?? new Error(`pr feed failed: ${prFeed.reason}`));
@@ -721,7 +722,7 @@ async function runBoard(event: SentinelEvent, repo: string, env: Env): Promise<R
 		boardStatus = await runBoardStatus({ client, env, repo, trigger });
 	} catch (err) {
 		thrown = err;
-		boardStatus = { status: "fail", reason: err instanceof Error ? err.message : String(err) };
+		boardStatus = { status: "fail", reason: failureReason(err) };
 	}
 	if (boardStatus.status === "fail") {
 		errors.capture(thrown ?? new Error(`board status failed: ${boardStatus.reason}`));
@@ -751,7 +752,7 @@ async function runAreas(event: SentinelEvent, repo: string, env: Env): Promise<R
 		areaLabels = await runAreaLabels({ client, repo, trigger });
 	} catch (err) {
 		thrown = err;
-		areaLabels = { status: "fail", reason: err instanceof Error ? err.message : String(err) };
+		areaLabels = { status: "fail", reason: failureReason(err) };
 	}
 	if (areaLabels.status === "fail") {
 		errors.capture(thrown ?? new Error(`area labels failed: ${areaLabels.reason}`));

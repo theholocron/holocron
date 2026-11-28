@@ -1,4 +1,4 @@
-import { errorMessage } from "@theholocron/misc-utils";
+import { failureReason } from "../../../utils/failure-reason/index.js";
 
 /** How much of GitHub's own answer a failure row keeps. */
 export const FAILURE_DETAIL_CHARS = 160;
@@ -9,7 +9,7 @@ export const FAILURE_DETAIL_CHARS = 160;
  * Control characters are dropped and the detail is cut, so a long body cannot flood the log.
  */
 export function describeFailure(err: unknown): string {
-	const message = errorMessage(err);
+	const message = failureReason(err);
 	const details = typeof err === "object" && err !== null ? (err as { details?: unknown }).details : undefined;
 	if (typeof details !== "string") return message;
 	// Any run of whitespace or control characters (a newline in a JSON body, an escape code) becomes one space.

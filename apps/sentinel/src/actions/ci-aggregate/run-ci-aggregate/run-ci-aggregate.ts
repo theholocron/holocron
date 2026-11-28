@@ -1,8 +1,8 @@
 import { postAggregate } from "@theholocron/astromech";
-import { errorMessage } from "@theholocron/misc-utils";
 
 import { coalesce } from "../../../utils/coalesce/index.js";
 import { SENTINEL_CI_AGGREGATE_SHADOW_NAME, SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import { ciAggregateMode } from "../ci-aggregate-mode/index.js";
 import { describeFailure } from "../describe-failure/index.js";
 import { githubAggregateApi } from "../github-aggregate-api/index.js";
@@ -150,7 +150,7 @@ export async function runCiAggregate(input: RunCiAggregateInput): Promise<RunCiA
 			}
 		}
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 	return failures.length > 0 ? { status: "fail", reason: failures.join("; ") } : { status: "ok", posted, skipped };
 }

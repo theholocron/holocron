@@ -221,7 +221,7 @@ describe("runCiAggregate", () => {
 			return pull(number);
 		});
 		const out = await run(client, { pullRequests: [{ number: 1 }, { number: 2 }, { number: 3 }] });
-		expect(out).toEqual({ status: "fail", reason: "#1: boom; #3: nope" });
+		expect(out).toEqual({ status: "fail", reason: "#1: boom; #3: a value that is not an Error was thrown" });
 		expect(postAggregate).toHaveBeenCalledTimes(1);
 	});
 

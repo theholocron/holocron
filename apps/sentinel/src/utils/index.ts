@@ -6,6 +6,7 @@ export * from "./constants/index.js";
 export * from "./declares-repo-validation/index.js";
 export * from "./decode-contents/index.js";
 export * from "./error-reporter/index.js";
+export * from "./failure-reason/index.js";
 export * from "./fetch-config-dir/index.js";
 export * from "./github-app-credentials/index.js";
 export * from "./github-quota/index.js";

@@ -1,5 +1,4 @@
-import { errorMessage } from "@theholocron/misc-utils";
-
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import type { RunScheduledDispatchInput, RunScheduledDispatchResult } from "../scheduled-dispatch.type.js";
 import { SCHEDULED_TASKS } from "../scheduled-tasks/index.js";
 
@@ -17,6 +16,6 @@ export async function runScheduledDispatch(input: RunScheduledDispatchInput): Pr
 		await client.workflows.createWorkflowDispatch(repo, known.workflow, ref);
 		return { status: "ok", workflow: known.workflow, ref };
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 }
