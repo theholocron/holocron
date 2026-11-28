@@ -261,6 +261,38 @@ describe("runSetup", () => {
 		expect(created).toEqual(["staging", "production"]);
 	});
 
+	it("also makes each Environment repo.environments declares, with only the settings it writes (#2674)", async () => {
+		const created: object[] = [];
+		const loaded = loadedFrom({
+			name: "demo",
+			providers: { vault: "1password", environments: "github" },
+			repo: {
+				environments: [
+					{ name: "gate", reviewers: [{ type: "User", id: 7 }], preventSelfReview: false },
+					{ name: "production", waitTimer: 5 },
+				],
+			},
+		});
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: { list: async () => [] } }),
+			"@theholocron/holocron-plugin-github": makePlugin("gh", {
+				environments: {
+					upsertEnvironment: async (env: object) => {
+						created.push(env);
+					},
+				},
+			}),
+		});
+
+		await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+
+		expect(created).toEqual([
+			{ name: "staging" },
+			{ name: "gate", reviewers: [{ type: "User", id: 7 }], preventSelfReview: false },
+			{ name: "production", waitTimer: 5 },
+		]);
+	});
+
 	it("ensures the deployment project using the config project name", async () => {
 		let ensuredName: string | null = null;
 		const loaded = loadedFrom({

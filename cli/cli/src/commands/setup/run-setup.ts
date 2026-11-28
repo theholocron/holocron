@@ -46,6 +46,7 @@ import { assertNoPackageCollision, resolvePkgRelPath } from "../workflow-source-
 import { installAgentPrompts } from "./agent-prompts.js";
 import { upsertBranchProtection } from "./branch-protection.js";
 import { handOffDashboardKey } from "./dashboard-key/index.js";
+import { declaredEnvironments } from "./declared-environments/index.js";
 import { deriveRepoStack } from "./derive-repo-stack/index.js";
 import {
 	deriveCapabilities,
@@ -64,7 +65,6 @@ import { CANONICAL_LABELS, STALE_LABELS } from "./labels.js";
 import { previewConfigOf } from "./preview-config-of.js";
 import { BALANCED_REPO_SETTINGS } from "./repo-settings.js";
 import { formatStep, type RunSetupInput, runStep, type SetupReport, type SetupStepResult } from "./run-step/index.js";
-import { SETUP_ENVIRONMENTS } from "./setup-environments.js";
 import { AGENT_SYMLINK_PATHS, installSkills } from "./skills/index.js";
 import { statusPagesStep } from "./status-pages-step/index.js";
 
@@ -488,10 +488,11 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 	if (loader.has("environments")) {
 		const envs = loader.get("environments");
 		print(style.step("environments"));
-		for (const envName of SETUP_ENVIRONMENTS) {
+		// The fixed pair, and every Environment `repo.environments` declares with its reviewers (#2674).
+		for (const environment of declaredEnvironments(config.repo?.environments)) {
 			steps.push(
-				await runStep("environments", `upsert ${envName}`, dryRun, async () => {
-					await envs.upsertEnvironment({ name: envName });
+				await runStep("environments", `upsert ${environment.name}`, dryRun, async () => {
+					await envs.upsertEnvironment(environment);
 				})
 			);
 			print(formatStep(steps[steps.length - 1]));

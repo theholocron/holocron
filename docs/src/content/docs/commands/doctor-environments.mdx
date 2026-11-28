@@ -25,8 +25,18 @@ Compares the environments the config relies on with the ones the `environments` 
 | ---------------------------------------- | ---------------------------------------------------------------------- |
 | `staging`, `production`                  | `setup` creates them whenever an `environments` provider is configured |
 | each name in `repo.secrets.environments` | a secret is declared for it, and it can only be set on an existing one |
+| each entry of `repo.environments`        | the config declares it, with the protection it should have             |
 
-An environment that exists but is not expected is never a problem. Names are compared without regard to case. Reviewers, wait timers and branch rules are not compared, because `setup` creates an environment by name only.
+An environment that exists but is not expected is never a problem. Names are compared without regard to case.
+
+**Declared protection** (`repo.environments`, #2674). For an Environment the config declares, the row also compares what the declaration writes: the required reviewers (a missing one is a problem, and so is one the config does not declare), the wait timer and "prevent self-review". A setting the declaration leaves out is not compared, and `staging` and `production` are compared only when declared. A job that names the Environment waits for its reviewers, so a gate someone removed in the settings page shows up here:
+
+```text
+  ✗ environments exist  1 problem(s)
+      - sentinel-production: required reviewers lack User:5769156
+```
+
+`holocron setup` writes the declared settings (`upsertEnvironment`), so the fix is to run it. Branch rules are not compared.
 
 ## Skips
 
