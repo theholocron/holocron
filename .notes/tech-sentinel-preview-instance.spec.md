@@ -78,8 +78,9 @@ Decided with the maintainer on 2026-11-27 and 2026-11-28.
   out, so its `/api/scheduled` answers 503 and a call that reaches it does nothing. The staged preview payload leaves
   `crons` out of `vercel.json` so Vercel does not call it at all.
 - **`setup` makes what an API allows.** The Vercel project, its domain and the DNS record come from `setup` and the plugins
-  that already do this for production; the App, its installation and its permissions are what no API completes, so they are
-  `todo` rows that fail the run until done, as every other `setup` step reports.
+  that already do this for production, beside the production project and idempotent. The App, its installation and its
+  permissions are what no API completes: they are human steps, and `doctor github-app` skips the preview App's row until its
+  Environment exists.
 
 ## The instance declaration
 
@@ -89,7 +90,7 @@ An app that has a preview instance declares it beside the production one:
 ```ts
 deployment: ["vercel", { domain: sentinelHost, instances: { preview: { project: "sentinel-preview", domain: `sentinel-preview.${domain}` } } }],
 repo: { secrets: { deploy: [{ layer: "prod", ... }, { layer: "preview", ... }] } },
-githubApps: [ /* production */, { name: "sentinel-preview", manifest: "github-app.preview.manifest.json", layer: "preview" } ],
+githubApps: [ /* production */, { name: "Sentinel - preview", manifest: "apps/sentinel/github-app.manifest.json", layer: "preview" } ],
 ```
 
 `deploy <app> --env preview` and `sync <app> --env preview` then address that instance: the project and domain it names (a
@@ -98,9 +99,11 @@ target, because the project holds nothing else. An app with no `instances.previe
 (a Vercel preview deployment of its one project) until it declares one. The exact keys are settled in the implementation
 pull request; this section fixes what they must express.
 
-The GitHub App has its own manifest file (a different name and webhook URL, `https://sentinel-preview.<domain>/api/webhook`)
-and is made with `holocron new github-app`, which writes its id, key and webhook secret to the private import file for the
-`preview` Environment. `doctor github-app` compares it like the others.
+The GitHub App shares Sentinel's manifest file, which holds only the permissions and events; its name and webhook URL
+(`https://sentinel-preview.<domain>/api/webhook`) are flags of `holocron new github-app`, which writes its id, key and
+webhook secret to the private import file for the `preview` Environment. A `githubApps` entry with `layer: "preview"` makes
+`doctor github-app` compare it like the others, and its row is a skip, not a failure, until that Environment exists. `setup`
+does not make the App (GitHub's manifest flow needs a click) and has no row for it; the doctor's skip is the reminder.
 
 ## Not decided, left for later
 

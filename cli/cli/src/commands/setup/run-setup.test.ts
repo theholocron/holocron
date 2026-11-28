@@ -914,6 +914,95 @@ describe("runSetup", () => {
 		});
 	});
 
+	describe("a preview instance the app declares", () => {
+		const instanceLoaded = () =>
+			loadedFrom({
+				name: "demo",
+				providers: {
+					vault: "1password",
+					deployment: [
+						"vercel",
+						{
+							domain: "demo.example",
+							instances: { preview: { project: "demo-preview", domain: "demo-preview.example" } },
+						},
+					],
+					dns: "cloudflare",
+				},
+			});
+		const instanceLoader = (
+			loaded: ReturnType<typeof instanceLoaded>,
+			calls: { projects: string[]; domains: Array<[string, string]> }
+		) =>
+			makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: { list: async () => [] } }),
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+					deployment: {
+						providerName: "vercel",
+						domain: "demo.example",
+						ensureProject: async (input: { name: string }) => {
+							calls.projects.push(input.name);
+							return { id: input.name, name: input.name };
+						},
+						ensureCustomDomain: async (projectId: string, hostname: string) => {
+							calls.domains.push([projectId, hostname]);
+						},
+					},
+				}),
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cf", {
+					dns: { listRecords: async () => [], upsertRecord: async () => ({}) },
+				}),
+			});
+
+		it("makes the instance's own project and domain beside the app's", async () => {
+			const calls = { projects: [] as string[], domains: [] as Array<[string, string]> };
+			const loaded = instanceLoaded();
+			await runSetup({
+				loaded,
+				context: { repoRoot: "/tmp/test" },
+				loader: instanceLoader(loaded, calls),
+				print: () => {},
+			});
+			expect(calls.projects).toEqual(["demo", "demo-preview"]);
+			expect(calls.domains).toEqual([
+				["demo", "demo.example"],
+				["demo-preview", "demo-preview.example"],
+			]);
+		});
+
+		it("makes the project and no domain when the instance names none", async () => {
+			const calls = { projects: [] as string[], domains: [] as Array<[string, string]> };
+			const loaded = loadedFrom({
+				name: "demo",
+				providers: {
+					vault: "1password",
+					deployment: ["vercel", { instances: { preview: { project: "demo-preview" } } }],
+				},
+			});
+			await runSetup({
+				loaded,
+				context: { repoRoot: "/tmp/test" },
+				loader: instanceLoader(loaded as ReturnType<typeof instanceLoaded>, calls),
+				print: () => {},
+			});
+			expect(calls.projects).toEqual(["demo", "demo-preview"]);
+			// only the app's own domain, which the provider reports: the instance names none
+			expect(calls.domains).toEqual([["demo", "demo.example"]]);
+		});
+
+		it("makes nothing on a dry run", async () => {
+			const calls = { projects: [] as string[], domains: [] as Array<[string, string]> };
+			const loaded = instanceLoaded();
+			await runSetup({
+				loaded,
+				context: { repoRoot: "/tmp/test", dryRun: true },
+				loader: instanceLoader(loaded, calls),
+				print: () => {},
+			});
+			expect(calls).toEqual({ projects: [], domains: [] });
+		});
+	});
+
 	it("skips ensureCustomDomain when preview has no domain", async () => {
 		const customDomainCalls: string[] = [];
 		const loaded = loadedFrom({

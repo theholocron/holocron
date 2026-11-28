@@ -229,6 +229,9 @@ export default defineConfig({
 	githubApps: [
 		{ name: "Sentinel - dev", ...sentinelApp, label: "Dev", layer: "dev" },
 		{ name: "Sentinel", ...sentinelApp, label: "Prod", layer: "prod" },
+		// The preview instance's own App (spec `tech-sentinel-preview-instance`, #2664): the same permissions and events,
+		// its own id, key and webhook secret in the `preview` layer. Until its Environment exists the row is a skip.
+		{ name: "Sentinel - preview", ...sentinelApp, label: "Preview", layer: "preview" },
 	],
 	agent: ["claude", { dcg: true }],
 	skills: ["git-safety", "pr-workflow", "commit-standards", "security-review", "holocron-skill-plugin", "turborepo"],
