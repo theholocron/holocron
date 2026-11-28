@@ -1,5 +1,4 @@
-import { errorMessage } from "@theholocron/misc-utils";
-
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import { planAreaLabels } from "../plan-area-labels/index.js";
 import { readAreaConfig } from "../read-area-config/index.js";
 import type { RunAreaLabelsInput, RunAreaLabelsResult } from "./run-area-labels.type.js";
@@ -39,6 +38,6 @@ export async function runAreaLabels(input: RunAreaLabelsInput): Promise<RunAreaL
 		if (plan.add.length > 0) await client.issues.addLabels(repo, trigger.number, plan.add);
 		return { status: "ok", added: plan.add, missing: plan.missing, dropped: plan.dropped };
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 }

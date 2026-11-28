@@ -2027,7 +2027,7 @@ describe("handleWebhookRequest — #prs feed (holocron#1833)", () => {
 		expect(runPrFeed).not.toHaveBeenCalled();
 		vi.mocked(createInstallationClient).mockRejectedValue("nope");
 		expect(await (await handleWebhookRequest(req(), ENV)).json()).toMatchObject({
-			prFeed: { status: "fail", reason: "nope" },
+			prFeed: { status: "fail", reason: "a value that is not an Error was thrown" },
 		});
 	});
 
@@ -2106,7 +2106,7 @@ describe("handleWebhookRequest — #prs feed (holocron#1833)", () => {
 			vi.mocked(createInstallationClient).mockRejectedValueOnce(new Error("feed"));
 			vi.mocked(createInstallationClient).mockRejectedValueOnce("nope");
 			expect(await (await handleWebhookRequest(req(), ENV)).json()).toMatchObject({
-				boardStatus: { status: "fail", reason: "nope" },
+				boardStatus: { status: "fail", reason: "a value that is not an Error was thrown" },
 			});
 		});
 	});
@@ -2208,7 +2208,7 @@ describe("handleWebhookRequest — #prs feed (holocron#1833)", () => {
 			expect(runAreaLabels).not.toHaveBeenCalled();
 			vi.mocked(createInstallationClient).mockRejectedValueOnce("nope");
 			expect(await (await handleWebhookRequest(req(), ENV)).json()).toMatchObject({
-				areaLabels: { status: "fail", reason: "nope" },
+				areaLabels: { status: "fail", reason: "a value that is not an Error was thrown" },
 			});
 		});
 	});
@@ -2522,7 +2522,7 @@ describe("handler — the ci aggregate (SPEC-0099)", () => {
 		expect(await res.json()).toMatchObject({ ciAggregate: { status: "fail", reason: "bad credentials" } });
 		vi.mocked(createInstallationClient).mockRejectedValueOnce("nope");
 		expect(await (await handleWebhookRequest(req(), SHADOW_ENV)).json()).toMatchObject({
-			ciAggregate: { status: "fail", reason: "nope" },
+			ciAggregate: { status: "fail", reason: "a value that is not an Error was thrown" },
 		});
 	});
 

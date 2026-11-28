@@ -1,7 +1,7 @@
 import { type BoardItem, planPullRequestStatus, planReconcile } from "@theholocron/cli";
-import { errorMessage } from "@theholocron/misc-utils";
 
 import { SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import { issueKey } from "../issue-key/index.js";
 import { loadBoardStatus } from "../load-board-status/index.js";
 import { readClosingIssues } from "../read-closing-issues/index.js";
@@ -81,12 +81,12 @@ export async function runBoardStatus(input: RunBoardStatusInput): Promise<RunBoa
 					const plan = planPullRequestStatus(current, declared.template);
 					if (plan?.kind === "change") await move(plan.change.key, plan.change.to);
 				} catch (err) {
-					failed.push({ board: declared.name, key: item.key, message: errorMessage(err) });
+					failed.push({ board: declared.name, key: item.key, message: failureReason(err) });
 				}
 			}
 		}
 		return { status: "ok", applied, failed };
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 }

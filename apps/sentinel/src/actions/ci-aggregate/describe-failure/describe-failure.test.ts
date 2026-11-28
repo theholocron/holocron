@@ -37,7 +37,8 @@ describe("describeFailure", () => {
 	});
 
 	it("takes a thrown value that is not an error", () => {
-		expect(describeFailure("plain")).toBe("plain");
-		expect(describeFailure(null)).toBe("null");
+		// the value itself is not shown: it can carry a stack trace, and the text goes into a response
+		expect(describeFailure("plain")).toBe("a value that is not an Error was thrown");
+		expect(describeFailure(null)).toBe("a value that is not an Error was thrown");
 	});
 });

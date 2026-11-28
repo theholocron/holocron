@@ -1,5 +1,4 @@
-import { errorMessage } from "@theholocron/misc-utils";
-
+import { failureReason } from "../../../utils/failure-reason/index.js";
 import { loadRoleSyncProviders } from "../load-role-sync-providers/index.js";
 import type { SyncTeamRolesResult } from "../sync-team-roles/index.js";
 import { syncTeamRoles } from "../sync-team-roles/index.js";
@@ -26,6 +25,6 @@ export async function runRoleSync(input: RunRoleSyncInput): Promise<SyncTeamRole
 			...(input.team ? { team: input.team } : {}),
 		});
 	} catch (err) {
-		return { status: "fail", reason: errorMessage(err) };
+		return { status: "fail", reason: failureReason(err) };
 	}
 }
