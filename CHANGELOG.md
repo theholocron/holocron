@@ -1,3 +1,9 @@
+## [5.0.0-alpha.551](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.550...v5.0.0-alpha.551) (2026-11-28)
+
+### Bug Fixes
+
+* 🐛 never turn a thrown value into text for a Sentinel response ([#2671](https://github.com/theholocron/holocron/issues/2671)) ([bca47f9](https://github.com/theholocron/holocron/commit/bca47f921b048d5f8b03d61d65fdef033eb31dc6))
+
 ## [5.0.0-alpha.550](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.549...v5.0.0-alpha.550) (2026-11-28)
 
 ### Bug Fixes
