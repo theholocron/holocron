@@ -437,7 +437,7 @@ needs one click on GitHub and writes the id, key and webhook secret to a
 private `.credentials` file — see the command's page). The manifest holds
 the permissions and events of the tables below, so a dev instance
 (`The Holocron Sentinel - dev`, its webhook on your tunnel) is the same
-command with another name and URL. Doing it by hand: **register it under
+command with another name and URL. The **preview instance** (`holocron new github-app --name "The Holocron Sentinel - preview" --webhook-url https://sentinel-preview.theholocron.dev/api/webhook --manifest apps/sentinel/github-app.manifest.json --org theholocron`) is the same again: its id, key and webhook secret go to the private import file for the `preview` layer's Environment (`<org>/<repo> - preview`), and it is installed only on the repositories whose default branch is `alpha`. Doing it by hand: **register it under
 the org, not your personal account:**
 `https://github.com/organizations/theholocron/settings/apps/new`. Using
 the personal-account URL (`https://github.com/settings/apps/new`)

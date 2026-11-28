@@ -88,6 +88,10 @@ Run `pnpm install` once to activate it; bypass one push with `git push --no-veri
 | `ensureProject`     | Creates the project container in the vault if absent                   |
 | `ensureEnvironment` | Creates standard environments (`dev`, `stg`, `prd`) inside the project |
 
+### `deployment` capability: a preview instance
+
+An app that declares `instances.preview` in its `deployment` options (Sentinel's is `sentinel-preview`) gets a second project beside its own: `setup` runs `ensureProject` for the instance's `project` and, when it names a `domain`, `ensureCustomDomain` and the DNS record it asks for, the same steps and rows as the app's own project. Both are idempotent, `--dry-run` makes neither, and an app with no instance gets none. The instance's GitHub App is not made by `setup` (GitHub's manifest flow needs a click): [`new github-app`](/holocron/commands/new-github-app/) makes it and [`doctor github-app`](/holocron/commands/doctor-github-app/) skips its row until the `preview` layer's Environment exists.
+
 ### `tooling` capability (an API collections tool, for example)
 
 | Action   | Notes                                              |

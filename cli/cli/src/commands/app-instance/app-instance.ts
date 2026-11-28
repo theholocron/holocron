@@ -1,6 +1,5 @@
-import { ConfigError } from "@theholocron/kyber/config";
-
 import type { AppTarget } from "../app-env/index.js";
+import { previewInstance } from "../preview-instance/index.js";
 import type { AppInstance } from "./app-instance.type.js";
 
 /**
@@ -19,23 +18,7 @@ export function appInstance(app: string, options: Record<string, unknown>, targe
 	const domain = typeof options.domain === "string" ? { domain: options.domain } : {};
 	if (target === "production") return { project: app, ...domain, production: true, omitCrons: false };
 
-	const instances = options.instances;
-	const declared =
-		instances && typeof instances === "object" ? (instances as Record<string, unknown>).preview : undefined;
-	if (declared === undefined) return { project: app, ...domain, production: false, omitCrons: false };
-	if (!declared || typeof declared !== "object") {
-		throw new ConfigError(
-			`${app}: \`deployment\` option \`instances.preview\` must be an object with a \`project\``
-		);
-	}
-	const { project, domain: instanceDomain } = declared as Record<string, unknown>;
-	if (typeof project !== "string" || project === "") {
-		throw new ConfigError(`${app}: \`instances.preview\` needs a \`project\` name`);
-	}
-	return {
-		project,
-		...(typeof instanceDomain === "string" ? { domain: instanceDomain } : {}),
-		production: true,
-		omitCrons: true,
-	};
+	const declared = previewInstance(app, options);
+	if (!declared) return { project: app, ...domain, production: false, omitCrons: false };
+	return { ...declared, production: true, omitCrons: true };
 }

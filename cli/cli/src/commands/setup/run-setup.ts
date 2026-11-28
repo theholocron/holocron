@@ -39,6 +39,7 @@ import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { declaredRequiredChecks } from "../declared-required-checks/index.js";
 import { handOffHeartbeats, type HeartbeatPing } from "../heartbeat-handoff/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
+import { previewInstance } from "../preview-instance/index.js";
 import { hostsReusables } from "../repo-files/hosted-reusables.js";
 import { generateRepoFiles } from "../repo-files/index.js";
 import { assertNoPackageCollision, resolvePkgRelPath } from "../workflow-source-marker/index.js";
@@ -623,6 +624,23 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 
 		if (previewCfg?.domain) {
 			await ensureCustomDomain(previewCfg.project, previewCfg.domain);
+		}
+
+		// A preview instance (spec `tech-sentinel-preview-instance`): a project of its own, with its own domain, beside the
+		// one above. Made the same way, and idempotent: an existing project or domain is left as it is.
+		// `deployment` is a single provider, and one is loaded here, so its tuple is there.
+		const { options: deploymentOptions } = (
+			config.providers.deployment as { tuple: { options: Record<string, unknown> } }
+		).tuple;
+		const instance = previewInstance(config.name, deploymentOptions);
+		if (instance) {
+			steps.push(
+				await runStep("deployment", `ensureProject ${instance.project}`, dryRun, async () => {
+					await deploy.ensureProject({ name: instance.project });
+				})
+			);
+			print(formatStep(steps[steps.length - 1]));
+			if (instance.domain) await ensureCustomDomain(instance.project, instance.domain);
 		}
 
 		// Cloudflare Pages doesn't expose its DNS challenge, so retain its

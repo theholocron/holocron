@@ -499,6 +499,14 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				manifest: "apps/sentinel/github-app.manifest.json",
 				environment: `${SLUG} - prod`,
 			},
+			// And the preview instance's own App (#2664): the same manifest, the `preview` layer's Environment.
+			{
+				name: "Sentinel - preview",
+				app: "Sentinel",
+				label: "Preview",
+				manifest: "apps/sentinel/github-app.manifest.json",
+				environment: `${SLUG} - preview`,
+			},
 		];
 		// And (#2069): the vault is the `ci` layer's Environment.
 		const vault = expectedProviders.vault as { tuple: { options: Record<string, unknown> } };
