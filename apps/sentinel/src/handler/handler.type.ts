@@ -9,11 +9,11 @@ import type { GitHubAppEnv } from "../utils/github-app-credentials/index.js";
 export interface Env extends RoleSyncEnv, GitHubAppEnv, CiAggregateEnv {
 	SENTINEL_WEBHOOK_SECRET: string;
 	/**
-	 * The default branches this instance serves, comma separated (`alpha` for the preview instance, `main` for production).
-	 * A delivery about a repository whose default branch is not listed is answered `handled: false` and does nothing, so
-	 * two instances installed on the same repositories never both judge one. Unset, every repository is served.
+	 * The default branch this instance serves (`alpha` for the preview instance, `main` for production). A delivery about
+	 * a repository whose default branch is another is answered `handled: false` and does nothing, so two instances
+	 * installed on the same repositories never both judge one. Unset, every repository is served.
 	 */
-	SENTINEL_DEFAULT_BRANCHES?: string;
+	SENTINEL_DEFAULT_BRANCH?: string;
 }
 
 /** What a platform adapter can hand `handleWebhookRequest()`. */

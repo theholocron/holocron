@@ -500,9 +500,9 @@ async function handle(request: Request, env: Env, defer?: DeferWork): Promise<Re
 	if (event.type === "installation.created" || event.type === "installation.deleted") {
 		return json({ handled: true, type: event.type });
 	}
-	// An instance serves the repositories whose default branch it names (`SENTINEL_DEFAULT_BRANCHES`: the preview instance
+	// An instance serves the repositories whose default branch it names (`SENTINEL_DEFAULT_BRANCH`: the preview instance
 	// `alpha`, production `main`), so a repository is judged by one instance whichever Apps are installed on it.
-	const served = servesDefaultBranch(env.SENTINEL_DEFAULT_BRANCHES, event.raw);
+	const served = servesDefaultBranch(env.SENTINEL_DEFAULT_BRANCH, event.raw);
 	if (!served.serves) {
 		logger.info(
 			{ repo: event.repo, defaultBranch: served.defaultBranch, type: event.type },

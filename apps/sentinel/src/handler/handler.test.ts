@@ -1886,7 +1886,7 @@ describe("handleWebhookRequest — default branches (spec tech-sentinel-preview-
 	it("does nothing, and creates no client, for a repository whose default branch the instance does not serve", async () => {
 		vi.mocked(parseWebhookEvent).mockReturnValue(aboutRepoOn("main") as never);
 		const waitUntil = vi.fn();
-		const res = await handleWebhookRequest(req(), { ...ENV, SENTINEL_DEFAULT_BRANCHES: "alpha" }, { waitUntil });
+		const res = await handleWebhookRequest(req(), { ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" }, { waitUntil });
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({
 			handled: false,
@@ -1902,7 +1902,7 @@ describe("handleWebhookRequest — default branches (spec tech-sentinel-preview-
 		const pending: Promise<unknown>[] = [];
 		const res = await handleWebhookRequest(
 			req(),
-			{ ...ENV, SENTINEL_DEFAULT_BRANCHES: "alpha" },
+			{ ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" },
 			{ waitUntil: (p) => pending.push(p) }
 		);
 		expect(res.status).toBe(202);
@@ -1920,7 +1920,7 @@ describe("handleWebhookRequest — default branches (spec tech-sentinel-preview-
 		const pending: Promise<unknown>[] = [];
 		const res = await handleWebhookRequest(
 			req(),
-			{ ...ENV, SENTINEL_DEFAULT_BRANCHES: "alpha" },
+			{ ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" },
 			{ waitUntil: (p) => pending.push(p) }
 		);
 		expect(res.status).toBe(202);

@@ -6,7 +6,7 @@ const on = (branch: string) => ({ repository: { default_branch: branch } });
 
 describe("servesDefaultBranch", () => {
 	it("serves every repository when the setting is unset, empty or blank", () => {
-		for (const setting of [undefined, "", "  ", " , "]) {
+		for (const setting of [undefined, "", "  "]) {
 			expect(servesDefaultBranch(setting, on("alpha"))).toEqual({ serves: true, defaultBranch: "alpha" });
 			expect(servesDefaultBranch(setting, on("main")).serves).toBe(true);
 		}
@@ -18,10 +18,10 @@ describe("servesDefaultBranch", () => {
 		expect(servesDefaultBranch("main", on("alpha")).serves).toBe(false);
 	});
 
-	it("reads a comma separated list, ignoring spaces, and matches the whole name", () => {
-		expect(servesDefaultBranch("main, alpha ,beta", on("alpha")).serves).toBe(true);
-		expect(servesDefaultBranch("main,beta", on("alpha")).serves).toBe(false);
+	it("ignores surrounding spaces and matches the whole name", () => {
+		expect(servesDefaultBranch(" alpha ", on("alpha")).serves).toBe(true);
 		expect(servesDefaultBranch("alpha", on("alpha-2")).serves).toBe(false);
+		expect(servesDefaultBranch("main,alpha", on("alpha")).serves).toBe(false);
 	});
 
 	it("always serves a delivery that is not about a repository, such as an organization event", () => {
