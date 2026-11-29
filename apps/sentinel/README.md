@@ -553,7 +553,7 @@ checks' verdicts are unchanged) and is left for its author to fix. A file GitHub
 Every Sentinel instance (production, the preview instance, the dev one) can be installed on every repository, so each
 says which repositories are its own by their **default branch**: `SENTINEL_DEFAULT_BRANCH` is that one branch name
 (`alpha` for the preview instance, `main` for production). A delivery about a repository whose default branch is
-another is answered `handled: false` and does nothing, and a new repository routes itself. An organization event
+another is answered `handled: false` and does nothing, and a new repository routes itself by its default branch. An organization event
 (role sync) names no repository and is always served. Unset, every repository is served, as before. It is synced like the
 other `SENTINEL_` settings (`holocron sync sentinel --env <prod|preview>`); production needs `main` set and redeployed
 before the preview App is installed on a repository whose default branch is `alpha`, or both judge it.
