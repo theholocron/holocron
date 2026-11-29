@@ -1,9 +1,11 @@
+import { apiKeys } from "./api-keys/api-keys.js";
 import { branches } from "./branches/branches.js";
 import { connection } from "./connection/connection.js";
 import { databases } from "./databases/databases.js";
 import { users } from "./users/users.js";
 import { createNeonRestClient, type NeonClientOptions } from "./utils.js";
 
+export type { NeonApiKeyCreated } from "./api-keys/api-keys.js";
 export type {
 	CreateNeonBranchInput,
 	NeonBranch,
@@ -19,6 +21,7 @@ export type { NeonClientOptions } from "./utils.js";
 export function createNeonClient(opts: NeonClientOptions) {
 	const rest = createNeonRestClient(opts);
 	return {
+		apiKeys: apiKeys(rest),
 		branches: branches(rest),
 		connection: connection(rest),
 		databases: databases(rest),
