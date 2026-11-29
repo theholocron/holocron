@@ -32,7 +32,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 import { areaLabelDefs } from "../../area-labels/index.js";
 import { AuthError, createFeatureResolver } from "../../auth/index.js";
 import { getLogger } from "../../observability/logger/index.js";
-import { assertPluginsResolvable, type DnsRecordRequest, PluginLoader } from "../../plugin/index.js";
+import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
@@ -59,6 +59,8 @@ import {
 import { describeProviderError } from "./describe-provider-error/index.js";
 import { dnsRecordsStep } from "./dns-records-step/index.js";
 import { installEngineeringStructure } from "./engineering.js";
+import { ensureInstanceProject } from "./ensure-instance-project/index.js";
+import { ensureProjectDomain } from "./ensure-project-domain/index.js";
 import { errorsEnvKeys } from "./errors-env-keys/index.js";
 import { issueTypesStep } from "./issue-types-step/index.js";
 import { CANONICAL_LABELS, STALE_LABELS } from "./labels.js";
@@ -580,27 +582,13 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 		print(style.step("deployment"));
 
 		const previewCfg = previewConfigOf(config);
-		const ensureCustomDomain = async (projectId: string, hostname: string) => {
-			if (!deploy.ensureCustomDomain) return;
-			const customDomainDns = { value: null as DnsRecordRequest | null };
-			steps.push(
-				await runStep("deployment", `ensureCustomDomain ${hostname}`, dryRun, async () => {
-					customDomainDns.value = await deploy.ensureCustomDomain!(projectId, hostname);
-				})
-			);
-			print(formatStep(steps[steps.length - 1]));
-
-			if (customDomainDns.value && loader.has("dns")) {
-				const dns = loader.get("dns");
-				const dnsRecord = customDomainDns.value;
-				steps.push(
-					await runStep("dns", `upsertRecord ${dnsRecord.record.name}`, dryRun, async () => {
-						await dns.upsertRecord(dnsRecord.zone, { ...dnsRecord.record, ttl: 1 });
-					})
-				);
-				print(formatStep(steps[steps.length - 1]));
-			}
+		const report = (step: SetupStepResult) => {
+			steps.push(step);
+			print(formatStep(step));
 		};
+		const getDns = () => (loader.has("dns") ? loader.get("dns") : undefined);
+		const ensureCustomDomain = (project: string, hostname: string) =>
+			ensureProjectDomain({ deploy, dns: getDns, project, hostname, dryRun, report });
 
 		if (!previewCfg) {
 			steps.push(
@@ -634,16 +622,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			config.providers.deployment as { tuple: { options: Record<string, unknown> } }
 		).tuple;
 		const instance = previewInstance(config.name, deploymentOptions);
-		if (instance) {
-			steps.push(
-				await runStep("deployment", `ensureProject ${instance.project}`, dryRun, async () => {
-					// An instance is a bare function, never an app: no framework preset, or Vercel's build rejects it.
-					await deploy.ensureProject({ name: instance.project, framework: null });
-				})
-			);
-			print(formatStep(steps[steps.length - 1]));
-			if (instance.domain) await ensureCustomDomain(instance.project, instance.domain);
-		}
+		if (instance) await ensureInstanceProject({ deploy, dns: getDns, instance, dryRun, report });
 
 		// Cloudflare Pages doesn't expose its DNS challenge, so retain its
 		// provider-specific apex + wildcard records. Other providers return
