@@ -1340,7 +1340,12 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	/** Create if missing, otherwise return existing. Idempotent. */
 	ensureProject(input: {
 		name: string;
-		framework?: string;
+		/**
+		 * The framework preset. Left out, a new project gets the provider's default and an existing one is not changed;
+		 * `null` asks for none (a bare function, which a framework preset's build would reject) and is also applied to an
+		 * existing project that has another.
+		 */
+		framework?: string | null;
 		/** "owner/repo" — passed when linking to a Git provider. */
 		repo?: string;
 		rootDirectory?: string;

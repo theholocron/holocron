@@ -78,16 +78,25 @@ export class VercelDeployment implements Deployment {
 
 	async ensureProject(input: {
 		name: string;
-		framework?: string;
+		framework?: string | null;
 		repo?: string;
 		rootDirectory?: string;
 	}): Promise<DeploymentProject> {
 		const existing = await this.getProjectByName(input.name);
-		if (existing) return existing;
+		if (existing) {
+			// A framework asked for by name is brought in line on a project that has another (a bare function project
+			// made with the default preset is rejected by Vercel's build: "No Next.js version detected"); left out, an
+			// existing project is never changed.
+			if (input.framework !== undefined && (existing.framework ?? null) !== input.framework) {
+				return mapProject(await this.client().projects.update(existing.id, { framework: input.framework }));
+			}
+			return existing;
+		}
 
 		const result = await this.client().projects.create({
 			name: input.name,
-			framework: input.framework ?? this.defaultFramework,
+			// `null` is "no preset" and is sent; left out, the plugin's default applies.
+			framework: input.framework === undefined ? this.defaultFramework : input.framework,
 			repo: input.repo,
 			rootDirectory: input.rootDirectory,
 		});

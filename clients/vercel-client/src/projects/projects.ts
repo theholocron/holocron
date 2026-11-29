@@ -36,8 +36,8 @@ export interface VercelProjectsResponse {
 export interface VercelCreateProjectInput {
 	/** The project name. */
 	name: string;
-	/** The framework preset; omitted, none is sent. */
-	framework?: string;
+	/** The framework preset; omitted, none is sent, and `null` asks for no preset ("Other"), which a bare function needs. */
+	framework?: string | null;
 	/** A GitHub repository (`owner/name`) to link the project to. */
 	repo?: string;
 	/** The directory in the repository the project builds from. */
@@ -46,6 +46,8 @@ export interface VercelCreateProjectInput {
 
 /** Input for `projects.update()`; only the fields given are sent. */
 export interface VercelUpdateProjectInput {
+	/** The framework preset; `null` removes it ("Other"). Omitted, it is left as it is. */
+	framework?: string | null;
 	/** Turn preview deployments off (`true`) or on (`false`). */
 	previewDeploymentsDisabled?: boolean;
 	/** Git integration settings for the project. */
@@ -77,6 +79,7 @@ export function projects(rest: RestClient) {
 
 		update: (projectId: string, input: VercelUpdateProjectInput): Promise<VercelProject> => {
 			const body: Record<string, unknown> = {};
+			if (input.framework !== undefined) body.framework = input.framework;
 			if (input.previewDeploymentsDisabled !== undefined) {
 				body.previewDeploymentsDisabled = input.previewDeploymentsDisabled;
 			}
