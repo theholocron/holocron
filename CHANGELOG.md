@@ -1,3 +1,9 @@
+## [5.0.0-alpha.555](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.554...v5.0.0-alpha.555) (2026-11-29)
+
+### Bug Fixes
+
+* **cli:** 🐛 setup makes the preview instance's project with no framework preset ([#2680](https://github.com/theholocron/holocron/issues/2680)) ([1a5e4f5](https://github.com/theholocron/holocron/commit/1a5e4f513a38f7aa43f525caac1d518fb6cf2bde)), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.554](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.553...v5.0.0-alpha.554) (2026-11-29)
 
 ### Bug Fixes
