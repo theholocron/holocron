@@ -10,6 +10,18 @@ function makeClient(responses: Parameters<typeof stubFetch>[0]) {
 	return { client: createVercelClient({ token: TOKEN, fetch }), calls };
 }
 
+describe("user.currentToken", () => {
+	it("GET /v5/user/tokens/current and returns the token's description", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { token: { id: "tok_1", name: "ci-deploy-token", createdAt: 1_700_000_000_000 } } },
+		]);
+		const client = createVercelClient({ token: "t", fetch });
+		const result = await client.user.currentToken();
+		expect(calls[0]?.url).toContain("/v5/user/tokens/current");
+		expect(result.token).toMatchObject({ id: "tok_1", name: "ci-deploy-token" });
+	});
+});
+
 describe("user.get", () => {
 	it("GET /v2/user", async () => {
 		const { client, calls } = makeClient([

@@ -28,6 +28,8 @@ export type { EnvironmentLayer } from "./credentials-environments/index.js";
 export * from "./commands/token-expectations/index.js";
 // How old or how near expiry a token is, as probe rows, for any provider's token probe (#2157).
 export * from "./commands/token-rotation/index.js";
+// A provider's `whoami` (who its token is, when it expires, what it may do) built from its `verifyToken` and `tokens` (#2682).
+export * from "./commands/whoami-action/index.js";
 // The 1Password plugin's `export-environment` probe resolves a layer word and decides where secrets may be written
 // with the same pieces `sync secrets` and `export tokens` use.
 export type { AuthExportOutKind } from "./commands/auth-export/auth-export.type.js";

@@ -1,6 +1,6 @@
 /**
- * `holocron provider [<name> [setup|doctor]]` — what only one provider has. With nothing it lists the providers that
- * return a `setup` or a `doctor` from `createPlugin`; with a name it lists that provider's; with both it runs one.
+ * `holocron provider [<name> [setup|doctor|whoami]]` — what only one provider has. With nothing it lists the providers that
+ * return a `setup`, a `doctor` or a `whoami` from `createPlugin`; with a name it lists that provider's; with both it runs one.
  *
  * `doctor` is read-only and fails the run when a row fails. `setup` changes things: `--dry-run` reports what it would
  * change, and without `--dry-run` or `--yes` it asks first (and refuses to run without a terminal). A step that fails is
@@ -32,7 +32,7 @@ import {
 import { createScrubber } from "../probe/index.js";
 import type { ProviderActionName, ProviderReport, RunProviderInput } from "./provider.type.js";
 
-const ACTIONS: readonly ProviderActionName[] = ["setup", "doctor"];
+const ACTIONS: readonly ProviderActionName[] = ["setup", "doctor", "whoami"];
 
 const fail = (print: (line: string) => void, ...text: string[]): ProviderReport => {
 	print(statusRow("fail", text));
@@ -69,7 +69,7 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 		return fail(print, "`--with` needs a provider name", "e.g. `holocron provider linear doctor --with team=ENG`");
 	}
 	if (!input.provider) {
-		if (groups.size === 0) print("  no configured provider offers `setup` or `doctor`");
+		if (groups.size === 0) print("  no configured provider offers `setup`, `doctor` or `whoami`");
 		else {
 			print(style.header("Providers with their own setup and doctor"));
 			for (const line of listing(groups)) print(line);
@@ -88,8 +88,8 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 			if (err instanceof WorkspaceContextError) throw err;
 			return fail(print, `\`${input.provider}\` did not load`, describeError(err));
 		}
-		if (!actions.setup && !actions.doctor) {
-			return fail(print, `\`${input.provider}\` offers neither \`setup\` nor \`doctor\``);
+		if (!actions.setup && !actions.doctor && !actions.whoami) {
+			return fail(print, `\`${input.provider}\` offers none of \`setup\`, \`doctor\` or \`whoami\``);
 		}
 	} else {
 		actions = groups.get(input.provider);
@@ -97,7 +97,7 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 	if (!actions) {
 		return fail(
 			print,
-			`no configured provider \`${input.provider}\` offers \`setup\` or \`doctor\``,
+			`no configured provider \`${input.provider}\` offers \`setup\`, \`doctor\` or \`whoami\``,
 			groups.size > 0 ? `try: ${[...groups.keys()].sort().join(", ")}` : "none does"
 		);
 	}

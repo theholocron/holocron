@@ -2,17 +2,17 @@ import type { LoadedConfig, ProviderOptions } from "../../config/index.js";
 import type { PluginLoader, ProviderRow, RuntimeContext } from "../../plugin/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 
-/** The two things a provider may offer next to its capabilities. */
-export type ProviderActionName = "setup" | "doctor";
+/** The three things a provider may offer next to its capabilities. */
+export type ProviderActionName = "setup" | "doctor" | "whoami";
 
 export interface RunProviderInput {
 	/** The loaded config. */
 	loaded: LoadedConfig;
 	/** The runtime context; `dryRun` and the tokens (kept out of the output) come from here. */
 	context: RuntimeContext;
-	/** Which provider (omit to list the ones that offer `setup` or `doctor`). */
+	/** Which provider (omit to list the ones that offer `setup`, `doctor` or `whoami`). */
 	provider?: string;
-	/** `setup` or `doctor` (omit to list the provider's). */
+	/** `setup`, `doctor` or `whoami` (omit to list the provider's). */
 	action?: string;
 	/**
 	 * The provider's options from `--with`. When given, the named provider is loaded with them whether or not the config

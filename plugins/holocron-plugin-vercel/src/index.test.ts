@@ -1,3 +1,4 @@
+import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { AuthError, createPlugin, VercelDeployment } from "./index.js";
@@ -40,5 +41,27 @@ describe("createPlugin", () => {
 		});
 		await plugin.capabilities.deployment().listProjects();
 		expect(captured).toBe("https://test.invalid/v10/projects?teamId=team_xx");
+	});
+});
+
+describe("createPlugin — whoami", () => {
+	it("reports the user, the token's age and expiry and the declared permissions", async () => {
+		const { fetch } = stubFetch([
+			{ body: { user: { email: "me@example.com" } } },
+			{ body: { token: { createdAt: Date.now() - 86_400_000, expiresAt: Date.now() + 200 * 86_400_000 } } },
+		]);
+		const rows = await createPlugin({ cliToken: "tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "vercel:whoami:identity")).toMatchObject({
+			status: "ok",
+			detail: "user @ me@example.com",
+		});
+		expect(rows.find((r) => r.id === "vercel:whoami:expiry")?.status).toBe("ok");
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
+	});
+
+	it("fails with how to set a token when there is none", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ id: "vercel:whoami:token", status: "fail" });
 	});
 });

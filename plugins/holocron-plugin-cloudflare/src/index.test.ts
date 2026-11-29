@@ -90,3 +90,35 @@ describe("tunnelsCapability()", () => {
 		);
 	});
 });
+
+describe("createPlugin — whoami", () => {
+	const verified = {
+		id: "tok-1",
+		status: "active",
+		not_before: "2026-11-20T00:00:00Z",
+		expires_on: "2027-06-01T00:00:00Z",
+	};
+	const refused = { status: 401, body: { success: false, errors: [{ code: 1000, message: "x" }] } };
+
+	it("reports the token, its expiry and the declared permissions", async () => {
+		const { fetch } = stubFetch([cfOk(verified), cfOk(verified)]);
+		const rows = await createPlugin({ cliToken: "cf-tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "cloudflare:whoami:identity")?.detail).toContain("tok-1");
+		expect(rows.find((r) => r.id === "cloudflare:whoami:expiry")?.status).toBe("ok");
+		expect(rows.find((r) => r.id === "cloudflare:whoami:permissions")?.detail).toContain("ci needs pages");
+	});
+
+	it("leaves out the dates Cloudflare does not give", async () => {
+		const plain = { id: "tok-1", status: "active" };
+		const { fetch } = stubFetch([cfOk(plain), cfOk(plain)]);
+		const rows = await createPlugin({ cliToken: "cf-tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "cloudflare:whoami:expiry")?.detail).toContain("no expiry");
+	});
+
+	it("skips the rotation row for a token that cannot ask Cloudflare about itself", async () => {
+		const { fetch } = stubFetch([refused, cfOk([{ id: "z", name: "example.com" }]), refused]);
+		const rows = await createPlugin({ cliToken: "cf-tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "cloudflare:whoami:identity")?.status).toBe("ok");
+		expect(rows.find((r) => r.id === "cloudflare:whoami:rotation")?.status).toBe("skip");
+	});
+});
