@@ -65,6 +65,13 @@ and the payload of the other has them left out of `vercel.json`. That payload is
 (`.vercel-deploy-no-crons`). An app with no instance keeps the earlier meaning of `--env preview`, a Vercel preview
 deployment of its one project.
 
+The same declaration says where each of the instance's secrets comes from, for `holocron new instance` (spec
+`tech-new-instance-command`): `generate` (names the CLI makes up, such as `CRON_SECRET`), `values` (constants that are not
+secrets) and `copy` (names read from the `prod` Environment). A name in two of them, a `generate` name the CLI does not
+make, or a name the layer's `repo.secrets.deploy` entry would not send to the deployment is a `ConfigError`, so the
+declaration cannot drift from what is deployed. Whatever the filter lists that nothing else sources is a token only a
+person can make.
+
 An app with no `deployment` provider has nothing to deploy, and the command says so and exits 0: Comlink's Worker is
 made by `setup notifications`, which has the channel webhooks it needs, and
 Council is an Obsidian plugin installed by hand. `--dry-run` runs the domain check, then lists what it would do.

@@ -209,7 +209,17 @@ export default defineConfig({
 			{
 				domain: sentinelHost,
 				crons: "preview",
-				instances: { preview: { project: "sentinel-preview", domain: `sentinel-preview.${domain}` } },
+				// Where the preview instance's secrets come from (`holocron new instance`, spec `tech-new-instance-command`):
+				// made up, constants, copied from `prod`; the App's credentials and the tokens are the rest.
+				instances: {
+					preview: {
+						project: "sentinel-preview",
+						domain: `sentinel-preview.${domain}`,
+						generate: ["CRON_SECRET"],
+						values: { HOLOCRON_ENVIRONMENT: "preview", SENTINEL_DEFAULT_BRANCH: "alpha" },
+						copy: ["HOLOCRON_AXIOM_ORG", "SENTINEL_REPO"],
+					},
+				},
 			},
 		],
 		dns: "cloudflare",

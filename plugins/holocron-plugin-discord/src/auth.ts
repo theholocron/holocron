@@ -51,6 +51,11 @@ export const resolveClientSecret = createResolveToken({
  */
 export const tokens: PluginToken[] = [
 	{ ...resolveToken.token, optional: true },
-	{ ...resolveBotToken.token, verify: (token) => verifyBotToken(token), expect: EXPECTED },
+	{
+		...resolveBotToken.token,
+		verify: (token) => verifyBotToken(token),
+		page: "https://discord.com/developers/applications",
+		expect: EXPECTED,
+	},
 	{ ...resolveClientSecret.token, verifiable: false },
 ];

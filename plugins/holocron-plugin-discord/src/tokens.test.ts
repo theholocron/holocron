@@ -19,6 +19,7 @@ describe("the plugin's tokens export", () => {
 				vendorEnvName: "DISCORD_BOT_TOKEN",
 				keyringKey: "discord.holonet",
 				verify: expect.any(Function),
+				page: "https://discord.com/developers/applications",
 				expect: EXPECTED,
 			},
 			{
