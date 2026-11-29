@@ -1,3 +1,17 @@
+## [5.0.0-alpha.553](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.552...v5.0.0-alpha.553) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ declare GitHub Environments in repo.environments, with reviewers ([#2675](https://github.com/theholocron/holocron/issues/2675)) ([596abff](https://github.com/theholocron/holocron/commit/596abffb78ac8b0d9b6e2373a3b6993af1434d80)), closes [#2674](https://github.com/theholocron/holocron/issues/2674), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
+### Bug Fixes
+
+* **cli:** 🐛 setup makes only the Environments a repo declares ([#2676](https://github.com/theholocron/holocron/issues/2676)) ([97afdaa](https://github.com/theholocron/holocron/commit/97afdaa51aa9ac9fc0f4a3977f462ab08d15de52)), references [#2674](https://github.com/theholocron/holocron/issues/2674)
+
+### CI
+
+* **sentinel:** 👷 deploy alpha to the preview instance, and main to production behind an approval ([#2673](https://github.com/theholocron/holocron/issues/2673)) ([11826a9](https://github.com/theholocron/holocron/commit/11826a945c99c75b4a5a4c2670858aecfa6c1394)), closes [#2665](https://github.com/theholocron/holocron/issues/2665), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.552](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.551...v5.0.0-alpha.552) (2026-11-28)
 
 ### Features
