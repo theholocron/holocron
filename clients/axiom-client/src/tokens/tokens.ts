@@ -2,7 +2,9 @@ import type { RestClient } from "../utils.js";
 
 /** What a token may do with one capability of a dataset: `Access` is always `allow`, `Actions` the verbs. */
 export interface AxiomCapability {
+	/** Always `allow`: a token is only ever granted capabilities, never denied them. */
 	Access: "allow";
+	/** The verbs the token may use: `create` for ingest, `read` for query, and so on. */
 	Actions: ("create" | "read" | "update" | "delete")[];
 }
 
