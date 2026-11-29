@@ -14,7 +14,11 @@ import type { PostErrorReviewInput } from "./post-error-review.type.js";
  * which is where {@link postErrorReview} reads thread authors, has no `[bot]` suffix, unlike REST's -- don't assume
  * the two match without checking again if this ever needs re-deriving.
  */
-export const SENTINEL_BOT_LOGINS: readonly string[] = ["the-holocron-sentinel", "the-holocron-sentinel-dev"];
+export const SENTINEL_BOT_LOGINS: readonly string[] = [
+	"the-holocron-sentinel",
+	"the-holocron-sentinel-dev",
+	"the-holocron-sentinel-preview",
+];
 
 /**
  * RIGHT-side line numbers a review comment can anchor to in one file's
