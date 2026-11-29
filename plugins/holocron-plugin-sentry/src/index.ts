@@ -1,7 +1,7 @@
 import type { Errors } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveRelayToken, resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveRelayToken, resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { SentryErrors, type SentryErrorsOptions } from "./capabilities/errors.js";
 import { sentryProbes } from "./probes/index.js";
 import { tokenProbe } from "./probes/token/token.js";
@@ -58,6 +58,9 @@ export function errors(ctx: PluginContext): Errors {
 	return new SentryErrors(ctx.client, { org: ctx.options.org, team: ctx.options.team }, ctx.relayClient);
 }
 
+/** The environment variable of the token `whoami` reports on. */
+const GENERAL_TOKEN = "HOLOCRON_SENTRY_TOKEN";
+
 /** Creates the Sentry plugin: its probes, a `connection` probe and the `errors` capability. */
 export function createPlugin(options: SentryPluginOptions) {
 	const ctx = createContext(options);
@@ -78,6 +81,20 @@ export function createPlugin(options: SentryPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// `whoami` reads the general token (`HOLOCRON_SENTRY_TOKEN`), the one the plugin resolves by default; the Comlink and
+		// release tokens are checked by `probe sentry token --environment`. Sentry has no endpoint through which a token
+		// describes itself, so there is no lifetime reader and the rotation rows say the provider does not expose it.
+		whoami: whoamiAction({
+			provider: "sentry",
+			token: () => resolveToken(options),
+			verify: async (token) => {
+				const result = await verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch });
+				return result.ok
+					? { ...result, subject: `${result.subject} (the general token, ${GENERAL_TOKEN})` }
+					: result;
+			},
+			tokens,
+		}),
 		capabilities: {
 			errors: () => errors(ctx),
 		},
