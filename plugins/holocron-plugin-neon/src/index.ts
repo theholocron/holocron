@@ -16,8 +16,11 @@ import { verifyToken } from "./verify-token.js";
 
 /** Options for the Neon plugin: the token lookup inputs plus the project it is bound to. */
 export interface NeonPluginOptions extends ResolveTokenInput {
-	/** Neon project id this plugin is bound to. Required. */
-	projectId: string;
+	/**
+	 * Neon project id this plugin is bound to. Needed by the `storage` capability only: `whoami`, the `connection`
+	 * probe and `mintToken` work without it, so `holocron provider neon token` loads with no Neon block in the config.
+	 */
+	projectId?: string;
 	/** Override base URL for tests. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
@@ -32,11 +35,8 @@ export interface PluginContext {
 	client: () => NeonClient;
 }
 
-/** Builds the plugin context from its options; throws when `projectId` is missing. */
-export function createContext(options: NeonPluginOptions): PluginContext {
-	if (!options.projectId) {
-		throw new Error("@theholocron/holocron-plugin-neon requires `projectId` in options");
-	}
+/** Builds the plugin context from its options; nothing is required until a capability asks for the project. */
+export function createContext(options: NeonPluginOptions = {}): PluginContext {
 	let client: NeonClient | undefined;
 	return {
 		options,
@@ -49,13 +49,17 @@ export function createContext(options: NeonPluginOptions): PluginContext {
 	};
 }
 
-/** Builds the `storage` capability for the context's project. */
+/** Builds the `storage` capability for the context's project; throws when `projectId` is missing. */
 export function storage(ctx: PluginContext): Storage {
-	return new NeonStorage(ctx.client, { projectId: ctx.options.projectId });
+	const { projectId } = ctx.options;
+	if (!projectId) {
+		throw new Error("@theholocron/holocron-plugin-neon requires `projectId` in options");
+	}
+	return new NeonStorage(ctx.client, { projectId });
 }
 
 /** Creates the Neon plugin: its `connection` probe and the `storage` capability. */
-export function createPlugin(options: NeonPluginOptions) {
+export function createPlugin(options: NeonPluginOptions = {}) {
 	const ctx = createContext(options);
 	return {
 		name: "@theholocron/holocron-plugin-neon",

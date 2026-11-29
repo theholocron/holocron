@@ -35,8 +35,10 @@ Token resolution order:
 
 ```
 
-- `projectId` (required) — the Neon project id. The plugin binds to
-  this project; every method operates within it.
+- `projectId` (required for `storage`) — the Neon project id. The `storage`
+  capability binds to this project; every method operates within it.
+  `holocron provider neon whoami` and `provider neon token` need no project, so
+  they run with no Neon block in the config.
 
 ## What's implemented
 

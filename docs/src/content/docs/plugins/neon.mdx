@@ -17,11 +17,13 @@ import { getPlugins } from "../../../lib/registry.ts";
 ```ts
 providers: {
   storage: ["neon", {
-    // Required: Neon project id
+    // Neon project id; the `storage` capability needs it
     projectId: "aged-bar-12345678",
   }],
 }
 ```
+
+`holocron provider neon whoami` and `holocron provider neon token --env <layer>` need no project and run with no Neon block in the config.
 
 ## Authentication
 
