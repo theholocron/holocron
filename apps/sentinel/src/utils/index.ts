@@ -19,5 +19,6 @@ export * from "./scope-fix/index.js";
 export * from "./sentinel-axiom-dataset/index.js";
 export * from "./sentinel-check-name/index.js";
 export * from "./sentry-config/index.js";
+export * from "./serves-default-branch/index.js";
 export * from "./validate-config/index.js";
 export * from "./webhook/index.js";
