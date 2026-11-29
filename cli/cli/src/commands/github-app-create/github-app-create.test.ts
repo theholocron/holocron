@@ -310,4 +310,89 @@ describe("runGithubAppCreate end to end", () => {
 			err.mockRestore();
 		}
 	});
+
+	describe("with a collector", () => {
+		it("hands the App's id, key and webhook secret to it instead of a file, never printing a value", async () => {
+			const collect = vi.fn();
+			const makeDir = vi.fn();
+			const isIgnored = vi.fn(() => "ignored" as const);
+			const exists = vi.fn(() => false);
+			const { input, lines, written, close } = setup({ collect, makeDir, isIgnored, exists });
+			const report = await runGithubAppCreate(input);
+			expect(report).toEqual({ status: "ok", slug: "the-app-dev", appId: 42 });
+			expect(collect).toHaveBeenCalledExactlyOnceWith([
+				{ name: "SENTINEL_GITHUB_APP_ID", value: "42" },
+				{ name: "SENTINEL_GITHUB_APP_PRIVATE_KEY", value: PEM },
+				{ name: "SENTINEL_WEBHOOK_SECRET", value: "WHSECRET" },
+			]);
+			// No file is chosen, checked, written or waited on.
+			expect(written).toEqual([]);
+			expect(makeDir).not.toHaveBeenCalled();
+			expect(isIgnored).not.toHaveBeenCalled();
+			expect(exists).not.toHaveBeenCalled();
+			const said = lines.join("\n");
+			for (const secret of ["AAAA", "WHSECRET"]) expect(said).not.toContain(secret);
+			expect(said).toContain("created the-app-dev (App id 42)");
+			expect(said).toContain("https://github.com/apps/the-app-dev/installations/new");
+			expect(said).not.toContain("delete it when you are done");
+			expect(close).toHaveBeenCalledTimes(1);
+			expect(input.openUrl).toHaveBeenCalledWith("http://127.0.0.1:9/");
+		});
+
+		it("needs no private file, so a tracked path, an existing file and Windows are no obstacle", async () => {
+			const collect = vi.fn();
+			const { input } = setup({
+				collect,
+				platform: "win32",
+				isIgnored: () => "tracked",
+				exists: () => true,
+			});
+			expect((await runGithubAppCreate(input)).status).toBe("ok");
+			expect(collect).toHaveBeenCalledOnce();
+		});
+
+		it("names the webhook secret as the caller asks", async () => {
+			const collect = vi.fn();
+			const { input } = setup({ collect, webhookSecretVar: "HOOK_SECRET" });
+			await runGithubAppCreate(input);
+			const names = (collect.mock.calls[0]![0] as Array<{ name: string }>).map((entry) => entry.name);
+			expect(names).toEqual(["SENTINEL_GITHUB_APP_ID", "SENTINEL_GITHUB_APP_PRIVATE_KEY", "HOOK_SECRET"]);
+		});
+
+		it("still stops before the browser opens when the manifest is unreadable", async () => {
+			const collect = vi.fn();
+			const { input, lines } = setup({
+				collect,
+				readFile: () => {
+					throw new Error("ENOENT");
+				},
+			});
+			expect(await runGithubAppCreate(input)).toEqual({ status: "fail" });
+			expect(collect).not.toHaveBeenCalled();
+			expect(lines.join("\n")).toContain("could not read the manifest");
+		});
+
+		it("reports an App whose credentials the collector could not keep, naming the App and its settings, not a value", async () => {
+			const collect = vi.fn(() => {
+				throw new Error("no room");
+			});
+			const { input, lines } = setup({ collect, org: "theholocron" });
+			const report = await runGithubAppCreate(input);
+			expect(report).toEqual({ status: "fail", slug: "the-app-dev", appId: 42 });
+			const said = lines.join("\n");
+			expect(said).toContain("created the-app-dev, but its credentials were not kept: no room");
+			expect(said).toContain("https://github.com/organizations/theholocron/settings/apps/the-app-dev/advanced");
+			for (const secret of ["AAAA", "WHSECRET"]) expect(said).not.toContain(secret);
+		});
+
+		it("points at the account's settings when there is no organization", async () => {
+			const { input, lines } = setup({
+				collect: () => {
+					throw new Error("no room");
+				},
+			});
+			await runGithubAppCreate(input);
+			expect(lines.join("\n")).toContain("https://github.com/settings/apps/the-app-dev/advanced");
+		});
+	});
 });
