@@ -60,6 +60,12 @@ export SLACK_BOT_TOKEN=xoxb-...
 The bot must be invited to the channel before it can post: `/invite @YourBotName`
 :::
 
+## Who the token is
+
+`holocron provider slack whoami` calls `auth.test` and prints the bot user and workspace, then the token's declared rotation and permissions. Slack does not report when a bot token was created or expires, so the age and expiry rows say the lifetime is not exposed.
+
+Slack has no API that makes a bot token: one is made by installing the app to a workspace, so `holocron new api-token slack` is not offered. Rotate it by reinstalling the app and storing the new `xoxb-` token.
+
 ## What `notifications` provides
 
 - `send(channel, message)` — post a plain-text message to a channel id. Falls back to `defaultChannel` when `channel` is an empty string.
