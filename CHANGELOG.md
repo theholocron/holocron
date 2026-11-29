@@ -1,3 +1,9 @@
+## [5.0.0-alpha.564](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.563...v5.0.0-alpha.564) (2026-11-29)
+
+### Features
+
+* **plugins:** ✨ whoami for codecov and turbo ([#2710](https://github.com/theholocron/holocron/issues/2710)) ([2ad1559](https://github.com/theholocron/holocron/commit/2ad1559ea807d7d84afe60deda9e7c6e67c867be)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [5.0.0-alpha.563](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.562...v5.0.0-alpha.563) (2026-11-29)
 
 ### Bug Fixes
