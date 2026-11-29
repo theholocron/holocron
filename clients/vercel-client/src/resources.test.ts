@@ -66,6 +66,12 @@ describe("projects.create", () => {
 		});
 	});
 
+	it("sends a null framework, which asks for no preset", async () => {
+		const { client, calls } = makeClient([{ body: { id: "p2", name: "fn", framework: null } }]);
+		await client.projects.create({ name: "fn", framework: null });
+		expect(calls[0]?.body).toEqual({ name: "fn", framework: null });
+	});
+
 	it("includes gitRepository when repo is provided", async () => {
 		const { client, calls } = makeClient([{ body: { id: "p2", name: "new-app" } }]);
 		await client.projects.create({ name: "new-app", repo: "org/repo" });
@@ -76,6 +82,13 @@ describe("projects.create", () => {
 });
 
 describe("projects.update", () => {
+	it("sends a framework, null included, and nothing else it was not given", async () => {
+		const { client, calls } = makeClient([{ body: { id: "p1", name: "fn", framework: null } }]);
+		await client.projects.update("p1", { framework: null });
+		expect(calls[0]?.method).toBe("PATCH");
+		expect(calls[0]?.body).toEqual({ framework: null });
+	});
+
 	it("PATCH /v9/projects/{id}", async () => {
 		const { client, calls } = makeClient([{ body: { id: "p1", name: "my-app" } }]);
 		await client.projects.update("p1", {

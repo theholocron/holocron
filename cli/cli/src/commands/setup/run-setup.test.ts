@@ -963,7 +963,11 @@ describe("runSetup", () => {
 			});
 		const instanceLoader = (
 			loaded: ReturnType<typeof instanceLoaded>,
-			calls: { projects: string[]; domains: Array<[string, string]> }
+			calls: {
+				projects: string[];
+				domains: Array<[string, string]>;
+				frameworks?: Array<string | null | undefined>;
+			}
 		) =>
 			makeLoaderWith(loaded, {
 				"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: { list: async () => [] } }),
@@ -971,8 +975,9 @@ describe("runSetup", () => {
 					deployment: {
 						providerName: "vercel",
 						domain: "demo.example",
-						ensureProject: async (input: { name: string }) => {
+						ensureProject: async (input: { name: string; framework?: string | null }) => {
 							calls.projects.push(input.name);
+							calls.frameworks?.push(input.framework);
 							return { id: input.name, name: input.name };
 						},
 						ensureCustomDomain: async (projectId: string, hostname: string) => {
@@ -984,6 +989,23 @@ describe("runSetup", () => {
 					dns: { listRecords: async () => [], upsertRecord: async () => ({}) },
 				}),
 			});
+
+		it("makes the instance's project with no framework preset, and leaves the app's own project's alone", async () => {
+			const calls = {
+				projects: [] as string[],
+				domains: [] as Array<[string, string]>,
+				frameworks: [] as Array<string | null | undefined>,
+			};
+			const loaded = instanceLoaded();
+			await runSetup({
+				loaded,
+				context: { repoRoot: "/tmp/test" },
+				loader: instanceLoader(loaded, calls),
+				print: () => {},
+			});
+			// The app's own project is made with the provider's default (nothing asked); the instance's asks for none (null).
+			expect(calls.frameworks).toEqual([undefined, null]);
+		});
 
 		it("makes the instance's own project and domain beside the app's", async () => {
 			const calls = { projects: [] as string[], domains: [] as Array<[string, string]> };

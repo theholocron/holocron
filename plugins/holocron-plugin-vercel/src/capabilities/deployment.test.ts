@@ -111,6 +111,48 @@ describe("VercelDeployment.ensureProject", () => {
 		});
 	});
 
+	it("creates a project with no framework preset when asked for null", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 404, text: "not found" },
+			{ status: 201, body: project({ id: "prj_new", name: "fn", framework: null }) },
+		]);
+		const result = await deployment.ensureProject({ name: "fn", framework: null });
+		expect(calls[1]?.method).toBe("POST");
+		expect(calls[1]?.body).toEqual({ name: "fn", framework: null });
+		expect(result.framework).toBeUndefined();
+	});
+
+	it("takes the preset off an existing project when asked for null, so a bare function is not built as an app", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ id: "prj_fn", name: "fn", framework: "nextjs" }) },
+			{ status: 200, body: project({ id: "prj_fn", name: "fn", framework: null }) },
+		]);
+		const result = await deployment.ensureProject({ name: "fn", framework: null });
+		expect(calls).toHaveLength(2);
+		expect(calls[1]?.method).toBe("PATCH");
+		expect(calls[1]?.url).toContain("/v9/projects/prj_fn");
+		expect(calls[1]?.body).toEqual({ framework: null });
+		expect(result.framework).toBeUndefined();
+	});
+
+	it("changes nothing on an existing project that already has no preset", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ id: "prj_fn", name: "fn", framework: null }) },
+		]);
+		await deployment.ensureProject({ name: "fn", framework: null });
+		expect(calls).toHaveLength(1);
+	});
+
+	it("sets a named framework on an existing project that has another", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ id: "prj_x", name: "x", framework: "nextjs" }) },
+			{ status: 200, body: project({ id: "prj_x", name: "x", framework: "remix" }) },
+		]);
+		const result = await deployment.ensureProject({ name: "x", framework: "remix" });
+		expect(calls[1]?.body).toEqual({ framework: "remix" });
+		expect(result.framework).toBe("remix");
+	});
+
 	it("uses defaultFramework override when supplied", async () => {
 		const { deployment, calls } = makeDeployment(
 			[

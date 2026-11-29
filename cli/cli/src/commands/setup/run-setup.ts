@@ -637,7 +637,8 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 		if (instance) {
 			steps.push(
 				await runStep("deployment", `ensureProject ${instance.project}`, dryRun, async () => {
-					await deploy.ensureProject({ name: instance.project });
+					// An instance is a bare function, never an app: no framework preset, or Vercel's build rejects it.
+					await deploy.ensureProject({ name: instance.project, framework: null });
 				})
 			);
 			print(formatStep(steps[steps.length - 1]));
