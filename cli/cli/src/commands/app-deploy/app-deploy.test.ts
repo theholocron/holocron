@@ -104,7 +104,7 @@ describe("runAppDeploy", () => {
 			expect(s.stage.mock.calls[0]![0]).not.toHaveProperty("omitCrons");
 			expect(s.stage.mock.calls[1]![0]).toMatchObject({
 				omitCrons: true,
-				outDir: "/r/apps/sentinel/.vercel-deploy-preview",
+				outDir: "/r/apps/sentinel/.vercel-deploy-no-crons",
 			});
 			expect(s.deployFiles.mock.calls[0]![0]).toMatchObject({
 				projectId: "sentinel",
@@ -113,7 +113,7 @@ describe("runAppDeploy", () => {
 			});
 			expect(s.deployFiles.mock.calls[1]![0]).toMatchObject({
 				projectId: "sentinel-preview",
-				dir: "/r/apps/sentinel/.vercel-deploy-preview",
+				dir: "/r/apps/sentinel/.vercel-deploy-no-crons",
 				target: "production",
 			});
 		});

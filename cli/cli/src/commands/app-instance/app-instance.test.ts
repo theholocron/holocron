@@ -41,6 +41,43 @@ describe("appInstance", () => {
 		expect(appInstance("sentinel", { instances: {} }, "preview").production).toBe(false);
 	});
 
+	describe("the crons option: which instance runs them", () => {
+		const options = (crons: unknown) => ({ crons, instances: { preview } });
+
+		it("keeps the crons in the preview payload and leaves them out of production's when preview runs them", () => {
+			expect(appInstance("sentinel", options("preview"), "preview")).toMatchObject({ omitCrons: false });
+			expect(appInstance("sentinel", options("preview"), "production")).toMatchObject({
+				project: "sentinel",
+				production: true,
+				omitCrons: true,
+			});
+		});
+
+		it("is production by default and when named, so preview leaves them out and production keeps them", () => {
+			for (const crons of [undefined, "production"]) {
+				expect(appInstance("sentinel", options(crons), "preview").omitCrons).toBe(true);
+				expect(appInstance("sentinel", options(crons), "production").omitCrons).toBe(false);
+			}
+		});
+
+		it("refuses a value that is neither instance", () => {
+			expect(() => appInstance("sentinel", options("both"), "production")).toThrow(
+				/"production" or "preview", got "both"/
+			);
+		});
+
+		it("refuses preview running the crons when no preview instance is declared", () => {
+			expect(() => appInstance("sentinel", { crons: "preview" }, "production")).toThrow(
+				/needs `instances.preview`/
+			);
+		});
+
+		it("never drops the crons of an app that declares no instance", () => {
+			expect(appInstance("sentinel", {}, "production").omitCrons).toBe(false);
+			expect(appInstance("sentinel", {}, "preview").omitCrons).toBe(false);
+		});
+	});
+
 	it("does not read a preview instance for production", () => {
 		expect(appInstance("sentinel", { instances: { preview } }, "production").project).toBe("sentinel");
 	});

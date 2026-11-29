@@ -75,10 +75,17 @@ preview` on every such release (built as a plain run, with no changed-paths filt
   reviewers, which would let the job through. The preview instance has no gate. The repository is public, so required
   reviewers are available. Not built: `setup` setting the reviewers (the `environments` capability may not carry them), so
   they are a human step.
-- **Crons stay with production.** `/api/scheduled` and its `CRON_SECRET` belong to the production project (the dispatch
-  of `sync-incidents` and the others, #2609). The preview Environment leaves `CRON_SECRET` and `SENTINEL_SCHEDULE_REPO`
-  out, so its `/api/scheduled` answers 503 and a call that reaches it does nothing. The staged preview payload leaves
-  `crons` out of `vercel.json` so Vercel does not call it at all.
+- **The instance whose App holds this repository's installation runs the crons.** `/api/scheduled` dispatches a workflow
+  (`sync-incidents` and the others, #2609) through "the App's installation on `SENTINEL_REPO`", so the App that is installed
+  on this repository is the only one that can. An earlier version of this spec left the crons with production; that does not
+  survive routing by installation, because taking the production App off this repository would make every cron answer "no
+  installation" and the Checkly heartbeats would alert again. So the `crons` option of the `deployment` options names the
+  instance that runs them (`"production"` by default; Sentinel sets `"preview"`): its payload keeps `crons` in `vercel.json`,
+  the other's leaves them out so Vercel does not call an instance that cannot dispatch, and only that instance takes
+  `CRON_SECRET` in its `repo.secrets.deploy` entry. Sentinel's production `deploy` script is now `holocron deploy sentinel
+--env production`, which stages that payload without the crons. Order matters when moving the installation: give the
+  preview Environment its `CRON_SECRET`, sync and deploy it first (both instances then dispatch for a while, which is safe:
+  the workflows' `concurrency` groups keep two runs from overlapping), then move the installation, then redeploy production.
 - **`setup` makes what an API allows.** The Vercel project, its domain and the DNS record come from `setup` and the plugins
   that already do this for production, beside the production project and idempotent. The App, its installation and its
   permissions are what no API completes: they are human steps, and `doctor github-app` skips the preview App's row until its
@@ -119,7 +126,7 @@ does not make the App (GitHub's manifest flow needs a click) and has no row for 
 
 Unit tests over injected IO: `parseAppEnv()` returns the layer for each environment, `layerEnvironment()` names the
 Environment, the deploy filter and the missing-secret failure run before anything is sent, `deploy`/`sync` pick the project
-and domain of an instance, the staged preview payload has no `crons`, and `probe generated check` is clean for the new
+and domain of an instance, the payload of the instance that does not run the crons has none, and `probe generated check` is clean for the new
 caller. `doctor secrets` shows the `preview` column. **Not verified, and the maintainer's to run:** the Vercel project and
 domain creation, that a project's own production deployment serves the domain, the App's permissions and installation, that
 `workflow_run` fires after the release workflow, and the move of this repository's installation to the preview App.
@@ -129,7 +136,7 @@ domain creation, that a project's own production deployment serves the domain, t
 1. This spec.
 2. The `preview` layer: `ENVIRONMENT_LAYERS`, `parseAppEnv()`, `sync`, `doctor secrets` and the token tables (`tokens.mdx` per
    layer, `PluginToken.expect`), docs and tests.
-3. `instances.preview` in the config schema; `deploy <app>` and `sync <app>` use it; the staged payload without `crons`.
+3. `instances.preview` in the config schema; `deploy <app>` and `sync <app>` use it; the staged payload without `crons` for the instance that does not run them (the `crons` option).
 4. `setup` makes the project and domain; the manifest and `githubApps` entry; `doctor github-app` reads it.
 5. Two hand-maintained workflows on `workflow_run` of the release (preview from `alpha`, production from `main`); Sentinel's
    release-time `deploy` task removed; the push trigger dropped from production's caller; the `sentinel-production`
