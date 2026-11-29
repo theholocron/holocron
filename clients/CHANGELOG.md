@@ -1,3 +1,10 @@
+## [1.58.0-alpha.61](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.60...clients-v1.58.0-alpha.61) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ new api-token makes a token through the provider's own API ([#2686](https://github.com/theholocron/holocron/issues/2686)) ([383ceb7](https://github.com/theholocron/holocron/commit/383ceb7947692d11e5065fe279ecfbe8a269a1a7)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+* **cli:** ✨ provider whoami for Vercel and Cloudflare tokens ([#2685](https://github.com/theholocron/holocron/issues/2685)) ([e596baf](https://github.com/theholocron/holocron/commit/e596baffe37b943ea6781f9b4cc4e1de2f0b73c3)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [1.58.0-alpha.60](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.59...clients-v1.58.0-alpha.60) (2026-11-29)
 
 ### Bug Fixes
