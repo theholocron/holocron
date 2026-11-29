@@ -29,6 +29,7 @@ Token resolution order (matches the standard 4-step precedence set by
 # Generate a Netlify API token (see vendor docs), then:
 holocron new token netlify <TOKEN>
 holocron check token netlify    # verify
+holocron provider netlify whoami  # who the token is, what it may do
 ```
 
 ## Config
