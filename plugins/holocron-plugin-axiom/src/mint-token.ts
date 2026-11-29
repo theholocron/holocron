@@ -86,11 +86,10 @@ export async function mintAxiomToken(input: MintTokenInput, options: MintAxiomTo
 		...(created.expiresAt ? { expiresAt: created.expiresAt } : {}),
 		notes: [
 			`the token reaches the \`${dataset}\` dataset only, with no organization capability`,
-			...(unscoped.length > 0
-				? [
-						`not requested, because Axiom documents no capability for it: ${unscoped.join(", ")}; run \`holocron probe axiom token --environment ${input.layer}\` to see what the token reaches`,
-					]
-				: []),
+			...unscoped.map(
+				(permission) =>
+					`\`${permission}\` was not requested, because Axiom documents no capability for it; run \`holocron probe axiom token --environment ${input.layer}\` to see what the token reaches`
+			),
 		],
 	};
 }
