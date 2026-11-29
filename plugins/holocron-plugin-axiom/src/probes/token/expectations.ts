@@ -25,3 +25,10 @@ const RULES: Record<Permission, Rule> = { read: "required", ingest: "required", 
 export const EXPECTED: TokenExpectation = {
 	permissions: { local: RULES, dev: RULES, ci: RULES, prod: RULES },
 };
+
+/**
+ * Where the personal access token that makes API tokens (`HOLOCRON_AXIOM_PERSONAL_TOKEN`) is held: a maintainer's own
+ * machine (`local`) only, never `ci`. It has no permission model to declare: a personal token can do everything its
+ * owner can. Change it and the personal-token note in `tokens.mdx` together.
+ */
+export const PERSONAL_EXPECTED: TokenExpectation = { layers: ["local"] };

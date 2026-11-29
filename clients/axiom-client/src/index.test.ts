@@ -96,6 +96,27 @@ describe("datasets.query", () => {
 	});
 });
 
+describe("tokens.create", () => {
+	const caps = { logs: { ingest: { Access: "allow", Actions: ["create"] } } } as const;
+
+	it("posts to /v2/tokens with the org id header and returns the secret", async () => {
+		const { fetch, calls } = stubFetch([{ body: { id: "t1", name: "n", token: "xaat-new" } }]);
+		const client = createAxiomClient({ token: "pat", orgId: "acme-1a2b", fetch });
+		const made = await client.tokens.create({ name: "n", datasetCapabilities: caps as never });
+		expect(made.token).toBe("xaat-new");
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toContain("/v2/tokens");
+		expect(calls[0]?.headers["x-axiom-org-id"]).toBe("acme-1a2b");
+		expect(calls[0]?.body).toEqual({ name: "n", datasetCapabilities: caps });
+	});
+
+	it("sends no org header without an orgId", async () => {
+		const { client, calls } = makeClient([{ body: { id: "u1" } }]);
+		await client.user.me();
+		expect(calls[0]?.headers["x-axiom-org-id"]).toBeUndefined();
+	});
+});
+
 describe("datasets.create", () => {
 	it("POST /v2/datasets", async () => {
 		const { client, calls } = makeClient([{ status: 201, body: { id: "d2", name: "new-logs" } }]);

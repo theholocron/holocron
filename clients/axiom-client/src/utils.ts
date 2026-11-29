@@ -11,6 +11,11 @@ export interface AxiomClientOptions {
 	baseUrl?: string;
 	/** Override fetch for testing. Defaults to globalThis.fetch. */
 	fetch?: typeof fetch;
+	/**
+	 * The organization id, sent as `X-Axiom-Org-Id`. A personal access token needs it; an API token does not (and when it
+	 * is sent it must match the token's organization).
+	 */
+	orgId?: string;
 	/** Structured logger for request/response diagnostics. Defaults to a no-op. */
 	logger?: Logger;
 	/** Reports transport failures and unexpected 5xx. Defaults to a no-op. */
@@ -23,6 +28,7 @@ export function createAxiomRestClient(opts: AxiomClientOptions): RestClient {
 		token: opts.token,
 		vendor: "Axiom",
 		fetch: opts.fetch,
+		...(opts.orgId ? { extraHeaders: { "x-axiom-org-id": opts.orgId } } : {}),
 		logger: opts.logger,
 		errors: opts.errors,
 	});

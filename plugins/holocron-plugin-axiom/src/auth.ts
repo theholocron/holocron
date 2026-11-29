@@ -1,5 +1,6 @@
 import {
 	AuthError,
+	createFeatureResolver,
 	createResolveToken,
 	type PluginToken,
 	type ResolveTokenInput,
@@ -7,7 +8,7 @@ import {
 } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
-import { EXPECTED } from "./probes/token/expectations.js";
+import { EXPECTED, PERSONAL_EXPECTED } from "./probes/token/expectations.js";
 import { verifyToken } from "./verify-token.js";
 
 export { AuthError };
@@ -23,6 +24,17 @@ export const resolveToken = createResolveToken({
 		"or run: holocron new token axiom <TOKEN>",
 });
 
+/**
+ * Resolves the Axiom **personal access token** that `holocron provider axiom token` makes API tokens with, from
+ * `HOLOCRON_AXIOM_PERSONAL_TOKEN`, the `credentials` providers or the keyring entry `axiom.personal`. It never falls
+ * back to the dataset API token above, which cannot make tokens.
+ */
+export const resolvePersonalToken = createFeatureResolver({
+	envName: "HOLOCRON_AXIOM_PERSONAL_TOKEN",
+	keyringKey: "axiom.personal",
+	vendor: "Axiom personal access",
+});
+
 /** Every token this plugin takes, for `holocron doctor secrets --verify`, with what each layer's token must and must not be able to do. */
 export const tokens: PluginToken[] = [
 	{
@@ -33,4 +45,5 @@ export const tokens: PluginToken[] = [
 			verifyToken(token, { dataset: resolveValue(["AXIOM_DATASET"], undefined, { prefix: PREFIX }) }),
 		expect: EXPECTED,
 	},
+	{ ...resolvePersonalToken.token, optional: true, expect: PERSONAL_EXPECTED },
 ];

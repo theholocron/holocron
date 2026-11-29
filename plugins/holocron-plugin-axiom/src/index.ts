@@ -6,12 +6,13 @@
  * for auth + config docs.
  */
 
-import type { Logs } from "@theholocron/cli";
+import type { Logs, MintTokenInput } from "@theholocron/cli";
 import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createEnvLookup, firstEnv } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { AxiomLogs, type AxiomLogsOptions } from "./capabilities/logs.js";
+import { mintAxiomToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type AxiomClient, createAxiomClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -93,6 +94,14 @@ export function createPlugin(options: AxiomPluginOptions) {
 				verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch, dataset: ctx.options.dataset }),
 			tokens,
 		}),
+		// Needs a personal access token and the org id, not the dataset API token above (see `mintAxiomToken`).
+		mintToken: (input: MintTokenInput) =>
+			mintAxiomToken(input, {
+				dataset: ctx.options.dataset,
+				env: options.env,
+				baseUrl: options.baseUrl,
+				fetch: options.fetch,
+			}),
 		capabilities: {
 			logs: () => logs(ctx),
 		},
