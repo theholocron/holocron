@@ -1,3 +1,4 @@
+import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { createPlugin, PostmanTooling } from "./index.js";
@@ -61,5 +62,22 @@ describe("createPlugin", () => {
 		// Direct fetch call to verify URL formation:
 		await fakeFetch(new URL("/me", "https://test.invalid").toString());
 		expect(captured).toBe("https://test.invalid/me");
+	});
+});
+
+describe("createPlugin — whoami", () => {
+	it("reports the user and says the key's lifetime is not exposed", async () => {
+		const { fetch } = stubFetch([{ body: { user: { email: "me@example.com" } } }]);
+		const rows = await createPlugin({ workspaceId: "ws", cliToken: "pmak-test", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "postman:whoami:identity")).toMatchObject({
+			status: "ok",
+			detail: "user @ me@example.com",
+		});
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
+	});
+
+	it("fails with how to set a token when there is none", async () => {
+		const rows = await createPlugin({ workspaceId: "ws", env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows[0]).toMatchObject({ id: "postman:whoami:token", status: "fail" });
 	});
 });

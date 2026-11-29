@@ -6,9 +6,9 @@
  */
 
 import type { Tooling } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { PostmanTooling, type PostmanToolingOptions } from "./capabilities/tooling.js";
 import { createPostmanClient, type PostmanClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -78,6 +78,13 @@ export function createPlugin(options: PostmanPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Postman exposes no creation or expiry time for an API key, so no `lifetime`: the rotation row says so.
+		whoami: whoamiAction({
+			provider: "postman",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			tooling: () => tooling(ctx),
 		},
