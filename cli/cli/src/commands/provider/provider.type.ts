@@ -2,8 +2,8 @@ import type { LoadedConfig, ProviderOptions, ResolvedTuple } from "../../config/
 import type { PluginLoader, ProviderRow, RuntimeContext } from "../../plugin/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 
-/** The three things a provider may offer next to its capabilities. */
-export type ProviderActionName = "setup" | "doctor" | "whoami";
+/** What a provider may offer next to its capabilities; `token` is its `mintToken`, which the CLI runs. */
+export type ProviderActionName = "setup" | "doctor" | "whoami" | "token";
 
 export interface RunProviderInput {
 	/** The loaded config. */
@@ -26,7 +26,13 @@ export interface RunProviderInput {
 	 * reading the packages' configs from `context.repoRoot`.
 	 */
 	workspaceProviders?: ResolvedTuple[];
-	/** `--yes`: do not ask before `setup` changes things (required without a terminal). */
+	/** `token`: the layer that will hold the new token (`--env`). */
+	env?: string;
+	/** `token`: the name the vendor shows (`--name`). */
+	name?: string;
+	/** `token`: days until the token stops working (`--expires-in`). */
+	expiresInDays?: number;
+	/** `--yes`: do not ask before `setup` or `token` changes things (required without a terminal). */
 	yes?: boolean;
 	/** Defaults to a loader over the config. */
 	loader?: PluginLoader;
@@ -49,6 +55,12 @@ export interface ProviderArgs extends GlobalArgs {
 	provider?: string;
 	action?: string;
 	yes: boolean;
+	/** `token`: `--env`, the layer that will hold the new token. */
+	env?: string;
+	/** `token`: `--name`, the name the vendor shows. */
+	name?: string;
+	/** `token`: `--expires-in`, days until the token stops working. */
+	expiresIn?: number;
 	/** `--with`: `key=value` pairs and option files, laid over each other in order. */
 	with?: string[];
 }

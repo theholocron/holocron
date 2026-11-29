@@ -35,7 +35,7 @@ naming how to set one. No value is ever printed.
 ### Part 2: minting
 
 The optional `mintToken(input)` on a plugin (`PluginExtras.mintToken`, `MintTokenInput`, `MintTokenResult`) asks the
-vendor's API to make a token and returns the value once. `holocron new api-token <provider> --env <layer>` calls it (`new token` already stores a token in the keyring)
+vendor's API to make a token and returns the value once. `holocron provider <name> token --env <layer>` calls it (`new token` already stores a token in the keyring; the maintainer chose the `provider` home over a separate `new api-token`)
 and gives the value to `handOffSecret()`, the private `.holocron/.private/.credentials` import file the other
 hand-offs use. The value is never printed, logged or returned to a row. The CLI cannot write a 1Password Environment, so
 the person imports the file; the old value is not revoked until the person says so (`--revoke-old` names it by id).

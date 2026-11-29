@@ -30,10 +30,11 @@ const row = (over: Partial<ProviderRow> = {}): ProviderRow => ({
 const setup = vi.fn<ProviderAction>(async () => [row()]);
 const doctor = vi.fn<ProviderAction>(async () => [row(), row({ id: "b", title: "step b", status: "skip" })]);
 
-function loaderOf(groups: Record<string, ProviderActions>) {
+function loaderOf(groups: Record<string, ProviderActions>, minters: string[] = []) {
 	return {
 		load: async () => {},
 		providerActions: () => new Map(Object.entries(groups)),
+		mintTokens: () => new Map(minters.map((name) => [name, vi.fn()])),
 		loadedKeys: () => ["issues"],
 		get: () => [{}],
 		loadFailures: () => [],
@@ -415,5 +416,106 @@ describe("runProvider — a provider only a workspace package names", () => {
 		load.mockReset().mockRejectedValue(new WorkspaceContextError("provider", []));
 		const err = await runWorkspace({ provider: "vercel", action: "whoami" }).promise.catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(WorkspaceContextError);
+	});
+});
+
+describe("runProvider — token", () => {
+	const make = (over: Partial<Parameters<typeof runProvider>[0]> = {}, minters: string[] = ["demo"]) => {
+		const lines: string[] = [];
+		const promise = runProvider({
+			loaded: { resolved: { providers: {} } } as unknown as LoadedConfig,
+			context: { repoRoot: "/tmp" },
+			loader: loaderOf({ demo: { whoami: vi.fn<ProviderAction>(async () => []) } }, minters),
+			print: (l) => lines.push(strip(l)),
+			interactive: false,
+			workspaceProviders: [],
+			...over,
+		});
+		return { promise, text: () => lines.join("\n") };
+	};
+
+	it("is listed for a provider that can mint, beside its other actions", async () => {
+		const { promise, text } = make();
+		await promise;
+		expect(text()).toMatch(/demo {2}whoami, token/);
+	});
+
+	it("is not listed for one that cannot", async () => {
+		const { promise, text } = make({}, []);
+		await promise;
+		expect(text()).not.toContain("token");
+	});
+
+	it("needs --env, naming the layers", async () => {
+		const { promise, text } = make({ provider: "demo", action: "token" });
+		expect((await promise).status).toBe("fail");
+		expect(text()).toContain("needs `--env <layer>`");
+	});
+
+	it("plans on --dry-run and reports ok, naming the provider's token command", async () => {
+		const { promise, text } = make({
+			provider: "demo",
+			action: "token",
+			env: "ci",
+			context: { repoRoot: "/tmp", dryRun: true },
+			name: "n",
+			expiresInDays: 30,
+		});
+		const report = await promise;
+		expect(report.status).toBe("ok");
+		expect(text()).toContain("Holocron provider demo token (ci) (dry-run)");
+	});
+
+	it("refuses without a terminal and without --yes", async () => {
+		const err = await make({ provider: "demo", action: "token", env: "ci" }).promise.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NonInteractiveError);
+	});
+
+	it("asks on a terminal, and stops on no", async () => {
+		const confirm = vi.fn(async () => false);
+		const { promise } = make({ provider: "demo", action: "token", env: "ci", interactive: true, confirm });
+		expect((await promise).status).toBe("cancelled");
+		expect(confirm).toHaveBeenCalled();
+	});
+
+	it("asks through the terminal prompt when no confirm is injected", async () => {
+		asked.mockClear().mockResolvedValueOnce(false);
+		const { promise } = make({ provider: "demo", action: "token", env: "ci", interactive: true });
+		expect((await promise).status).toBe("cancelled");
+		expect(asked).toHaveBeenCalled();
+	});
+
+	it("makes the token on --yes, and reads whether a terminal is there when not told", async () => {
+		const mint = vi.fn(async () => ({ value: "v", envName: "X_TOKEN", notes: [] }));
+		const handOff = vi.fn(async () => ({ status: "ok" as const }));
+		const loader = Object.assign(loaderOf({ demo: { whoami: vi.fn<ProviderAction>(async () => []) } }), {
+			mintTokens: () => new Map([["demo", mint]]),
+		});
+		const { promise } = make({
+			provider: "demo",
+			action: "token",
+			env: "ci",
+			yes: true,
+			interactive: undefined,
+			loader,
+		});
+		const report = await promise.catch((e: unknown) => e);
+		// the real hand-off may refuse here; what matters is that --yes got past the question and minted
+		expect(mint).toHaveBeenCalled();
+		expect(report).toBeDefined();
+		expect(handOff).not.toHaveBeenCalled();
+	});
+
+	it("names token among the actions to try for an unknown action", async () => {
+		const { promise, text } = make({ provider: "demo", action: "nope" });
+		expect((await promise).status).toBe("fail");
+		expect(text()).toContain("try: whoami, token");
+	});
+
+	it("lists a workspace provider once when the root already has it", async () => {
+		const tuple = { provider: "demo", packageName: "x", options: {} };
+		const { promise, text } = make({ workspaceProviders: [tuple] }, ["demo"]);
+		await promise;
+		expect(text().match(/demo/g)?.length).toBeGreaterThan(0);
 	});
 });

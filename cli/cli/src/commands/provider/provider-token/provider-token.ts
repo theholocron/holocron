@@ -1,5 +1,5 @@
 /**
- * `holocron new api-token <provider> --env <layer>`: make a token through the provider's own API and hand it to the
+ * `holocron provider <name> token --env <layer>`: make a token through the provider's own API and hand it to the
  * private import file, so nobody visits the vendor's page for it (#2682, spec `tech-token-minting`). The provider
  * decides what the token may do from its own declaration for the layer (`PluginToken.expect`) and refuses a layer that
  * declares none. The value goes only to the private import file (`handOffSecret()`, mode 0600, never overwritten, deleted
@@ -14,19 +14,19 @@ import {
 	summariseChecks,
 } from "@theholocron/kyber/ui";
 
-import { ENVIRONMENT_LAYERS } from "../../credentials-environments/index.js";
-import { getLogger } from "../../observability/logger/index.js";
+import { ENVIRONMENT_LAYERS } from "../../../credentials-environments/index.js";
+import { getLogger } from "../../../observability/logger/index.js";
 import {
 	assertPluginsResolvable,
 	type MintToken,
 	PluginLoader,
 	type ProviderRow,
 	WorkspaceContextError,
-} from "../../plugin/index.js";
-import { createScrubber } from "../probe/index.js";
-import { handOffSecret } from "../secret-handoff/index.js";
-import { resolveEnvironmentId } from "../secrets-sync/resolve-environment-id/index.js";
-import type { ApiTokenReport, RunApiTokenNewInput } from "./api-token-new.type.js";
+} from "../../../plugin/index.js";
+import { createScrubber } from "../../probe/index.js";
+import { handOffSecret } from "../../secret-handoff/index.js";
+import { resolveEnvironmentId } from "../../secrets-sync/resolve-environment-id/index.js";
+import type { ProviderTokenReport, RunProviderTokenInput } from "./provider-token.type.js";
 
 const row = (
 	id: string,
@@ -35,7 +35,7 @@ const row = (
 	detail: string,
 	problems: string[] = []
 ): ProviderRow => ({
-	id: `api-token:${id}`,
+	id: `provider-token:${id}`,
 	title,
 	status,
 	detail,
@@ -45,11 +45,15 @@ const row = (
 /** `20261128` of a date. */
 const stamp = (d: Date): string => d.toISOString().slice(0, 10).replaceAll("-", "");
 
-export async function runApiTokenNew(input: RunApiTokenNewInput): Promise<ApiTokenReport> {
+export async function runProviderToken(input: RunProviderTokenInput): Promise<ProviderTokenReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
 	const dryRun = input.context.dryRun ?? false;
 	const { provider, layer } = input;
-	const finish = (status: ApiTokenReport["status"], rows: ProviderRow[], secrets: string[] = []): ApiTokenReport => {
+	const finish = (
+		status: ProviderTokenReport["status"],
+		rows: ProviderRow[],
+		secrets: string[] = []
+	): ProviderTokenReport => {
 		const scrub = createScrubber(secrets);
 		const clean = rows.map((r) => ({
 			...r,
@@ -60,11 +64,11 @@ export async function runApiTokenNew(input: RunApiTokenNewInput): Promise<ApiTok
 		printCheckRows(clean, print);
 		const summary = summariseChecks(clean);
 		printCheckSummary(summary, print);
-		getLogger().info({ ...summary, provider, layer, status }, `new api-token ${provider}`);
+		getLogger().info({ ...summary, provider, layer, status }, `provider ${provider} token`);
 		return { status, rows: clean };
 	};
 
-	print(`Holocron new api-token ${provider} (${layer})${dryRun ? " (dry-run)" : ""}`);
+	print(`Holocron provider ${provider} token (${layer})${dryRun ? " (dry-run)" : ""}`);
 	if (!(ENVIRONMENT_LAYERS as readonly string[]).includes(layer)) {
 		return finish("fail", [
 			row("layer", "layer", "fail", `\`${layer}\` is not a layer`, [
@@ -76,11 +80,11 @@ export async function runApiTokenNew(input: RunApiTokenNewInput): Promise<ApiTok
 	/* v8 ignore next -- the real loader is only built outside tests, which always inject one */
 	const loader = input.loader ?? new PluginLoader(input.loaded.resolved, input.context);
 	await loader.load();
-	assertPluginsResolvable(loader, "new api-token");
+	assertPluginsResolvable(loader, "provider");
 	let mint: MintToken | undefined = loader.mintTokens().get(provider);
 	if (!mint) {
 		try {
-			mint = await loader.loadMintToken(provider, {});
+			mint = await loader.loadMintToken(provider, input.options ?? {});
 		} catch (err) {
 			if (err instanceof WorkspaceContextError) throw err;
 			return finish("fail", [

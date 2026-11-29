@@ -54,7 +54,6 @@ const EVERY_COMMAND = [
 	"setup",
 	"list secrets",
 	"new secret",
-	"new api-token",
 	"sync secrets",
 	"new channel",
 	"setup notifications",

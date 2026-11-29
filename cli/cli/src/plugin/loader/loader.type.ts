@@ -59,7 +59,7 @@ export interface PluginExtras {
 	doctor?: ProviderAction;
 	/** Who the provider's token is and what it may do (`holocron provider <name> whoami`); optional. */
 	whoami?: ProviderAction;
-	/** Makes a token through the vendor's own API (`holocron new api-token <provider>`); optional. */
+	/** Makes a token through the vendor's own API (`holocron provider <name> token`); optional. */
 	mintToken?: MintToken;
 }
 
