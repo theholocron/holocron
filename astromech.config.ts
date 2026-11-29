@@ -86,7 +86,8 @@ export default defineConfig({
 		// files of an open pull request.
 		"sync-specs",
 		"preview-specs",
-		// Sentinel: the manual and stable-channel deploy; alpha releases deploy it from the release job.
+		// Sentinel: the manual production deploy, behind the `sentinel-production` approval. A stable release on `main`
+		// runs it (`deploy-sentinel-production.yml`); `alpha` goes to the preview instance (`deploy-sentinel-preview.yml`).
 		"deploy-sentinel",
 		// Sentinel: its secrets from 1Password to Vercel and the org, by hand when one rotates.
 		"sync-secrets",

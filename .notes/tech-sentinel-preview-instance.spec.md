@@ -51,28 +51,30 @@ Decided with the maintainer on 2026-11-27 and 2026-11-28.
   others; a repository has exactly one of the two, so no pull request is judged twice and Sentinel needs no branch routing.
   This is the epic's "reads the preview instance for pull requests to `alpha`". Moving this repository's own traffic to the
   preview App is a human step done after the instance is verified (below), and until then both are not installed together.
-- **Deploy on `workflow_run`.** A caller (`ci.deploy-sentinel-preview.yml`) runs after the release workflow finishes
-  successfully on `alpha`, so the release has published every package before the deploy reads the tags (#2657 makes the
-  lookup retry as well). It is a separate caller and job with its own concurrency group, and it deploys only when the
-  release changed Sentinel or a package it bundles (the paths `deploy on-release` already uses).
-- **Production deploys itself from `main`, and only from `main`.** Sentinel's release-time `deploy` task
-  (`on: release`) today names `channel: alpha`, and runs `pnpm run deploy`, which deploys with `--target production`: alpha
-  code reaches production on release. It changes to the default channel (`main`), so a stable release that changes Sentinel or
-  a package it bundles deploys production, through the machinery `deploy on-release` already has: it waits for npm to serve
-  the release's packages, diffs from the commit last deployed (`deployed/theholocron-sentinel`, so a missed deploy is made
-  up by the next release) and records the tag only after a success. The path trigger on a push to `main` that touches
-  `apps/sentinel/**` (`ci.deploy-sentinel.yml`) is dropped: it deploys before the release has published the bundled packages,
-  and the release job covers it. `workflow_dispatch` stays, as the way to re-run a deploy by hand. Both run under the
-  `sentinel-deploy` concurrency group, so two never overlap. Because `alpha` reaches `main` only when a stable release is cut,
-  production runs stable code and the preview instance runs `alpha`.
-- **A production deploy waits for an approval.** The production deploy job (the `deploy` job of the release workflow that
-  `deploy on-release` runs in, and the manual `deploy-sentinel` job) declares a GitHub Environment, `sentinel-production`,
-  with required reviewers, so the job stops at "waiting" until a reviewer approves it. A rejected or unanswered deploy
-  fails the job with no deploy and no `deployed/` tag, so the next stable release makes it up. The Vercel token the deploy
-  uses is stored as a secret of that Environment, so no other job can read it. The preview instance has no gate. Not
-  verified: that required reviewers are available on this repository's plan (they are free on a public repository and need a
-  paid plan on a private one), and whether the `environments` capability's GitHub implementation can set reviewers; if it
-  cannot, `setup` reports the reviewers as a `todo` and the maintainer sets them in the repository settings.
+- **Deploy on `workflow_run`.** A hand-maintained workflow (`deploy-sentinel-preview.yml`) runs after the `release` workflow
+  finishes a push to `alpha` successfully, so the release has published every package before the deploy reads the tags
+  (#2657 makes the lookup retry as well). It has its own concurrency group and runs `holocron deploy sentinel --env
+preview` on every such release (built as a plain run, with no changed-paths filter: a deploy is cheap and idempotent). It
+  is not a registry task, because Sentinel's config check reads the registry of the deployed Sentinel, so a new task id would
+  fail `validate:config` until a deploy knew it.
+- **Production deploys itself from `main`, and only from `main`.** Sentinel's release-time `deploy` task (`on: release`,
+  `channel: alpha`) ran `pnpm run deploy`, which deploys with `--target production`: alpha code reached production on
+  release. The task is removed. A second hand-maintained workflow (`deploy-sentinel-production.yml`) runs after the `release`
+  workflow finishes a push to `main` and calls the same `deploy-sentinel` job the manual run uses, passing the release commit
+  (`workflow_run` runs the default branch's copy of the file, so the commit to deploy is an input, not the checkout's default).
+  The path trigger on a push to `main` that touches `apps/sentinel/**` (`ci.deploy-sentinel.yml`) is dropped: it deployed
+  before the release had published the bundled packages. `workflow_dispatch` stays, as the way to re-run a deploy by hand.
+  Both runs share the `sentinel-deploy` concurrency group, so two never overlap. Because `alpha` reaches `main` only when a
+  stable release is cut, production runs stable code and the preview instance runs `alpha`. The `deployed/<package>` marker
+  tags of `deploy on-release` are not written for it: a release the deploy missed is made up by dispatching it by hand.
+- **A production deploy waits for an approval.** The one production deploy job (`ci/workflows/deploy-sentinel.yml`, run by
+  hand and by the `main` workflow) declares a GitHub Environment, `sentinel-production`, with required reviewers, so the job
+  stops at "waiting" until a reviewer approves it. A rejected or unanswered deploy fails the job and deploys nothing. The
+  Vercel token the deploy uses is a secret of that Environment, so no other job can read it. **The Environment, its
+  reviewers and its secret must exist before the first run:** GitHub makes a missing Environment on first use, with no
+  reviewers, which would let the job through. The preview instance has no gate. The repository is public, so required
+  reviewers are available. Not built: `setup` setting the reviewers (the `environments` capability may not carry them), so
+  they are a human step.
 - **Crons stay with production.** `/api/scheduled` and its `CRON_SECRET` belong to the production project (the dispatch
   of `sync-incidents` and the others, #2609). The preview Environment leaves `CRON_SECRET` and `SENTINEL_SCHEDULE_REPO`
   out, so its `/api/scheduled` answers 503 and a call that reaches it does nothing. The staged preview payload leaves
@@ -129,8 +131,10 @@ domain creation, that a project's own production deployment serves the domain, t
    layer, `PluginToken.expect`), docs and tests.
 3. `instances.preview` in the config schema; `deploy <app>` and `sync <app>` use it; the staged payload without `crons`.
 4. `setup` makes the project and domain; the manifest and `githubApps` entry; `doctor github-app` reads it.
-5. The `workflow_run` deploy caller for the preview instance; Sentinel's `deploy` task moved to the `main` channel; the push
-   trigger dropped from production's caller; the `sentinel-production` Environment on both production deploy jobs.
-6. Human steps, in order: the `preview` Environment in 1Password, `new github-app` and its installation, `setup`, `sync
+5. Two hand-maintained workflows on `workflow_run` of the release (preview from `alpha`, production from `main`); Sentinel's
+   release-time `deploy` task removed; the push trigger dropped from production's caller; the `sentinel-production`
+   Environment on the production deploy job.
+6. Human steps, in order: the `sentinel-production` Environment with its reviewers and the Vercel token as its secret (before
+   the first run of step 5), the `preview` Environment in 1Password, `new github-app` and its installation, `setup`, `sync
 sentinel --env preview`, the first deploy, a pull request's checks read from the preview App, then moving this repository's
    installation from the production App to it.

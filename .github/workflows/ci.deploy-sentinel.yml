@@ -9,10 +9,6 @@ name: deploy-sentinel
 run-name: "${{ github.event_name == 'workflow_dispatch' && 'Deploy Sentinel (manual)' || 'Deploy Sentinel' }}"
 
 on: # yamllint disable-line rule:truthy
-  push:
-    branches: [main]
-    paths:
-      - "apps/sentinel/**"
   workflow_dispatch: {}
 
 permissions:

@@ -112,13 +112,12 @@ const sentinelHost = `sentinel.${domain}`;
 const webhookUrl = `https://${sentinelHost}/api/webhook`;
 
 export default defineConfig({
-	// Redeploy after a release publishes (holocron#928, #930): the `deploy` job
-	// in the shared release workflow runs `holocron deploy on-release`,
-	// which reads this task from every workspace package. `paths` default to this
-	// package plus its `workspace:*` dependencies (the packages inlined into
-	// `dist/`).
+	// No release-time `deploy` task any more (it was `on: "release", channel: "alpha"`, holocron#928, #930): it ran
+	// `pnpm run deploy`, which deploys with `--target production`, so every alpha release put `alpha` code on the
+	// production servers. Production now deploys after a stable release on `main`, behind an approval
+	// (`.github/workflows/deploy-sentinel-production.yml`), and `alpha` deploys to the preview instance
+	// (`deploy-sentinel-preview.yml`): spec `tech-sentinel-preview-instance`, #2665.
 	tasks: [
-		{ name: "deploy", with: { on: "release", channel: "alpha" } },
 		// cwd tells the generated workflow which package directory to run
 		// from — the repo root is checked out, and this is a monorepo, so
 		// without it the CLI would load this repo's own root

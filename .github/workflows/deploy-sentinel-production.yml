@@ -1,0 +1,33 @@
+# HAND-MAINTAINED
+#
+# Production Sentinel, after a stable release (spec `tech-sentinel-preview-instance`, #2665). It runs once the `release`
+# workflow has finished a push to `main`, so the release has published every package the deploy installs, and it calls the
+# same deploy job as the manual run, which waits for a reviewer of the `sentinel-production` Environment. `alpha` code is
+# never deployed here: `alpha` goes to the preview instance (`deploy-sentinel-preview.yml`), which shares nothing with
+# production.
+#
+# `workflow_run` workflows run from the default branch's copy of this file, so the commit to deploy is passed in (`ref`),
+# not left to the checkout's default.
+
+name: deploy-sentinel-production
+
+run-name: "Deploy Sentinel (release ${{ github.event.workflow_run.head_sha }})"
+
+on: # yamllint disable-line rule:truthy
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-sentinel:
+    name: deploy-sentinel
+    # A dry run is a manual dispatch of the release workflow, and a failed release has nothing to deploy.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    uses: ./.github/workflows/deploy-sentinel.yml
+    with:
+      ref: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit

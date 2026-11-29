@@ -141,6 +141,14 @@ describe("the org area in this repo (#1820)", () => {
 			expect(check.tags).toEqual(["sentinel"]);
 			delete check.tags;
 		}
+		// The release-time `deploy` task (`on: release, channel: alpha`) is gone (#2665): it deployed `alpha` code to the
+		// production project. Production deploys after a stable release on `main`, behind an approval, and `alpha` goes to
+		// the preview instance, both from workflows of their own.
+		const tasksBefore = (expected as unknown as { tasks: { name?: string; with?: Record<string, unknown> }[] })
+			.tasks;
+		const releaseDeploy = tasksBefore.findIndex((task) => task.name === "deploy");
+		expect(tasksBefore[releaseDeploy]?.with).toEqual({ on: "release", channel: "alpha" });
+		tasksBefore.splice(releaseDeploy, 1);
 		// The tasks whose checks Sentinel posts carry `sentinel: true` (#2263); here, the two the root `astromech.config.ts` adds.
 		for (const task of (expected as unknown as { tasks: { name?: string; sentinel?: boolean }[] }).tasks) {
 			if (task.name === "validate:specs" || task.name === "validate:docs") task.sentinel = true;
