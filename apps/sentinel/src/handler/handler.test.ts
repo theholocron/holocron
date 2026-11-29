@@ -1872,6 +1872,62 @@ describe("handleWebhookRequest — role sync (holocron#1595)", () => {
 	});
 });
 
+describe("handleWebhookRequest — default branches (spec tech-sentinel-preview-instance)", () => {
+	const aboutRepoOn = (branch: string) => ({
+		handled: true as const,
+		event: {
+			type: "pull_request.opened" as const,
+			repo: "acme/app",
+			installationId: 5,
+			raw: { repository: { default_branch: branch } },
+		},
+	});
+
+	it("does nothing, and creates no client, for a repository whose default branch the instance does not serve", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue(aboutRepoOn("main") as never);
+		const waitUntil = vi.fn();
+		const res = await handleWebhookRequest(req(), { ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" }, { waitUntil });
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({
+			handled: false,
+			reason: "the default branch main is not served by this instance",
+		});
+		expect(waitUntil).not.toHaveBeenCalled();
+		expect(createInstallationClient).not.toHaveBeenCalled();
+	});
+
+	it("serves a repository whose default branch is listed", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue(aboutRepoOn("alpha") as never);
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		const pending: Promise<unknown>[] = [];
+		const res = await handleWebhookRequest(
+			req(),
+			{ ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" },
+			{ waitUntil: (p) => pending.push(p) }
+		);
+		expect(res.status).toBe(202);
+		expect(pending).toHaveLength(1);
+		await Promise.all(pending);
+	});
+
+	it("still serves an organization event, which names no repository", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue({
+			handled: true as const,
+			event: { type: "team.membership" as const, org: "acme", team: "gatekeepers", installationId: 5, raw: {} },
+		});
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		vi.mocked(runRoleSync).mockResolvedValue({ status: "skipped", reason: "off" });
+		const pending: Promise<unknown>[] = [];
+		const res = await handleWebhookRequest(
+			req(),
+			{ ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" },
+			{ waitUntil: (p) => pending.push(p) }
+		);
+		expect(res.status).toBe(202);
+		await Promise.all(pending);
+	});
+});
+
 describe("handleWebhookRequest — waitUntil (answer first, work after)", () => {
 	const teamEvent = {
 		handled: true as const,

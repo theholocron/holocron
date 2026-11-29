@@ -46,11 +46,16 @@ Decided with the maintainer on 2026-11-27 and 2026-11-28.
   Environment and the deploy filter (`repo.secrets.deploy`) has its own entry for `layer: "preview"`.
 - **The name `preview` means this instance.** In prose it is "the preview instance". It is not the per-pull-request Vercel
   preview deployment that the `deploy-preview` and `check-preview` tasks make; those tasks are not changed here.
-- **Routing is by installation, not by code.** An App only receives deliveries for the repositories it is installed on. The
-  preview App is installed on the repositories whose default branch is `alpha` (this one), and the production App on the
-  others; a repository has exactly one of the two, so no pull request is judged twice and Sentinel needs no branch routing.
-  This is the epic's "reads the preview instance for pull requests to `alpha`". Moving this repository's own traffic to the
-  preview App is a human step done after the instance is verified (below), and until then both are not installed together.
+- **Routing is by the repository's default branch.** Both Apps are installed on every repository, and each instance serves
+  the repositories whose default branch it names, `SENTINEL_DEFAULT_BRANCH` (`alpha` for the preview instance, `main` for
+  production). A delivery about any other repository is answered `handled: false` and does nothing; an organization event
+  (role sync) names no repository and is always served. A repository is judged by exactly one instance, a new `alpha` or
+  `main` repository routes itself, and nothing is listed by name. This replaces an earlier decision to route by which App is
+  installed where: production is installed on all repositories, GitHub cannot install an App on "all but one", and listing
+  the others by hand means every new repository has to be added to the right App. Unset, an instance serves everything (the
+  setting is what takes this repository, whose default branch is `alpha`, off production). Production must be given
+  `SENTINEL_DEFAULT_BRANCH=main` and redeployed before the preview App is installed here, or both judge the repository.
+  This is the epic's "reads the preview instance for pull requests to `alpha`".
 - **Deploy on `workflow_run`.** A hand-maintained workflow (`deploy-sentinel-preview.yml`) runs after the `release` workflow
   finishes a push to `alpha` successfully, so the release has published every package before the deploy reads the tags
   (#2657 makes the lookup retry as well). It has its own concurrency group and runs `holocron deploy sentinel --env

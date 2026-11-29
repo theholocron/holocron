@@ -262,6 +262,7 @@ import {
 	type ValidateConfigResult,
 	WebhookVerificationError,
 } from "../utils/index.js";
+import { servesDefaultBranch } from "../utils/serves-default-branch/index.js";
 import type { Env, HandleWebhookOptions, ResolutionContext } from "./handler.type.js";
 
 // Axiom transport config comes from the environment (utils/axiom-config.ts);
@@ -498,6 +499,19 @@ async function handle(request: Request, env: Env, defer?: DeferWork): Promise<Re
 	});
 	if (event.type === "installation.created" || event.type === "installation.deleted") {
 		return json({ handled: true, type: event.type });
+	}
+	// An instance serves the repositories whose default branch it names (`SENTINEL_DEFAULT_BRANCH`: the preview instance
+	// `alpha`, production `main`), so a repository is judged by one instance whichever Apps are installed on it.
+	const served = servesDefaultBranch(env.SENTINEL_DEFAULT_BRANCH, event.raw);
+	if (!served.serves) {
+		logger.info(
+			{ repo: event.repo, defaultBranch: served.defaultBranch, type: event.type },
+			"handleWebhookRequest: the repository's default branch is not served by this instance"
+		);
+		return json({
+			handled: false,
+			reason: `the default branch ${served.defaultBranch} is not served by this instance`,
+		});
 	}
 
 	// The signature is checked and the event read; what follows is the work. Answered at once when the platform can

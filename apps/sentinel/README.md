@@ -548,6 +548,16 @@ checks' verdicts are unchanged) and is left for its author to fix. A file GitHub
   D10 (org-portability) means installing it on another org/account
   later needs zero code changes.
 
+### Which repositories an instance serves: `SENTINEL_DEFAULT_BRANCH`
+
+Every Sentinel instance (production, the preview instance, the dev one) can be installed on every repository, so each
+says which repositories are its own by their **default branch**: `SENTINEL_DEFAULT_BRANCH` is that one branch name
+(`alpha` for the preview instance, `main` for production). A delivery about a repository whose default branch is
+another is answered `handled: false` and does nothing, and a new repository routes itself. An organization event
+(role sync) names no repository and is always served. Unset, every repository is served, as before. It is synced like the
+other `SENTINEL_` settings (`holocron sync sentinel --env <prod|preview>`); production needs `main` set and redeployed
+before the preview App is installed on a repository whose default branch is `alpha`, or both judge it.
+
 ### Role sync settings (optional)
 
 Role sync keeps Discord roles equal to GitHub teams (`docs/wiki/specifications/tech-sentinel-role-sync.spec.md`). It is off unless all three are in the deploy env: `SENTINEL_REPO` (it was `SENTINEL_ROLE_SYNC_REPO` and `SENTINEL_SCHEDULE_REPO`, which held the same repository) (`owner/repo` whose default-branch config declares the Discord layout), `HOLOCRON_DISCORD_BOT_TOKEN` and `HOLOCRON_USER_SYNC_TOKEN` (the `github.user-sync` token). Put them in the 1Password Environment `Sentinel` and run `holocron sync secrets --env Sentinel`.
