@@ -3,13 +3,13 @@ import { stripVTControlCharacters } from "node:util";
 import { NonInteractiveError } from "@theholocron/kyber/ui";
 import { describe, expect, it, vi } from "vitest";
 
-import type { LoadedConfig } from "../../config/index.js";
-import { type MintToken, type PluginLoader, WorkspaceContextError } from "../../plugin/index.js";
+import type { LoadedConfig } from "../../../config/index.js";
+import { type MintToken, type PluginLoader, WorkspaceContextError } from "../../../plugin/index.js";
 const realHandOff = vi.hoisted(() => vi.fn(async () => ({ status: "ok" as const })));
-vi.mock("../secret-handoff/index.js", () => ({ handOffSecret: realHandOff }));
+vi.mock("../../secret-handoff/index.js", () => ({ handOffSecret: realHandOff }));
 
-import { runApiTokenNew } from "./api-token-new.js";
-import type { RunApiTokenNewInput } from "./api-token-new.type.js";
+import { runProviderToken } from "./provider-token.js";
+import type { RunProviderTokenInput } from "./provider-token.type.js";
 
 const SECRET = "cf-secret-value-123";
 const now = () => new Date("2026-11-28T12:00:00Z");
@@ -33,11 +33,11 @@ function loaderOf(minters: Record<string, MintToken>, loadMint?: PluginLoader["l
 	} as unknown as PluginLoader;
 }
 
-function run(over: Partial<RunApiTokenNewInput> = {}, minters?: Record<string, MintToken>) {
+function run(over: Partial<RunProviderTokenInput> = {}, minters?: Record<string, MintToken>) {
 	const lines: string[] = [];
 	const mint = vi.fn<MintToken>(async () => made);
 	const handOff = vi.fn(async () => ({ status: "ok" as const }));
-	const promise = runApiTokenNew({
+	const promise = runProviderToken({
 		loaded: { resolved: {} } as LoadedConfig,
 		context: { repoRoot: "/tmp/repo" },
 		provider: "cloudflare",
@@ -53,7 +53,7 @@ function run(over: Partial<RunApiTokenNewInput> = {}, minters?: Record<string, M
 	return { promise, text: () => lines.join("\n"), mint, handOff };
 }
 
-describe("runApiTokenNew", () => {
+describe("runProviderToken", () => {
 	it("makes the token, hands it to the private import file and never prints it", async () => {
 		const { promise, text, mint, handOff } = run();
 		const report = await promise;

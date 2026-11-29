@@ -1,6 +1,5 @@
 import type { Argv, CommandModule } from "yargs";
 
-import { apiTokenNewCommand } from "../api-token-new/api-token-new.command.js";
 import { authSetCommand } from "../auth/auth-set.command.js";
 import { githubAppCreateCommand } from "../github-app-create/index.js";
 import { type GlobalArgs } from "../global-args/index.js";
@@ -35,7 +34,6 @@ export const newCommand: CommandModule<GlobalArgs, GlobalArgs> = {
 			.command(issueCreateCommand as never)
 			.command(newWorkCommand as never)
 			.command(authSetCommand as never)
-			.command(apiTokenNewCommand as never)
 			.command(tunnelUpCommand as never)
 			.command(newDomainCommand as never)
 			.command(newIncidentCommand as never)

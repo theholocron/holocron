@@ -17,7 +17,7 @@ const providerArgs = (y: Argv<GlobalArgs>): Argv<ProviderArgs> =>
 		})
 		.positional("action", {
 			type: "string",
-			describe: "`setup`, `doctor` or `whoami` (omit to list the provider's)",
+			describe: "`setup`, `doctor`, `whoami` or `token` (omit to list the provider's)",
 		})
 		.option("with", {
 			type: "string",
@@ -26,10 +26,23 @@ const providerArgs = (y: Argv<GlobalArgs>): Argv<ProviderArgs> =>
 				"The provider's options when the config does not name it (or to override its entry): a `key=value` pair, " +
 				"or a `.json`, `.ts` or `.js` file holding the options object; repeat to add more, a later one wins",
 		})
+		.option("env", {
+			type: "string",
+			describe: "`token`: the layer that will hold the new token: local, dev, ci, prod or preview",
+		})
+		.option("name", {
+			type: "string",
+			describe: "`token`: the name the vendor shows (default holocron-<provider>-<layer>-<date>)",
+		})
+		.option("expires-in", {
+			type: "number",
+			describe:
+				"`token`: days until the token stops working, where the vendor enforces one (default: the declared rotation)",
+		})
 		.option("yes", {
 			type: "boolean",
 			default: false,
-			describe: "Run `setup` without asking first (required without a terminal)",
+			describe: "Run `setup` or `token` without asking first (required without a terminal)",
 		});
 
 export const providerCommand: CommandModule<GlobalArgs, ProviderArgs> = {
@@ -48,6 +61,9 @@ export const providerCommand: CommandModule<GlobalArgs, ProviderArgs> = {
 			...(argv.provider ? { provider: argv.provider } : {}),
 			...(argv.action ? { action: argv.action } : {}),
 			...(options ? { options } : {}),
+			...(argv.env ? { env: argv.env } : {}),
+			...(argv.name ? { name: argv.name } : {}),
+			...(argv.expiresIn === undefined ? {} : { expiresInDays: argv.expiresIn }),
 			yes: argv.yes,
 		});
 		if (report.status === "fail") process.exitCode = 1;

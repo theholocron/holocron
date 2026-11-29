@@ -59,7 +59,6 @@ export const COMMAND_CONTEXTS = {
 	setup: "workspace",
 	"list secrets": "workspace",
 	"new secret": "workspace",
-	"new api-token": "workspace",
 	"sync secrets": "workspace",
 	// `new tunnel` calls the `tunnels` and `dns` providers, so their packages must be resolvable.
 	"new tunnel": "workspace",

@@ -100,4 +100,34 @@ describe("provider command", () => {
 		expect("options" in input).toBe(false);
 		expect(process.exitCode).toBe(1);
 	});
+
+	it("passes --env, --name and --expires-in for the token action, and leaves them out otherwise", async () => {
+		await yargs([
+			"provider",
+			"cloudflare",
+			"token",
+			"--env",
+			"ci",
+			"--name",
+			"n",
+			"--expires-in",
+			"30",
+			"--cwd",
+			"/repo",
+		])
+			.option("cwd", { type: "string" })
+			.option("dry-run", { type: "boolean", default: false })
+			.command(providerCommand as never)
+			.parseAsync();
+		expect(runProvider.mock.calls[0]![0]).toMatchObject({
+			provider: "cloudflare",
+			action: "token",
+			env: "ci",
+			name: "n",
+			expiresInDays: 30,
+		});
+		await run();
+		const plain = runProvider.mock.calls[1]![0];
+		expect(["env", "name", "expiresInDays"].some((k) => k in plain)).toBe(false);
+	});
 });

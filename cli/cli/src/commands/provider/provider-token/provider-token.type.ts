@@ -1,13 +1,15 @@
-import type { LoadedConfig } from "../../config/index.js";
-import type { PluginLoader, ProviderRow, RuntimeContext } from "../../plugin/index.js";
-import type { HandOffSecretInput, HandOffSecretResult } from "../secret-handoff/index.js";
+import type { LoadedConfig, ProviderOptions } from "../../../config/index.js";
+import type { PluginLoader, ProviderRow, RuntimeContext } from "../../../plugin/index.js";
+import type { HandOffSecretInput, HandOffSecretResult } from "../../secret-handoff/index.js";
 
-/** What `holocron new api-token` is run with. */
-export interface RunApiTokenNewInput {
+/** What `holocron provider <name> token` is run with. */
+export interface RunProviderTokenInput {
 	loaded: LoadedConfig;
 	context: RuntimeContext;
 	/** Which provider makes the token (`cloudflare`, `vercel`). */
 	provider: string;
+	/** The provider's options for one the config does not name (`--with`, a workspace package's), over its entry's. */
+	options?: ProviderOptions;
 	/** The layer that will hold it: `local`, `dev`, `ci`, `prod` or `preview`. The provider's declaration for the layer says what it may do. */
 	layer: string;
 	/** The name the vendor shows. Default `holocron-<provider>-<layer>-<yyyymmdd>`. */
@@ -30,8 +32,8 @@ export interface RunApiTokenNewInput {
 	now?: () => Date;
 }
 
-/** How a `new api-token` run ended. */
-export interface ApiTokenReport {
+/** How a `provider token` run ended. */
+export interface ProviderTokenReport {
 	/** `fail` when a row failed, `cancelled` when the person said no, `dry-run` when nothing was made, else `ok`. */
 	status: "ok" | "fail" | "cancelled" | "dry-run";
 	/** What was done, one row per step. Never carries the token's value. */

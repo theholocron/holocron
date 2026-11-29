@@ -1,6 +1,6 @@
 import type { EnvironmentLayer } from "../../credentials-environments/index.js";
 
-/** What `holocron new api-token` asks a plugin to make. */
+/** What `holocron provider <name> token` asks a plugin to make. */
 export interface MintTokenInput {
 	/** The name the token is made with, as the vendor shows it (`holocron-cloudflare-ci-20261128`). */
 	name: string;
@@ -27,7 +27,7 @@ export interface MintTokenResult {
 }
 
 /**
- * A plugin's way to make a token through the vendor's own API (`holocron new api-token <provider>`), with a more
+ * A plugin's way to make a token through the vendor's own API (`holocron provider <name> token`), with a more
  * powerful bootstrap token it already resolves. It fails closed: a layer with no declared permissions is refused, never
  * answered with an unscoped token.
  */
