@@ -1,3 +1,9 @@
+## [5.0.0-alpha.563](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.562...v5.0.0-alpha.563) (2026-11-29)
+
+### Bug Fixes
+
+* **neon:** 🐛 load without a projectId so provider neon whoami and token run with no Neon block ([#2707](https://github.com/theholocron/holocron/issues/2707)) ([26a8c77](https://github.com/theholocron/holocron/commit/26a8c774086dfc82b194359f38c7fb94d7a15c3b)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [5.0.0-alpha.562](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.561...v5.0.0-alpha.562) (2026-11-29)
 
 ### Features
