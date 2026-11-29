@@ -1,3 +1,22 @@
+## [5.0.0-alpha.559](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.558...v5.0.0-alpha.559) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ an instance declares where its secrets come from, and which tokens are a person's ([#2693](https://github.com/theholocron/holocron/issues/2693)) ([17e3414](https://github.com/theholocron/holocron/commit/17e3414c6261b080bf6b5be694e850b1b49cbd4c)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+* **cli:** ✨ the steps that make an instance, over seams ([#2699](https://github.com/theholocron/holocron/issues/2699)) ([a2a9797](https://github.com/theholocron/holocron/commit/a2a9797204398d6a36fccd37a7d514b91b51f207)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+
+### Documentation
+
+* **specs:** 📚️ one command makes a whole instance and names only the tokens to create ([#2692](https://github.com/theholocron/holocron/issues/2692)) ([d490dc3](https://github.com/theholocron/holocron/commit/d490dc3943ceb97a20340ffaa499d988167b8347)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2701](https://github.com/theholocron/holocron/issues/2701)) ([a692c21](https://github.com/theholocron/holocron/commit/a692c2120484e89aa17a5bcdfbca8b62217c61ee))
+
+### CI
+
+* **sentinel:** 👷 🔐 the preview deploy holds its own Vercel token in a sentinel-preview Environment ([#2690](https://github.com/theholocron/holocron/issues/2690)) ([774f4ac](https://github.com/theholocron/holocron/commit/774f4acb5b883b838687bd36cf997ddc82bbad75)), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.558](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.557...v5.0.0-alpha.558) (2026-11-29)
 
 ### Features
