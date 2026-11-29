@@ -1,3 +1,9 @@
+## [1.58.0-alpha.62](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.61...clients-v1.58.0-alpha.62) (2026-11-29)
+
+### Features
+
+* **neon:** ✨ whoami and token minting ([#2696](https://github.com/theholocron/holocron/issues/2696)) ([dcbc51f](https://github.com/theholocron/holocron/commit/dcbc51fae4aa7492b6ad29c6c4037883bc530179)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [1.58.0-alpha.61](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.60...clients-v1.58.0-alpha.61) (2026-11-29)
 
 ### Features
