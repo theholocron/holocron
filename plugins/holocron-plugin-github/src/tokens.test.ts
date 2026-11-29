@@ -18,6 +18,10 @@ describe("the github tokens declaration", () => {
 		}
 	});
 
+	it("names the page that makes each token, for `holocron new instance`", () => {
+		for (const token of tokens) expect(token.page).toBe("https://github.com/settings/personal-access-tokens/new");
+	});
+
 	it("has a resolver for each token, by its environment variable", () => {
 		expect(Object.keys(TOKEN_RESOLVERS).sort()).toEqual(tokens.map((t) => t.envName).sort());
 	});

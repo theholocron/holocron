@@ -82,6 +82,11 @@ export interface PluginToken {
 	 */
 	optional?: boolean;
 	/**
+	 * The vendor's own page that makes this token, so `holocron new instance` can tell a person where to make it
+	 * (`tech-new-instance-command`). A public address, never a credential.
+	 */
+	page?: string;
+	/**
 	 * Which layers hold this token and what it must and must not be able to do in each (#2149). One declaration that the
 	 * token probes, the doctor and the docs check read through `tokenExpectations()`; see `TokenExpectation`.
 	 */

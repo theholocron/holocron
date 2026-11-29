@@ -13,9 +13,12 @@ import {
 } from "./auth.js";
 import { EXPECTED } from "./probes/token/expectations.js";
 
-/** Adds what a layer's token must and must not be able to do (`EXPECTED`, by `envName`) to a token. */
+/** The page that makes a fine-grained personal access token, where every token of this plugin is made. */
+const TOKEN_PAGE = "https://github.com/settings/personal-access-tokens/new";
+
+/** Adds what a layer's token must and must not be able to do (`EXPECTED`, by `envName`) and where it is made to a token. */
 function declared(token: PluginToken): PluginToken {
-	return { ...token, expect: EXPECTED[token.envName] };
+	return { ...token, page: TOKEN_PAGE, expect: EXPECTED[token.envName] };
 }
 
 /**

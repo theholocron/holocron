@@ -137,8 +137,15 @@ describe("the org area in this repo (#1820)", () => {
 		// And the preview instance (#2663): a project of its own beside production's, which the `deployment` options name.
 		const deploymentOptions = (providers.deployment as { tuple: { options: Record<string, unknown> } }).tuple
 			.options;
+		// With where its secrets come from (#2679): made up, constants and copied from `prod`.
 		expect(deploymentOptions.instances).toEqual({
-			preview: { project: "sentinel-preview", domain: "sentinel-preview.theholocron.dev" },
+			preview: {
+				project: "sentinel-preview",
+				domain: "sentinel-preview.theholocron.dev",
+				generate: ["CRON_SECRET"],
+				values: { HOLOCRON_ENVIRONMENT: "preview", SENTINEL_DEFAULT_BRANCH: "alpha" },
+				copy: ["HOLOCRON_AXIOM_ORG", "SENTINEL_REPO"],
+			},
 		});
 		delete deploymentOptions.instances;
 		// And the instance that runs the crons (#2665): the preview App holds this repository's installation, and a cron
