@@ -6,7 +6,7 @@
 # again if they still disagree, #2657). Production is `deploy-sentinel-production.yml`, behind an approval; this one has none.
 #
 # `holocron deploy sentinel --env preview` checks that the `sentinel-preview` project serves its domain before it writes
-# anything, builds, stages without the crons (they are production's) and deploys as that project's production target.
+# anything, builds, stages with the crons (this instance runs them: its App holds the installation, `crons: "preview"`) and deploys as that project's production target.
 
 name: deploy-sentinel-preview
 

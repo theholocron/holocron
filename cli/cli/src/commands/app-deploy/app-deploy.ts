@@ -76,7 +76,7 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 			const result = input.stage({
 				packageDir: app.dir,
 				print,
-				...(instance.omitCrons ? { omitCrons: true, outDir: join(app.dir, ".vercel-deploy-preview") } : {}),
+				...(instance.omitCrons ? { omitCrons: true, outDir: join(app.dir, ".vercel-deploy-no-crons") } : {}),
 			});
 			if (result.status === "fail" || !result.outDir) {
 				return fail(`stage: ${result.message ?? "no payload was made"}`);
