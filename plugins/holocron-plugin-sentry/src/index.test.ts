@@ -1,3 +1,4 @@
+import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { createPlugin } from "./index.js";
@@ -47,5 +48,29 @@ describe("the token probe", () => {
 		}
 		expect(calls.some((c) => c.includes("/organizations/my-org/projects/"))).toBe(true);
 		expect(calls.some((c) => c.includes("sntryu_tok"))).toBe(true);
+	});
+});
+
+describe("createPlugin — whoami", () => {
+	it("names the organization and says it is the general token, without the value", async () => {
+		const { fetch } = stubFetch([{ body: [{ slug: "acme" }] }]);
+		const rows = await createPlugin({ cliToken: "secret-tok", fetch }).whoami({ dryRun: false });
+		const identity = rows.find((r) => r.id === "sentry:whoami:identity");
+		expect(identity).toMatchObject({ status: "ok" });
+		expect(identity?.detail).toContain("org: acme");
+		expect(identity?.detail).toContain("the general token, HOLOCRON_SENTRY_TOKEN");
+		expect(JSON.stringify(rows)).not.toContain("secret-tok");
+		expect(rows.find((r) => r.id === "sentry:whoami:permissions")?.status).toBe("skip");
+	});
+
+	it("fails the identity row when Sentry refuses the token", async () => {
+		const { fetch } = stubFetch([{ status: 401, body: { detail: "bad" } }]);
+		const rows = await createPlugin({ cliToken: "tok", fetch }).whoami({ dryRun: false });
+		expect(rows[0]).toMatchObject({ id: "sentry:whoami:identity", status: "fail" });
+	});
+
+	it("fails with how to set a token when there is none", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows[0]).toMatchObject({ id: "sentry:whoami:token", status: "fail" });
 	});
 });

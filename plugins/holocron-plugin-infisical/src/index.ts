@@ -7,9 +7,9 @@
  */
 
 import type { Vault } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { InfisicalVault, type InfisicalVaultOptions } from "./capabilities/vault.js";
 import { createInfisicalClient, type InfisicalClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -52,7 +52,7 @@ export function vault(ctx: PluginContext): Vault {
 	});
 }
 
-/** Creates the Infisical plugin: its `connection` probe and the `vault` capability. */
+/** Creates the Infisical plugin: its `connection` probe, `whoami` and the `vault` capability. */
 export function createPlugin(options: InfisicalPluginOptions) {
 	const ctx = createContext(options);
 	return {
@@ -66,6 +66,12 @@ export function createPlugin(options: InfisicalPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		whoami: whoamiAction({
+			provider: "infisical",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			vault: () => vault(ctx),
 		},

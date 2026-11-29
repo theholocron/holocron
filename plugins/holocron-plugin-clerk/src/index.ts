@@ -6,9 +6,9 @@
  */
 
 import type { Auth } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { ClerkAuth } from "./capabilities/auth.js";
 import { type ClerkClient, createClerkClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -62,6 +62,12 @@ export function createPlugin(options: ClerkPluginOptions = {}) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		whoami: whoamiAction({
+			provider: "clerk",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			auth: () => auth(ctx),
 		},

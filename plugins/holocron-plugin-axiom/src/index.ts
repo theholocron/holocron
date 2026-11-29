@@ -7,10 +7,10 @@
  */
 
 import type { Logs } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createEnvLookup, firstEnv } from "@theholocron/env-utils/lookup";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { AxiomLogs, type AxiomLogsOptions } from "./capabilities/logs.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type AxiomClient, createAxiomClient } from "./rest.js";
@@ -60,7 +60,7 @@ export function logs(ctx: PluginContext): Logs {
 	return new AxiomLogs(ctx.client, { dataset: ctx.options.dataset });
 }
 
-/** Creates the Axiom plugin: the `connection` and `token` probes and the `logs` capability. */
+/** Creates the Axiom plugin: the `connection` and `token` probes, the `whoami` action and the `logs` capability. */
 export function createPlugin(options: AxiomPluginOptions) {
 	const ctx = createContext(options);
 	return {
@@ -84,6 +84,15 @@ export function createPlugin(options: AxiomPluginOptions) {
 					}),
 			}),
 		},
+		// Axiom exposes no created or expiry time for the token in use (`GET /v2/tokens/{id}` needs the token's id, which a
+		// token cannot read about itself), so there is no `lifetime` and the rotation row says so.
+		whoami: whoamiAction({
+			provider: "axiom",
+			token: () => resolveToken(options),
+			verify: (token) =>
+				verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch, dataset: ctx.options.dataset }),
+			tokens,
+		}),
 		capabilities: {
 			logs: () => logs(ctx),
 		},

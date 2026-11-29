@@ -13,9 +13,9 @@ import type {
 	MonitoringHeartbeatInput,
 	MonitoringStatusPageInput,
 } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { ChecklyMonitoring } from "./capabilities/monitoring.js";
 import { checklyProbes } from "./probes/index.js";
 import { tokenProbe } from "./probes/token/token.js";
@@ -102,6 +102,14 @@ export function createPlugin(options: ChecklyPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Checkly exposes no created or expiry time for an API key, so `whoami` has no `lifetime` reader and its
+		// expiry and age rows say the provider does not expose them.
+		whoami: whoamiAction({
+			provider: "checkly",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			monitoring: () => monitoring(ctx),
 		},

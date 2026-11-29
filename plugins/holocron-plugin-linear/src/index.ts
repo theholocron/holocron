@@ -6,9 +6,9 @@
  */
 
 import type { Issues, Projects, ProviderAction } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { kindLabels } from "./capabilities/issue-kind.js";
 import { LinearIssues } from "./capabilities/issues.js";
 import { LinearProjects } from "./capabilities/projects.js";
@@ -113,7 +113,7 @@ function providerAction(
 	};
 }
 
-/** Creates the plugin: a `connection` probe, `setup` and `doctor`, and the `issues` and `projects` capabilities. */
+/** Creates the plugin: a `connection` probe, `setup`, `doctor` and `whoami`, and the `issues` and `projects` capabilities. */
 export function createPlugin(options: LinearPluginOptions) {
 	return {
 		name: "@theholocron/holocron-plugin-linear",
@@ -126,6 +126,14 @@ export function createPlugin(options: LinearPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Linear exposes neither a personal API key's age nor its expiry, so there is no `lifetime` reader and the
+		// rotation rows say it is not exposed.
+		whoami: whoamiAction({
+			provider: "linear",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		setup: providerAction(options, linearSetup),
 		doctor: providerAction(options, linearDoctor),
 		capabilities: {

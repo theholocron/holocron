@@ -6,7 +6,7 @@
  */
 
 import type { Credentials, Vault } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
 import { type VerifyInput, verifyOpInstalled } from "./auth.js";
 import { OpCredentials } from "./capabilities/credentials.js";
@@ -88,6 +88,15 @@ export function createPlugin(options: OpPluginOptions = {}) {
 				exportEnvironmentDeps(new OpCredentials(ctx.shell), options.repoRoot ?? process.cwd())
 			),
 		},
+		// `op` holds the session, so there is no token value, no declared permissions and no expiry to read: `whoami` shows
+		// who `op whoami` says is signed in, and says the provider exposes no lifetime.
+		whoami: whoamiAction({
+			provider: "1password",
+			token: () => "",
+			verify: (token) => verifyToken(token, { spawn: options.spawn, binary: options.binary }),
+			tokens: [],
+			proveWith: "holocron doctor secrets --env local,dev",
+		}),
 		capabilities: {
 			vault: () => vault(ctx),
 			credentials: () => credentials(ctx),

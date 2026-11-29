@@ -42,3 +42,17 @@ describe("createPlugin", () => {
 		expect(requestedUrl).toContain("/v2/datasets/explicit-ds");
 	});
 });
+
+describe("createPlugin - whoami", () => {
+	it("reports the identity of an accepted token", async () => {
+		const fetch = (async () =>
+			new Response(JSON.stringify({ id: "u1", email: "a@b.c" }), { status: 200 })) as typeof globalThis.fetch;
+		const rows = await createPlugin({ cliToken: "tok", env: {}, fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "axiom:whoami:identity")?.status).toBe("ok");
+	});
+
+	it("fails with no token", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows[0]).toMatchObject({ id: "axiom:whoami:token", status: "fail" });
+	});
+});

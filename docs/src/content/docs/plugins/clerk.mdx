@@ -45,6 +45,12 @@ export HOLOCRON_CLERK_SECRET_KEY=sk_live_xxx
 - `ensureWebhookApp()` — provisions a Svix webhook app (idempotent)
 - `ensureRelaySource()` — the Comlink relay source for Clerk, which is the one source with a manual step (below)
 
+## `holocron provider clerk whoami`
+
+Read-only. An `identity` row names the Clerk instance the secret key belongs to (`GET /v1/instance`; a refused key fails the run). Clerk's Backend API does not say when a secret key was made or when it expires, so the `expiry` and `age` rows say the provider does not expose it. A skipped `permissions` row lists what the declaration says the key may do per layer and the `probe` command that proves it. No key is printed.
+
+Clerk has no API that makes an instance secret key (keys are created and rolled in the Dashboard, API Keys), so there is no `holocron provider clerk token`.
+
 ## Comlink relay source: a manual step
 
 Clerk delivers webhooks through Svix. Clerk's Backend API and Platform API have no route that makes a webhook endpoint, lists endpoints or returns an endpoint's `whsec_` signing secret; the only webhook routes are `POST` and `DELETE /webhooks/svix` (the instance's Svix app) and `POST /webhooks/svix_url` (a temporary link to Svix's dashboard), as `npx clerk@latest api ls webhook` shows. Svix's own API could, but Clerk gives an application no Svix API key. So, unlike Vercel, Cloudflare and Doppler, Clerk cannot be set up by `holocron setup notifications`.

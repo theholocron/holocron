@@ -1,8 +1,8 @@
 import type { Analytics } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createPostHogClient, type PostHogClient } from "@theholocron/posthog-client";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { PostHogAnalytics, type PostHogAnalyticsOptions } from "./capabilities/analytics.js";
 import { verifyToken } from "./verify-token.js";
 
@@ -48,7 +48,7 @@ export function analytics(ctx: PluginContext): Analytics {
 	return new PostHogAnalytics(ctx.client, { host: ctx.options.host });
 }
 
-/** Creates the PostHog plugin: a `connection` probe and the `analytics` capability. */
+/** Creates the PostHog plugin: a `connection` probe, `whoami` and the `analytics` capability. */
 export function createPlugin(options: PostHogPluginOptions = {}) {
 	const ctx = createContext(options);
 	return {
@@ -63,6 +63,16 @@ export function createPlugin(options: PostHogPluginOptions = {}) {
 					verifyToken(token, { host: options.host, baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// No `lifetime`: the personal API key has no documented expiry or creation time a key can read about itself, so
+		// the rotation row says PostHog does not expose it. PostHog has no API that makes a personal API key with a key
+		// (it is a dashboard or session action), so there is no `mintToken`.
+		whoami: whoamiAction({
+			provider: "posthog",
+			token: () => resolveToken(options),
+			verify: (token) =>
+				verifyToken(token, { host: options.host, baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			analytics: () => analytics(ctx),
 		},

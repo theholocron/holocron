@@ -60,6 +60,10 @@ export POSTHOG_PERSONAL_API_KEY=phx_...
 For EU cloud, set `host: "https://eu.posthog.com"` in your config — the personal API key URL is `eu.posthog.com/settings/user/api-keys`.
 :::
 
+## Who the token is
+
+`holocron provider posthog whoami` shows who the personal API key belongs to (`GET /api/users/@me/`, shown as `email @ organization`) and the permissions the plugin declares for it. PostHog does not expose a personal API key's creation or expiry time to the key itself, so the rotation row says it is not exposed. PostHog has no API that makes a personal API key with another key, so there is no `holocron provider posthog token`; create the key in PostHog's settings.
+
 ## What `analytics` provides
 
 - `describe()` — returns the provider name and required env var keys (`NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`)

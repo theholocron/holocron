@@ -1,7 +1,7 @@
 import type { Notifications } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveBotToken, resolveClientSecret, resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveBotToken, resolveClientSecret, resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { DiscordNotifications, type DiscordNotificationsOptions } from "./capabilities/notifications.js";
 import { tokenProbe } from "./probes/token/token.js";
 import {
@@ -143,6 +143,21 @@ export function createPlugin(options: DiscordPluginOptions = {}) {
 							}),
 			}),
 		},
+		// The bot token is the one with an identity to ask about (a webhook URL is a secret path, not a login).
+		// Discord issues and resets a bot token only in the developer portal: no API mints one, so there is no
+		// `mintToken`, and the API does not report when a bot token was made, so there is no `lifetime`.
+		whoami: whoamiAction({
+			provider: "discord",
+			token: () =>
+				options.cliToken ?? resolveBotToken({ env: options.env, keyring: options.keyring, org: options.org }),
+			verify: (token) =>
+				verifyBotToken(token, {
+					baseUrl: options.baseUrl,
+					fetch: options.fetch,
+					unsafeBotBaseUrl: options.unsafeBotBaseUrl,
+				}),
+			tokens,
+		}),
 		capabilities: {
 			notifications: () => notifications(ctx),
 		},

@@ -32,6 +32,36 @@ describe("createPlugin", () => {
 	});
 });
 
+describe("createPlugin — whoami", () => {
+	it("reports the token's kind and workplace and says the lifetime is not exposed", async () => {
+		const { fetch } = stubFetch([{ body: { type: "personal", workplace: { name: "Holocron" } } }]);
+		const rows = await createPlugin({ cliToken: "dp.pt.abc", project: "demo", config: "dev", fetch }).whoami({
+			dryRun: false,
+		});
+		expect(rows.find((r) => r.id === "doppler:whoami:identity")).toMatchObject({
+			status: "ok",
+			detail: "personal @ Holocron",
+		});
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
+		expect(JSON.stringify(rows)).not.toContain("dp.pt.abc");
+	});
+
+	it("fails the identity row when Doppler refuses the token", async () => {
+		const { fetch } = stubFetch([{ status: 401, body: { messages: ["Invalid"] } }]);
+		const rows = await createPlugin({ cliToken: "bad", project: "demo", config: "dev", fetch }).whoami({
+			dryRun: false,
+		});
+		expect(rows.find((r) => r.id === "doppler:whoami:identity")?.status).toBe("fail");
+	});
+
+	it("fails with a token row when none is configured", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null, project: "demo", config: "dev" }).whoami({
+			dryRun: false,
+		});
+		expect(rows[0]).toMatchObject({ id: "doppler:whoami:token", status: "fail" });
+	});
+});
+
 describe("AUTH_HINT", () => {
 	it("mentions the Doppler CLI bootstrap sequence", () => {
 		expect(AUTH_HINT).toMatch(/brew install/);

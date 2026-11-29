@@ -7,10 +7,10 @@
  */
 
 import type { Deployment } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createNetlifyClient, type NetlifyClient } from "@theholocron/netlify-client";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { NetlifyDeployment, type NetlifyDeploymentOptions } from "./capabilities/deployment.js";
 import { verifyToken } from "./verify-token.js";
 
@@ -53,7 +53,7 @@ export function deployment(ctx: PluginContext): Deployment {
 	return new NetlifyDeployment(ctx.client, opts);
 }
 
-/** Creates the Netlify plugin: its `connection` probe and the `deployment` capability. */
+/** Creates the Netlify plugin: its `connection` probe, `whoami` and the `deployment` capability. */
 export function createPlugin(options: NetlifyPluginOptions) {
 	const ctx = createContext(options);
 	return {
@@ -67,6 +67,13 @@ export function createPlugin(options: NetlifyPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Netlify exposes no created or expiry time for a personal access token, so no `lifetime` reader.
+		whoami: whoamiAction({
+			provider: "netlify",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			deployment: () => deployment(ctx),
 		},

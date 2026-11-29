@@ -1,7 +1,7 @@
 import type { Notifications } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { SlackNotifications, type SlackNotificationsOptions } from "./capabilities/notifications.js";
 import { createSlackClient, type SlackClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -41,7 +41,7 @@ export function notifications(ctx: PluginContext): Notifications {
 	return new SlackNotifications(ctx.client, ctx.options);
 }
 
-/** Creates the Slack plugin: its `connection` probe and the `notifications` capability. */
+/** Creates the Slack plugin: its `connection` probe, `whoami` action and the `notifications` capability. */
 export function createPlugin(options: SlackPluginOptions = {}) {
 	const ctx = createContext(options);
 	return {
@@ -55,6 +55,14 @@ export function createPlugin(options: SlackPluginOptions = {}) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// `auth.test` exposes no creation or expiry time for a bot token, so `whoami` reports the identity and says the
+		// lifetime is not exposed. Slack has no API that mints a bot token (one is made by installing an app).
+		whoami: whoamiAction({
+			provider: "slack",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			notifications: () => notifications(ctx),
 		},

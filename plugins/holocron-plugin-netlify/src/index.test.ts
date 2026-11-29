@@ -20,3 +20,21 @@ describe("AUTH_HINT", () => {
 		expect(AUTH_HINT).toMatch(/holocron new token netlify/);
 	});
 });
+
+describe("createPlugin — whoami", () => {
+	it("reports the user, that the lifetime is not exposed and the declared permissions", async () => {
+		const { fetch } = stubFetch([{ body: { email: "me@example.com" } }]);
+		const rows = await createPlugin({ cliToken: "tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "netlify:whoami:identity")).toMatchObject({
+			status: "ok",
+			detail: "user @ me@example.com",
+		});
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
+	});
+
+	it("fails with how to set a token when there is none", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ id: "netlify:whoami:token", status: "fail" });
+	});
+});

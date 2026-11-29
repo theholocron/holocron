@@ -9,7 +9,7 @@
  */
 
 import type { Auth, Ci, Environments, Issues, Projects, Secrets, Source } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createGitHubClient, type GitHubClient } from "@theholocron/github-client";
 
 import {
@@ -33,7 +33,9 @@ import { issueTypesProbe } from "./probes/issue-types/issue-types.js";
 import type { LabelsConfig } from "./probes/issue-types/issue-types.type.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { TOKEN_RESOLVERS } from "./token-resolvers.js";
+import { tokens } from "./tokens.js";
 import { verifyToken } from "./verify-token.js";
+import { whoamiToken } from "./whoami-token.js";
 
 /** Options for the GitHub plugin. */
 export interface GitHubPluginOptions extends ResolveTokenInput {
@@ -53,6 +55,8 @@ export interface GitHubPluginOptions extends ResolveTokenInput {
 	areaLabels?: LabelsConfig;
 	/** The organization's issue Types (`issueTypes`, #2512), handed in by the loader: the names a kind is written as. */
 	issueTypes?: ReadonlyArray<{ name: string }>;
+	/** The token `provider github whoami` describes, by environment variable (default `HOLOCRON_READ_TOKEN`). */
+	whoamiToken?: string;
 	/** Override base URL for tests. Defaults to https://api.github.com. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. Defaults to global `fetch`. */
@@ -203,6 +207,15 @@ export function createPlugin(options: GitHubPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		whoami: whoamiToken(options, {
+			resolvers: TOKEN_RESOLVERS,
+			tokens,
+			build: (input) =>
+				whoamiAction({
+					...input,
+					verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+				}),
+		}),
 		capabilities: {
 			source: () => source(makeCtx(resolveAdminToken), makeOrgClient(), makeUserSyncClient()),
 			ci: () => ci(makeCtx(resolveReadToken)),

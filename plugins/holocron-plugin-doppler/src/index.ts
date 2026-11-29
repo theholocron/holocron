@@ -7,9 +7,9 @@
  */
 
 import type { Vault } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { DopplerVault, type DopplerVaultOptions } from "./capabilities/vault.js";
 import { createDopplerClient, type DopplerClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -63,6 +63,14 @@ export function createPlugin(options: DopplerPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Doppler's `/v3/me` does not report when a token was made or expires, so there is no `lifetime` reader and the
+		// rotation row says the vendor does not expose it.
+		whoami: whoamiAction({
+			provider: "doppler",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
 		capabilities: {
 			vault: () => vault(ctx),
 		},
