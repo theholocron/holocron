@@ -1,3 +1,17 @@
+## [5.0.0-alpha.561](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.560...v5.0.0-alpha.561) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ provider <name> token makes a token through the provider's API ([#2694](https://github.com/theholocron/holocron/issues/2694)) ([3b51234](https://github.com/theholocron/holocron/commit/3b51234efcb907dc4ac4fd1ade4eccd35fbc257c)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+* **cli:** ✨ the read seams of new instance: load the config, read an Environment, read back ([#2703](https://github.com/theholocron/holocron/issues/2703)) ([c6a637a](https://github.com/theholocron/holocron/commit/c6a637a336f6c960cbb7e7e0d1bd391f1eba9a01)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+* **cli:** ✨ the write seams of new instance: project, App, hand-off, sync, deploy and the question ([#2704](https://github.com/theholocron/holocron/issues/2704)) ([d36f939](https://github.com/theholocron/holocron/commit/d36f939e474db6c7418a61933f2900a2121a6201)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+* **neon:** ✨ whoami and token minting ([#2696](https://github.com/theholocron/holocron/issues/2696)) ([dcbc51f](https://github.com/theholocron/holocron/commit/dcbc51fae4aa7492b6ad29c6c4037883bc530179)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+* **plugins:** ✨ whoami for every plugin with a verifyToken ([#2695](https://github.com/theholocron/holocron/issues/2695)) ([ed7cb9d](https://github.com/theholocron/holocron/commit/ed7cb9d3e7581adb74b47ff0514ac50938fa8b39)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
+### Bug Fixes
+
+* **cli:** 🐛 provider finds workspace providers and Vercel reads its team from the environment ([#2691](https://github.com/theholocron/holocron/issues/2691)) ([9e33984](https://github.com/theholocron/holocron/commit/9e339847152dd678c5aadbd296a127c8ff4a0123)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [5.0.0-alpha.560](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.559...v5.0.0-alpha.560) (2026-11-29)
 
 ### Features
