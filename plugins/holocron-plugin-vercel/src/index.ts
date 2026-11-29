@@ -6,7 +6,8 @@
  */
 
 import type { Deployment, MintTokenInput } from "@theholocron/cli";
-import { connectionProbe, whoamiAction } from "@theholocron/cli";
+import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
+import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { VercelDeployment } from "./capabilities/deployment.js";
@@ -18,7 +19,10 @@ import { verifyToken } from "./verify-token.js";
 
 /** Options for the Vercel plugin: token resolution, team, defaults for new projects and test overrides. */
 export interface VercelPluginOptions extends ResolveTokenInput {
-	/** Vercel team id. Set when working with a team-owned project. */
+	/**
+	 * Vercel team id. Set when working with a team-owned project. Left out, it is read as `HOLOCRON_VERCEL_TEAM_ID` then
+	 * `VERCEL_TEAM_ID` from the environment or a `credentials` provider (1Password), so no one types it.
+	 */
 	teamId?: string;
 	/** Default framework slug for new project creates. Defaults to "nextjs". */
 	defaultFramework?: string;
@@ -46,7 +50,7 @@ export function createContext(options: VercelPluginOptions = {}): PluginContext 
 		client: () =>
 			(client ??= createVercelClient({
 				token: resolveToken(options),
-				teamId: options.teamId,
+				teamId: options.teamId ?? resolveValue(["VERCEL_TEAM_ID"], options.env, { prefix: PREFIX }),
 				baseUrl: options.baseUrl,
 				fetch: options.fetch,
 			})),

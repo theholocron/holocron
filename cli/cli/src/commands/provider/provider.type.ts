@@ -1,4 +1,4 @@
-import type { LoadedConfig, ProviderOptions } from "../../config/index.js";
+import type { LoadedConfig, ProviderOptions, ResolvedTuple } from "../../config/index.js";
 import type { PluginLoader, ProviderRow, RuntimeContext } from "../../plugin/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 
@@ -20,6 +20,12 @@ export interface RunProviderInput {
 	 * one the config loaded.
 	 */
 	options?: ProviderOptions;
+	/**
+	 * The providers the workspace packages' configs name that the root config does not (`apps/sentinel` names `vercel`).
+	 * A named provider the root does not load is looked for here, with the options the package gave it. Defaults to
+	 * reading the packages' configs from `context.repoRoot`.
+	 */
+	workspaceProviders?: ResolvedTuple[];
 	/** `--yes`: do not ask before `setup` changes things (required without a terminal). */
 	yes?: boolean;
 	/** Defaults to a loader over the config. */

@@ -1,5 +1,5 @@
 import type { Deployment, Dns, MintTokenInput, Tunnels, Workers } from "@theholocron/cli";
-import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
+import { connectionProbe, ProviderApiError, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
@@ -116,18 +116,23 @@ export function createPlugin(options: CloudflarePluginOptions = {}) {
 			token: () => resolveToken(options),
 			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			tokens,
-			// Only a token with User: API Tokens Read can ask; an account or zone token 401s here, which `whoami` shows as
-			// a skipped rotation row rather than a failure.
+			// Only a token with User: API Tokens Read can ask; an account or zone token is refused here, which `whoami` shows
+			// as "does not expose" (a skipped row), not a failure and not Cloudflare's raw response.
 			lifetime: async (token) => {
-				const verified = await createCloudflareClient({
-					token,
-					baseUrl: options.baseUrl,
-					fetch: options.fetch,
-				}).tokens.verify();
-				return {
-					...(verified.not_before ? { createdAt: verified.not_before } : {}),
-					...(verified.expires_on ? { expiresAt: verified.expires_on } : {}),
-				};
+				try {
+					const verified = await createCloudflareClient({
+						token,
+						baseUrl: options.baseUrl,
+						fetch: options.fetch,
+					}).tokens.verify();
+					return {
+						...(verified.not_before ? { createdAt: verified.not_before } : {}),
+						...(verified.expires_on ? { expiresAt: verified.expires_on } : {}),
+					};
+				} catch (err) {
+					if (err instanceof ProviderApiError && (err.status === 401 || err.status === 403)) return undefined;
+					throw err;
+				}
 			},
 		}),
 		mintToken: (input: MintTokenInput) => mintCloudflareToken(ctx, input),

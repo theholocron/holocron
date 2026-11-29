@@ -20,7 +20,7 @@ import {
 	summariseChecks,
 } from "@theholocron/kyber/ui";
 
-import type { ProviderOptions, ResolvedHolocronConfig } from "../../config/index.js";
+import type { ProviderOptions, ResolvedHolocronConfig, ResolvedTuple } from "../../config/index.js";
 import { getLogger } from "../../observability/logger/index.js";
 import {
 	assertPluginsResolvable,
@@ -30,6 +30,7 @@ import {
 	WorkspaceContextError,
 } from "../../plugin/index.js";
 import { createScrubber } from "../probe/index.js";
+import { workspaceProviders } from "../workspace-providers/index.js";
 import type { ProviderActionName, ProviderReport, RunProviderInput } from "./provider.type.js";
 
 const ACTIONS: readonly ProviderActionName[] = ["setup", "doctor", "whoami"];
@@ -57,6 +58,28 @@ function configOptions(providers: ResolvedHolocronConfig["providers"], provider:
 	return {};
 }
 
+/**
+ * The actions of the providers a workspace package names and the root does not, loaded by name with the package's
+ * options. One that does not load, or offers none, is left out: the listing names what works.
+ */
+async function workspaceActions(
+	loader: PluginLoader,
+	tuples: readonly ResolvedTuple[],
+	only?: string
+): Promise<Map<string, ProviderActions>> {
+	const found = new Map<string, ProviderActions>();
+	for (const tuple of tuples) {
+		if (only !== undefined && tuple.provider !== only) continue;
+		try {
+			const actions = await loader.loadProviderActions(tuple.provider, tuple.options);
+			if (actions.setup || actions.doctor || actions.whoami) found.set(tuple.provider, actions);
+		} catch (err) {
+			if (err instanceof WorkspaceContextError) throw err;
+		}
+	}
+	return found;
+}
+
 export async function runProvider(input: RunProviderInput): Promise<ProviderReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
 	/* v8 ignore next -- the real loader is only built outside tests, which always inject one */
@@ -64,11 +87,18 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 	await loader.load();
 	assertPluginsResolvable(loader, "provider");
 
-	const groups = loader.providerActions();
+	const groups = new Map(loader.providerActions());
+	/* v8 ignore start -- reads the workspace's package configs from disk, which tests replace with `workspaceProviders` */
+	const workspaceTuples = async (): Promise<ResolvedTuple[]> =>
+		input.workspaceProviders ?? (await workspaceProviders(input.context.repoRoot, input.loaded.resolved));
+	/* v8 ignore stop */
 	if (input.options && !input.provider) {
 		return fail(print, "`--with` needs a provider name", "e.g. `holocron provider linear doctor --with team=ENG`");
 	}
 	if (!input.provider) {
+		for (const [name, found] of await workspaceActions(loader, await workspaceTuples())) {
+			if (!groups.has(name)) groups.set(name, found);
+		}
 		if (groups.size === 0) print("  no configured provider offers `setup`, `doctor` or `whoami`");
 		else {
 			print(style.header("Providers with their own setup and doctor"));
@@ -93,6 +123,8 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 		}
 	} else {
 		actions = groups.get(input.provider);
+		// Not one the root loaded: a workspace package may name it (Sentinel names `vercel`), with its own options.
+		actions ??= (await workspaceActions(loader, await workspaceTuples(), input.provider)).get(input.provider);
 	}
 	if (!actions) {
 		return fail(

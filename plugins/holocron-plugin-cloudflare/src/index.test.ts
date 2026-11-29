@@ -119,6 +119,15 @@ describe("createPlugin — whoami", () => {
 		const { fetch } = stubFetch([refused, cfOk([{ id: "z", name: "example.com" }]), refused]);
 		const rows = await createPlugin({ cliToken: "cf-tok", fetch }).whoami({ dryRun: false });
 		expect(rows.find((r) => r.id === "cloudflare:whoami:identity")?.status).toBe("ok");
-		expect(rows.find((r) => r.id === "cloudflare:whoami:rotation")?.status).toBe("skip");
+		const rotation = rows.find((r) => r.title === "rotation" || r.id.endsWith(":rotation"));
+		expect(rotation?.status).toBe("skip");
+		expect(rotation?.detail).toContain("does not expose");
+		expect(rotation?.detail).not.toContain("Invalid API Token");
+	});
+
+	it("still reports a failure that is not about access", async () => {
+		const { fetch } = stubFetch([cfOk(verified), { status: 500, body: { success: false, errors: [] } }]);
+		const rows = await createPlugin({ cliToken: "cf-tok", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "cloudflare:whoami:rotation")?.detail).toContain("could not be read");
 	});
 });
