@@ -1,3 +1,9 @@
+## [5.0.0-alpha.556](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.555...v5.0.0-alpha.556) (2026-11-29)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 the instance whose App holds the repo's installation runs the crons ([#2681](https://github.com/theholocron/holocron/issues/2681)) ([87e7d41](https://github.com/theholocron/holocron/commit/87e7d41c3dcac01364f36923075fd8446562de5a)), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.555](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.554...v5.0.0-alpha.555) (2026-11-29)
 
 ### Bug Fixes
