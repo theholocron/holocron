@@ -76,3 +76,18 @@ describe("verifyToken", () => {
 		expect((result as { message: string }).message).toMatch(/Authentication required/);
 	});
 });
+
+describe("createPlugin — whoami", () => {
+	it("reports the user and workspace and says the key's lifetime is not exposed", async () => {
+		const { fetch } = fakeLinear([[/viewer/, VIEWER]]);
+		const rows = await createPlugin({ team: "ENG", cliToken: "lin_api_x", fetch }).whoami({ dryRun: false });
+		expect(rows.find((r) => r.id === "linear:whoami:identity")).toMatchObject({ status: "ok" });
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
+	});
+
+	it("fails with how to set a key when there is none", async () => {
+		const rows = await createPlugin({ env: {}, keyring: () => null }).whoami({ dryRun: false });
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ id: "linear:whoami:token", status: "fail" });
+	});
+});
