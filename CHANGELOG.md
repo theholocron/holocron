@@ -1,3 +1,9 @@
+## [5.0.0-alpha.554](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.553...v5.0.0-alpha.554) (2026-11-29)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 the preview instance logs as preview and recognises its own App ([#2678](https://github.com/theholocron/holocron/issues/2678)) ([43d6a0b](https://github.com/theholocron/holocron/commit/43d6a0bc49ed26f80494fc60504a23330dcb9e70)), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.553](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.552...v5.0.0-alpha.553) (2026-11-29)
 
 ### Features
