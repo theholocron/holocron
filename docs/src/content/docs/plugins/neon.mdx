@@ -39,6 +39,17 @@ Or via env var:
 export HOLOCRON_NEON_API_KEY=<api-key>
 ```
 
+## Who the key is, and making a new one
+
+`holocron provider neon whoami` shows whose key is in use (`GET /users/me`) and what the plugin declares for it (held in
+`local` and `dev`). Neon has no call that describes the key in use, so the expiry and age rows say the provider does not
+expose them.
+
+`holocron new api-token neon --env <layer>` makes a personal API key through `POST /api_keys` with the key already
+resolved, and hands the value to the private import file (never printed). It refuses a layer the plugin does not declare
+(`prod`, `ci`). Neon cannot limit a key by permission or give it an expiry, so the new key reaches everything the user
+does; the run says so and names the old key to revoke in the Neon console.
+
 ## What `storage` provides
 
 - `getConnectionString(branch, options?)` — returns the `postgresql://` connection URL for a branch. Pass `{ pooled: true }` for the PgBouncer pooled URL.

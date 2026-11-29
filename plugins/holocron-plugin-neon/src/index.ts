@@ -5,11 +5,12 @@
  * README for auth + config docs.
  */
 
-import type { Storage } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import type { MintTokenInput, Storage } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { NeonStorage } from "./capabilities/storage.js";
+import { mintNeonToken } from "./mint-token.js";
 import { createNeonClient, type NeonClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
 
@@ -67,6 +68,15 @@ export function createPlugin(options: NeonPluginOptions) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		// Neon's API has no call that describes the key in use, so there is no `lifetime`: the rotation row says so.
+		whoami: whoamiAction({
+			provider: "neon",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+		}),
+		mintToken: (input: MintTokenInput) =>
+			mintNeonToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			storage: () => storage(ctx),
 		},
