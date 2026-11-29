@@ -1,3 +1,9 @@
+## [5.0.0-alpha.557](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.556...v5.0.0-alpha.557) (2026-11-29)
+
+### Features
+
+* **sentinel:** ✨ an instance serves the repositories whose default branch it names ([#2683](https://github.com/theholocron/holocron/issues/2683)) ([53d7433](https://github.com/theholocron/holocron/commit/53d743399d57e2e8da5bc11707ac2cbe7b00dbb1)), references [#2203](https://github.com/theholocron/holocron/issues/2203) [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [5.0.0-alpha.556](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.555...v5.0.0-alpha.556) (2026-11-29)
 
 ### Bug Fixes
