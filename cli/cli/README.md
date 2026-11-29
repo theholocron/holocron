@@ -911,6 +911,7 @@ holocron open requests --environment dev,local   # start Bruno with each named l
 holocron upload coverage --uploads '[{"flag":"utils","files":"utils/*/coverage/lcov.info"}]' --allow-empty  # upload the coverage reports, one flag per group, through the coverage provider (Codecov: the job's OIDC token, no stored token)
 holocron export tokens --blank --vendor-names --file --only VERCEL_TOKEN --only HOLOCRON_RELEASE_TOKEN  # the stored ones filled, the rest empty
 holocron new github-app --name "My App - dev" --webhook-url https://<tunnel>/api/webhook --manifest apps/sentinel/github-app.manifest.json  # a GitHub App from a manifest (the flow is in @theholocron/dagobah); its id, key and webhook secret to a private .credentials
+holocron new instance sentinel --env preview  # a whole app instance: project, domain, secrets, the GitHub App, deploy; names only the tokens a person creates
 holocron new tunnel --name sentinel-dev --hostname sentinel-dev.example.dev --port 3000 --run  # a named tunnel with a stable hostname to a local port
 holocron list projects           # the org's project boards (also: create [template], close <number-or-name>, setup)
 holocron migrate project v5 --from github --to github:repo=acme/new --dry-run  # preview putting a board's issues on a board of the same name in the target (GitHub; --template picks the template a missing board is made from, default roadmap); a target without boards (Linear) gets a project of that name instead

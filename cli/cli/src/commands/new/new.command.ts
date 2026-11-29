@@ -8,6 +8,7 @@ import { ideasPromoteCommand } from "../ideas-promote/index.js";
 import { issueCreateCommand } from "../issue-create/index.js";
 import { newDomainCommand } from "../new-domain/new-domain.command.js";
 import { newIncidentCommand } from "../new-incident/index.js";
+import { newInstanceCommand } from "../new-instance/new-instance.command.js";
 import { newWorkCommand } from "../new-work/index.js";
 import { notificationsChannelAddCommand } from "../notifications-channel-add/notifications-channel-add.command.js";
 import { notificationsCreateServerCommand } from "../notifications-create-server/notifications-create-server.command.js";
@@ -20,7 +21,7 @@ import { newRepoCommand } from "./new-repo.command.js";
 export const newCommand: CommandModule<GlobalArgs, GlobalArgs> = {
 	command: "new",
 	describe:
-		"Create a repo, plugin, channel, server, secret, token, tunnel, domain record, GitHub App, project, spec, issue, incident or work",
+		"Create a repo, plugin, channel, server, secret, token, tunnel, domain record, GitHub App, project, spec, issue, incident, instance or work",
 	builder: (y: Argv<GlobalArgs>) =>
 		y
 			.command(newRepoCommand as never)
@@ -37,6 +38,7 @@ export const newCommand: CommandModule<GlobalArgs, GlobalArgs> = {
 			.command(tunnelUpCommand as never)
 			.command(newDomainCommand as never)
 			.command(newIncidentCommand as never)
+			.command(newInstanceCommand as never)
 			.command(groupMenu("new") as never),
 	handler: () => {},
 };

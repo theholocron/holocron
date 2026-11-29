@@ -64,6 +64,8 @@ export const COMMAND_CONTEXTS = {
 	"new tunnel": "workspace",
 	// `new domain` calls the `dns` provider, so its package must be resolvable.
 	"new domain": "workspace",
+	// `new instance` loads the app's config and its `deployment`, `dns` and `vault` providers and runs `sync` and `deploy`.
+	"new instance": "workspace",
 	// `project` subcommands call the `projects` provider, so its package must be resolvable.
 	"list projects": "workspace",
 	"new project": "workspace",
