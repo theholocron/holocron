@@ -31,6 +31,9 @@ jobs:
     concurrency:
       group: sentinel-preview-deploy
       cancel-in-progress: false
+    # No reviewer: the preview deploys by itself. The Environment only holds this instance's own Vercel token, which takes
+    # the place of the repository's one for this job.
+    environment: sentinel-preview
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

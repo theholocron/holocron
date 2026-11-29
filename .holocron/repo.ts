@@ -39,12 +39,15 @@ export default {
 	// secret (`holocron new secret HOLOCRON_VERCEL_TOKEN --scope env=sentinel-production`). Reviewers are GitHub's numeric
 	// ids (not secrets): `gh api users/<login> --jq .id`, or `gh api orgs/<org>/teams/<slug> --jq .id` for a team. A person
 	// who starts a deploy may approve it, because the maintainer is the only reviewer.
+	// `sentinel-preview` has no reviewer: the preview deploy runs by itself after an `alpha` release, and the Environment
+	// only holds that instance's own Vercel token (`holocron new secret HOLOCRON_VERCEL_TOKEN --scope env=sentinel-preview`).
 	environments: [
 		{
 			name: "sentinel-production",
 			reviewers: [{ type: "User", id: 5769156 }],
 			preventSelfReview: false,
 		},
+		{ name: "sentinel-preview" },
 	],
 	// Organization Actions variables the reusable workflows read as `vars.NAME`. Their values are edited in the
 	// `ci` layer of the 1Password Environments (`theholocron/holocron - ci`) and written by `holocron sync secrets --env ci`. Names only; a key blank or
