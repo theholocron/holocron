@@ -34,7 +34,9 @@ export async function runGithubAppCreate(input: RunGithubAppCreateInput): Promis
 		return { status: "fail" };
 	};
 
-	if ((input.platform ?? process.platform) === "win32") {
+	// With a collector the credentials never reach a file here, so there is no file to make private, ignore or keep.
+	const collect = input.collect;
+	if (!collect && (input.platform ?? process.platform) === "win32") {
 		return refuse("windows", "cannot make the credentials file private on Windows: its mode bits are not enforced");
 	}
 
@@ -58,24 +60,27 @@ export async function runGithubAppCreate(input: RunGithubAppCreateInput): Promis
 		return refuse("manifest", errorMessage(err));
 	}
 	// The default is `.holocron/.private/.credentials`, whose directory is made first so git can be asked about it.
-	const target = resolveCredentialsFile(input.dir, input.file, input.makeDir);
-	const file = target.path;
-	const git = (input.isIgnored ?? isGitIgnored)(file);
-	if (git === "tracked" || git === "unknown") {
-		return refuse(
-			"not-ignored",
-			git === "tracked"
-				? `refusing to write credentials to ${file}: git does not ignore it, so it could be committed`
-				: `refusing to write credentials to ${file}: git could not say whether it ignores it`,
-			ignoreAdvice(target.isDefault, "choose another path with --file")
-		);
-	}
-	if (!input.force && (input.exists ?? existsSync)(file)) {
-		return refuse(
-			"exists",
-			`${file} is already there and is never overwritten`,
-			"delete it, or pass --force to replace it"
-		);
+	let file = "";
+	if (!collect) {
+		const target = resolveCredentialsFile(input.dir, input.file, input.makeDir);
+		file = target.path;
+		const git = (input.isIgnored ?? isGitIgnored)(file);
+		if (git === "tracked" || git === "unknown") {
+			return refuse(
+				"not-ignored",
+				git === "tracked"
+					? `refusing to write credentials to ${file}: git does not ignore it, so it could be committed`
+					: `refusing to write credentials to ${file}: git could not say whether it ignores it`,
+				ignoreAdvice(target.isDefault, "choose another path with --file")
+			);
+		}
+		if (!input.force && (input.exists ?? existsSync)(file)) {
+			return refuse(
+				"exists",
+				`${file} is already there and is never overwritten`,
+				"delete it, or pass --force to replace it"
+			);
+		}
 	}
 
 	const state = input.state ?? randomBytes(16).toString("hex");
@@ -104,12 +109,37 @@ export async function runGithubAppCreate(input: RunGithubAppCreateInput): Promis
 	const settings = input.org
 		? `https://github.com/organizations/${input.org}/settings/apps/${app.slug}/advanced`
 		: `https://github.com/settings/apps/${app.slug}/advanced`;
+	const webhookSecretVar = input.webhookSecretVar || DEFAULT_WEBHOOK_SECRET_VAR;
+	if (collect) {
+		// The App exists and its credentials are shown once: hand them to the collector, which keeps them with the rest of
+		// what it is gathering and makes the one import file.
+		try {
+			collect([
+				{ name: "SENTINEL_GITHUB_APP_ID", value: String(app.id) },
+				{ name: "SENTINEL_GITHUB_APP_PRIVATE_KEY", value: app.pem },
+				{ name: webhookSecretVar, value: app.webhookSecret },
+			]);
+		} catch (err) {
+			logger.warn({ status: "fail", reason: "collect", slug: app.slug }, COMMAND);
+			for (const line of [
+				`created ${app.slug}, but its credentials were not kept: ${errorMessage(err)}`,
+				`they are shown once: delete the App (${settings}) and run this again`,
+			]) {
+				print(line);
+			}
+			return { status: "fail", slug: app.slug, appId: app.id };
+		}
+		print(`created ${app.slug} (App id ${app.id}): ${app.htmlUrl}`);
+		print(`install it on the repositories it should see: https://github.com/apps/${app.slug}/installations/new`);
+		logger.info({ status: "ok", slug: app.slug }, COMMAND);
+		return { status: "ok", slug: app.slug, appId: app.id };
+	}
 	let identity;
 	try {
 		const lines = [
 			dotenvLine("SENTINEL_GITHUB_APP_ID", String(app.id)),
 			dotenvLine("SENTINEL_GITHUB_APP_PRIVATE_KEY", app.pem),
-			dotenvLine(input.webhookSecretVar || DEFAULT_WEBHOOK_SECRET_VAR, app.webhookSecret),
+			dotenvLine(webhookSecretVar, app.webhookSecret),
 		];
 		if (lines.includes(null)) throw new Error("a value cannot be written as a dotenv line");
 		identity = (input.writeFile ?? writeCredentialsFile)(file, `${lines.join("\n")}\n`, input.force === true);

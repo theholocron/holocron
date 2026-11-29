@@ -2,6 +2,8 @@ import type { AppManifestServer, ConvertedApp, ServeAppManifestInput } from "@th
 import { type FileIdentity, type GitIgnoreState, type ShredOutcome } from "@theholocron/kyber/secrets";
 import type { Logger } from "@theholocron/observability/core";
 
+import type { SecretEntry } from "../secrets-handoff/secrets-handoff.type.js";
+
 /** Input for {@link runGithubAppCreate}. */
 export interface RunGithubAppCreateInput {
 	/** The directory the manifest file and the credentials file are relative to. */
@@ -42,6 +44,12 @@ export interface RunGithubAppCreateInput {
 	waitForImport?: ((message: string) => Promise<unknown>) | undefined;
 	/** Opens an address in the browser. Defaults to the platform's opener. */
 	openUrl?: ((url: string) => void) | undefined;
+	/**
+	 * Takes the App's credentials (id, private key, webhook secret) in place of a file: when set, no credentials file is
+	 * chosen, checked or written, nothing waits for an import, and the caller keeps the entries with the rest it is
+	 * gathering (`holocron new instance`, spec `tech-new-instance-command`). The values are never printed or returned.
+	 */
+	collect?: ((entries: SecretEntry[]) => void) | undefined;
 	/** Starts the one-shot local server. Defaults to {@link serveAppManifest}. */
 	serve?: ((input: ServeAppManifestInput) => Promise<AppManifestServer>) | undefined;
 	/** Exchanges the code for the App. Defaults to {@link convertAppManifest}. */
@@ -62,6 +70,6 @@ export interface GithubAppCreateReport {
 	slug?: string;
 	/** The App's id, once it exists. */
 	appId?: number;
-	/** The file the credentials were written to. */
+	/** The file the credentials were written to. None when they went to `collect`. */
 	file?: string;
 }
