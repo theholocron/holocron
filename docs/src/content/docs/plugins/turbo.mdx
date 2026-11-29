@@ -61,6 +61,19 @@ The token is held in the `ci` Environment only today. What can and cannot be che
 
 `--environment ci` reads that layer's token (and the team, from the same Environment) from 1Password and confirms the layer is one that should hold it; `--token turbo=<token>` checks another token. [`holocron doctor tokens`](/holocron/commands/doctor-tokens/) runs the same probe for every layer that should hold the token and fails when a layer holds one it is not declared for.
 
+## Who the token is
+
+`holocron provider turbo whoami` is read-only and prints no token value. Rows:
+
+| Row             | Meaning                                                                                                                                                                |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`         | `fail` when no token is set, saying how to set one                                                                                                                     |
+| `identity`      | `ok` with `team <team>: remote cache <status>` (and `read only`); `fail` for a token with no team (naming `HOLOCRON_TURBO_TEAM`) or one Vercel refuses                 |
+| `expiry`, `age` | from `GET /v5/user/tokens/current` and the rotation the plugin declares (90 days, warn 14); `info` that the provider does not expose it when Vercel answers 401 or 403 |
+| `permissions`   | `info`: the declared layers (`ci`), with the probe that proves them; Vercel does not report a token's scope                                                            |
+
+The identity is the remote-cache check for the team, not a Vercel user lookup, so the plugin needs nothing beyond `@theholocron/turbo-client`.
+
 ## What `cache` provides
 
 - `checkToken()` — is the token valid for the configured team, and is the remote cache reachable with it? Returns `ok`, the cache's `status`, `readOnly` where Vercel reports it, a `reason` and which part failed (`problem`: `token`, `team` or `cache`). Names and states only, never the token.

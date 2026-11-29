@@ -76,6 +76,12 @@ This is what the Codecov REST API documentation says, and what the plugin does a
 
 `HOLOCRON_CODECOV_UPLOAD_TOKEN` is the repository upload token. Codecov has no read-only endpoint that proves an upload token (the upload endpoints create a commit, which a check must not do). So the probe asks the API for the repository and reports what came back, and does not call a 401 a failure.
 
+## Who a token is (`whoami`)
+
+`holocron provider codecov whoami` describes the **API token** (`HOLOCRON_CODECOV_API_TOKEN`), the only one Codecov's REST API documents as accepted. The identity row is the repository read (`GET /api/v2/{service}/{owner}/repos/{repo}/`) that `probe codecov token` already makes: it says the token can read the repository, and for a public repository that Codecov answers without a token, so the read does not prove the token. Codecov's API reference describes no endpoint that returns the current token or user, and says nothing about token expiry, so there is no expiry row; rotation says the provider does not expose it. The permissions row lists the declared layers (`dev`, `ci`) and names `holocron probe codecov token --environment ci` to prove them.
+
+When only the repository **upload** token is held, `whoami` prints one skipped row saying so: Codecov cannot say who an upload token belongs to or when it expires, and the REST API is not documented to accept it. It is never a failure. With no token at all, the `codecov:whoami:token` row fails and says how to set one. No token value is printed.
+
 ## Checking a token
 
 `holocron probe codecov token` reads the repository from Codecov's REST API with the token:

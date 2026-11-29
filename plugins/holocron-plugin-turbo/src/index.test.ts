@@ -41,3 +41,53 @@ describe("createPlugin", () => {
 		expect(calls[0]?.url).toContain("https://t.test.invalid");
 	});
 });
+
+describe("whoami", () => {
+	const run = (opts: Record<string, unknown>, responses: Parameters<typeof stubFetch>[0]) => {
+		const { fetch, calls } = stubFetch(responses);
+		const rows = createPlugin({ cliToken: "v-tok", fetch, env: {}, ...opts } as never).whoami({ dryRun: false });
+		return { rows, calls };
+	};
+
+	it("says the team and that the cache answers, then the rotation from the token's lifetime", async () => {
+		const { rows, calls } = run({ team: "acme" }, [
+			{ body: { status: "enabled" } },
+			{ body: { token: { createdAt: Date.now(), expiresAt: Date.now() + 60 * 86_400_000 } } },
+		]);
+		const out = await rows;
+		expect(out[0]).toMatchObject({
+			id: "turbo:whoami:identity",
+			status: "ok",
+			detail: "team acme: remote cache enabled",
+		});
+		expect(out.map((r) => r.id)).toContain("turbo:whoami:permissions");
+		expect(JSON.stringify(out)).not.toContain("v-tok");
+		expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/v8/artifacts/status", "/v5/user/tokens/current"]);
+	});
+
+	it("fails naming HOLOCRON_TURBO_TEAM when there is no team", async () => {
+		const out = await run({}, []).rows;
+		expect(out).toHaveLength(1);
+		expect(out[0]).toMatchObject({ id: "turbo:whoami:identity", status: "fail" });
+		expect(JSON.stringify(out)).toContain("HOLOCRON_TURBO_TEAM");
+	});
+
+	it("fails when Vercel refuses the token", async () => {
+		const out = await run({ team: "acme" }, [{ status: 401, body: {} }]).rows;
+		expect(out[0]).toMatchObject({ status: "fail" });
+		expect(JSON.stringify(out)).toContain("refused the token");
+	});
+
+	it("says it does not expose the lifetime when the token cannot read itself", async () => {
+		const out = await run({ team: "acme" }, [{ body: { status: "enabled" } }, { status: 403, body: {} }]).rows;
+		expect(out[0]).toMatchObject({ status: "ok" });
+		expect(out.some((r) => /expos/.test(String(r.detail)))).toBe(true);
+	});
+
+	it("is a failing token row when none is set", async () => {
+		const out = await createPlugin({ env: {}, keyring: () => null, team: "acme" } as never).whoami({
+			dryRun: false,
+		});
+		expect(out).toEqual([expect.objectContaining({ id: "turbo:whoami:token", status: "fail" })]);
+	});
+});

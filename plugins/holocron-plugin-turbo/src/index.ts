@@ -6,13 +6,15 @@
  */
 
 import type { Cache } from "@theholocron/cli";
-import { resolveValue } from "@theholocron/cli";
+import { resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { TurboCache } from "./capabilities/cache.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { createTurboClient, type TurboClient } from "./rest.js";
+import { tokenLifetime } from "./token-lifetime.js";
+import { verifyToken } from "./verify-token.js";
 
 /** Options for the Turbo plugin: token resolution, the team and test overrides. */
 export interface TurboPluginOptions extends ResolveTokenInput {
@@ -65,6 +67,13 @@ export function createPlugin(options: TurboPluginOptions = {}) {
 		probes: {
 			token: tokenProbe({ cache: () => cache(ctx), team: ctx.team, token: ctx.token }),
 		},
+		whoami: whoamiAction({
+			provider: "turbo",
+			token: ctx.token,
+			verify: () => verifyToken(cache(ctx), ctx.team),
+			tokens,
+			lifetime: (token) => tokenLifetime(token, options),
+		}),
 		capabilities: {
 			cache: () => cache(ctx),
 		},

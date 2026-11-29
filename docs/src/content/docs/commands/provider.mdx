@@ -49,7 +49,7 @@ Read-only, and it asks nothing. One row per fact about the token the provider wo
 - **`expiry` and `age`**: when the token stops working and how old it is, judged by the rotation policy the plugin declares for the token (90 days, warning 14 days ahead, unless it says otherwise). A vendor that does not say gets one skipped `rotation` row, and a token that cannot read its own description (a Cloudflare account or zone token cannot) is a skipped row too, never a failure.
 - **`permissions`**: what the plugin _declares_ each layer's token needs and must not have (`PluginToken.expect`), with the probe that proves it against the vendor (`holocron probe <provider> token --environment <layer>`). A vendor's API rarely says what a token may do, so this row is the declaration, not something read from the vendor, and it is always skipped.
 
-The token's value is never printed. `whoami` is built with `whoamiAction()` from `@theholocron/cli`, which takes the plugin's `verifyToken`, its `tokens` and an optional reader for the lifetime. Every plugin with a `verifyToken` offers it.
+The token's value is never printed. `whoami` is built with `whoamiAction()` from `@theholocron/cli`, which takes the plugin's `verifyToken`, its `tokens` and an optional reader for the lifetime. Every plugin that holds a token offers it; `bruno` and `obsidian` use none.
 
 ## `provider <name> token`
 
@@ -102,24 +102,26 @@ No token is ever printed: what a provider reports passes through the same filter
 
 ## Providers
 
-| Provider     | `setup`, `doctor`, `whoami` and `token` cover                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------------- |
-| `linear`     | the team's labels, a project, and its auto-close and auto-archive. See the [Linear plugin](/holocron/plugins/linear/) |
-| `vercel`     | `whoami`: the user, the token's age and expiry; `token`                                                               |
-| `cloudflare` | `whoami`: the token, its expiry and the permissions each layer declares; `token`                                      |
-| `1password`  | `whoami`: who `op` is signed in as (no expiry, no permissions)                                                        |
-| `axiom`      | `whoami`: the user or API token (no expiry; a minting call would need a personal token and an org id)                 |
-| `checkly`    | `whoami`: the accounts the key can see (no expiry)                                                                    |
-| `clerk`      | `whoami`: the instance the secret key belongs to (no expiry)                                                          |
-| `discord`    | `whoami`: the bot's application name and id (no expiry)                                                               |
-| `doppler`    | `whoami`: the token's kind and workplace (no expiry)                                                                  |
-| `github`     | `whoami`: the token chosen by the `whoamiToken` option (default `HOLOCRON_READ_TOKEN`), with its real expiry          |
-| `infisical`  | `whoami`: the workspaces the token reaches, or "scope-limited" (no expiry)                                            |
-| `linear`     | `whoami`: the viewer and workspace (no expiry)                                                                        |
-| `netlify`    | `whoami`: the user (no expiry)                                                                                        |
-| `posthog`    | `whoami`: the user and organization (no expiry)                                                                       |
-| `postman`    | `whoami`: the user (no expiry)                                                                                        |
-| `sentry`     | `whoami`: the organization the general token can list (no expiry)                                                     |
-| `slack`      | `whoami`: the bot and workspace from `auth.test` (no expiry)                                                          |
+| Provider     | `setup`, `doctor`, `whoami` and `token` cover                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `linear`     | the team's labels, a project, and its auto-close and auto-archive. See the [Linear plugin](/holocron/plugins/linear/)  |
+| `vercel`     | `whoami`: the user, the token's age and expiry; `token`                                                                |
+| `cloudflare` | `whoami`: the token, its expiry and the permissions each layer declares; `token`                                       |
+| `1password`  | `whoami`: who `op` is signed in as (no expiry, no permissions)                                                         |
+| `axiom`      | `whoami`: the user or API token (no expiry; a minting call would need a personal token and an org id)                  |
+| `checkly`    | `whoami`: the accounts the key can see (no expiry)                                                                     |
+| `clerk`      | `whoami`: the instance the secret key belongs to (no expiry)                                                           |
+| `codecov`    | `whoami`: the API token through the repository read (no expiry); the upload token only says Codecov cannot identify it |
+| `turbo`      | `whoami`: the team and its remote-cache status, with expiry and age from Vercel's token read                           |
+| `discord`    | `whoami`: the bot's application name and id (no expiry)                                                                |
+| `doppler`    | `whoami`: the token's kind and workplace (no expiry)                                                                   |
+| `github`     | `whoami`: the token chosen by the `whoamiToken` option (default `HOLOCRON_READ_TOKEN`), with its real expiry           |
+| `infisical`  | `whoami`: the workspaces the token reaches, or "scope-limited" (no expiry)                                             |
+| `linear`     | `whoami`: the viewer and workspace (no expiry)                                                                         |
+| `netlify`    | `whoami`: the user (no expiry)                                                                                         |
+| `posthog`    | `whoami`: the user and organization (no expiry)                                                                        |
+| `postman`    | `whoami`: the user (no expiry)                                                                                         |
+| `sentry`     | `whoami`: the organization the general token can list (no expiry)                                                      |
+| `slack`      | `whoami`: the bot and workspace from `auth.test` (no expiry)                                                           |
 
 Only `cloudflare` and `vercel` can `token`: for every other provider the vendor has no API that makes a token with one of the plugin's own, or makes one the plugin cannot scope, so the token is made in the vendor's dashboard and stored with [`new token`](/holocron/commands/new-token/). Most of those calls come from the plugin authors' reading of each vendor's API, not a live check.

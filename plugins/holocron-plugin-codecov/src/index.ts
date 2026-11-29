@@ -14,6 +14,7 @@ import { repoProbe } from "./probes/repo/repo.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type CodecovClient, createCodecovClient } from "./rest.js";
 import { type CodecovTargetOptions, describeTarget, resolveTarget } from "./target.js";
+import { codecovWhoami } from "./whoami.js";
 
 /** Options for the Codecov plugin: token resolution, the repository and test overrides. */
 export interface CodecovPluginOptions extends ResolveTokenInput, CodecovTargetOptions {
@@ -110,6 +111,7 @@ export function createPlugin(options: CodecovPluginOptions = {}) {
 				repo: target ? describeTarget(target) : undefined,
 			}),
 		},
+		whoami: codecovWhoami(options),
 		capabilities: {
 			coverage: () => coverage(ctx),
 		},
