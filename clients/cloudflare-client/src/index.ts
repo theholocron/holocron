@@ -25,7 +25,13 @@ export type {
 	CfPagesProject,
 	CfPagesProjectInput,
 } from "./pages/pages.js";
-export type { CfTokenVerification } from "./tokens/tokens.js";
+export type {
+	CfCreatedToken,
+	CfCreateTokenInput,
+	CfPermissionGroup,
+	CfTokenPolicy,
+	CfTokenVerification,
+} from "./tokens/tokens.js";
 export type { CfIngressRule, CfTunnel, CfTunnelConfig } from "./tunnels/tunnels.js";
 export type { CfEnvelope, CloudflareClientOptions } from "./utils.js";
 export type { CfWorkerDeployment, CfWorkerRoute, CfWorkerScript, CfWorkerSecret } from "./workers/workers.js";

@@ -28,6 +28,7 @@ import {
 } from "../../config/config/index.js";
 import { derivesEnvironment, resolveEnvironments, tryEnvironments } from "../../credentials-environments/index.js";
 import { type CapabilityKey, CARDINALITY, type CardinalityFor, type Credentials } from "../capabilities/index.js";
+import type { MintToken } from "../mint-token/index.js";
 import { hintingImporter } from "../missing-plugin-hint/index.js";
 import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderActions } from "../provider-actions/index.js";
@@ -171,6 +172,32 @@ export class PluginLoader extends system.PluginLoader {
 			if (actions.setup || actions.doctor || actions.whoami) found.set(provider, actions);
 		}
 		return found;
+	}
+
+	/** The `mintToken` each loaded provider offers, by provider name. A provider that cannot make a token is left out. */
+	mintTokens(): ReadonlyMap<string, MintToken> {
+		const found = new Map<string, MintToken>();
+		for (const [provider, plugin] of this.plugins()) {
+			if (plugin.mintToken) found.set(provider, plugin.mintToken);
+		}
+		return found;
+	}
+
+	/**
+	 * Loads one provider by name with the given options, whether or not `holocron.config` names it under a capability,
+	 * and returns its `mintToken` (`undefined` when it cannot make one), leaving the capability registry alone. Throws
+	 * {@link WorkspaceContextError} when the provider's package cannot be imported here.
+	 */
+	async loadMintToken(provider: string, options: ProviderOptions): Promise<MintToken | undefined> {
+		const packageName = system.resolvePackage(provider);
+		try {
+			return (await this.loadProvider({ provider, packageName, options })).mintToken;
+		} catch (err) {
+			if (err instanceof LoaderError && err.message.startsWith("failed to import")) {
+				throw new WorkspaceContextError("provider", [packageName]);
+			}
+			throw err;
+		}
 	}
 
 	/**

@@ -3,6 +3,7 @@ import type { PluginImporter as KyberPluginImporter } from "@theholocron/kyber/p
 
 import type { ResolvedTuple } from "../../config/config/index.js";
 import type { CapabilityImpls, CapabilityKey, CardinalityFor } from "../capabilities/index.js";
+import type { MintToken } from "../mint-token/index.js";
 import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderAction } from "../provider-actions/index.js";
 
@@ -58,6 +59,8 @@ export interface PluginExtras {
 	doctor?: ProviderAction;
 	/** Who the provider's token is and what it may do (`holocron provider <name> whoami`); optional. */
 	whoami?: ProviderAction;
+	/** Makes a token through the vendor's own API (`holocron new api-token <provider>`); optional. */
+	mintToken?: MintToken;
 }
 
 /** Returns `unknown` — the loader type-narrows inside `loadOne`. */

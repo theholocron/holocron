@@ -22,6 +22,17 @@ describe("user.currentToken", () => {
 	});
 });
 
+describe("user.createToken", () => {
+	it("POST /v3/user/tokens with the name and expiry, and returns the value once", async () => {
+		const { client, calls } = makeClient([{ body: { token: { id: "tok_2" }, bearerToken: "vc_secret" } }]);
+		const result = await client.user.createToken({ name: "ci", expiresAt: 1_800_000_000_000 });
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toContain("/v3/user/tokens");
+		expect(calls[0]?.body).toEqual({ name: "ci", expiresAt: 1_800_000_000_000 });
+		expect(result.bearerToken).toBe("vc_secret");
+	});
+});
+
 describe("user.get", () => {
 	it("GET /v2/user", async () => {
 		const { client, calls } = makeClient([

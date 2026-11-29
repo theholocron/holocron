@@ -45,6 +45,7 @@ export * from "./config/load-config/holocron-areas/index.js";
 export * from "./config/load-config/place-areas/index.js";
 export * from "./plugin/capabilities/index.js";
 export * from "./plugin/issues-provider/index.js";
+export type * from "./plugin/mint-token/index.js";
 export * from "./plugin/probes/index.js";
 export type * from "./plugin/provider-actions/index.js";
 // Plugins build their REST clients with the shared HTTP primitives; `plugin-create` scaffolds import them from here.
