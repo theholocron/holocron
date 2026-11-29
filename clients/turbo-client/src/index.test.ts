@@ -53,3 +53,12 @@ describe("teamQuery", () => {
 		expect(teamQuery("team_1")).toEqual({ teamId: "team_1" });
 	});
 });
+
+describe("token.current", () => {
+	it("GETs the token own description", async () => {
+		const { fetch, calls } = stubFetch([{ body: { token: { createdAt: 1, expiresAt: 2 } } }]);
+		const result = await createTurboClient({ token: TOKEN, fetch }).token.current();
+		expect(calls[0]?.url).toContain("https://api.vercel.com/v5/user/tokens/current");
+		expect(result).toEqual({ token: { createdAt: 1, expiresAt: 2 } });
+	});
+});
