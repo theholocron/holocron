@@ -48,7 +48,7 @@ export HOLOCRON_DOPPLER_TOKEN=dp.st.xxx
 holocron provider doppler whoami
 ```
 
-Reads `GET /v3/me` and reports the token's kind and workplace, and the permissions its declaration lists. Doppler does not report when a token was made or expires, so the rotation row says it is not exposed. The command never prints the token. Doppler has no API to make a token with the plugin's own token (a service token is scoped to one config and is a different kind of token), so `holocron new api-token doppler` is not available.
+Reads `GET /v3/me` and reports the token's kind and workplace, and the permissions its declaration lists. Doppler does not report when a token was made or expires, so the rotation row says it is not exposed. The command never prints the token. Doppler has no API to make a token with the plugin's own token (a service token is scoped to one config and is a different kind of token), so `holocron provider doppler token` is not available.
 
 ## What `vault` provides
 

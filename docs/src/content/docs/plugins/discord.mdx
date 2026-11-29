@@ -34,7 +34,7 @@ The webhook is the last resort for a post that names no channel, alias or `defau
 
 `holocron probe discord token` checks the bot token itself: that Discord accepts it, that the bot is in the `guildId` server and which of the permissions `setup` needs its roles give it. With `--environment <layer>` it judges the layer's token against what [that layer should carry](/holocron/tokens/#discord).
 
-`holocron provider discord whoami` asks Discord who the bot token belongs to (the application's name and id) and prints what the plugin declares each layer's token may do, pointing at `probe discord token` to prove it. Discord exposes neither when a bot token was made nor when it stops working, so the rotation rows say the provider does not expose it. There is no `holocron new api-token discord`: a bot token is issued and reset only in the Developer Portal (Bot, Reset Token), and Discord has no API to mint one.
+`holocron provider discord whoami` asks Discord who the bot token belongs to (the application's name and id) and prints what the plugin declares each layer's token may do, pointing at `probe discord token` to prove it. Discord exposes neither when a bot token was made nor when it stops working, so the rotation rows say the provider does not expose it. There is no `holocron provider discord token`: a bot token is issued and reset only in the Developer Portal (Bot, Reset Token), and Discord has no API to mint one.
 
 ## Config
 

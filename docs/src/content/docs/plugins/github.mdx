@@ -177,7 +177,7 @@ organization permission. Items are keyed `#N` in the configured `repo` and `owne
 
 `holocron provider github whoami` reads one token's identity (`GET /user`), when it expires (GitHub's `github-authentication-token-expiration` header, absent for a token that never expires, which the rotation row then says) and the permissions the plugin declares for it, with the probe that proves them. The plugin holds nine tokens, so it describes `HOLOCRON_READ_TOKEN` unless the option `whoamiToken` names another (`--with whoamiToken=HOLOCRON_ADMIN_TOKEN`); the first row says which token and why, and an unknown name fails listing the known ones.
 
-There is no `holocron new api-token github`: GitHub has no API that creates a personal access token or a fine-grained token with another token, so those are made in the settings page. (A GitHub App installation token can be minted from an App's id and key, but that is a different credential and not one of this plugin's tokens.)
+There is no `holocron provider github token`: GitHub has no API that creates a personal access token or a fine-grained token with another token, so those are made in the settings page. (A GitHub App installation token can be minted from an App's id and key, but that is a different credential and not one of this plugin's tokens.)
 
 ## Webhook events
 

@@ -50,7 +50,7 @@ holocron check token netlify
 
 `check token` verifies the token with Netlify's `GET /user`.
 
-`holocron provider netlify whoami` reports who the token belongs to (`GET /user`), when it expires and what the plugin's declaration says it may do. Netlify exposes no created or expiry time for a personal access token, so the expiry and age rows say the provider does not expose it. There is no `holocron new api-token netlify`: Netlify has no API to create a personal access token with an existing one (they are made in the UI), so a new token is made by hand and handed to `sync secrets`.
+`holocron provider netlify whoami` reports who the token belongs to (`GET /user`), when it expires and what the plugin's declaration says it may do. Netlify exposes no created or expiry time for a personal access token, so the expiry and age rows say the provider does not expose it. There is no `holocron provider netlify token`: Netlify has no API to create a personal access token with an existing one (they are made in the UI), so a new token is made by hand and handed to `sync secrets`.
 
 Or via env var:
 

@@ -65,7 +65,7 @@ Read and Write cover comments and issues, and they were enough for `provider lin
 
 `holocron provider linear whoami` reads the viewer with the key and prints the user and workspace it belongs to (an `identity` row; a refused key fails the run), then the declared rotation rows and the permissions the plugin declares for it. Linear does not expose a personal API key's creation or expiry time, so the `expiry` and `age` rows say the lifetime is not exposed, and it does not say a key's permissions either, so it names `probe` for that.
 
-Linear has no API to create a personal API key (keys are made in **Settings → Account → Security**), so `holocron new api-token linear` is not available: make the key in the dashboard and store it with `holocron new token linear <KEY>`.
+Linear has no API to create a personal API key (keys are made in **Settings → Account → Security**), so `holocron provider linear token` is not available: make the key in the dashboard and store it with `holocron new token linear <KEY>`.
 
 ## How Linear maps onto the capabilities
 

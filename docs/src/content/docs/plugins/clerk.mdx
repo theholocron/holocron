@@ -49,7 +49,7 @@ export HOLOCRON_CLERK_SECRET_KEY=sk_live_xxx
 
 Read-only. An `identity` row names the Clerk instance the secret key belongs to (`GET /v1/instance`; a refused key fails the run). Clerk's Backend API does not say when a secret key was made or when it expires, so the `expiry` and `age` rows say the provider does not expose it. A skipped `permissions` row lists what the declaration says the key may do per layer and the `probe` command that proves it. No key is printed.
 
-Clerk has no API that makes an instance secret key (keys are created and rolled in the Dashboard, API Keys), so there is no `holocron new api-token clerk`.
+Clerk has no API that makes an instance secret key (keys are created and rolled in the Dashboard, API Keys), so there is no `holocron provider clerk token`.
 
 ## Comlink relay source: a manual step
 
