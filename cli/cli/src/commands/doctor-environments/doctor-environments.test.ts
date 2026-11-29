@@ -63,6 +63,43 @@ describe("doctor environments", () => {
 		expect(report.rows[0]).toMatchObject({ status: "ok", detail: "3 of 3 exist" });
 	});
 
+	describe("a declared Environment (#2674)", () => {
+		const gate = {
+			environments: [
+				{ name: "sentinel-production", reviewers: [{ type: "User", id: 1 }], preventSelfReview: false },
+			],
+		};
+		const have = (extra: Record<string, unknown> = {}) => ({
+			listEnvironments: async () => [
+				{ name: "staging" },
+				{ name: "production" },
+				{
+					name: "Sentinel-Production",
+					reviewers: [{ type: "User", id: 1 }],
+					preventSelfReview: false,
+					...extra,
+				},
+			],
+		});
+
+		it("passes when it exists with the declared reviewers", async () => {
+			const { report } = await run(loadedWith(gate, WITH_PROVIDER), have());
+			expect(report.rows[0]).toMatchObject({ status: "ok", detail: "3 of 3 exist" });
+		});
+
+		it("fails when it is missing, so the production gate cannot be skipped unnoticed", async () => {
+			const { report } = await run(loadedWith(gate, WITH_PROVIDER), listing("staging", "production"));
+			expect(report.status).toBe("fail");
+			expect(JSON.stringify(report.rows[0]?.problems)).toContain("sentinel-production");
+		});
+
+		it("fails when its reviewers differ from the declaration", async () => {
+			const { report } = await run(loadedWith(gate, WITH_PROVIDER), have({ reviewers: [] }));
+			expect(report.status).toBe("fail");
+			expect(report.rows[0]?.problems).toContain("sentinel-production: required reviewers lack User:1");
+		});
+	});
+
 	it("fails on a missing environment and says which", async () => {
 		const { report } = await run(
 			loadedWith({ secrets: { environments: { qa: ["B"] } } }, WITH_PROVIDER),

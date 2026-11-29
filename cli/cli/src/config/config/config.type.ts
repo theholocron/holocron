@@ -363,6 +363,33 @@ export interface RepoLabels {
 	repos?: string[];
 }
 
+/** Someone whose approval a deployment to a declared Environment needs (`repo.environments[].reviewers`). */
+export interface RepoEnvironmentReviewer {
+	/** A person (`User`) or a team (`Team`). */
+	type: "User" | "Team";
+	/**
+	 * The numeric id, which is all GitHub's API honours (a login string is silently ignored). A person's is
+	 * `gh api users/<login> --jq .id`, a team's `gh api orgs/<org>/teams/<slug> --jq .id`. Not a secret.
+	 */
+	id: number;
+}
+
+/**
+ * One GitHub deployment Environment `holocron setup` makes and `holocron doctor environments` checks (`repo.environments`,
+ * #2674): a job that names it as `environment:` waits for its reviewers. Only the settings written here are applied and
+ * compared; one left out is left as it is.
+ */
+export interface RepoEnvironment {
+	/** The Environment's name, as a workflow's `environment:` spells it (names ignore case). */
+	name: string;
+	/** Who must approve a deployment to it, at most six. */
+	reviewers?: RepoEnvironmentReviewer[];
+	/** Minutes a deployment waits before it proceeds, 0 to 43200 (30 days). */
+	waitTimer?: number;
+	/** Whether the person who started a deployment may not approve it. */
+	preventSelfReview?: boolean;
+}
+
 /** The `repo` block: how the GitHub repository is set up and kept in sync by `holocron setup`. */
 export interface RepoConfig {
 	/** "owner/name" — the GitHub repository coordinate. Derived from the git remote when absent. */
@@ -414,6 +441,8 @@ export interface RepoConfig {
 	secrets?: RepoSecrets;
 	/** The area labels of this repository, from folders and title scopes. */
 	labels?: RepoLabels;
+	/** The deployment Environments `holocron setup` makes, with their reviewers (#2674). */
+	environments?: RepoEnvironment[];
 }
 
 /** An application in the repo. */

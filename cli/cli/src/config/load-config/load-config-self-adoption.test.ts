@@ -595,6 +595,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		(expected as { ci?: unknown }).ci = resolved.ci;
 		expect(resolved.repo?.requiredChecks).toContain("validate:dco / Run Developer Certificate of Origin");
 		(expected as { repo: { requiredChecks?: unknown } }).repo.requiredChecks = resolved.repo?.requiredChecks;
+		// And (#2674): the repo declares the `sentinel-production` Environment, with its reviewer, in `.holocron/repo.ts`.
+		expect((expected as { repo: { environments?: unknown } }).repo.environments).toBeUndefined();
+		expect(resolved.repo?.environments).toEqual([
+			{ name: "sentinel-production", reviewers: [{ type: "User", id: 5769156 }], preventSelfReview: false },
+		]);
+		(expected as { repo: { environments?: unknown } }).repo.environments = resolved.repo?.environments;
 		expect(normalise(resolved)).toEqual(expected);
 	});
 });

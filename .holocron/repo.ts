@@ -34,6 +34,18 @@ export default {
 		"validate:generated / Check generated files",
 	],
 	topics: ["automation", "cli", "developer-tools", "holocron", "nodejs", "typescript"],
+	// The deployment Environments beside `staging` and `production` that `holocron setup` makes (#2674). The production
+	// Sentinel deploy job names this one, so it waits for a required reviewer, and the Vercel token is this Environment's
+	// secret (`holocron new secret HOLOCRON_VERCEL_TOKEN --scope env=sentinel-production`). Reviewers are GitHub's numeric
+	// ids (not secrets): `gh api users/<login> --jq .id`, or `gh api orgs/<org>/teams/<slug> --jq .id` for a team. A person
+	// who starts a deploy may approve it, because the maintainer is the only reviewer.
+	environments: [
+		{
+			name: "sentinel-production",
+			reviewers: [{ type: "User", id: 5769156 }],
+			preventSelfReview: false,
+		},
+	],
 	// Organization Actions variables the reusable workflows read as `vars.NAME`. Their values are edited in the
 	// `ci` layer of the 1Password Environments (`theholocron/holocron - ci`) and written by `holocron sync secrets --env ci`. Names only; a key blank or
 	// missing in the Environment is skipped, so GitHub keeps its value.

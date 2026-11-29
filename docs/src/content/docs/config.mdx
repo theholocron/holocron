@@ -109,6 +109,14 @@ export default defineConfig({
       scopes: { astromech: "cli" },
     },
 
+    // GitHub deployment Environments `holocron setup` makes beside `staging` and `production` (#2674), and `holocron
+    // doctor environments` compares. A job that names one as `environment:` waits for its reviewers. A reviewer is
+    // GitHub's numeric id (`gh api users/<login> --jq .id`; a login would be ignored), at most six; `waitTimer` is in
+    // minutes. Only the settings written here are applied and compared.
+    environments: [
+      { name: "sentinel-production", reviewers: [{ type: "User", id: 5769156 }], preventSelfReview: false },
+    ],
+
     // GitHub org-level custom properties synced by `holocron setup`.
     properties: {
       lifecycle: "active", // "active" | "experimental" | "deprecated"

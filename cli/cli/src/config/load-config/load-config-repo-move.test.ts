@@ -101,7 +101,15 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(Object.keys(after?.labels?.areas ?? {})).toContain("cli");
 		// And (#2636): the required checks are written down in the file, not derived, so the old inline text has none.
 		expect(after?.requiredChecks).toHaveLength(19);
-		const { variables: _movedVariables, labels: _labels, requiredChecks: _requiredChecks, ...afterRest } = after!;
+		// And (#2674): the `sentinel-production` Environment, with its reviewer, is new, so the old inline text has none.
+		expect(after?.environments?.map((entry) => entry.name)).toEqual(["sentinel-production"]);
+		const {
+			variables: _movedVariables,
+			labels: _labels,
+			requiredChecks: _requiredChecks,
+			environments: _environments,
+			...afterRest
+		} = after!;
 		const { variables: _inlineVariables, ...beforeRest } = before!;
 		// And (#1864): eight synced secrets are named `HOLOCRON_<NAME>` now; the same tokens, renamed.
 		const renamed: Record<string, string> = {
