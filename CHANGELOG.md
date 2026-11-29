@@ -1,3 +1,18 @@
+## [5.0.0-alpha.558](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.557...v5.0.0-alpha.558) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ new api-token makes a token through the provider's own API ([#2686](https://github.com/theholocron/holocron/issues/2686)) ([383ceb7](https://github.com/theholocron/holocron/commit/383ceb7947692d11e5065fe279ecfbe8a269a1a7)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+* **cli:** ✨ provider whoami for Vercel and Cloudflare tokens ([#2685](https://github.com/theholocron/holocron/issues/2685)) ([e596baf](https://github.com/theholocron/holocron/commit/e596baffe37b943ea6781f9b4cc4e1de2f0b73c3)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
+### Documentation
+
+* **specs:** 📚️ 📝 token minting and provider whoami ([#2684](https://github.com/theholocron/holocron/issues/2684)) ([9a645a7](https://github.com/theholocron/holocron/commit/9a645a7d852749a5541d56d773663fb986a54fa4)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2688](https://github.com/theholocron/holocron/issues/2688)) ([2573e2a](https://github.com/theholocron/holocron/commit/2573e2a018529e83d6c7e5d58d468dcade4ba17c))
+
 ## [5.0.0-alpha.557](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.556...v5.0.0-alpha.557) (2026-11-29)
 
 ### Features
