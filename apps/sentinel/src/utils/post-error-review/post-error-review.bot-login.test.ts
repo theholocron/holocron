@@ -55,13 +55,17 @@ const input = {
 };
 
 describe("SENTINEL_BOT_LOGINS", () => {
-	it("holds the production App's login and the dev App's, as GraphQL gives them", () => {
-		expect([...SENTINEL_BOT_LOGINS]).toEqual(["the-holocron-sentinel", "the-holocron-sentinel-dev"]);
+	it("holds the production, dev and preview Apps' logins, as GraphQL gives them", () => {
+		expect([...SENTINEL_BOT_LOGINS]).toEqual([
+			"the-holocron-sentinel",
+			"the-holocron-sentinel-dev",
+			"the-holocron-sentinel-preview",
+		]);
 	});
 });
 
 describe("postErrorReview: whose stale threads are resolved", () => {
-	it.each(["the-holocron-sentinel", "the-holocron-sentinel-dev"])(
+	it.each(["the-holocron-sentinel", "the-holocron-sentinel-dev", "the-holocron-sentinel-preview"])(
 		"resolves a stale thread written by %s",
 		async (login) => {
 			const { client, calls } = makeClient([thread(login), RESOLVED]);

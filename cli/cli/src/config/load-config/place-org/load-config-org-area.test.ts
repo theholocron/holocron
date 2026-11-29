@@ -96,7 +96,12 @@ describe("the org area in this repo (#1820)", () => {
 			{
 				environment: "theholocron/holocron - preview",
 				prefix: "SENTINEL_",
-				keys: ["HOLOCRON_AXIOM_ORG", "HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_USER_SYNC_TOKEN"],
+				keys: [
+					"HOLOCRON_AXIOM_ORG",
+					"HOLOCRON_DISCORD_BOT_TOKEN",
+					"HOLOCRON_ENVIRONMENT",
+					"HOLOCRON_USER_SYNC_TOKEN",
+				],
 			},
 		]);
 		delete resolved.repo;

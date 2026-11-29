@@ -189,7 +189,14 @@ export default defineConfig({
 				{
 					layer: "preview",
 					prefix: "SENTINEL_",
-					keys: ["HOLOCRON_AXIOM_ORG", "HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_USER_SYNC_TOKEN"],
+					// `HOLOCRON_ENVIRONMENT` is the one the preview instance sets (`preview`), so its log lines and errors are
+					// told apart from production's, which defaults to `production`.
+					keys: [
+						"HOLOCRON_AXIOM_ORG",
+						"HOLOCRON_DISCORD_BOT_TOKEN",
+						"HOLOCRON_ENVIRONMENT",
+						"HOLOCRON_USER_SYNC_TOKEN",
+					],
 				},
 			],
 		},
