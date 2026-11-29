@@ -9,9 +9,15 @@ describe("createPlugin", () => {
 		await expect(storage.getConnectionString("main")).rejects.toBeInstanceOf(AuthError);
 	});
 
-	it("throws when projectId is missing", () => {
-		// @ts-expect-error — deliberately missing required field
-		expect(() => createPlugin({ cliToken: "t" })).toThrow(/projectId/);
+	it("loads without a projectId, and asks for it only when the storage capability is used", () => {
+		const plugin = createPlugin({ cliToken: "t" });
+		expect(typeof plugin.whoami).toBe("function");
+		expect(typeof plugin.mintToken).toBe("function");
+		expect(() => plugin.capabilities.storage()).toThrow(/projectId/);
+	});
+
+	it("loads with no options at all, as `provider neon token` does with no Neon block", () => {
+		expect(() => createPlugin()).not.toThrow();
 	});
 
 	it("wires the storage capability", () => {
