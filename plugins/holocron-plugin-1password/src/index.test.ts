@@ -27,6 +27,26 @@ describe("createPlugin", () => {
 		expect(createPlugin({ spawn }).probes["export-environment"].summary).toMatch(/Environment/);
 	});
 
+	it("offers `whoami`: who `op` is signed in as, with no token value in a row", async () => {
+		const { spawn } = stubSpawn([
+			{ status: 0, stdout: "2.30.0" },
+			{ status: 0, stdout: JSON.stringify({ email: "me@example.com" }) },
+		]);
+		const rows = await createPlugin({ spawn }).whoami({ dryRun: false });
+		expect(rows[0]).toMatchObject({ id: "1password:whoami:identity", status: "ok", detail: "op: me@example.com" });
+		expect(rows.at(-1)?.detail).toMatch(/does not say what a token may do/);
+	});
+
+	it("`whoami` fails the identity row when `op` is not signed in", async () => {
+		const { spawn } = stubSpawn([
+			{ status: 0, stdout: "2.30.0" },
+			{ status: 1, stderr: "not signed in" },
+		]);
+		const rows = await createPlugin({ spawn }).whoami({ dryRun: false });
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.status).toBe("fail");
+	});
+
 	it("wires the credentials capability", () => {
 		const { spawn } = stubSpawn([{ status: 0, stdout: "2.30.0" }]);
 		const plugin = createPlugin({ spawn });
