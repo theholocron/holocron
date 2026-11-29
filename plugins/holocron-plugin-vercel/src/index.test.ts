@@ -42,6 +42,40 @@ describe("createPlugin", () => {
 		await plugin.capabilities.deployment().listProjects();
 		expect(captured).toBe("https://test.invalid/v10/projects?teamId=team_xx");
 	});
+
+	it("reads the team from HOLOCRON_VERCEL_TEAM_ID when none is configured, so no one types it", async () => {
+		const urls: string[] = [];
+		const fakeFetch: typeof fetch = async (input) => {
+			urls.push(typeof input === "string" ? input : input.toString());
+			return new Response('{"projects":[]}', { status: 200 });
+		};
+		const plugin = createPlugin({
+			cliToken: "pat-test",
+			env: { HOLOCRON_VERCEL_TEAM_ID: "team_env" },
+			keyring: () => null,
+			baseUrl: "https://test.invalid",
+			fetch: fakeFetch,
+		});
+		await plugin.capabilities.deployment().listProjects();
+		expect(urls[0]).toBe("https://test.invalid/v10/projects?teamId=team_env");
+	});
+
+	it("lets a configured team win over the environment's", async () => {
+		const urls: string[] = [];
+		const fakeFetch: typeof fetch = async (input) => {
+			urls.push(typeof input === "string" ? input : input.toString());
+			return new Response('{"projects":[]}', { status: 200 });
+		};
+		const plugin = createPlugin({
+			cliToken: "pat-test",
+			teamId: "team_cfg",
+			env: { HOLOCRON_VERCEL_TEAM_ID: "team_env" },
+			baseUrl: "https://test.invalid",
+			fetch: fakeFetch,
+		});
+		await plugin.capabilities.deployment().listProjects();
+		expect(urls[0]).toContain("teamId=team_cfg");
+	});
 });
 
 describe("createPlugin — whoami", () => {

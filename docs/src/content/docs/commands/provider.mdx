@@ -16,6 +16,8 @@ Some things exist in one vendor only: a Linear team's auto-close, a Discord serv
 
 A plugin offers them by returning a `setup`, a `doctor` or a `whoami` from `createPlugin`, next to its `capabilities` and `probes`. `holocron provider` lists the configured providers that did; one with none is not listed. Both read the provider's own options in `holocron.config` (for Linear, the block under the `issues` entry), never flags only.
 
+A provider only a workspace package names (`vercel`, which `apps/sentinel` uses for its `deployment` while the root deploys with Cloudflare) is found too: `provider` reads the packages' own `holocron.config` files the way [`probe`](/holocron/commands/probe/) does, lists the provider, and loads it with the options that package gave it. So `holocron provider vercel whoami` needs no `--with`. The root config's providers win, and nothing is written to any config.
+
 A provider the config names under more than one capability (Linear under both `issues` and `projects`) takes its options from the **first** of those entries in the config's `providers`. Put the full block, with the labels, project and automation, in that first entry, or give it with [`--with`](#a-provider-that-is-not-in-the-config).
 
 ## A provider that is not in the config

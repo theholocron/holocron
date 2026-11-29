@@ -17,7 +17,8 @@ import { getPlugins } from "../../../lib/registry.ts";
 ```ts
 providers: {
   deployment: ["vercel", {
-    // Optional Vercel team id (required for team-owned projects)
+    // Optional Vercel team id (required for team-owned projects). Left out, it is read as
+    // HOLOCRON_VERCEL_TEAM_ID (then VERCEL_TEAM_ID) from the environment or 1Password.
     teamId: "team_xxx",
     // Default framework for new project creates (default: "nextjs")
     defaultFramework: "nextjs",

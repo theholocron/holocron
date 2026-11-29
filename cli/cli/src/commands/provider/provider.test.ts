@@ -48,6 +48,7 @@ function run(over: Partial<Parameters<typeof runProvider>[0]> = {}, groups?: Rec
 		loader: loaderOf(groups ?? { demo: { setup, doctor } }),
 		print: (l) => lines.push(strip(l)),
 		interactive: false,
+		workspaceProviders: [],
 		...over,
 	});
 	return { promise, text: () => lines.join("\n") };
@@ -253,6 +254,7 @@ describe("runProvider — a provider given with --with", () => {
 			loader,
 			print: (l) => lines.push(strip(l)),
 			interactive: false,
+			workspaceProviders: [],
 			...over,
 		});
 		return { promise, text: () => lines.join("\n") };
@@ -331,5 +333,70 @@ describe("runProvider — a provider given with --with", () => {
 		await promise;
 		expect(leaky).toHaveBeenCalled();
 		expect(text()).not.toContain("sekret");
+	});
+});
+
+describe("runProvider — a provider only a workspace package names", () => {
+	const tuple = {
+		provider: "vercel",
+		packageName: "@theholocron/holocron-plugin-vercel",
+		options: { teamId: "team_1" },
+	};
+	const whoami = vi.fn<ProviderAction>(async () => [row({ id: "identity", title: "identity" })]);
+	const load = vi.fn<(name: string, options: Record<string, unknown>) => Promise<ProviderActions>>();
+
+	function runWorkspace(
+		over: Partial<Parameters<typeof runProvider>[0]> = {},
+		groups: Record<string, ProviderActions> = {}
+	) {
+		const lines: string[] = [];
+		const loader = Object.assign(loaderOf(groups), { loadProviderActions: load });
+		const promise = runProvider({
+			loaded: { resolved: {} } as LoadedConfig,
+			context: { repoRoot: "/tmp" },
+			loader,
+			print: (l) => lines.push(strip(l)),
+			interactive: false,
+			workspaceProviders: [tuple],
+			...over,
+		});
+		return { promise, text: () => lines.join("\n") };
+	}
+
+	it("runs it with the options the package gave it", async () => {
+		load.mockReset().mockResolvedValue({ whoami });
+		const { promise, text } = runWorkspace({ provider: "vercel", action: "whoami" });
+		expect((await promise).status).toBe("ok");
+		expect(load).toHaveBeenCalledWith("vercel", { teamId: "team_1" });
+		expect(text()).toContain("Holocron provider vercel whoami");
+	});
+
+	it("lists it with the root's providers", async () => {
+		load.mockReset().mockResolvedValue({ whoami });
+		const { promise, text } = runWorkspace({}, { demo: { setup, doctor } });
+		expect((await promise).status).toBe("listed");
+		expect(text()).toMatch(/demo {4}setup, doctor\n {2}vercel {2}whoami/);
+	});
+
+	it("prefers the root's provider and loads nothing by name", async () => {
+		load.mockReset();
+		const { promise } = runWorkspace({ provider: "vercel", action: "whoami" }, { vercel: { whoami } });
+		expect((await promise).status).toBe("ok");
+		expect(load).not.toHaveBeenCalled();
+	});
+
+	it("says no provider offers it when the package's plugin has no action or does not load", async () => {
+		load.mockReset().mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("boom"));
+		const first = runWorkspace({ provider: "vercel", action: "whoami" });
+		expect((await first.promise).status).toBe("fail");
+		expect(first.text()).toContain("no configured provider `vercel`");
+		const second = runWorkspace({ provider: "vercel", action: "whoami" });
+		expect((await second.promise).status).toBe("fail");
+	});
+
+	it("lets a missing-package error through, so the global-install case says so", async () => {
+		load.mockReset().mockRejectedValue(new WorkspaceContextError("provider", []));
+		const err = await runWorkspace({ provider: "vercel", action: "whoami" }).promise.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(WorkspaceContextError);
 	});
 });
