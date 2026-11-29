@@ -102,6 +102,7 @@ subscribed to a channel it is routed away from.
   the API check accordingly.
 - `monitoring.ensureAlertChannel(input)` / `monitoring.inspectAlertChannel(name)` — the Discord alert channel, its
   alert settings and its routed subscriptions.
+- `holocron provider checkly whoami` — who the API key is (accounts it sees); no expiry exposed, no minting API.
 - `monitoring.whoami()` — lightweight auth probe (`GET /checks?limit=1`).
 - `monitoring.checks` — the configured check list, read by
   `holocron setup` to loop over `ensureCheck`.
