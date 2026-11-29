@@ -55,8 +55,11 @@ const input = {
 };
 
 describe("SENTINEL_BOT_LOGINS", () => {
-	it("holds the production, dev and preview Apps' logins, as GraphQL gives them", () => {
+	it("holds the production, dev and preview Apps' logins, as GraphQL gives them, under both their names", () => {
 		expect([...SENTINEL_BOT_LOGINS]).toEqual([
+			"theholocron-sentinel",
+			"theholocron-sentinel-dev",
+			"theholocron-sentinel-preview",
 			"the-holocron-sentinel",
 			"the-holocron-sentinel-dev",
 			"the-holocron-sentinel-preview",
@@ -65,17 +68,21 @@ describe("SENTINEL_BOT_LOGINS", () => {
 });
 
 describe("postErrorReview: whose stale threads are resolved", () => {
-	it.each(["the-holocron-sentinel", "the-holocron-sentinel-dev", "the-holocron-sentinel-preview"])(
-		"resolves a stale thread written by %s",
-		async (login) => {
-			const { client, calls } = makeClient([thread(login), RESOLVED]);
+	it.each([
+		"theholocron-sentinel",
+		"theholocron-sentinel-dev",
+		"theholocron-sentinel-preview",
+		"the-holocron-sentinel",
+		"the-holocron-sentinel-dev",
+		"the-holocron-sentinel-preview",
+	])("resolves a stale thread written by %s", async (login) => {
+		const { client, calls } = makeClient([thread(login), RESOLVED]);
 
-			await postErrorReview({ ...input, client });
+		await postErrorReview({ ...input, client });
 
-			expect(calls).toHaveLength(2);
-			expect((calls[1]?.body as { variables: unknown }).variables).toEqual({ threadId: "PRRT_OLD" });
-		}
-	);
+		expect(calls).toHaveLength(2);
+		expect((calls[1]?.body as { variables: unknown }).variables).toEqual({ threadId: "PRRT_OLD" });
+	});
 
 	it.each(["octocat", "the-holocron-sentinel-dev[bot]", "not-the-holocron-sentinel", "the-holocron-sentinel-evil"])(
 		"leaves a stale-looking thread written by %s alone",

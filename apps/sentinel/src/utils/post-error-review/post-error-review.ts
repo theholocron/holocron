@@ -5,16 +5,22 @@ import type { PostErrorReviewInput } from "./post-error-review.type.js";
 
 /**
  * The bot account logins of the Sentinel GitHub Apps — every review this posts is authored by the one that ran it,
- * and only a thread written by one of these is ever resolved. There are two Apps: production
- * (`The Holocron Sentinel`) and the one `holocron dev` runs (`The Holocron Sentinel - dev`, holocron#1968, whose
- * login the single production name never matched, so no stale thread was resolved there). Add an App's login here
- * when a third is registered.
+ * and only a thread written by one of these is ever resolved. There are three Apps: production, the one
+ * `holocron dev` runs (holocron#1968, whose login the single production name never matched, so no stale thread was
+ * resolved there) and the preview instance's (#2203). Add an App's login here when another is registered.
+ *
+ * Each App has two logins. The `theholocron-sentinel*` ones are the names `holocron new instance` derives from the
+ * `githubApps` entries (#2679), which the Apps were renamed to; the `the-holocron-sentinel*` ones are what they were
+ * called before, kept so a thread written under the old login is still recognized.
  *
  * Confirmed live (holocron#860's own test PR, #871, and #1949 for the dev App): a `Bot` actor's `login` in GraphQL,
  * which is where {@link postErrorReview} reads thread authors, has no `[bot]` suffix, unlike REST's -- don't assume
  * the two match without checking again if this ever needs re-deriving.
  */
 export const SENTINEL_BOT_LOGINS: readonly string[] = [
+	"theholocron-sentinel",
+	"theholocron-sentinel-dev",
+	"theholocron-sentinel-preview",
 	"the-holocron-sentinel",
 	"the-holocron-sentinel-dev",
 	"the-holocron-sentinel-preview",
