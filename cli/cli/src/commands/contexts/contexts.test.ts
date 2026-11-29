@@ -23,6 +23,7 @@ const EVERY_COMMAND = [
 	"new github-app",
 	"new tunnel",
 	"new domain",
+	"new instance",
 	"list projects",
 	"new project",
 	"close project",

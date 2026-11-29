@@ -43,6 +43,7 @@ import { moveTagEntry } from "../../commands/move-tag/move-tag.entry.js";
 import { newRepoEntry } from "../../commands/new/new-repo.entry.js";
 import { newDomainEntry } from "../../commands/new-domain/new-domain.entry.js";
 import { newIncidentEntry } from "../../commands/new-incident/new-incident.entry.js";
+import { newInstanceEntry } from "../../commands/new-instance/new-instance.entry.js";
 import { newWorkEntry } from "../../commands/new-work/new-work.entry.js";
 import { notificationsChannelAddEntry } from "../../commands/notifications-channel-add/notifications-channel-add.entry.js";
 import { notificationsCreateServerEntry } from "../../commands/notifications-create-server/notifications-create-server.entry.js";
@@ -189,6 +190,7 @@ const registry = createCommandRegistry(
 		githubAppCreateEntry,
 		tunnelUpEntry,
 		newDomainEntry,
+		newInstanceEntry,
 		// project: one entry per subcommand of `holocron project`; add new ones here.
 		projectListEntry,
 		projectCreateEntry,

@@ -8,19 +8,8 @@ import type { AppLookup } from "../../../resolve-app/index.js";
 import type { InstanceAppRowsInput } from "../../instance-app-rows/instance-app-rows.type.js";
 import type { InstanceSecretsRowInput } from "../../instance-secrets-row/instance-secrets-row.type.js";
 
-/** What every seam of `holocron new instance` needs to know about the run. Names, paths and flags: never a value. */
-export interface InstanceSeamContext {
-	/** The directory the command ran in (the repository root or an app's folder); apps are found from it. */
-	cwd: string;
-	/** `--dry-run`. */
-	dryRun: boolean;
-	/** What `tokenContext(argv.token)` returned: the bare token and the per-provider ones. */
-	tokens: { cliToken?: string; cliTokens?: Record<string, string> };
-	/** `--org`, when given. */
-	org?: string;
-	/** Where the lines go. */
-	print: (line: string) => void;
-}
+/** What every seam of `holocron new instance` needs to know about the run: one definition, shared with the write seams. */
+export type { InstanceSeamContext } from "../../new-instance.type.js";
 
 /**
  * Everything the read seams do that touches the file system, the vault, a plugin or the network, so a test supplies

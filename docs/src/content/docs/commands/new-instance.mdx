@@ -1,0 +1,39 @@
+---
+title: "new instance"
+description: Make a whole app instance (its project, domain, secrets, GitHub App and first deploy) and name only the tokens a person has to create.
+---
+
+```bash
+holocron new instance sentinel --env preview
+```
+
+Making the preview Sentinel by hand took about ten steps in an order only the spec held. This command runs the whole chain for an app that declares an instance (`deployment` option `instances.preview`, see [deploy](/holocron/commands/deploy/)), **stops at the first step that does not work and says what is left**, and can be run again: each step looks at what already exists and skips it.
+
+It asks once before the first write (`--yes` skips the question; without a terminal and without `--yes` it is an error), and `--dry-run` runs the reads and writes nothing. No value is ever printed, logged or returned: a row names a variable, never its value.
+
+## What it does, in order
+
+1. **Plan** (read only). Loads the app's config and gives every name of the instance one source: made up (`generate`), a constant (`values`), copied from the `prod` Environment (`copy`), one of the GitHub App's credentials, or a person's. The names are the instance's declaration plus every `keys` entry of the layer's `repo.secrets.deploy` filter, so a name the deployment would not receive is a configuration error, not a surprise later.
+2. **Project, domain and DNS.** The instance's Vercel project with no framework preset, the domain it serves and its DNS record, the same step [`setup`](/holocron/commands/setup/) runs for an instance but without the rest of `setup`.
+3. **The values.** Generated secrets are made (a name the Environment already holds is never replaced, so a rerun does not rotate a secret), constants are written as they are, copied names are read from `prod` only when the entry is not concealed. A copy that is concealed, missing or blank becomes a person's slot, and its row says why.
+4. **The GitHub App** from the app's `githubApps` manifest, through GitHub's manifest flow. You press **Create GitHub App** once. Skipped when the Environment already holds the App's id.
+5. **One import file.** Everything collected goes to one private file (`.holocron/.private/.credentials`, mode 0600, never overwritten, deleted after the import), with an empty `NAME=` line for each token only a person can make, so the import creates the slot. You import it in the 1Password app (the CLI cannot write an Environment) and press Enter; the command reads the Environment back.
+6. **The tokens.** If a name is still blank, the run stops here and lists each token: the variable, the vendor page that makes it and the permissions it needs and must not have, from the plugin's own declaration. A layer the token has no rules for yet reads `prod`'s, and says so. Create them, put them in the Environment, run the command again.
+7. **Sync, deploy, read back.** `sync <app> --env <target>`, the first deploy, and three read-backs: the webhook answers `405` to a GET, [`doctor github-app`](/holocron/commands/doctor-github-app/) for the instance's App, and the layer's deploy names in [`doctor secrets`](/holocron/commands/doctor-secrets/).
+8. **The installation.** GitHub has no API for installing an App, so the command prints the link and what the App will see (an instance serves the repositories whose default branch is `SENTINEL_DEFAULT_BRANCH`).
+
+The result is `ok`, `waiting` (a person still has to make tokens), `fail` (a step did not work) or `cancelled` (a "no" at the question). `waiting` and `fail` set a non-zero exit code.
+
+## What a person still does
+
+Only what no API can do: create the tokens the instance needs, import the one file, press **Create GitHub App**, and install the App.
+
+| Option  | Default   | What it does                                                                                 |
+| ------- | --------- | -------------------------------------------------------------------------------------------- |
+| `app`   | _(asked)_ | The app, a folder under `apps/`.                                                             |
+| `--env` | `preview` | The instance to make: the one the app declares under `instances` (only `preview` today).     |
+| `--yes` | off       | Make the instance without the question before the first write (required without a terminal). |
+
+## Not verified
+
+Against the real services: the whole chain on a fresh app (the preview Sentinel was made by hand, in this order), that a 1Password import of a file with an empty `NAME=` line creates a blank variable, and how 1Password reports an Environment that does not exist.
