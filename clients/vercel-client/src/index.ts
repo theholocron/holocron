@@ -30,7 +30,14 @@ export type {
 	VercelProjectsResponse,
 	VercelUpdateProjectInput,
 } from "./projects/projects.js";
-export type { VercelToken, VercelTokenResponse, VercelUser, VercelUserResponse } from "./user/user.js";
+export type {
+	VercelCreatedToken,
+	VercelCreateTokenInput,
+	VercelToken,
+	VercelTokenResponse,
+	VercelUser,
+	VercelUserResponse,
+} from "./user/user.js";
 export type { VercelClientOptions } from "./utils.js";
 export type { VercelCreatedWebhook, VercelCreateWebhookInput, VercelWebhook } from "./webhooks/webhooks.js";
 

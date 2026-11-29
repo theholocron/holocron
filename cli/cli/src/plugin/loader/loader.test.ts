@@ -1127,3 +1127,54 @@ describe("PluginLoader — the repo's .env", () => {
 		expect(getCredential("U")).toBe("u");
 	});
 });
+
+describe("PluginLoader — mintToken", () => {
+	const mint = async () => ({ value: "v", envName: "X", notes: [] });
+
+	it("lists the providers that can make a token, by name", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github", vault: "1password" } },
+			{
+				"@theholocron/holocron-plugin-github": {
+					createPlugin: () => ({ name: "github", mintToken: mint, capabilities: { source: () => ({}) } }),
+				},
+				"@theholocron/holocron-plugin-1password": makePlugin("1password", { vault: {} }),
+			}
+		);
+		await loader.load();
+		expect([...loader.mintTokens().keys()]).toEqual(["github"]);
+	});
+
+	it("loads one by name with no capability slot, and is undefined for one that cannot", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github" } },
+			{
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source: {} }),
+				"@theholocron/holocron-plugin-vercel": {
+					createPlugin: () => ({ name: "vercel", mintToken: mint, capabilities: {} }),
+				},
+				"@theholocron/holocron-plugin-linear": { createPlugin: () => ({ name: "linear", capabilities: {} }) },
+			}
+		);
+		await loader.load();
+		expect(await loader.loadMintToken("vercel", {})).toBe(mint);
+		expect(await loader.loadMintToken("linear", {})).toBeUndefined();
+	});
+
+	it("says the package is missing when the provider cannot be imported, and lets other failures through", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github" } },
+			{
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source: {} }),
+				"@theholocron/holocron-plugin-neon": {
+					createPlugin: () => {
+						throw new Error("bad options");
+					},
+				},
+			}
+		);
+		await loader.load();
+		await expect(loader.loadMintToken("nope", {})).rejects.toBeInstanceOf(WorkspaceContextError);
+		await expect(loader.loadMintToken("neon", {})).rejects.toThrow("bad options");
+	});
+});

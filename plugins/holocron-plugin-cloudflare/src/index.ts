@@ -1,4 +1,4 @@
-import type { Deployment, Dns, Tunnels, Workers } from "@theholocron/cli";
+import type { Deployment, Dns, MintTokenInput, Tunnels, Workers } from "@theholocron/cli";
 import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
@@ -7,6 +7,7 @@ import { CloudflareDeployment } from "./capabilities/deployment.js";
 import { CloudflareDns } from "./capabilities/dns.js";
 import { CloudflareTunnels } from "./capabilities/tunnels.js";
 import { CloudflareWorkers } from "./capabilities/workers.js";
+import { mintCloudflareToken } from "./mint-token/mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type CloudflareClient, createCloudflareClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
@@ -129,6 +130,7 @@ export function createPlugin(options: CloudflarePluginOptions = {}) {
 				};
 			},
 		}),
+		mintToken: (input: MintTokenInput) => mintCloudflareToken(ctx, input),
 		capabilities: {
 			dns: () => dns(ctx),
 			...(ctx.options.accountId

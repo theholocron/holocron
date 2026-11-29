@@ -32,3 +32,34 @@ describe("tokens.verify", () => {
 		expect(await tokens.verify()).toEqual(body);
 	});
 });
+
+describe("tokens.permissionGroups", () => {
+	it("GETs /user/tokens/permission_groups", async () => {
+		const groups = [{ id: "g1", name: "DNS Write", scopes: ["com.cloudflare.api.account.zone"] }];
+		const { tokens, calls } = client([cfOk(groups)]);
+		expect(await tokens.permissionGroups()).toEqual(groups);
+		expect(calls[0]?.url).toContain(`${BASE}/user/tokens/permission_groups`);
+	});
+});
+
+describe("tokens.create", () => {
+	it("POSTs /user/tokens with the policies and returns the value once", async () => {
+		const input = {
+			name: "ci",
+			policies: [
+				{
+					effect: "allow" as const,
+					resources: { "com.cloudflare.api.account.acc": "*" },
+					permission_groups: [{ id: "g2" }],
+				},
+			],
+			expires_on: "2027-01-01T00:00:00Z",
+		};
+		const { tokens, calls } = client([cfOk({ id: "tok-9", value: "cf-secret", expires_on: input.expires_on })]);
+		const result = await tokens.create(input);
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toContain(`${BASE}/user/tokens`);
+		expect(calls[0]?.body).toEqual(input);
+		expect(result).toEqual({ id: "tok-9", value: "cf-secret", expires_on: input.expires_on });
+	});
+});

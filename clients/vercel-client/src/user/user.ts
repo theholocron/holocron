@@ -42,10 +42,29 @@ export interface VercelTokenResponse {
 	token?: VercelToken;
 }
 
+/** What `user.createToken()` sends. */
+export interface VercelCreateTokenInput {
+	/** The name the token is shown under. */
+	name: string;
+	/** When the token stops working, in milliseconds since the epoch. Left out: it never does. */
+	expiresAt?: number;
+}
+
+/** The response of `user.createToken()`: the token's description and its value, which Vercel gives once. */
+export interface VercelCreatedToken {
+	/** The token's description. */
+	token?: VercelToken;
+	/** The token's value. Shown only in this response; never log it. */
+	bearerToken?: string;
+}
+
 export function user(rest: RestClient) {
 	return {
 		get: (): Promise<VercelUserResponse> => rest.request<VercelUserResponse>("/v2/user"),
 		/** Describes the token this client was made with: its name, kind, when it was made and when it expires. Never returns the token's value. */
 		currentToken: (): Promise<VercelTokenResponse> => rest.request<VercelTokenResponse>("/v5/user/tokens/current"),
+		/** `POST /v3/user/tokens`: makes an account token and returns its value (`bearerToken`), once. */
+		createToken: (input: VercelCreateTokenInput): Promise<VercelCreatedToken> =>
+			rest.request<VercelCreatedToken>("/v3/user/tokens", { method: "POST", body: input }),
 	};
 }
