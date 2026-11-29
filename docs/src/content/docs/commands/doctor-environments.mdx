@@ -9,11 +9,11 @@ holocron doctor environments
 
 Compares the environments the config relies on with the ones the `environments` provider holds, and prints one row. It changes nothing and exits non-zero while an expected environment is missing.
 
-[`setup`](/holocron/commands/setup/) creates the environments `staging` and `production` when an `environments` provider is configured, and a secret can only be set on an environment that exists ([`new secret --scope env=<name>`](/holocron/commands/new-secret/)). A missing environment is otherwise found when a deploy job or that command fails.
+[`setup`](/holocron/commands/setup/) creates the environments `repo.environments` declares, and a secret can only be set on an environment that exists ([`new secret --scope env=<name>`](/holocron/commands/new-secret/)). A missing environment is otherwise found when a deploy job or that command fails. A repository that declares none, and names none in `repo.secrets.environments`, has nothing to check: the row says `none declared` and the provider is not read.
 
 ```text
   ✗ environments exist  2 problem(s)
-      - missing environment staging
+      - missing environment sentinel-production
       - missing environment qa
 
 0 ok, 1 fail, 0 skipped
@@ -23,13 +23,12 @@ Compares the environments the config relies on with the ones the `environments` 
 
 | Environment                              | Why it is expected                                                     |
 | ---------------------------------------- | ---------------------------------------------------------------------- |
-| `staging`, `production`                  | `setup` creates them whenever an `environments` provider is configured |
-| each name in `repo.secrets.environments` | a secret is declared for it, and it can only be set on an existing one |
 | each entry of `repo.environments`        | the config declares it, with the protection it should have             |
+| each name in `repo.secrets.environments` | a secret is declared for it, and it can only be set on an existing one |
 
 An environment that exists but is not expected is never a problem. Names are compared without regard to case.
 
-**Declared protection** (`repo.environments`, #2674). For an Environment the config declares, the row also compares what the declaration writes: the required reviewers (a missing one is a problem, and so is one the config does not declare), the wait timer and "prevent self-review". A setting the declaration leaves out is not compared, and `staging` and `production` are compared only when declared. A job that names the Environment waits for its reviewers, so a gate someone removed in the settings page shows up here:
+**Declared protection** (`repo.environments`, #2674). For an Environment the config declares, the row also compares what the declaration writes: the required reviewers (a missing one is a problem, and so is one the config does not declare), the wait timer and "prevent self-review". A setting the declaration leaves out is not compared. A job that names the Environment waits for its reviewers, so a gate someone removed in the settings page shows up here:
 
 ```text
   ✗ environments exist  1 problem(s)
@@ -40,8 +39,8 @@ An environment that exists but is not expected is never a problem. Names are com
 
 ## Skips
 
-- **No `environments` provider, and no environment named in `repo.secrets.environments`**: the row says `none declared`, since `setup` would create nothing.
-- **No provider, but `repo.secrets.environments` names some**: a **skip** with the reason (or, if the plugin could not load, why).
+- **Nothing declared in `repo.environments`, and none named in `repo.secrets.environments`**: the row says `none declared`, whether or not there is a provider, since `setup` would create nothing.
+- **No provider, but some are declared or named**: a **skip** with the reason (or, if the plugin could not load, why).
 - **The provider has no token for the read**: a skip with the message.
 - Any other error from the provider fails the row with its message.
 

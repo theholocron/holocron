@@ -90,7 +90,7 @@ Run `pnpm install` once to activate it; bypass one push with `git push --no-veri
 
 ### `environments` capability
 
-`setup` makes the Environments `staging` and `production` with no protection, and every one `repo.environments` declares (`.holocron/repo.ts`, [config](/holocron/config/)): a name, required reviewers (GitHub's numeric `id`, a `User` or a `Team`, at most six), a wait timer in minutes and "prevent self-review". A declared Environment replaces the fixed one of the same name, and only the settings written are sent, so one left out is never changed. It is idempotent and nothing is written on `--dry-run`. [`doctor environments`](/holocron/commands/doctor-environments/) compares the result. The secret an Environment holds is set with [`new secret --scope env=<name>`](/holocron/commands/new-secret/).
+`setup` makes the Environments `repo.environments` declares and no others (`.holocron/repo.ts`, [config](/holocron/config/)): a name, required reviewers (GitHub's numeric `id`, a `User` or a `Team`, at most six), a wait timer in minutes and "prevent self-review". Only the settings written are sent, so one left out is never changed. It used to make `staging` and `production` in every repository whether or not a job used them; it no longer does, and it never deletes an Environment that exists. It is idempotent and nothing is written on `--dry-run`. [`doctor environments`](/holocron/commands/doctor-environments/) compares the result. The secret an Environment holds is set with [`new secret --scope env=<name>`](/holocron/commands/new-secret/).
 
 ### `deployment` capability: a preview instance
 
