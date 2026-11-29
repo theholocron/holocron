@@ -1,3 +1,9 @@
+## [1.58.0-alpha.60](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.59...clients-v1.58.0-alpha.60) (2026-11-29)
+
+### Bug Fixes
+
+* **cli:** 🐛 setup makes the preview instance's project with no framework preset ([#2680](https://github.com/theholocron/holocron/issues/2680)) ([1a5e4f5](https://github.com/theholocron/holocron/commit/1a5e4f513a38f7aa43f525caac1d518fb6cf2bde)), references [#2203](https://github.com/theholocron/holocron/issues/2203)
+
 ## [1.58.0-alpha.59](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.58...clients-v1.58.0-alpha.59) (2026-11-26)
 
 ### Features
