@@ -775,6 +775,23 @@ describe("PluginLoader — setup and doctor", () => {
 	});
 });
 
+describe("PluginLoader — whoami", () => {
+	const action = async () => [];
+
+	it("keeps a plugin's whoami, so a provider that offers only that one is listed", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github" } },
+			{
+				"@theholocron/holocron-plugin-github": {
+					createPlugin: () => ({ name: "github", whoami: action, capabilities: { source: () => ({}) } }),
+				},
+			}
+		);
+		await loader.load();
+		expect(loader.providerActions().get("github")).toEqual({ whoami: action });
+	});
+});
+
 describe("PluginLoader — a provider the config does not name", () => {
 	const action = async () => [];
 

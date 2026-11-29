@@ -4,16 +4,17 @@ description: Set up or check what only one provider has, from its own block of h
 ---
 
 ```bash
-holocron provider                                   # list the providers that offer setup or doctor
+holocron provider                                   # list the providers that offer setup, doctor or whoami
 holocron provider <name>                            # list what one provider offers
 holocron provider <name> doctor                     # compare the provider's block with the provider (read-only)
 holocron provider <name> setup [--dry-run] [--yes]  # make what the block declares
+holocron provider <name> whoami                     # who the provider's token is and when it expires (read-only)
 holocron provider <name> doctor --with <file or key=value>...  # a provider the config does not name
 ```
 
 Some things exist in one vendor only: a Linear team's auto-close, a Discord server's roles. They have no provider-neutral vocabulary, so they do not belong in [`setup project`](/holocron/commands/project/) or [`setup notifications`](/holocron/commands/setup-notifications/), which keep their neutral templates and layouts. `provider` is the command that names the provider, so the generic ones stay generic.
 
-A plugin offers them by returning a `setup` and a `doctor` from `createPlugin`, next to its `capabilities` and `probes`. `holocron provider` lists the configured providers that did; one with neither is not listed. Both read the provider's own options in `holocron.config` (for Linear, the block under the `issues` entry), never flags only.
+A plugin offers them by returning a `setup`, a `doctor` or a `whoami` from `createPlugin`, next to its `capabilities` and `probes`. `holocron provider` lists the configured providers that did; one with none is not listed. Both read the provider's own options in `holocron.config` (for Linear, the block under the `issues` entry), never flags only.
 
 A provider the config names under more than one capability (Linear under both `issues` and `projects`) takes its options from the **first** of those entries in the config's `providers`. Put the full block, with the labels, project and automation, in that first entry, or give it with [`--with`](#a-provider-that-is-not-in-the-config).
 
@@ -37,6 +38,16 @@ holocron provider linear setup --with linear-trial.json --dry-run
 
 Read-only. One row per declared setting, printed through the same renderer as every `doctor <capability>`: `ok`, `fail` (with a line per difference) or `skipped`, then `N ok, N fail, N skipped`. Exit code 1 if any row fails. A block that declares nothing is one skipped row.
 
+## `provider <name> whoami`
+
+Read-only, and it asks nothing. One row per fact about the token the provider would use (`--token`, the environment, `.env`, a `credentials` provider or the keyring, as for every command):
+
+- **`identity`**: who the vendor says the token belongs to (`user @ me@example.com`), or why it refused it. A refused token fails the run.
+- **`expiry` and `age`**: when the token stops working and how old it is, judged by the rotation policy the plugin declares for the token (90 days, warning 14 days ahead, unless it says otherwise). A vendor that does not say gets one skipped `rotation` row, and a token that cannot read its own description (a Cloudflare account or zone token cannot) is a skipped row too, never a failure.
+- **`permissions`**: what the plugin _declares_ each layer's token needs and must not have (`PluginToken.expect`), with the probe that proves it against the vendor (`holocron probe <provider> token --environment <layer>`). A vendor's API rarely says what a token may do, so this row is the declaration, not something read from the vendor, and it is always skipped.
+
+The token's value is never printed. `whoami` is built with `whoamiAction()` from `@theholocron/cli`, which takes the plugin's `verifyToken`, its `tokens` and an optional reader for the lifetime. `vercel` and `cloudflare` offer it so far.
+
 ## `provider <name> setup`
 
 Makes what the block declares:
@@ -59,6 +70,8 @@ No token is ever printed: what a provider reports passes through the same filter
 
 ## Providers
 
-| Provider | `setup` and `doctor` cover                                                                                            |
-| -------- | --------------------------------------------------------------------------------------------------------------------- |
-| `linear` | the team's labels, a project, and its auto-close and auto-archive. See the [Linear plugin](/holocron/plugins/linear/) |
+| Provider     | `setup`, `doctor` and `whoami` cover                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `linear`     | the team's labels, a project, and its auto-close and auto-archive. See the [Linear plugin](/holocron/plugins/linear/) |
+| `vercel`     | `whoami`: the user, the token's age and expiry                                                                        |
+| `cloudflare` | `whoami`: the token, its expiry and the permissions each layer declares                                               |

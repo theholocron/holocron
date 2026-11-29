@@ -22,10 +22,12 @@ export interface ProviderActionContext {
  */
 export type ProviderAction = (ctx: ProviderActionContext) => Promise<ProviderRow[]>;
 
-/** A provider's `setup` and `doctor`, as `holocron provider <name> setup|doctor` finds them. */
+/** A provider's `setup`, `doctor` and `whoami`, as `holocron provider <name> setup|doctor` finds them. */
 export interface ProviderActions {
 	/** Makes what the provider's own config block declares. Optional. */
 	setup?: ProviderAction;
 	/** Compares what the provider's own config block declares with what exists, read-only. Optional. */
 	doctor?: ProviderAction;
+	/** Who the provider's token is, when it stops working and what it may do, read-only. Optional. */
+	whoami?: ProviderAction;
 }

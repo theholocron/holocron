@@ -168,7 +168,7 @@ export class PluginLoader extends system.PluginLoader {
 		const found = new Map<string, ProviderActions>();
 		for (const [provider, plugin] of this.plugins()) {
 			const actions = actionsOf(plugin);
-			if (actions.setup || actions.doctor) found.set(provider, actions);
+			if (actions.setup || actions.doctor || actions.whoami) found.set(provider, actions);
 		}
 		return found;
 	}
@@ -217,11 +217,12 @@ export class PluginLoader extends system.PluginLoader {
 	}
 }
 
-/** The `setup` and `doctor` a created plugin carries. */
+/** The `setup`, `doctor` and `whoami` a created plugin carries. */
 function actionsOf(plugin: PluginExtras): ProviderActions {
 	return {
 		...(plugin.setup ? { setup: plugin.setup } : {}),
 		...(plugin.doctor ? { doctor: plugin.doctor } : {}),
+		...(plugin.whoami ? { whoami: plugin.whoami } : {}),
 	};
 }
 

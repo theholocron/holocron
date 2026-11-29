@@ -6,12 +6,13 @@
  */
 
 import type { Deployment } from "@theholocron/cli";
-import { connectionProbe } from "@theholocron/cli";
+import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { VercelDeployment } from "./capabilities/deployment.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { createVercelClient, type VercelClient } from "./rest.js";
+import { tokenLifetime } from "./token-lifetime.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the Vercel plugin: token resolution, team, defaults for new projects and test overrides. */
@@ -82,6 +83,13 @@ export function createPlugin(options: VercelPluginOptions = {}) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		whoami: whoamiAction({
+			provider: "vercel",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+			lifetime: (token) => tokenLifetime(token, options),
+		}),
 		capabilities: {
 			deployment: () => deployment(ctx),
 		},

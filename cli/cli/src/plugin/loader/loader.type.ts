@@ -56,6 +56,8 @@ export interface PluginExtras {
 	setup?: ProviderAction;
 	/** The read-only comparison of that block with the provider (`holocron provider <name> doctor`); optional. */
 	doctor?: ProviderAction;
+	/** Who the provider's token is and what it may do (`holocron provider <name> whoami`); optional. */
+	whoami?: ProviderAction;
 }
 
 /** Returns `unknown` — the loader type-narrows inside `loadOne`. */

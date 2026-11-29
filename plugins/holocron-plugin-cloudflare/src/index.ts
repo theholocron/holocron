@@ -1,8 +1,8 @@
 import type { Deployment, Dns, Tunnels, Workers } from "@theholocron/cli";
-import { connectionProbe, resolveValue } from "@theholocron/cli";
+import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
-import { resolveToken, type ResolveTokenInput } from "./auth.js";
+import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { CloudflareDeployment } from "./capabilities/deployment.js";
 import { CloudflareDns } from "./capabilities/dns.js";
 import { CloudflareTunnels } from "./capabilities/tunnels.js";
@@ -110,6 +110,25 @@ export function createPlugin(options: CloudflarePluginOptions = {}) {
 				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			}),
 		},
+		whoami: whoamiAction({
+			provider: "cloudflare",
+			token: () => resolveToken(options),
+			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			tokens,
+			// Only a token with User: API Tokens Read can ask; an account or zone token 401s here, which `whoami` shows as
+			// a skipped rotation row rather than a failure.
+			lifetime: async (token) => {
+				const verified = await createCloudflareClient({
+					token,
+					baseUrl: options.baseUrl,
+					fetch: options.fetch,
+				}).tokens.verify();
+				return {
+					...(verified.not_before ? { createdAt: verified.not_before } : {}),
+					...(verified.expires_on ? { expiresAt: verified.expires_on } : {}),
+				};
+			},
+		}),
 		capabilities: {
 			dns: () => dns(ctx),
 			...(ctx.options.accountId

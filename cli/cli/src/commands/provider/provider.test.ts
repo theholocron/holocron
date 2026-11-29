@@ -103,6 +103,31 @@ describe("runProvider — listing", () => {
 	});
 });
 
+describe("runProvider — whoami", () => {
+	const whoami = vi.fn<ProviderAction>(async () => [row({ id: "identity", title: "identity", detail: "user @ me" })]);
+
+	it("runs read-only: no question, even without a terminal", async () => {
+		const confirm = vi.fn();
+		const { promise, text } = run({ provider: "demo", action: "whoami", confirm }, { demo: { whoami } });
+		expect((await promise).status).toBe("ok");
+		expect(text()).toContain("Holocron provider demo whoami");
+		expect(text()).toContain("user @ me");
+		expect(confirm).not.toHaveBeenCalled();
+	});
+
+	it("is listed with the provider's other actions", async () => {
+		const { promise, text } = run({}, { demo: { setup, whoami } });
+		expect((await promise).status).toBe("listed");
+		expect(text()).toMatch(/demo {2}setup, whoami/);
+	});
+
+	it("fails the run when the token is refused", async () => {
+		whoami.mockResolvedValueOnce([row({ status: "fail", problems: ["401"] })]);
+		const { promise } = run({ provider: "demo", action: "whoami" }, { demo: { whoami } });
+		expect((await promise).status).toBe("fail");
+	});
+});
+
 describe("runProvider — doctor", () => {
 	it("prints the rows and the counts, and does not ask anything", async () => {
 		const confirm = vi.fn();
@@ -277,7 +302,7 @@ describe("runProvider — a provider given with --with", () => {
 		given.mockReset().mockResolvedValue({});
 		const { promise, text } = runWith({ provider: "demo", action: "doctor", options: {} });
 		expect((await promise).status).toBe("fail");
-		expect(text()).toContain("offers neither `setup` nor `doctor`");
+		expect(text()).toContain("offers none of `setup`, `doctor` or `whoami`");
 	});
 
 	it("reports a provider that fails to load as a failure, not a throw", async () => {

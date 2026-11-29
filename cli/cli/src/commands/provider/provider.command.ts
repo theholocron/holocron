@@ -13,11 +13,11 @@ const providerArgs = (y: Argv<GlobalArgs>): Argv<ProviderArgs> =>
 	y
 		.positional("provider", {
 			type: "string",
-			describe: "Which provider (omit to list the ones that offer setup or doctor)",
+			describe: "Which provider (omit to list the ones that offer setup, doctor or whoami)",
 		})
 		.positional("action", {
 			type: "string",
-			describe: "`setup` or `doctor` (omit to list the provider's)",
+			describe: "`setup`, `doctor` or `whoami` (omit to list the provider's)",
 		})
 		.option("with", {
 			type: "string",
