@@ -232,7 +232,7 @@ describe("runSetup", () => {
 		expect(report.steps.find((s) => s.capability === "vault")?.status).toBe("ok");
 	});
 
-	it("upserts staging + production environments when the capability is loaded", async () => {
+	it("makes no Environment of its own when none is declared, even with the capability loaded", async () => {
 		const created: string[] = [];
 		const loaded = loadedFrom({
 			name: "demo",
@@ -258,7 +258,7 @@ describe("runSetup", () => {
 			print: () => {},
 		});
 
-		expect(created).toEqual(["staging", "production"]);
+		expect(created).toEqual([]);
 	});
 
 	it("also makes each Environment repo.environments declares, with only the settings it writes (#2674)", async () => {
@@ -287,7 +287,6 @@ describe("runSetup", () => {
 		await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
 
 		expect(created).toEqual([
-			{ name: "staging" },
 			{ name: "gate", reviewers: [{ type: "User", id: 7 }], preventSelfReview: false },
 			{ name: "production", waitTimer: 5 },
 		]);

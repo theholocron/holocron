@@ -65,16 +65,16 @@ async function checkEnvironments(
 		detail,
 		problems,
 	});
-	if (!loader.has("environments")) {
-		return named.length === 0
-			? make("ok", "none declared")
-			: make("skip", whyMissing(loader, "environments", "no `environments` provider to check them with"));
-	}
-	// The provider creates these on `setup`, so they must be there, along with any a secret is set on and any
-	// `repo.environments` declares, whose reviewers, wait timer and self-review rule are compared too (#2674).
+	// Expected: each Environment `repo.environments` declares (`setup` makes them; their reviewers, wait timer and
+	// self-review rule are compared too, #2674) and each one a secret is set on. Nothing else is: `setup` makes no
+	// Environment of its own, so a repository that declares none has nothing to check.
 	const names = [
 		...new Set([...declaredEnvironments(declared).map((env) => env.name), ...named].map((n) => n.toLowerCase())),
 	];
+	if (names.length === 0) return make("ok", "none declared");
+	if (!loader.has("environments")) {
+		return make("skip", whyMissing(loader, "environments", "no `environments` provider to check them with"));
+	}
 	try {
 		const have = await loader.get("environments").listEnvironments();
 		const problems = [

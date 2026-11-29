@@ -44,23 +44,25 @@ async function run(loaded: LoadedConfig, environments: Record<string, unknown> |
 const listing = (...names: string[]) => ({ listEnvironments: async () => names.map((name) => ({ name })) });
 
 describe("doctor environments", () => {
-	it("passes when staging and production exist, whatever their case, and ignores extra ones", async () => {
-		const { report, lines } = await run(
-			loadedWith(undefined, WITH_PROVIDER),
-			listing("Staging", "production", "preview")
-		);
+	it("expects nothing when nothing is declared, and never reads the provider", async () => {
+		const listEnvironments = vi.fn(async () => []);
+		const { report, lines } = await run(loadedWith(undefined, WITH_PROVIDER), { listEnvironments });
 		expect(report.status).toBe("ok");
-		expect(report.rows[0]).toMatchObject({ id: "environments", status: "ok", detail: "2 of 2 exist" });
+		expect(report.rows[0]).toMatchObject({ id: "environments", status: "ok", detail: "none declared" });
 		expect(lines[0]).toContain("environments exist");
 		expect(lines.at(-1)).toBe("1 ok, 0 fail, 0 skipped");
+		expect(listEnvironments).not.toHaveBeenCalled();
 	});
 
-	it("also expects the environments repo.secrets names, once each", async () => {
+	it("expects the environments repo.secrets names, once each whatever their case, and ignores extra ones", async () => {
 		const { report } = await run(
-			loadedWith({ secrets: { environments: { Production: ["A"], qa: ["B"] } } }, WITH_PROVIDER),
-			listing("staging", "production", "qa")
+			loadedWith(
+				{ secrets: { environments: { Production: ["A"], qa: ["B"], production: ["C"] } } },
+				WITH_PROVIDER
+			),
+			listing("production", "qa", "preview")
 		);
-		expect(report.rows[0]).toMatchObject({ status: "ok", detail: "3 of 3 exist" });
+		expect(report.rows[0]).toMatchObject({ status: "ok", detail: "2 of 2 exist" });
 	});
 
 	describe("a declared Environment (#2674)", () => {
@@ -71,7 +73,6 @@ describe("doctor environments", () => {
 		};
 		const have = (extra: Record<string, unknown> = {}) => ({
 			listEnvironments: async () => [
-				{ name: "staging" },
 				{ name: "production" },
 				{
 					name: "Sentinel-Production",
@@ -84,11 +85,11 @@ describe("doctor environments", () => {
 
 		it("passes when it exists with the declared reviewers", async () => {
 			const { report } = await run(loadedWith(gate, WITH_PROVIDER), have());
-			expect(report.rows[0]).toMatchObject({ status: "ok", detail: "3 of 3 exist" });
+			expect(report.rows[0]).toMatchObject({ status: "ok", detail: "1 of 1 exist" });
 		});
 
 		it("fails when it is missing, so the production gate cannot be skipped unnoticed", async () => {
-			const { report } = await run(loadedWith(gate, WITH_PROVIDER), listing("staging", "production"));
+			const { report } = await run(loadedWith(gate, WITH_PROVIDER), listing("production"));
 			expect(report.status).toBe("fail");
 			expect(JSON.stringify(report.rows[0]?.problems)).toContain("sentinel-production");
 		});
@@ -106,12 +107,12 @@ describe("doctor environments", () => {
 			listing("production")
 		);
 		expect(report.status).toBe("fail");
-		expect(report.rows[0]).toMatchObject({ status: "fail", detail: "2 problem(s)" });
-		expect(report.rows[0]!.problems).toEqual(["missing environment staging", "missing environment qa"]);
+		expect(report.rows[0]).toMatchObject({ status: "fail", detail: "1 problem(s)" });
+		expect(report.rows[0]!.problems).toEqual(["missing environment qa"]);
 	});
 
 	it("fails with the message when the read throws", async () => {
-		const { report } = await run(loadedWith(undefined, WITH_PROVIDER), {
+		const { report } = await run(loadedWith({ environments: [{ name: "gate" }] }, WITH_PROVIDER), {
 			listEnvironments: async () => {
 				throw new Error("403 Forbidden");
 			},
@@ -120,7 +121,7 @@ describe("doctor environments", () => {
 	});
 
 	it("skips, with the message, when the provider has no token for it", async () => {
-		const { report } = await run(loadedWith(undefined, WITH_PROVIDER), {
+		const { report } = await run(loadedWith({ environments: [{ name: "gate" }] }, WITH_PROVIDER), {
 			listEnvironments: async () => {
 				throw new MissingTokenError("needs the admin token");
 			},
