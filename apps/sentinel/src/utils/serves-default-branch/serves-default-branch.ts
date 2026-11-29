@@ -15,7 +15,7 @@
 export function servesDefaultBranch(
 	branch: string | undefined,
 	raw: Record<string, unknown> | undefined
-): { serves: boolean; defaultBranch?: string } {
+): { serves: true; defaultBranch?: string } | { serves: false; defaultBranch: string } {
 	const wanted = (branch ?? "").trim();
 	const repository = raw?.repository;
 	const defaultBranch =

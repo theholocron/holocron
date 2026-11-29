@@ -510,7 +510,7 @@ async function handle(request: Request, env: Env, defer?: DeferWork): Promise<Re
 		);
 		return json({
 			handled: false,
-			reason: `the default branch ${served.defaultBranch ?? ""} is not served by this instance`,
+			reason: `the default branch ${served.defaultBranch} is not served by this instance`,
 		});
 	}
 
