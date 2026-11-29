@@ -1,3 +1,9 @@
+## [5.0.0-alpha.560](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.559...v5.0.0-alpha.560) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ one hand-off for many secrets, and the GitHub App's credentials join it ([#2702](https://github.com/theholocron/holocron/issues/2702)) ([6977ad1](https://github.com/theholocron/holocron/commit/6977ad17f0c04db524cc8b76278a111ff6f5bb9f)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+
 ## [5.0.0-alpha.559](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.558...v5.0.0-alpha.559) (2026-11-29)
 
 ### Features
