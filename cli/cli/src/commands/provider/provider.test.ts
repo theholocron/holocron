@@ -385,6 +385,23 @@ describe("runProvider — a provider only a workspace package names", () => {
 		expect(load).not.toHaveBeenCalled();
 	});
 
+	it("loads only the provider asked for, leaving the package's other providers alone", async () => {
+		load.mockReset().mockResolvedValue({ whoami });
+		const other = { provider: "neon", packageName: "@theholocron/holocron-plugin-neon", options: {} };
+		const { promise } = runWorkspace({ provider: "vercel", action: "whoami", workspaceProviders: [other, tuple] });
+		expect((await promise).status).toBe("ok");
+		expect(load).toHaveBeenCalledTimes(1);
+		expect(load).toHaveBeenCalledWith("vercel", { teamId: "team_1" });
+	});
+
+	it("lists a provider the root and a package both name once, from the root", async () => {
+		load.mockReset().mockResolvedValue({ whoami });
+		const { promise, text } = runWorkspace({}, { vercel: { doctor } });
+		await promise;
+		expect(text().match(/vercel/g)).toHaveLength(1);
+		expect(text()).toMatch(/vercel {2}doctor/);
+	});
+
 	it("says no provider offers it when the package's plugin has no action or does not load", async () => {
 		load.mockReset().mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("boom"));
 		const first = runWorkspace({ provider: "vercel", action: "whoami" });

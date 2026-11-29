@@ -88,10 +88,10 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 	assertPluginsResolvable(loader, "provider");
 
 	const groups = new Map(loader.providerActions());
+	/* v8 ignore start -- reads the workspace's package configs from disk, which tests replace with `workspaceProviders` */
 	const workspaceTuples = async (): Promise<ResolvedTuple[]> =>
-		input.workspaceProviders ??
-		/* v8 ignore next -- reads the workspace's package configs from disk, which tests replace with `workspaceProviders` */
-		(await workspaceProviders(input.context.repoRoot, input.loaded.resolved));
+		input.workspaceProviders ?? (await workspaceProviders(input.context.repoRoot, input.loaded.resolved));
+	/* v8 ignore stop */
 	if (input.options && !input.provider) {
 		return fail(print, "`--with` needs a provider name", "e.g. `holocron provider linear doctor --with team=ENG`");
 	}
