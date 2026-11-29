@@ -1,3 +1,13 @@
+## [5.0.0-alpha.562](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.561...v5.0.0-alpha.562) (2026-11-29)
+
+### Features
+
+* **cli:** ✨ holocron new instance: one command makes a whole instance ([#2705](https://github.com/theholocron/holocron/issues/2705)) ([3989d9e](https://github.com/theholocron/holocron/commit/3989d9ed33bb3fde221deecfa2e164c9b851be91)), references [#2703](https://github.com/theholocron/holocron/issues/2703) [#2704](https://github.com/theholocron/holocron/issues/2704) [#2679](https://github.com/theholocron/holocron/issues/2679)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 recognize the Apps' new logins as well as the old ones ([#2706](https://github.com/theholocron/holocron/issues/2706)) ([53725f5](https://github.com/theholocron/holocron/commit/53725f5cef6c28dd58b59caf2595e8ac8aac7518)), references [#2679](https://github.com/theholocron/holocron/issues/2679)
+
 ## [5.0.0-alpha.561](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.560...v5.0.0-alpha.561) (2026-11-29)
 
 ### Features
