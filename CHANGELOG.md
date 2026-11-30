@@ -1,3 +1,13 @@
+## [5.0.0-alpha.565](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.564...v5.0.0-alpha.565) (2026-11-30)
+
+### Features
+
+* **axiom:** ✨ token minting through POST /v2/tokens ([#2708](https://github.com/theholocron/holocron/issues/2708)) ([6883d41](https://github.com/theholocron/holocron/commit/6883d41e6808b578aef7e9e16b84aea6ec39dce9)), references [#2682](https://github.com/theholocron/holocron/issues/2682) [#2682](https://github.com/theholocron/holocron/issues/2682)
+
+### Documentation
+
+* **specs:** 📚️ the preview instance and new instance specs are accepted, with what was built ([#2712](https://github.com/theholocron/holocron/issues/2712)) ([85c6c4e](https://github.com/theholocron/holocron/commit/85c6c4ed02b1a6d24284f2edf4502103898becfc)), references [#2203](https://github.com/theholocron/holocron/issues/2203) [#2679](https://github.com/theholocron/holocron/issues/2679) [#2203](https://github.com/theholocron/holocron/issues/2203) [#2679](https://github.com/theholocron/holocron/issues/2679)
+
 ## [5.0.0-alpha.564](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.563...v5.0.0-alpha.564) (2026-11-29)
 
 ### Features
