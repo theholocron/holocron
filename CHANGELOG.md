@@ -1,3 +1,17 @@
+## [5.0.0-alpha.569](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.568...v5.0.0-alpha.569) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ rotate tokens names the old token's id ([#2728](https://github.com/theholocron/holocron/issues/2728)) ([372a513](https://github.com/theholocron/holocron/commit/372a513925042dd2962e71c942f7d764d1416323)), references [#2717](https://github.com/theholocron/holocron/issues/2717)
+
+### Bug Fixes
+
+* **cli:** 🐛 an allowed name never excuses the agent layer sharing another layer's value ([#2729](https://github.com/theholocron/holocron/issues/2729)) ([b61c95c](https://github.com/theholocron/holocron/commit/b61c95c1b08044c1f8041856e7ee565bd472482e)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2059](https://github.com/theholocron/holocron/issues/2059) [#2059](https://github.com/theholocron/holocron/issues/2059)
+
+### Chores
+
+* **cli:** 🔧 setup turns GitHub Discussions off ([#2731](https://github.com/theholocron/holocron/issues/2731)) ([4ae2dac](https://github.com/theholocron/holocron/commit/4ae2dacf77e4d6fdfb42d446f0f7c53ab77d708c)), closes [#2730](https://github.com/theholocron/holocron/issues/2730)
+
 ## [5.0.0-alpha.568](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.567...v5.0.0-alpha.568) (2026-11-30)
 
 ### Features
