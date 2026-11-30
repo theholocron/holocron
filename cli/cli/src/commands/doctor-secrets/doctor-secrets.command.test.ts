@@ -68,6 +68,13 @@ describe("doctor secrets command", () => {
 		expect("shared" in runDoctorSecrets.mock.calls[2]![0]).toBe(false);
 	});
 
+	it("passes --ignore-allowed only with --shared", async () => {
+		await runCommand(doctorSecretsCommand, ["secrets", "--shared", "--ignore-allowed"]);
+		expect(runDoctorSecrets.mock.calls[0]![0]).toMatchObject({ shared: true, ignoreAllowed: true });
+		await runCommand(doctorSecretsCommand, ["secrets", "--shared"]);
+		expect("ignoreAllowed" in runDoctorSecrets.mock.calls[1]![0]).toBe(false);
+	});
+
 	it("refuses --only-secrets together with --only-variables", async () => {
 		const err = await runCommand(doctorSecretsCommand, ["secrets", "--only-secrets", "--only-variables"]).catch(
 			(e: unknown) => e
