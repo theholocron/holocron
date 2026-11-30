@@ -158,4 +158,16 @@ describe("runProviderRevoke", () => {
 		await promise;
 		expect(text()).not.toContain("sekret-token-value");
 	});
+
+	it("scrubs the keyed tokens it was given too", async () => {
+		const revoke = vi.fn<RevokeToken>(async () => {
+			throw new Error("rejected keyed-token-value");
+		});
+		const { promise, text } = run(
+			{ context: { repoRoot: "/tmp/repo", cliTokens: { cloudflare: "keyed-token-value" } } },
+			{ cloudflare: revoke }
+		);
+		await promise;
+		expect(text()).not.toContain("keyed-token-value");
+	});
 });
