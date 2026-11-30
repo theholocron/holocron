@@ -1178,3 +1178,54 @@ describe("PluginLoader — mintToken", () => {
 		await expect(loader.loadMintToken("neon", {})).rejects.toThrow("bad options");
 	});
 });
+
+describe("PluginLoader — revokeToken", () => {
+	const revoke = async () => ({ revoked: true, notes: [] });
+
+	it("lists the providers that can delete a token, by name", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github", vault: "1password" } },
+			{
+				"@theholocron/holocron-plugin-github": {
+					createPlugin: () => ({ name: "github", revokeToken: revoke, capabilities: { source: () => ({}) } }),
+				},
+				"@theholocron/holocron-plugin-1password": makePlugin("1password", { vault: {} }),
+			}
+		);
+		await loader.load();
+		expect([...loader.revokeTokens().keys()]).toEqual(["github"]);
+	});
+
+	it("loads one by name with no capability slot, and is undefined for one that cannot", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github" } },
+			{
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source: {} }),
+				"@theholocron/holocron-plugin-vercel": {
+					createPlugin: () => ({ name: "vercel", revokeToken: revoke, capabilities: {} }),
+				},
+				"@theholocron/holocron-plugin-linear": { createPlugin: () => ({ name: "linear", capabilities: {} }) },
+			}
+		);
+		await loader.load();
+		expect(await loader.loadRevokeToken("vercel", {})).toBe(revoke);
+		expect(await loader.loadRevokeToken("linear", {})).toBeUndefined();
+	});
+
+	it("says the package is missing when the provider cannot be imported, and lets other failures through", async () => {
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github" } },
+			{
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source: {} }),
+				"@theholocron/holocron-plugin-neon": {
+					createPlugin: () => {
+						throw new Error("bad options");
+					},
+				},
+			}
+		);
+		await loader.load();
+		await expect(loader.loadRevokeToken("nope", {})).rejects.toBeInstanceOf(WorkspaceContextError);
+		await expect(loader.loadRevokeToken("neon", {})).rejects.toThrow("bad options");
+	});
+});

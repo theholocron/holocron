@@ -65,8 +65,14 @@ Postman, Codecov and Checkly are believed to be UI only and are not checked yet.
 2. `whoami` and its two first providers (Cloudflare, Vercel).
 3. `mintToken`, the command and the same two providers.
 
-Later parts, each its own change: `whoami` for the remaining plugins, `--revoke-old`, and rotation of every token a
-`doctor tokens` row reports as due.
+4. `whoami` for every plugin that holds a token, minting for Neon and Axiom (built).
+5. `holocron provider <name> revoke <token-id>` (built, instead of a `--revoke-old` flag on the mint): the optional
+   `revokeToken(input: { id })` on a plugin deletes one token by the vendor's id (never a value). The CLI refuses an id
+   outside `^[A-Za-z0-9._:-]{1,128}$` before a provider loads, always asks (`--yes`, `--dry-run`), and a token the vendor
+   no longer has is a success. A plugin refuses the id of the token the call is made with where it can tell. Cloudflare,
+   Vercel, Neon and Axiom have it.
+
+Later, its own change: rotation of every token a `doctor tokens` row reports as due.
 
 ## Not verified
 

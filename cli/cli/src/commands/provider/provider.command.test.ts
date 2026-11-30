@@ -33,8 +33,8 @@ afterEach(() => {
 });
 
 describe("provider command", () => {
-	it("is `provider [provider] [action]`", () => {
-		expect(providerCommand.command).toBe("provider [provider] [action]");
+	it("is `provider [provider] [action] [id]`", () => {
+		expect(providerCommand.command).toBe("provider [provider] [action] [id]");
 	});
 
 	it("reads the provider and action as positionals, and --yes", async () => {
@@ -129,5 +129,21 @@ describe("provider command", () => {
 		await run();
 		const plain = runProvider.mock.calls[1]![0];
 		expect(["env", "name", "expiresInDays"].some((k) => k in plain)).toBe(false);
+	});
+
+	it("passes the token id as the third positional for revoke", async () => {
+		await yargs(["provider", "cloudflare", "revoke", "tok-9", "--yes", "--cwd", "/repo"])
+			.option("cwd", { type: "string" })
+			.option("dry-run", { type: "boolean", default: false })
+			.command(providerCommand as never)
+			.parseAsync();
+		expect(runProvider.mock.calls.at(-1)![0]).toMatchObject({
+			provider: "cloudflare",
+			action: "revoke",
+			tokenId: "tok-9",
+			yes: true,
+		});
+		await run();
+		expect("tokenId" in runProvider.mock.calls.at(-1)![0]).toBe(false);
 	});
 });
