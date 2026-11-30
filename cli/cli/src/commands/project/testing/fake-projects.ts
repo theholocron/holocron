@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import { type LoadedConfig, resolveConfig } from "../../../config/index.js";
 import { type BoardState, type BoardSummary, PluginLoader, type Projects } from "../../../plugin/index.js";
 import type { TemplatesIo } from "../load-templates/index.js";
+import { BOARD_ISSUE_VIEWS } from "../templates/board-issue-views/index.js";
 
 /** A config with the given providers, resolved. */
 export const loadedWith = (providers: Record<string, unknown>, extra: Record<string, unknown> = {}): LoadedConfig => ({
@@ -51,6 +52,7 @@ export const roadmapState = (summary: BoardSummary, over: Partial<BoardState> = 
 		{ name: "Active", layout: "board", filter: "-status:Someday -status:Done", default: true },
 		{ name: "Backlog", layout: "board", filter: "status:Someday" },
 		{ name: "Done", layout: "table", filter: "status:Done" },
+		...BOARD_ISSUE_VIEWS,
 	],
 	rules: [{ name: "Auto-add sub-issues to project", enabled: true }],
 	...over,

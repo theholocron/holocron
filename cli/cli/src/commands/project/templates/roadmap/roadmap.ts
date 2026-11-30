@@ -1,4 +1,5 @@
 import type { BoardTemplate } from "../../../../plugin/index.js";
+import { BOARD_ISSUE_VIEWS } from "../board-issue-views/index.js";
 
 /**
  * The org's roadmap board: what is planned, what is moving and what is waiting, with a priority and the three views
@@ -34,6 +35,7 @@ export const ROADMAP_TEMPLATE: BoardTemplate = {
 		{ name: "Active", layout: "board", filter: "-status:Someday -status:Done", default: true },
 		{ name: "Backlog", layout: "board", filter: "status:Someday" },
 		{ name: "Done", layout: "table", filter: "status:Done" },
+		...BOARD_ISSUE_VIEWS,
 	],
 	rules: ["Auto-add sub-issues to project"],
 };
