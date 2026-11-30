@@ -1,3 +1,13 @@
+## [5.0.0-alpha.568](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.567...v5.0.0-alpha.568) (2026-11-30)
+
+### Features
+
+* **doppler:** ✨ make and revoke a service token through the API ([#2727](https://github.com/theholocron/holocron/issues/2727)) ([a8c4922](https://github.com/theholocron/holocron/commit/a8c49220bc2982f103c512d26968ff7b880964a9)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
+### Chores
+
+* **deps:** 🔗 ⬆️ raise the client peer floors the token commands need ([#2726](https://github.com/theholocron/holocron/issues/2726)) ([b918b88](https://github.com/theholocron/holocron/commit/b918b8845d9e7328e3f32b6e83e9dd872f7ebe38)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [5.0.0-alpha.567](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.566...v5.0.0-alpha.567) (2026-11-30)
 
 ### Features
