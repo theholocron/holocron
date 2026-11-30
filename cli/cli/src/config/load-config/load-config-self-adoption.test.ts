@@ -587,6 +587,9 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			{ name: "sentinel-preview" },
 		]);
 		(expected as { repo: { environments?: unknown } }).repo.environments = resolved.repo?.environments;
+		// And (#2733): the saved views of the Issues page are new since the snapshot.
+		expect(Object.keys(resolved.repo?.views ?? {})).toContain("blocked");
+		(expected as { repo: { views?: unknown } }).repo.views = resolved.repo?.views;
 		expect(normalise(resolved)).toEqual(expected);
 	});
 });
