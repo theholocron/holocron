@@ -1,3 +1,9 @@
+## [0.7.0-alpha.9](https://github.com/theholocron/holocron/compare/observability-v0.7.0-alpha.8...observability-v0.7.0-alpha.9) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ an agent layer: its own Environment, never synced, and compared by --shared ([#2718](https://github.com/theholocron/holocron/issues/2718)) ([e80e5f2](https://github.com/theholocron/holocron/commit/e80e5f2933a4a7c2c7e6a251a28a0310e27469dc)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711)
+
 ## [0.7.0-alpha.8](https://github.com/theholocron/holocron/compare/observability-v0.7.0-alpha.7...observability-v0.7.0-alpha.8) (2026-11-28)
 
 ### Bug Fixes
