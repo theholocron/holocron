@@ -1,4 +1,5 @@
 ---
+id: SPEC-0115
 status: draft
 issue: theholocron/holocron#2711
 blocked-by: []
@@ -6,6 +7,8 @@ related:
   - theholocron/holocron#2059
   - theholocron/holocron#2682
   - theholocron/holocron#2147
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1576781498093150308
 ---
 
 # Secrets for agents on this machine
