@@ -92,6 +92,13 @@ describe("readAgentToken", () => {
 		["an empty file", fsOf(good(), { text: "  \n" }), /it is empty/],
 	];
 
+	it("says a file that is not there is missing, and no other refusal is", () => {
+		expect(readAgentToken(FILE, fsOf({}))).toMatchObject({ status: "fail", missing: true });
+		for (const [, fs] of refused.filter(([name]) => name !== "a missing file")) {
+			expect(readAgentToken(FILE, fs)).not.toHaveProperty("missing");
+		}
+	});
+
 	it.each(refused)("refuses %s, and names the path, never the token", (_name, fs, reason) => {
 		const result = readAgentToken(FILE, fs);
 		expect(result.status).toBe("fail");

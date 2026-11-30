@@ -21,6 +21,9 @@ export interface TokenFileFs {
 	readFile(path: string): string;
 }
 
-/** What reading the Service Account's token file gave. The reason never carries the token. */
+/**
+ * What reading the Service Account's token file gave. The reason never carries the token; `missing` says the file is
+ * simply not there (a machine with no agent set up), as against one that is there and unsafe.
+ */
 export type AgentTokenResult =
-	{ status: "ok"; path: string; token: string } | { status: "fail"; path: string; reason: string };
+	{ status: "ok"; path: string; token: string } | { status: "fail"; path: string; reason: string; missing?: true };

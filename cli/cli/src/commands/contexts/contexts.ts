@@ -94,6 +94,7 @@ export const COMMAND_CONTEXTS = {
 	"rotate tokens": "workspace",
 	"doctor all": "workspace",
 	"doctor notifications": "workspace",
+	"doctor agent": "workspace",
 	"doctor environments": "workspace",
 	"doctor project": "workspace",
 	// Reads each dataset through the `logs` provider.

@@ -41,9 +41,12 @@ export function readAgentToken(path: string, fs: TokenFileFs): AgentTokenResult 
 	if (fs.platform === "win32") return fail("cannot make a file private on Windows: its mode bits are not enforced");
 	const file = fs.lstat(path);
 	if (!file) {
-		return fail(
-			`no token file at ${path}: make the Service Account's token and save it there (mode 0600), or set HOLOCRON_AGENT_TOKEN_FILE`
-		);
+		return {
+			status: "fail",
+			path,
+			reason: `no token file at ${path}: make the Service Account's token and save it there (mode 0600), or set HOLOCRON_AGENT_TOKEN_FILE`,
+			missing: true,
+		};
 	}
 	if (file.isSymbolicLink())
 		return fail("it is a link: it must be the file itself, so nothing can swap what it points at");

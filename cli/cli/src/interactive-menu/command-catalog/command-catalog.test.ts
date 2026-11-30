@@ -92,6 +92,7 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 			"doctor (everything)",
 			"monitoring",
 			"notifications",
+			"agent",
 			"environments",
 			"project",
 			"github-app",

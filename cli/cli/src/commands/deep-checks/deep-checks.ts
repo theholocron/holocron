@@ -1,3 +1,4 @@
+import { doctorAgentCommand, runDoctorAgent } from "../doctor-agent/index.js";
 import { doctorCiCommand, runDoctorCi } from "../doctor-ci/index.js";
 import { doctorDnsCommand, runDoctorDns } from "../doctor-dns/index.js";
 import { doctorEnvironmentsCommand, runDoctorEnvironments } from "../doctor-environments/index.js";
@@ -35,6 +36,20 @@ export const DEEP_CHECKS: readonly DeepCheck[] = [
 			return {
 				status: report.status,
 				summary: { ok: report.summary.pass, fail: report.summary.fail, skip: report.summary.skip },
+			};
+		},
+	},
+	{
+		name: "agent",
+		// The Service Account's token is read from a file and used to read an Environment through the vault.
+		capability: "vault",
+		command: doctorAgentCommand as never,
+		async run(input) {
+			const report = await runDoctorAgent(input);
+			return {
+				status: report.status,
+				summary: report.summary,
+				...(report.reason ? { reason: report.reason } : {}),
 			};
 		},
 	},
