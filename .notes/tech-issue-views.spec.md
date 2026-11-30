@@ -1,10 +1,13 @@
 ---
+id: SPEC-0117
 status: draft
 issue: theholocron/holocron#2733
 blocked-by: []
 related:
   - theholocron/holocron#2430
   - theholocron/holocron#1744
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1577024502343405658
 ---
 
 # Issue views as code
