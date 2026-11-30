@@ -1,3 +1,19 @@
+## [5.0.0-alpha.566](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.565...v5.0.0-alpha.566) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ provider <name> revoke deletes a token through the provider's API ([#2716](https://github.com/theholocron/holocron/issues/2716)) ([37be089](https://github.com/theholocron/holocron/commit/37be08922b27c1135f364827feb6454356432e37)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+* **cli:** ✨ rotate tokens replaces the tokens doctor tokens reports as due ([#2723](https://github.com/theholocron/holocron/issues/2723)) ([f08f4ee](https://github.com/theholocron/holocron/commit/f08f4ee5ccc0f2803bfccdc619cbab4b62badaf0)), references [#2717](https://github.com/theholocron/holocron/issues/2717)
+
+### Documentation
+
+* **specs:** 📚️ a local-only agent layer, read by a launcher that never hands over the token ([#2713](https://github.com/theholocron/holocron/issues/2713)) ([7123f03](https://github.com/theholocron/holocron/commit/7123f0308cf9becb759352df8b1a48ac6cc6fa4b)), references [#2711](https://github.com/theholocron/holocron/issues/2711)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2714](https://github.com/theholocron/holocron/issues/2714)) ([bfd191a](https://github.com/theholocron/holocron/commit/bfd191a5d7287c56da63b18dc88dc9a831989a57))
+* **specs:** 🔧 🔄 sync spec discussions ([#2725](https://github.com/theholocron/holocron/issues/2725)) ([2a5e1e5](https://github.com/theholocron/holocron/commit/2a5e1e518730fa9ba1934dd6b3075b2ebb9f2576))
+
 ## [5.0.0-alpha.565](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.564...v5.0.0-alpha.565) (2026-11-30)
 
 ### Features
