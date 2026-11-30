@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/object-utils",
-  "version": "1.17.0-alpha.8",
+  "version": "1.17.0-alpha.9",
   "description": "Inspect and deep-merge plain objects.",
   "keywords": [
     "object",
