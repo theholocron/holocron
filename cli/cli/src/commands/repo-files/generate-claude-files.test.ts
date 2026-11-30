@@ -11,7 +11,7 @@ import { generateRepoFiles } from "./generate-repo-files.js";
 
 let root: string;
 
-function loadedFrom(options?: { dcg?: boolean }): LoadedConfig {
+function loadedFrom(options?: { dcg?: boolean; denyRead?: string[] }): LoadedConfig {
 	return {
 		resolved: resolveConfig({
 			name: "x",
@@ -51,6 +51,58 @@ describe("generateClaudeFiles", () => {
 			step: "write .claude/settings.json",
 		});
 		expect((file as { content: string }).content).toBe(formatJson(WIRED));
+	});
+
+	it("writes the read rules, and no hook, for a repo that asks only for denyRead", async () => {
+		const [file] = await generateClaudeFiles({
+			loaded: loadedFrom({ denyRead: ["~/.config/holocron/**"] }),
+			repoRoot: root,
+		});
+		expect(file).toMatchObject({ kind: "file", note: "read deny rules" });
+		expect(JSON.parse((file as { content: string }).content)).toEqual({
+			permissions: { deny: ["Read(~/.config/holocron/**)"] },
+		});
+	});
+
+	it("writes the hook and the read rules together, and says both in the note", async () => {
+		const [file] = await generateClaudeFiles({
+			loaded: loadedFrom({ dcg: true, denyRead: ["~/.config/holocron/**"] }),
+			repoRoot: root,
+		});
+		expect(file).toMatchObject({ kind: "file", note: "dcg PreToolUse hook, read deny rules" });
+		const parsed = JSON.parse((file as { content: string }).content);
+		expect(parsed.hooks.PreToolUse).toHaveLength(1);
+		expect(parsed.permissions.deny).toEqual(["Read(~/.config/holocron/**)"]);
+	});
+
+	it("keeps the rules a repo already set, adds only the missing one, and gives the same bytes again", async () => {
+		writeSettings(JSON.stringify({ permissions: { deny: ["Read(./.env)", "Read(~/.config/holocron/**)"] } }));
+		const input = { loaded: loadedFrom({ denyRead: ["~/.config/holocron/**", "~/.ssh/**"] }), repoRoot: root };
+		const [first] = (await generateClaudeFiles(input)) as { content: string }[];
+		expect(JSON.parse(first!.content).permissions.deny).toEqual([
+			"Read(./.env)",
+			"Read(~/.config/holocron/**)",
+			"Read(~/.ssh/**)",
+		]);
+		writeSettings(first!.content);
+		const [second] = (await generateClaudeFiles(input)) as { content: string }[];
+		expect(second!.content).toBe(first!.content);
+	});
+
+	it("fails the step, and never overwrites, a file whose permissions cannot hold the rules", async () => {
+		writeSettings(JSON.stringify({ permissions: { deny: "Read(./.env)" } }));
+		const [shaped] = await generateClaudeFiles({
+			loaded: loadedFrom({ denyRead: ["~/.config/holocron/**"] }),
+			repoRoot: root,
+		});
+		expect(shaped).toMatchObject({ kind: "error" });
+		expect((shaped as { message: string }).message).toContain(
+			"`permissions.deny` in the settings file is not a list"
+		);
+	});
+
+	it("writes nothing for an empty denyRead and no hook", async () => {
+		expect(await generateClaudeFiles({ loaded: loadedFrom({ denyRead: [] }), repoRoot: root })).toEqual([]);
 	});
 
 	it("merges into the file that is there and keeps what a repo set", async () => {

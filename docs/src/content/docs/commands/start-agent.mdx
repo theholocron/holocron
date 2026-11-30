@@ -40,7 +40,12 @@ runs as you. No value is ever printed, logged or returned: the rows name the fil
 ## Set up
 
 1. Make the `agent` Environment in 1Password (the CLI cannot) and the tokens it holds: [the `agent` layer](/holocron/tokens/#the-agent-layer).
-2. Make a Service Account with read access to that one Environment, and save its token to the file, in a private directory:
+2. Make a Service Account with read access to that one Environment (1Password.com, Developer, Service Accounts).
+3. Run `./.humans/setup.sh`. Its "Agent access" step makes `~/.config/holocron` (mode 700), reads the token with a hidden
+   prompt straight into `agent.token` (mode 600, never echoed, never over a token already there) and runs
+   [`holocron doctor agent`](/holocron/commands/doctor-agent/) to check it all. `./.humans/setup.sh doctor` only reports.
+
+By hand, the same thing:
 
 ```bash
 mkdir -p -m 700 ~/.config/holocron
@@ -48,7 +53,16 @@ mkdir -p -m 700 ~/.config/holocron
 pbcopy < /dev/null                                         # then clear the clipboard
 ```
 
-The `.humans/setup.sh` "Agent access" step (spec `tech-agent-secrets`, part 5) does the same without the clipboard.
+This repository also lists `~/.config/holocron/**` under `denyRead` in its `agent` setting, which `holocron sync` writes into
+`.claude/settings.json` as a `Read(...)` deny rule, so Claude's read tool is refused the folder.
+
+## What this does not do
+
+The agent runs as you, so the token file is readable by anything that runs as you, a shell command an agent runs included:
+the file's mode and the deny rule stop the other users of the machine and Claude's own read tool, not that. What the
+launcher guarantees is that the agent is **not given** the token and cannot sign in to 1Password with it from its
+environment, and that the credentials it does hold are narrow. For a boundary an agent cannot cross, run it as a different
+macOS user (or in a container) and keep the token file in that user's own home.
 
 ## Not verified
 

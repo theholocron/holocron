@@ -233,6 +233,7 @@ export default defineConfig({
 		// its own id, key and webhook secret in the `preview` layer. Until its Environment exists the row is a skip.
 		{ name: "Sentinel - preview", ...sentinelApp, label: "Preview", layer: "preview" },
 	],
-	agent: ["claude", { dcg: true }],
+	// `denyRead` refuses Claude's read tool the folder of the agent's Service Account token (spec `tech-agent-secrets`).
+	agent: ["claude", { dcg: true, denyRead: ["~/.config/holocron/**"] }],
 	skills: ["git-safety", "pr-workflow", "commit-standards", "security-review", "holocron-skill-plugin", "turborepo"],
 } satisfies HolocronConfig);

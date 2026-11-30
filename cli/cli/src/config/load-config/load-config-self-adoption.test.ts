@@ -575,9 +575,10 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		expectedTasks.splice(expectedTasks.indexOf("sync-incidents") + 1, 0, "open-incident");
 
 		// And (#374): the agent carries the destructive command guard option, `["claude", { dcg: true }]`; its name is still
-		// "claude", and the option is kept beside it.
+		// "claude", and the option is kept beside it. So is `denyRead` (#2711): the folder of the agent's Service Account
+		// token, which Claude's read tool is refused.
 		expect((expected as { agentOptions?: unknown }).agentOptions).toBeUndefined();
-		(expected as { agentOptions?: unknown }).agentOptions = { dcg: true };
+		(expected as { agentOptions?: unknown }).agentOptions = { dcg: true, denyRead: ["~/.config/holocron/**"] };
 
 		const { resolved } = await loadConfig(REPO_ROOT, { gitExec });
 		// And (#2430): the area labels are new since the snapshot. Check they are declared, then compare the rest.
