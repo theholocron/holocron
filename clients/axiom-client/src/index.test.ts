@@ -117,6 +117,17 @@ describe("tokens.create", () => {
 	});
 });
 
+describe("tokens.delete", () => {
+	it("DELETEs /v2/tokens/{id} with the id encoded", async () => {
+		const { fetch, calls } = stubFetch([{ status: 204 }]);
+		const client = createAxiomClient({ token: "pat", orgId: "acme-1a2b", fetch });
+		await client.tokens.delete("a/b");
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toContain("/v2/tokens/a%2Fb");
+		expect(calls[0]?.headers["x-axiom-org-id"]).toBe("acme-1a2b");
+	});
+});
+
 describe("datasets.create", () => {
 	it("POST /v2/datasets", async () => {
 		const { client, calls } = makeClient([{ status: 201, body: { id: "d2", name: "new-logs" } }]);

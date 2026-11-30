@@ -42,5 +42,12 @@ export function tokens(rest: RestClient) {
 		 */
 		create: (input: CreateAxiomTokenInput): Promise<AxiomCreatedToken> =>
 			rest.request<AxiomCreatedToken>("/v2/tokens", { method: "POST", body: input }),
+		/**
+		 * Delete an API token (`DELETE /v2/tokens/{id}`, answers 204). The id goes in the path through
+		 * `encodeURIComponent`. Axiom answers 404 for an id it does not have or one that has expired, which this throws as a
+		 * `ProviderApiError` for the caller to read.
+		 */
+		delete: (id: string): Promise<void> =>
+			rest.request<void>(`/v2/tokens/${encodeURIComponent(id)}`, { method: "DELETE" }),
 	};
 }
