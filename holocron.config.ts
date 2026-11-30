@@ -35,7 +35,7 @@ export default defineConfig({
 	homepage: `https://docs.${domain}/holocron/`,
 	org,
 	docs,
-	// `doctor dns` watches the iCloud Mail records on the apex (#1569). `sharedVariables` (#2041) are held twice on purpose: a local and a CI copy of a token; rotate both.
+	// `doctor dns` watches the iCloud Mail records on the apex (#1569). `sharedVariables` (#2041, #2059) are names two layers hold on purpose, each with its reason below; every other secret has its own value per layer.
 	// `manualSecrets` are set by hand on purpose and never reported as `extra`: nothing syncs the `dev` layer, so what it
 	// holds beyond the plugins' tokens and the synced variables (Sentinel's own values, two tokens no configured plugin
 	// lists) is listed here. The list is not per layer, so it also covers these names in `ci` and `prod`.
@@ -55,26 +55,12 @@ export default defineConfig({
 			"SENTINEL_WEBHOOK_SECRET",
 		],
 		sharedVariables: [
-			"HOLOCRON_ADMIN_TOKEN",
-			"HOLOCRON_AXIOM_ORG",
-			"HOLOCRON_AXIOM_TOKEN",
-			"HOLOCRON_CLOUDFLARE_TOKEN",
-			"HOLOCRON_DEPLOY_TOKEN",
+			// One bot identity for one server, and no dev or preview bot at this time (#2059).
 			"HOLOCRON_DISCORD_BOT_TOKEN",
+			// A variable, not a secret: its value is set per deployment.
 			"HOLOCRON_ENVIRONMENT",
-			"HOLOCRON_FERN_TOKEN",
-			"HOLOCRON_ISSUES_TOKEN",
-			"HOLOCRON_OP_SERVICE_ACCOUNT_TOKEN",
-			"HOLOCRON_ORG_TOKEN",
+			// Read-only (contents, actions, metadata) on a public repository, so a copy reaches almost nothing (#2059).
 			"HOLOCRON_READ_TOKEN",
-			"HOLOCRON_RELEASE_TOKEN",
-			"HOLOCRON_SECRETS_TOKEN",
-			"HOLOCRON_SYNC_TOKEN",
-			"HOLOCRON_USER_SYNC_TOKEN",
-			"SENTINEL_AXIOM_DATASET",
-			"SENTINEL_AXIOM_INGEST_TOKEN",
-			"SENTINEL_GITHUB_APP_ID",
-			"SENTINEL_GITHUB_APP_PRIVATE_KEY",
 		],
 	},
 	repo: {
