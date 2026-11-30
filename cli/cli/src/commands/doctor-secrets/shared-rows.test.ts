@@ -29,6 +29,7 @@ interface RunDoctorSharedValuesInput {
 	gitExec?: never;
 	strict?: boolean;
 	allow?: string[];
+	ignoreAllowed?: boolean;
 	print: (l: string) => void;
 	logger: ReturnType<typeof fakeLogger>;
 }
@@ -46,6 +47,7 @@ async function runDoctorSharedValues(input: RunDoctorSharedValuesInput) {
 		layers: ["local", "dev", "ci", "prod"],
 		strict: input.strict === true,
 		allow: input.allow ?? [],
+		ignoreAllowed: input.ignoreAllowed === true,
 	});
 	printCheckRows(result.rows, input.print);
 	input.print(result.note);
@@ -150,6 +152,22 @@ describe("sharedRows", () => {
 		expect(withBoth.text).toContain("FOUR = THREE");
 		const oneSide = await run(world, { allow: ["FOUR", "one", "TWO"] });
 		expect(oneSide.text).toContain("0 shared names");
+	});
+
+	it("audits without the allow list and marks the names it would have excused (--ignore-allowed)", async () => {
+		const world = {
+			dev: [secret("ONE", SHARED), secret("TWO", OTHER), visible("PLAIN", "x")],
+			ci: [secret("ONE", SHARED), secret("TWO", OTHER), visible("PLAIN", "y")],
+		};
+		const config = { doctor: { sharedVariables: ["ONE"] } };
+		const normal = await run(world, {}, {}, config);
+		expect(normal.text).toContain("TWO");
+		expect(normal.text).not.toContain("ONE");
+		const audit = await run(world, { ignoreAllowed: true, allow: ["TWO"] }, {}, config);
+		expect(audit.text).toContain("ONE (allowed)");
+		expect(audit.text).toContain("TWO (allowed)");
+		expect(audit.text).toContain("2 shared names");
+		expect(audit.everything).not.toContain(SHARED);
 	});
 
 	it("makes a shared secret a failure with --strict", async () => {

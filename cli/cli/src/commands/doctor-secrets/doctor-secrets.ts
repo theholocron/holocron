@@ -178,6 +178,7 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 				layers,
 				strict: input.strict === true,
 				allow: input.allow ?? [],
+				ignoreAllowed: input.ignoreAllowed === true,
 			});
 			rows.push(...shared.rows);
 			notes.push(shared.note);

@@ -40,6 +40,8 @@ export interface RunDoctorSecretsInput {
 	shared?: boolean;
 	/** Names shared on purpose, besides `doctor.sharedVariables` (`--allow`). Only `--shared` reads them. */
 	allow?: string[];
+	/** Report every shared secret, marking the ones the allow list would have excused (`--ignore-allowed`). Only `--shared` reads it. */
+	ignoreAllowed?: boolean;
 	/** Show only the secrets block (`--only-secrets`) or only the variables block (`--only-variables`). Both when omitted. */
 	only?: "secrets" | "variables";
 	/** An `extra` name, or a secret two layers share, is a failure instead of an `info` row (`--strict`). */

@@ -39,6 +39,8 @@ export interface SharedRowsInput {
 	strict: boolean;
 	/** Names shared on purpose, besides `doctor.sharedVariables` (`--allow`). */
 	allow: readonly string[];
+	/** Audit without the allow list, marking the names it would have excused (`--ignore-allowed`). */
+	ignoreAllowed?: boolean;
 }
 
 /** What `sharedRows()` gives back. */
@@ -80,7 +82,14 @@ export async function sharedRows(input: SharedRowsInput): Promise<SharedRowsResu
 			const read = await readLayers(vault, slug, input.layers);
 			rows.push(...read.rows);
 			const allow = [...(input.loaded.resolved.doctor.sharedVariables ?? []), ...input.allow];
-			for (const pair of compareLayers(read.layers, allow)) {
+			const excused = compareLayers(read.layers, allow);
+			const pairs = input.ignoreAllowed
+				? compareLayers(read.layers, []).map((pair, i) => ({
+						...pair,
+						names: pair.names.map((name) => (excused[i].names.includes(name) ? name : `${name} (allowed)`)),
+					}))
+				: excused;
+			for (const pair of pairs) {
 				compared++;
 				shared += pair.names.length;
 				const title = `${pair.layer} = ${pair.other}`;
@@ -106,7 +115,7 @@ export async function sharedRows(input: SharedRowsInput): Promise<SharedRowsResu
 				});
 			}
 			// Variables are not secrets: drift between `ci` and `dev` is always `info`, whatever `--strict` says.
-			const drift = compareVariables(read.layers, allow);
+			const drift = compareVariables(read.layers, input.ignoreAllowed ? [] : allow);
 			for (const [what, names] of [
 				["missing from dev, present in ci", drift?.missing ?? []],
 				["differ between ci and dev", drift?.differs ?? []],

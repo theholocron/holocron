@@ -16,6 +16,7 @@ type Args = GlobalArgs & {
 	verify?: boolean;
 	shared?: boolean;
 	allow?: string[];
+	ignoreAllowed?: boolean;
 	name?: string;
 };
 
@@ -58,6 +59,12 @@ export const doctorSecretsCommand: CommandModule<GlobalArgs, Args> = {
 				describe:
 					"A name shared on purpose with --shared; repeat for more. `doctor.sharedVariables` in the config lists them too",
 			})
+			.option("ignore-allowed", {
+				type: "boolean",
+				default: false,
+				describe:
+					"With --shared, audit without the allow list: report every shared secret and mark the ones `doctor.sharedVariables` or --allow would excuse",
+			})
 			.option("strict", {
 				type: "boolean",
 				default: false,
@@ -85,7 +92,9 @@ export const doctorSecretsCommand: CommandModule<GlobalArgs, Args> = {
 					: {}),
 			strict: argv.strict === true,
 			...(argv.verify ? { verify: true } : {}),
-			...(argv.shared ? { shared: true, allow: argv.allow ?? [] } : {}),
+			...(argv.shared
+				? { shared: true, allow: argv.allow ?? [], ...(argv.ignoreAllowed ? { ignoreAllowed: true } : {}) }
+				: {}),
 			...(argv.name ? { name: argv.name } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;
