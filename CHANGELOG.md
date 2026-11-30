@@ -1,3 +1,13 @@
+## [5.0.0-alpha.570](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.569...v5.0.0-alpha.570) (2026-11-30)
+
+### Bug Fixes
+
+* **vercel:** 🐛 verify a project-scoped token by listing projects ([#2736](https://github.com/theholocron/holocron/issues/2736)) ([f0ed1dd](https://github.com/theholocron/holocron/commit/f0ed1dda15e5eeddac4ff80b0ad269f78a7c897a)), closes [#2735](https://github.com/theholocron/holocron/issues/2735), references [#2059](https://github.com/theholocron/holocron/issues/2059)
+
+### Documentation
+
+* **agents:** 📚️ 📝 production Sentinel is no longer down ([#1100](https://github.com/theholocron/holocron/issues/1100) is closed) ([#2732](https://github.com/theholocron/holocron/issues/2732)) ([60068e2](https://github.com/theholocron/holocron/commit/60068e287e1d2bec8c8e6ecc1775b3961e0a2108))
+
 ## [5.0.0-alpha.569](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.568...v5.0.0-alpha.569) (2026-11-30)
 
 ### Features
