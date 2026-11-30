@@ -77,6 +77,10 @@ Or keep it in the 1Password Environment a `providers.credentials` entry names, a
 
 `holocron probe cloudflare token [<zone>...]` tries each permission the plugin uses (Zone: Read, DNS: Edit and Workers Routes: Edit per zone, Workers Scripts: Edit, Pages: Edit, Cloudflare Tunnel: Edit and Notifications: Edit on the account) and reports which the token has. It only reads, uses the plugin's account id, and never prints the token. Without a zone on the command line it reads the plugin's `zone` option, the organization's own zone (`.holocron/org.ts` fills it into every Cloudflare entry); with neither it reads the first few zones of the account, which a token scoped to one zone rightly cannot edit. Point it at another token with `--token cloudflare=<token>` or `--environment <layer or name>`; on a terminal with neither it asks. See [`probe`](/holocron/commands/probe/#checking-a-token) and [what each Cloudflare token needs](/holocron/tokens/#what-each-cloudflare-token-needs).
 
+## Revoking a token
+
+`holocron provider cloudflare revoke <id>` deletes an API token with `DELETE /user/tokens/{token_id}`, the step after `new api-token` and `sync secrets` have put its replacement in place. `<id>` is the token's id (what minting printed), never its value. The token the call is made with needs **API Tokens: Write**. It asks first (`--yes` skips the question, `--dry-run` deletes nothing). A token Cloudflare no longer has is reported as already gone, not as a failure. The plugin asks `GET /user/tokens/verify` which token it is calling with and refuses that id, because deleting it would lock the run out; an account or zone token cannot ask, so there only Cloudflare's own refusal protects it, and the output says so. Anything still using the deleted token stops working.
+
 ## What `dns` provides
 
 - `listRecords(domain)` — list all DNS records for the zone (zone resolved automatically from domain)

@@ -56,6 +56,12 @@ export interface CfCreatedToken {
 	expires_on?: string;
 }
 
+/** What `tokens.delete()` returns: the id of the token Cloudflare destroyed. */
+export interface CfDeletedToken {
+	/** The destroyed token's identifier. */
+	id: string;
+}
+
 export function tokens(rest: RestClient) {
 	return {
 		verify: (): Promise<CfTokenVerification> => cfRequest<CfTokenVerification>(rest, "GET", "/user/tokens/verify"),
@@ -65,5 +71,11 @@ export function tokens(rest: RestClient) {
 		/** `POST /user/tokens`: makes an API token and returns its value, once. Needs a token with `API Tokens: Edit`. */
 		create: (input: CfCreateTokenInput): Promise<CfCreatedToken> =>
 			cfRequest<CfCreatedToken>(rest, "POST", "/user/tokens", input),
+		/**
+		 * `DELETE /user/tokens/{token_id}`: destroys an API token. Needs a token with `API Tokens: Write`. The id goes into the
+		 * path through `encodeURIComponent`. An unknown id is a `ProviderApiError` (404) the caller decides about.
+		 */
+		delete: (id: string): Promise<CfDeletedToken> =>
+			cfRequest<CfDeletedToken>(rest, "DELETE", `/user/tokens/${encodeURIComponent(id)}`),
 	};
 }

@@ -28,6 +28,7 @@ export type {
 export type {
 	CfCreatedToken,
 	CfCreateTokenInput,
+	CfDeletedToken,
 	CfPermissionGroup,
 	CfTokenPolicy,
 	CfTokenVerification,

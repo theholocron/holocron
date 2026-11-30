@@ -63,3 +63,12 @@ describe("tokens.create", () => {
 		expect(result).toEqual({ id: "tok-9", value: "cf-secret", expires_on: input.expires_on });
 	});
 });
+
+describe("tokens.delete", () => {
+	it("DELETEs /user/tokens/{id} with the id encoded and returns the destroyed id", async () => {
+		const { tokens, calls } = client([cfOk({ id: "a/b" })]);
+		expect(await tokens.delete("a/b")).toEqual({ id: "a/b" });
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toBe(`${BASE}/user/tokens/a%2Fb`);
+	});
+});
