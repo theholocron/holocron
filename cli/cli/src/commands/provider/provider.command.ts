@@ -17,7 +17,12 @@ const providerArgs = (y: Argv<GlobalArgs>): Argv<ProviderArgs> =>
 		})
 		.positional("action", {
 			type: "string",
-			describe: "`setup`, `doctor`, `whoami` or `token` (omit to list the provider's)",
+			describe: "`setup`, `doctor`, `whoami`, `token` or `revoke` (omit to list the provider's)",
+		})
+		.positional("id", {
+			type: "string",
+			describe:
+				"`revoke`: the vendor's id for the token to delete (what minting and `whoami` print), never its value",
 		})
 		.option("with", {
 			type: "string",
@@ -42,11 +47,11 @@ const providerArgs = (y: Argv<GlobalArgs>): Argv<ProviderArgs> =>
 		.option("yes", {
 			type: "boolean",
 			default: false,
-			describe: "Run `setup` or `token` without asking first (required without a terminal)",
+			describe: "Run `setup`, `token` or `revoke` without asking first (required without a terminal)",
 		});
 
 export const providerCommand: CommandModule<GlobalArgs, ProviderArgs> = {
-	command: "provider [provider] [action]",
+	command: "provider [provider] [action] [id]",
 	describe: "Set up or check what only one provider has, from its block of holocron.config or --with",
 	builder: providerArgs,
 	handler: async (argv) => {
@@ -60,6 +65,7 @@ export const providerCommand: CommandModule<GlobalArgs, ProviderArgs> = {
 			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
 			...(argv.provider ? { provider: argv.provider } : {}),
 			...(argv.action ? { action: argv.action } : {}),
+			...(argv.id ? { tokenId: argv.id } : {}),
 			...(options ? { options } : {}),
 			...(argv.env ? { env: argv.env } : {}),
 			...(argv.name ? { name: argv.name } : {}),

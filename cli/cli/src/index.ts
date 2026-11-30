@@ -48,6 +48,7 @@ export * from "./plugin/issues-provider/index.js";
 export type * from "./plugin/mint-token/index.js";
 export * from "./plugin/probes/index.js";
 export type * from "./plugin/provider-actions/index.js";
+export type * from "./plugin/revoke-token/index.js";
 // Plugins build their REST clients with the shared HTTP primitives; `plugin-create` scaffolds import them from here.
 export {
 	createRestClient,

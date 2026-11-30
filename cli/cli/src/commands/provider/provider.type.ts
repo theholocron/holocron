@@ -2,8 +2,8 @@ import type { LoadedConfig, ProviderOptions, ResolvedTuple } from "../../config/
 import type { PluginLoader, ProviderRow, RuntimeContext } from "../../plugin/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 
-/** What a provider may offer next to its capabilities; `token` is its `mintToken`, which the CLI runs. */
-export type ProviderActionName = "setup" | "doctor" | "whoami" | "token";
+/** What a provider may offer next to its capabilities; `token` and `revoke` are its `mintToken` and `revokeToken`, which the CLI runs. */
+export type ProviderActionName = "setup" | "doctor" | "whoami" | "token" | "revoke";
 
 export interface RunProviderInput {
 	/** The loaded config. */
@@ -32,7 +32,9 @@ export interface RunProviderInput {
 	name?: string;
 	/** `token`: days until the token stops working (`--expires-in`). */
 	expiresInDays?: number;
-	/** `--yes`: do not ask before `setup` or `token` changes things (required without a terminal). */
+	/** `revoke`: the vendor's id for the token to delete (the third positional). */
+	tokenId?: string;
+	/** `--yes`: do not ask before `setup`, `token` or `revoke` changes things (required without a terminal). */
 	yes?: boolean;
 	/** Defaults to a loader over the config. */
 	loader?: PluginLoader;
@@ -55,6 +57,8 @@ export interface ProviderArgs extends GlobalArgs {
 	provider?: string;
 	action?: string;
 	yes: boolean;
+	/** `revoke`: the vendor's id for the token to delete. */
+	id?: string;
 	/** `token`: `--env`, the layer that will hold the new token. */
 	env?: string;
 	/** `token`: `--name`, the name the vendor shows. */

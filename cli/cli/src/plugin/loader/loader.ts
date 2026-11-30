@@ -32,6 +32,7 @@ import type { MintToken } from "../mint-token/index.js";
 import { hintingImporter } from "../missing-plugin-hint/index.js";
 import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderActions } from "../provider-actions/index.js";
+import type { RevokeToken } from "../revoke-token/index.js";
 import { WorkspaceContextError } from "../workspace/index.js";
 import type {
 	HolocronCapabilities,
@@ -181,6 +182,32 @@ export class PluginLoader extends system.PluginLoader {
 			if (plugin.mintToken) found.set(provider, plugin.mintToken);
 		}
 		return found;
+	}
+
+	/** The `revokeToken` each loaded provider offers, by provider name. A provider that cannot delete a token is left out. */
+	revokeTokens(): ReadonlyMap<string, RevokeToken> {
+		const found = new Map<string, RevokeToken>();
+		for (const [provider, plugin] of this.plugins()) {
+			if (plugin.revokeToken) found.set(provider, plugin.revokeToken);
+		}
+		return found;
+	}
+
+	/**
+	 * Loads one provider by name with the given options, whether or not `holocron.config` names it under a capability,
+	 * and returns its `revokeToken` (`undefined` when it cannot delete one), leaving the capability registry alone.
+	 * Throws {@link WorkspaceContextError} when the provider's package cannot be imported here.
+	 */
+	async loadRevokeToken(provider: string, options: ProviderOptions): Promise<RevokeToken | undefined> {
+		const packageName = system.resolvePackage(provider);
+		try {
+			return (await this.loadProvider({ provider, packageName, options })).revokeToken;
+		} catch (err) {
+			if (err instanceof LoaderError && err.message.startsWith("failed to import")) {
+				throw new WorkspaceContextError("provider", [packageName]);
+			}
+			throw err;
+		}
 	}
 
 	/**

@@ -30,11 +30,12 @@ const row = (over: Partial<ProviderRow> = {}): ProviderRow => ({
 const setup = vi.fn<ProviderAction>(async () => [row()]);
 const doctor = vi.fn<ProviderAction>(async () => [row(), row({ id: "b", title: "step b", status: "skip" })]);
 
-function loaderOf(groups: Record<string, ProviderActions>, minters: string[] = []) {
+function loaderOf(groups: Record<string, ProviderActions>, minters: string[] = [], revokers: string[] = []) {
 	return {
 		load: async () => {},
 		providerActions: () => new Map(Object.entries(groups)),
 		mintTokens: () => new Map(minters.map((name) => [name, vi.fn()])),
+		revokeTokens: () => new Map(revokers.map((name) => [name, vi.fn()])),
 		loadedKeys: () => ["issues"],
 		get: () => [{}],
 		loadFailures: () => [],
