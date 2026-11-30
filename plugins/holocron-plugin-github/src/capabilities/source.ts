@@ -354,6 +354,10 @@ export class GitHubSource implements Source {
 		return found.map((l) => ({ name: l.name, color: l.color, description: l.description ?? "" }));
 	}
 
+	async countIssues(query: string, repo?: string): Promise<number> {
+		return this.client.issues.countSearch(repo ?? this.repo, query);
+	}
+
 	async listTeamAccess(): Promise<Array<{ slug: string; permission: TeamPermission }>> {
 		const found = await (this.orgClient ?? this.client).teams.listForRepo(this.repo);
 		return found.map((t) => ({ slug: t.slug, permission: t.permission }));

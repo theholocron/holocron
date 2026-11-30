@@ -943,6 +943,23 @@ describe("GitHubSource — reads for doctor repo", () => {
 		]);
 	});
 
+	it("countIssues → the total of a search scoped to the repository, one item asked for", async () => {
+		const { source, calls } = makeSource([{ body: { total_count: 5, items: [] } }]);
+		expect(await source.countIssues("is:issue state:open is:blocked")).toBe(5);
+		const url = new URL(calls[0]!.url);
+		expect(url.pathname).toBe("/search/issues");
+		expect(url.searchParams.get("q")).toBe("is:issue state:open is:blocked repo:theholocron/holocron");
+		expect(url.searchParams.get("per_page")).toBe("1");
+	});
+
+	it("countIssues → lets a refused search (422) reach the caller, and takes a repo override", async () => {
+		const { source, calls } = makeSource([{ status: 422, body: { message: "Validation Failed" } }]);
+		const err = await source.countIssues("bad:", "o/r").catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ProviderApiError);
+		expect((err as ProviderApiError).status).toBe(422);
+		expect(new URL(calls[0]!.url).searchParams.get("q")).toBe("bad: repo:o/r");
+	});
+
 	it("listTeamAccess → each team's slug and permission, from the org client when there is one", async () => {
 		const { fetch, calls } = stubFetch([{ body: [{ slug: "maintainers", permission: "push", id: 1 }] }]);
 		const source = new GitHubSource(createGitHubClient({ token: "pat", fetch: stubFetch([]).fetch }), {

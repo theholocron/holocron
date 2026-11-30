@@ -17,6 +17,7 @@ import { BALANCED_REPO_SETTINGS } from "../setup/repo-settings.js";
 import type { RepoCheck } from "./doctor-repo.type.js";
 import { comparePinnedSources } from "./pinned-sources.js";
 import { compareRequiredContexts } from "./required-contexts.js";
+import { viewChecks } from "./view-checks.js";
 
 const quote = (value: unknown): string => JSON.stringify(value);
 const onOff = (value: boolean): string => (value ? "on" : "off");
@@ -218,6 +219,9 @@ export function repoChecks(
 			},
 		});
 	}
+
+	// The saved views of the Issues page: an `info` row each, failing only for a filter the search refuses.
+	checks.push(...viewChecks(repo?.views));
 
 	if (repo?.teams && repo.teams.length > 0) {
 		const teams = repo.teams;

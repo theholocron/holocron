@@ -16,6 +16,17 @@ const RAW_ISSUE = {
 };
 
 describe("issues", () => {
+	it("GET /search/issues — countSearch scopes the query to the repo and reads total_count", async () => {
+		const { fetch, calls } = stubFetch([{ body: { total_count: 7, items: [] } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		expect(await client.issues.countSearch(REPO, "is:issue state:open")).toBe(7);
+		expect(calls[0]?.method).toBe("GET");
+		const url = new URL(calls[0]!.url);
+		expect(url.pathname).toBe("/search/issues");
+		expect(url.searchParams.get("q")).toBe(`is:issue state:open repo:${REPO}`);
+		expect(url.searchParams.get("per_page")).toBe("1");
+	});
+
 	it("GET /repos/{owner}/{name}/issues — no params", async () => {
 		const { fetch, calls } = stubFetch([{ body: [RAW_ISSUE] }]);
 		const client = createGitHubClient({ token: TOKEN, fetch });
