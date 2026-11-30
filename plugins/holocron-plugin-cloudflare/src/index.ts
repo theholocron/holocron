@@ -9,6 +9,7 @@ import { CloudflareTunnels } from "./capabilities/tunnels.js";
 import { CloudflareWorkers } from "./capabilities/workers.js";
 import { mintCloudflareToken } from "./mint-token/mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
+import { readCloudflareTokenId } from "./read-token-id/read-token-id.js";
 import { type CloudflareClient, createCloudflareClient } from "./rest.js";
 import { revokeCloudflareToken } from "./revoke-token/revoke-token.js";
 import { verifyToken } from "./verify-token.js";
@@ -138,6 +139,7 @@ export function createPlugin(options: CloudflarePluginOptions = {}) {
 		}),
 		mintToken: (input: MintTokenInput) => mintCloudflareToken(ctx, input),
 		revokeToken: (input: RevokeTokenInput) => revokeCloudflareToken(ctx, input),
+		readTokenId: () => readCloudflareTokenId(ctx),
 		capabilities: {
 			dns: () => dns(ctx),
 			...(ctx.options.accountId
