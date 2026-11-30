@@ -24,8 +24,9 @@ agent_ask_token() {
 	printf '\n'
 }
 
-# The permission bits of a path, as BSD (macOS) or GNU stat prints them.
-agent_mode_of() { stat -f '%Lp' "$1" 2>/dev/null || stat -c '%a' "$1"; }
+# The permission bits of a path, as GNU (Linux) or BSD (macOS) stat prints them. GNU first: its `-f` is "filesystem status"
+# and succeeds with other output, so trying BSD's `-f` first reads the wrong thing on Linux, while GNU's `-c` is an error on macOS.
+agent_mode_of() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
 agent_access() {
 	if ! have op; then
