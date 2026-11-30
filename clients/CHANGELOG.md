@@ -1,3 +1,9 @@
+## [1.58.0-alpha.65](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.64...clients-v1.58.0-alpha.65) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ provider <name> revoke deletes a token through the provider's API ([#2716](https://github.com/theholocron/holocron/issues/2716)) ([37be089](https://github.com/theholocron/holocron/commit/37be08922b27c1135f364827feb6454356432e37)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [1.58.0-alpha.64](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.63...clients-v1.58.0-alpha.64) (2026-11-30)
 
 ### Features
