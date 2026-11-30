@@ -1,0 +1,56 @@
+---
+title: "start agent"
+description: Start an agent's program with the credentials of the `agent` Environment and nothing else, so it never holds a person's secrets or the Service Account's token.
+---
+
+```bash
+holocron start agent -- claude
+holocron start agent --dry-run -- claude
+```
+
+An agent that runs while nobody is at the keyboard should hold credentials made for agents, with the fewest permissions,
+and nothing else. `start agent` runs the program you give it, after `--`, in the foreground, with exactly that (spec
+`tech-agent-secrets`).
+
+1. **Checks the token file.** The Service Account's token (the one secret that cannot be in 1Password) is read from
+   `~/.config/holocron/agent.token`, or the path in `HOLOCRON_AGENT_TOKEN_FILE`. The command refuses a file that is missing,
+   empty, a link, not owned by you, or not mode 600, and a directory that is not mode 700 and yours. The reason names the
+   path and the mode, never the token.
+2. **Reads the `agent` Environment in memory.** `<org/repo> - agent`, with that token. The token is in this process's
+   environment only for that one read (`OP_SERVICE_ACCOUNT_TOKEN`, never an argument), with `HOLOCRON_ENVIRONMENT=agent` so
+   the credentials this process loads read `- agent` and nothing of yours. Both are removed again, even when the read
+   throws.
+3. **Builds the program's environment apart from that.** This machine's own, less every `OP_*` name (so it can never sign in
+   to 1Password), `HOLOCRON_ENVIRONMENT=agent` (so the `holocron` CLI inside it reads the `agent` layer and no other), and
+   the Environment's variables. A name that could change what runs (`PATH`, `HOME`, `NODE_OPTIONS`, `LD_*`, `DYLD_*` and a
+   few more), a `OP_*` name, a blank slot and a name a process cannot carry are left out and named, with the reason.
+4. **Runs the program in the foreground.** It shares your terminal, gets `SIGINT`, `SIGTERM` and `SIGHUP` passed on, and
+   its exit code is the command's. A program that cannot be started, or a check that stopped the launch, exits 1.
+
+The program therefore holds credentials that are already narrow and cannot ask 1Password for anything else, though it
+runs as you. No value is ever printed, logged or returned: the rows name the file, the Environment and the variables.
+
+`--dry-run` runs every check and the read and starts nothing.
+
+| Option                   | What it does                                                                     |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `-- <command> [args...]` | The program to start and its arguments, everything after `--`                    |
+| `--dry-run`              | Check the token file, read the Environment and list the variables; start nothing |
+
+## Set up
+
+1. Make the `agent` Environment in 1Password (the CLI cannot) and the tokens it holds: [the `agent` layer](/holocron/tokens/#the-agent-layer).
+2. Make a Service Account with read access to that one Environment, and save its token to the file, in a private directory:
+
+```bash
+mkdir -p -m 700 ~/.config/holocron
+( umask 077; pbpaste > ~/.config/holocron/agent.token )   # or type it with `read -rs`
+pbcopy < /dev/null                                         # then clear the clipboard
+```
+
+The `.humans/setup.sh` "Agent access" step (spec `tech-agent-secrets`, part 5) does the same without the clipboard.
+
+## Not verified
+
+Against the real services: that a Service Account scoped to one Environment reads it with the token in the process
+environment and no desktop app running, and that the file keeps its mode across a restart.

@@ -104,6 +104,7 @@ const EVERY_COMMAND = [
 	"new work",
 	"update issue",
 	"start work",
+	"start agent",
 	"update work",
 	"close work",
 	"new incident",
