@@ -43,6 +43,9 @@ Environment only) and reads the token with a hidden prompt straight into the fil
 your shell history, and never over a token that is already there. A file or directory of yours that is open to others is
 tightened. Press Enter to skip: an agent is optional, so a machine without one is not a problem and `doctor` says so. Then
 `holocron doctor agent` checks the whole setup, including that the account reaches the `agent` Environment and no other.
+The token is a file and not a Keychain item on purpose, and it rotates by replacing the Service Account every 90 days (to
+replace the file, remove it first: the step never overwrites one); both are explained in
+[`start agent`](/holocron/commands/start-agent/).
 
 ## Why each tool
 

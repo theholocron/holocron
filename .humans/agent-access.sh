@@ -51,6 +51,9 @@ agent_access() {
 			return 0
 		fi
 		mkdir -p "$dir" && chmod 700 "$dir"
+		# A file on purpose (spec tech-agent-secrets): this repo no longer keeps credentials in the Keychain, whose first-use
+		# prompt an unattended machine cannot answer. Mode 600 in a mode 700 directory keeps it from other users; it is not
+		# kept from this user's own processes, which the docs say. To rotate it, remove the file and run this again.
 		if (umask 077 && set -o noclobber && printf '%s\n' "$agent_token" >"$file"); then
 			ok "saved the token to $file (mode 600, in a private directory)"
 		else

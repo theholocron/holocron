@@ -56,6 +56,36 @@ pbcopy < /dev/null                                         # then clear the clip
 This repository also lists `~/.config/holocron/**` under `denyRead` in its `agent` setting, which `holocron sync` writes into
 `.claude/settings.json` as a `Read(...)` deny rule, so Claude's read tool is refused the folder.
 
+## Why a file, and not the Keychain
+
+The Service Account's token is the one secret that cannot be in 1Password. This repository no longer keeps credentials in the
+macOS Keychain (they come from 1Password Environments), and the maintainer chose an owner-only file for this token. A
+Keychain item asks for approval the first time a program reads it, which a machine nobody is sitting at cannot answer, and
+the way round that (loosening the item's access) leaves it no stricter than the file. So the token is a file with the
+protections above: mode 600 in a mode 700 directory, never in the environment of the agent, never printed. It is plaintext
+at rest like any file, and it is kept from other users and from Claude's read tool, not from your own processes.
+
+## Rotate the token
+
+A token has a lifetime, like every token in this repository. The default policy here is **90 days, warned 14 days ahead**
+(`DEFAULT_TOKEN_ROTATION`), and this one follows it. A Service Account's access is fixed when it is made, so you rotate by
+**replacing the account**, not by editing it:
+
+1. When you make a Service Account, give it an expiry if 1Password's creation page offers one (90 days matches the policy),
+   and put the date it was made in its name, such as `holocron-agent 2026-11-30`. The token file holds only the token, no
+   date, so `holocron doctor agent` cannot tell you its age: the name and a calendar entry are the reminder.
+2. About 14 days before it is due, make a new Service Account with read access to the `agent` Environment and nothing else.
+3. Replace the file. `setup.sh` never overwrites a token that is there, so remove the old one first:
+   `rm ~/.config/holocron/agent.token`, then run `./.humans/setup.sh` and give it the new token (or the by-hand commands above).
+4. Run [`holocron doctor agent`](/holocron/commands/doctor-agent/): the new account must read `agent` and no other layer.
+5. Delete the old Service Account in 1Password. Nothing else holds its token, because the agent is never given it.
+
+After a token **expires**, `holocron doctor agent` fails on the read and `holocron start agent` stops before it starts the
+program. If you think a token has leaked, delete its Service Account at once; that revokes it.
+
+The agent's own tokens (GitHub, Axiom) rotate on their own declarations: [`holocron doctor tokens`](/holocron/commands/doctor-tokens/)
+checks them against the rotation each plugin declares, and a token that is due is replaced the way it was made.
+
 ## What this does not do
 
 The agent runs as you, so the token file is readable by anything that runs as you, a shell command an agent runs included:
