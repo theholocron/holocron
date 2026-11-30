@@ -11,6 +11,11 @@ describe("environment", () => {
 			expect(environment.normalize("test")).toBe("test");
 			expect(environment.normalize("production")).toBe("production");
 			expect(environment.normalize("preview")).toBe("preview");
+			expect(environment.normalize("agent")).toBe("agent");
+		});
+
+		it("does not count an agent as a deployed environment", () => {
+			expect(DEPLOYED_ENVIRONMENTS.has("agent")).toBe(false);
 		});
 
 		it("normalizes aliases", () => {

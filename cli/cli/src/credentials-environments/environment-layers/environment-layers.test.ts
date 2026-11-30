@@ -16,8 +16,16 @@ describe("environmentLayers", () => {
 		["development", "dev"],
 		["ci", "ci"],
 		["production", "prod"],
+		["agent", "agent"],
 	] as const)("reads only its own Environment in the %s layer", (layer, suffix) => {
 		expect(environmentLayers(slug, layer)).toEqual([{ name: `${slug} - ${suffix}`, optional: false }]);
+	});
+
+	it("makes an agent's Environment required, and never falls back to a person's local or dev", () => {
+		const names = environmentLayers(slug, "agent").map((candidate) => candidate.name);
+		expect(names).toEqual([`${slug} - agent`]);
+		expect(names).not.toContain(`${slug} - local`);
+		expect(names).not.toContain(`${slug} - dev`);
 	});
 
 	it.each(["test", "preview"] as const)("reads none in the %s layer", (layer) => {

@@ -8,7 +8,7 @@ import type { EnvironmentEntry, PluginLoader, RuntimeContext, SecretScope, Sourc
 import type { AuthImporter } from "../auth/index.js";
 
 /** An environment `doctor secrets --env` can be asked about. */
-export type DoctorEnvironment = "local" | "dev" | "ci" | "test" | "prod";
+export type DoctorEnvironment = "local" | "dev" | "ci" | "test" | "prod" | "preview" | "agent";
 
 export interface RunDoctorSecretsInput {
 	/** The loaded config: `repo.secrets`, the tasks and the notification layouts say which secrets must exist. */

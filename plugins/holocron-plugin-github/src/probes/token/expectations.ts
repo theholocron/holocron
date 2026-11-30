@@ -4,9 +4,12 @@ import type { Permission } from "./permissions.js";
 
 type Rules = Partial<Record<Permission, PermissionRule>>;
 
-/** The same rules in every layer that runs the workflow: a laptop (`local` inherits `dev`) and CI. */
-function everywhere(rules: Rules): TokenExpectation {
-	return { permissions: { local: rules, dev: rules, ci: rules } };
+/**
+ * The same rules in every layer that runs the workflow: a laptop (`local` inherits `dev`) and CI, and the `agent` layer
+ * for a token an agent may hold (spec `tech-agent-secrets`), which has the same rules and its own value.
+ */
+function everywhere(rules: Rules, layers: { agent?: boolean } = {}): TokenExpectation {
+	return { permissions: { local: rules, dev: rules, ci: rules, ...(layers.agent ? { agent: rules } : {}) } };
 }
 
 /**
@@ -29,19 +32,25 @@ function withoutInCi(rules: Rules, held: Rules, ci: Rules): TokenExpectation {
  * must not reach organization secrets (that is `HOLOCRON_SECRETS_TOKEN`'s alone).
  */
 export const EXPECTED: Readonly<Record<string, TokenExpectation>> = {
-	HOLOCRON_READ_TOKEN: everywhere({
-		contents: "required",
-		actions: "required",
-		administration: "absent",
-		secrets: "absent",
-		environments: "absent",
-	}),
-	HOLOCRON_ISSUES_TOKEN: everywhere({
-		issues: "required",
-		administration: "absent",
-		secrets: "absent",
-		environments: "absent",
-	}),
+	HOLOCRON_READ_TOKEN: everywhere(
+		{
+			contents: "required",
+			actions: "required",
+			administration: "absent",
+			secrets: "absent",
+			environments: "absent",
+		},
+		{ agent: true }
+	),
+	HOLOCRON_ISSUES_TOKEN: everywhere(
+		{
+			issues: "required",
+			administration: "absent",
+			secrets: "absent",
+			environments: "absent",
+		},
+		{ agent: true }
+	),
 	HOLOCRON_SYNC_TOKEN: everywhere({
 		actions: "required",
 		contents: "required",

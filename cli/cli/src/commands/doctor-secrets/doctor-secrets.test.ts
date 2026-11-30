@@ -333,6 +333,24 @@ describe("doctor secrets — --env", () => {
 		expect(loader.load).not.toHaveBeenCalled();
 	});
 
+	it("skips preview and agent with a row that points at --shared, and reads nothing", async () => {
+		const loader = { load: vi.fn() } as unknown as PluginLoader;
+		const report = await runDoctorSecrets({
+			loaded: loadedWith(repo),
+			context: { repoRoot: "/tmp/test" },
+			loader,
+			print: () => undefined,
+			logger: fakeLogger(),
+			environments: ["preview", "agent"],
+		});
+		expect(report.rows.map((r) => [r.id, r.status])).toEqual([
+			["env-preview", "skip"],
+			["env-agent", "skip"],
+		]);
+		expect(report.rows.every((r) => r.detail?.includes("--shared"))).toBe(true);
+		expect(loader.load).not.toHaveBeenCalled();
+	});
+
 	it("says there is no credentials provider when local or dev is asked for and none is configured", async () => {
 		const asked = await withEnv(["local"])();
 		expect(asked.report.rows.map((r) => [r.id, r.status, r.detail])).toEqual([

@@ -9,8 +9,11 @@ import {
 } from "../layer-environment/index.js";
 import { repoSlug } from "../repo-slug/index.js";
 
-/** The layers this machine reads for itself. They are never synced to GitHub, a deployment or a Worker (#2104). */
-export const UNSYNCED_LAYERS: readonly EnvironmentLayer[] = ["local", "dev"];
+/**
+ * The layers this machine reads for itself (`agent` is the one an agent's process reads, spec `tech-agent-secrets`). They
+ * are never synced to GitHub, a deployment or a Worker (#2104).
+ */
+export const UNSYNCED_LAYERS: readonly EnvironmentLayer[] = ["local", "dev", "agent"];
 
 /** Whether `layer` is one of {@link UNSYNCED_LAYERS}. */
 export function isUnsyncedLayer(layer: unknown): layer is EnvironmentLayer {
@@ -27,7 +30,7 @@ export function unsyncedLayerMessage(what: string, layer: EnvironmentLayer): str
 	const synced = ENVIRONMENT_LAYERS.filter((l) => !isUnsyncedLayer(l))
 		.map((l) => `\`${String(l)}\``)
 		.join(" and ");
-	return `${what} names the \`${layer}\` layer: \`local\` and \`dev\` are read by this machine and are never synced. Only ${synced} can be synced`;
+	return `${what} names the \`${layer}\` layer: \`local\`, \`dev\` and \`agent\` are read by this machine and are never synced. Only ${synced} can be synced`;
 }
 
 /**

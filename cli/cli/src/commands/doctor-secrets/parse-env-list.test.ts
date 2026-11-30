@@ -25,14 +25,15 @@ describe("parseEnvList", () => {
 
 	it("collapses duplicates and returns the canonical order whatever was typed", () => {
 		expect(parseEnvList(["prod,ci", "ci", "local,prod"])).toEqual(["local", "ci", "prod"]);
-		expect(parseEnvList(["prod,test,ci,dev,local"])).toEqual([...DOCTOR_ENVIRONMENTS]);
+		expect(parseEnvList(["agent,preview,prod,test,ci,dev,local"])).toEqual([...DOCTOR_ENVIRONMENTS]);
+		expect(parseEnvList(["agent,ci"])).toEqual(["ci", "agent"]);
 	});
 
 	it("rejects an unknown name and lists the allowed ones", () => {
 		const err = thrown(() => parseEnvList(["ci,staging,qa"]));
 		expect(err?.name).toBe("ConfigError");
 		expect(err?.message).toContain('"staging", "qa"');
-		expect(err?.message).toContain("local, dev, ci, test, prod");
+		expect(err?.message).toContain("local, dev, ci, test, prod, preview, agent");
 	});
 
 	it("rejects an empty name, such as a trailing comma", () => {

@@ -24,10 +24,10 @@ describe("the plugin's tokens export", () => {
 		]);
 	});
 
-	it("declares the same rules in every layer: read and ingest required, query absent, because one token serves them all", () => {
+	it("declares the same rules in every layer, the agent one included: read and ingest required, query absent (the agent's token is its own value, with the same permissions)", () => {
 		const permissions = tokens[0]!.expect!.permissions!;
 		const rules = { read: "required", ingest: "required", query: "absent" };
-		for (const layer of ["local", "dev", "ci", "prod"] as const) expect(permissions[layer]).toEqual(rules);
+		for (const layer of ["local", "dev", "ci", "prod", "agent"] as const) expect(permissions[layer]).toEqual(rules);
 	});
 
 	it("is read through tokenExpectations(), layer by layer", () => {
@@ -36,6 +36,7 @@ describe("the plugin's tokens export", () => {
 			"dev",
 			"ci",
 			"prod",
+			"agent",
 		]);
 		const [prod] = tokenExpectations(tokens, { layer: "prod", envName: "HOLOCRON_AXIOM_TOKEN" });
 		expect(prod!.required).toEqual(["read", "ingest"]);

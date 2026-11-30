@@ -1,7 +1,10 @@
 import type { EnvLogger } from "./types.js";
 
-/** The canonical environment names. */
-export const ENVIRONMENTS = ["local", "development", "ci", "test", "preview", "production"] as const;
+/**
+ * The canonical environment names. `agent` is a process an agent runs in on a person's machine: it reads one
+ * Environment of its own and none of the person's (spec `tech-agent-secrets`).
+ */
+export const ENVIRONMENTS = ["local", "development", "ci", "test", "preview", "production", "agent"] as const;
 /** The environment used when none is set or the value is not recognised: `"production"`. */
 export const DEFAULT_ENVIRONMENT: Environment = "production";
 /** The environments that count as deployed: `test`, `preview` and `production`. */
@@ -27,6 +30,8 @@ function normalizeEnvironment(value: string): Environment | undefined {
 		qa: "test",
 
 		preview: "preview",
+
+		agent: "agent",
 
 		prod: "production",
 		prd: "production",
@@ -69,5 +74,5 @@ export const environment = {
 	isDeployed: (logger?: Pick<EnvLogger, "warn">) => DEPLOYED_ENVIRONMENTS.has(getEnvironment(logger)),
 };
 
-/** A canonical environment name: `"local"`, `"development"`, `"ci"`, `"test"`, `"preview"` or `"production"`. */
+/** A canonical environment name: `"local"`, `"development"`, `"ci"`, `"test"`, `"preview"`, `"production"` or `"agent"`. */
 export type Environment = (typeof ENVIRONMENTS)[number];

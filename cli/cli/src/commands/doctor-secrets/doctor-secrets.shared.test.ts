@@ -9,16 +9,29 @@ import { runDoctorSecrets } from "./doctor-secrets.js";
 import type { DoctorEnvironment } from "./doctor-secrets.type.js";
 
 const VALUE = "sentinel-shared-value-9f3a";
-type Layer = "local" | "dev" | "ci" | "prod";
+type Layer = "local" | "dev" | "ci" | "prod" | "preview" | "agent";
 const entries: Record<Layer, EnvironmentEntry[]> = {
 	local: [],
 	dev: [{ name: "TOKEN", value: VALUE, concealed: true }],
 	ci: [{ name: "TOKEN", value: VALUE, concealed: true }],
 	prod: [{ name: "TOKEN", value: "other", concealed: true }],
+	preview: [],
+	agent: [],
 };
 
-function setup(opts: { vault?: boolean; config?: Record<string, unknown> } = {}) {
-	const readEnvironmentEntries = vi.fn(async (environment: string) => entries[environment.split(" - ")[1] as Layer]);
+function setup(
+	opts: {
+		vault?: boolean;
+		config?: Record<string, unknown>;
+		layers?: Partial<Record<Layer, EnvironmentEntry[]>>;
+		missing?: Layer[];
+	} = {}
+) {
+	const readEnvironmentEntries = vi.fn(async (environment: string) => {
+		const layer = environment.split(" - ")[1] as Layer;
+		if (opts.missing?.includes(layer)) throw new Error(`could not find the Environment "${environment}"`);
+		return opts.layers?.[layer] ?? entries[layer];
+	});
 	const loaded: LoadedConfig = {
 		resolved: resolveConfig({ name: "demo", org: "acme", providers: {}, ...opts.config } as never),
 		filepath: "/x",
@@ -85,7 +98,7 @@ describe("doctor secrets — --shared", () => {
 		expect(text).not.toContain("ci = dev");
 	});
 
-	it("compares all four layers when --env is not given", async () => {
+	it("compares every layer, preview and agent included, when --env is not given", async () => {
 		const { loaded, loader, readEnvironmentEntries } = setup();
 		await runDoctorSecrets({
 			loaded,
@@ -96,7 +109,43 @@ describe("doctor secrets — --shared", () => {
 			print: () => undefined,
 			logger: fakeLogger(),
 		});
-		expect(readEnvironmentEntries).toHaveBeenCalledTimes(4);
+		expect(readEnvironmentEntries.mock.calls.map(([name]) => name)).toEqual([
+			"acme/demo - local",
+			"acme/demo - dev",
+			"acme/demo - ci",
+			"acme/demo - prod",
+			"acme/demo - preview",
+			"acme/demo - agent",
+		]);
+	});
+
+	it("names a token the agent layer shares with another layer, and fails it with --strict", async () => {
+		const layers = { agent: [{ name: "TOKEN", value: VALUE, concealed: true }] };
+		const { report, text } = await run({ strict: true, environments: ["dev", "agent"] }, { layers });
+		expect(text).toContain("TOKEN");
+		expect(report.status).toBe("fail");
+		expect(JSON.stringify(report) + text).not.toContain(VALUE);
+	});
+
+	it("passes when the agent layer holds a value of its own, and ignores a plain value it shares", async () => {
+		const layers = {
+			agent: [
+				{ name: "TOKEN", value: "an-agent-only-value", concealed: true },
+				{ name: "HOLOCRON_AXIOM_DATASET", value: "holocron", concealed: false },
+			],
+			dev: [
+				{ name: "TOKEN", value: VALUE, concealed: true },
+				{ name: "HOLOCRON_AXIOM_DATASET", value: "holocron", concealed: false },
+			],
+		};
+		const { report } = await run({ strict: true, environments: ["dev", "agent"] }, { layers });
+		expect(report.status).toBe("ok");
+	});
+
+	it("leaves out an agent or preview Environment that does not exist yet, without a row", async () => {
+		const { report } = await run({}, { missing: ["agent", "preview", "local"] });
+		expect(report.rows.some((row) => row.id === "skip:agent" || row.id === "skip:preview")).toBe(false);
+		expect(report.status).toBe("ok");
 	});
 
 	it("fails a shared secret with --strict, and leaves out a name passed with --allow or in doctor.sharedVariables", async () => {
@@ -110,7 +159,7 @@ describe("doctor secrets — --shared", () => {
 		const { report, readEnvironmentEntries } = await run({ environments: ["dev", "test"] });
 		expect(report.rows.find((r) => r.id === "shared:layers")).toMatchObject({
 			status: "skip",
-			detail: "--shared needs two or more of local, dev, ci and prod in --env",
+			detail: "--shared needs two or more of local, dev, ci, prod, preview and agent in --env",
 		});
 		expect(readEnvironmentEntries).not.toHaveBeenCalled();
 	});
