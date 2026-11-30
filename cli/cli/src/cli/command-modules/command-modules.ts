@@ -24,6 +24,7 @@ import { reconcileCommand } from "../../commands/reconcile/index.js";
 import { redeliverCommand } from "../../commands/redeliver/index.js";
 import { removeCommand } from "../../commands/remove/index.js";
 import { resolveCommand } from "../../commands/resolve/index.js";
+import { rotateCommand } from "../../commands/rotate/index.js";
 import { runCommand } from "../../commands/run/run.command.js";
 import { setupCommand } from "../../commands/setup/setup.command.js";
 import { showCommand } from "../../commands/show/index.js";
@@ -70,5 +71,6 @@ export const COMMAND_MODULES = [
 	resolveCommand,
 	reconcileCommand,
 	redeliverCommand,
+	rotateCommand,
 	projectCommand,
 ] as unknown as CommandModule[];

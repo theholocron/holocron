@@ -90,6 +90,8 @@ export const COMMAND_CONTEXTS = {
 	"reconcile ci": "workspace",
 	"reconcile project": "workspace",
 	"redeliver webhooks": "workspace",
+	// Reads every layer's Environment through `doctor tokens`, then makes tokens through the providers.
+	"rotate tokens": "workspace",
 	"doctor all": "workspace",
 	"doctor notifications": "workspace",
 	"doctor environments": "workspace",
