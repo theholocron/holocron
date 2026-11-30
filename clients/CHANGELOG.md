@@ -1,3 +1,9 @@
+## [1.58.0-alpha.67](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.66...clients-v1.58.0-alpha.67) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ issue views as code (repo.views) ([#2739](https://github.com/theholocron/holocron/issues/2739)) ([838891c](https://github.com/theholocron/holocron/commit/838891c90cdf29fc8cc0987552b3115485cb547b)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
 ## [1.58.0-alpha.66](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.65...clients-v1.58.0-alpha.66) (2026-11-30)
 
 ### Features
