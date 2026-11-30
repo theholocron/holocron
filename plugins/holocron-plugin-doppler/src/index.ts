@@ -6,16 +6,23 @@
  * for auth + config docs.
  */
 
-import type { Vault } from "@theholocron/cli";
+import type { MintTokenInput, RevokeTokenInput, Vault } from "@theholocron/cli";
 import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { DopplerVault, type DopplerVaultOptions } from "./capabilities/vault.js";
+import { mintDopplerToken } from "./mint-token.js";
 import { createDopplerClient, type DopplerClient } from "./rest.js";
+import { revokeDopplerToken } from "./revoke-token.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the Doppler plugin: the token lookup inputs plus the default project and config. */
 export interface DopplerPluginOptions extends ResolveTokenInput, DopplerVaultOptions {
+	/**
+	 * The config each layer's service token is scoped to, by layer (`{ ci: "ci", prod: "prd" }`), for
+	 * `holocron provider doppler token` and `revoke`. The project is the plugin's `project` option.
+	 */
+	configs?: Record<string, string>;
 	/** Override base URL for tests. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
@@ -71,6 +78,13 @@ export function createPlugin(options: DopplerPluginOptions) {
 			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
 			tokens,
 		}),
+		// Makes a service token (a personal token cannot make a personal token), scoped to `project` and the layer's config
+		// from `configs`. See `mintDopplerToken`.
+		mintToken: (input: MintTokenInput) =>
+			mintDopplerToken(input, { project: options.project, configs: options.configs, client: ctx.client }),
+		// The call is made with the personal token, which is never a service token, so the id is never the token in use.
+		revokeToken: (input: RevokeTokenInput) =>
+			revokeDopplerToken(input, { project: options.project, configs: options.configs, client: ctx.client }),
 		capabilities: {
 			vault: () => vault(ctx),
 		},
@@ -89,6 +103,9 @@ export const AUTH_HINT =
 
 export * from "./auth.js";
 export { DopplerVault } from "./capabilities/vault.js";
+export { SERVICE_EXPECTED } from "./expectations.js";
+export { type DopplerServiceTokenOptions, mintDopplerToken } from "./mint-token.js";
 export { createDopplerClient, type DopplerClientOptions } from "./rest.js";
+export { revokeDopplerToken } from "./revoke-token.js";
 export { verifyToken } from "./verify-token.js";
 export type { VerifyTokenFailure, VerifyTokenResult, VerifyTokenSuccess } from "@theholocron/cli";

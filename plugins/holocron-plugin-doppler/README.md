@@ -25,6 +25,12 @@ Token resolution order:
 5. Keyring `doppler` — unnamespaced fallback; set via `holocron new token doppler <token>`
 6. `AuthError` naming all five options + the bootstrap hint
 
+## Service tokens
+
+`holocron provider doppler token --env <ci|prod>` makes a read-only service token scoped to the plugin's `project` and
+the layer's config in the `configs` option (`configs: { ci: "ci", prod: "prd" }`); `holocron provider doppler revoke
+<slug>` deletes one. The value is held as `HOLOCRON_DOPPLER_SERVICE_TOKEN`. See the docs site for details.
+
 ## Manual setup (one-time, per operator)
 
 Doppler's free tier does not expose Service Accounts (Team+ only). Use

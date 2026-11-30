@@ -48,7 +48,31 @@ export HOLOCRON_DOPPLER_TOKEN=dp.st.xxx
 holocron provider doppler whoami
 ```
 
-Reads `GET /v3/me` and reports the token's kind and workplace, and the permissions its declaration lists. Doppler does not report when a token was made or expires, so the rotation row says it is not exposed. The command never prints the token. Doppler has no API to make a token with the plugin's own token (a service token is scoped to one config and is a different kind of token), so `holocron provider doppler token` is not available.
+Reads `GET /v3/me` and reports the token's kind and workplace, and the permissions its declaration lists. Doppler does not report when a token was made or expires, so the rotation row says it is not exposed. The command never prints the token.
+
+## Making and revoking a service token
+
+A personal token cannot make another personal token, but Doppler's API lets it make a **service token**: a token scoped to one project and one config, which is what CI and a deployment should hold. It is `HOLOCRON_DOPPLER_SERVICE_TOKEN` (keyring `doppler.service`, optional), declared for `ci` and `prod` as read-only.
+
+```ts
+providers: {
+  vault: ["doppler", {
+    project: "my-project",
+    config: "prd",
+    // The config each layer's service token reads
+    configs: { ci: "ci", prod: "prd" },
+  }],
+}
+```
+
+```bash
+holocron provider doppler token --env ci
+holocron provider doppler revoke <slug>
+```
+
+- **Make** (`POST /v3/configs/config/tokens`): the token is `read` access, scoped to `project` and the layer's entry in `configs`, with an expiry from the declared rotation (90 days by default). It refuses, before any call, a layer with no declared permissions (`local`, `dev`), no `project` or no config for the layer. The value goes to the private import file, is shown by Doppler only once and is never printed. The id it reports is the token's `slug`.
+- **Revoke** (`DELETE /v3/configs/config/tokens/token`, with `project`, `config` and `slug` in the body): a slug lives in one config and the command knows only the slug, so each distinct config in `configs` is tried in order. A token no config has is reported as not revoked, never an error. The call uses the personal token, so it can never revoke the token it is made with.
+- Not verified against live Doppler: the `expire_at` format (the API reference calls it a Unix timestamp and also a `date-time`; the plugin sends an ISO 8601 time), and whether a 404 is the answer for an unknown slug.
 
 ## What `vault` provides
 
