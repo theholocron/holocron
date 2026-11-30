@@ -44,6 +44,9 @@ const config: KnipConfig = {
 			// vitest.config.ts imports the rollup plugin which isn't built at
 			// audit time — disable auto-loading so Knip uses our explicit entry
 			vitest: { config: [] },
+			// `doctor agent` runs `op --version` to see that the 1Password CLI is installed: a system tool that brew puts on
+			// PATH (`.humans/Brewfile`), not an npm dependency.
+			ignoreBinaries: ["op"],
 		},
 		"plugins/holocron-plugin-*": {
 			// src/index.ts auto-detected from package.json exports
