@@ -25,6 +25,9 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"NO_UPDATE_NOTIFIER",
 	"NODE_ENV",
 	"NPM_TOKEN",
+	// What the 1Password CLI reads to sign in as a Service Account. `start agent` sets it in its own process for one read
+	// of the `agent` Environment and takes it out again; the agent's process is never given it.
+	"OP_SERVICE_ACCOUNT_TOKEN",
 	"PATH",
 	"PATHEXT",
 	// The user's login shell, set by the system; the Council plugin reads it as a fallback (apps/council).

@@ -55,10 +55,10 @@ The Service Account's token is the one secret that cannot be in 1Password. It is
 every repository, and is read only by a launcher:
 
 ```text
-holocron agent run -- claude
+holocron start agent -- claude
 ```
 
-`agent run` (`commands/agent-run/`, a `workspace` command) refuses a token file that is missing, not owned by the user or
+`start agent` (`commands/start-agent/`, a `workspace` command, verb first like `start work`; the first draft called it `agent run`, a noun before its verb) refuses a token file that is missing, not owned by the user or
 readable by anyone else; reads the `agent` Environment in memory with the token, **gives the child only the Environment's
 variables** (and `HOLOCRON_ENVIRONMENT=agent`), and never gives it the Service Account's token. The token is passed to the
 reading step through its own process environment for that one call (`OP_SERVICE_ACCOUNT_TOKEN`, never argv), and the child
@@ -109,7 +109,7 @@ Each part is its own pull request with its tests and docs.
 1. This spec.
 2. The `agent` layer: `ENVIRONMENT_LAYERS`, `layerEnvironment()`, the unsynced-layer refusal, the `detectEnvironment()` and
    credentials-chain read of `- agent` alone, the token tables and the docs.
-3. `agent run`: the token-file checks, the in-memory read, the child's environment.
+3. `start agent`: the token-file checks, the in-memory read, the child's environment.
 4. `doctor agent` with the narrowness check.
 5. `setup.sh`'s step, the `sync claude` deny rule, and the docs page.
 
