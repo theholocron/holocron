@@ -108,7 +108,7 @@ No token is ever printed: what a provider reports passes through the same filter
 | `vercel`     | `whoami`: the user, the token's age and expiry; `token`                                                                |
 | `cloudflare` | `whoami`: the token, its expiry and the permissions each layer declares; `token`                                       |
 | `1password`  | `whoami`: who `op` is signed in as (no expiry, no permissions)                                                         |
-| `axiom`      | `whoami`: the user or API token (no expiry; a minting call would need a personal token and an org id)                  |
+| `axiom`      | `whoami`: the user or API token (no expiry); `token`: `POST /v2/tokens`, see below                                     |
 | `checkly`    | `whoami`: the accounts the key can see (no expiry)                                                                     |
 | `clerk`      | `whoami`: the instance the secret key belongs to (no expiry)                                                           |
 | `codecov`    | `whoami`: the API token through the repository read (no expiry); the upload token only says Codecov cannot identify it |
