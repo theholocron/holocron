@@ -126,6 +126,20 @@ describe("credentials rows", () => {
 		]);
 	});
 
+	it("skips a token declared for ci only, and still fails one declared for dev that is missing", async () => {
+		const tokens: AuthImporter = async () => ({
+			tokens: [
+				{ envName: "CI_ONLY_TOKEN", keyringKey: "ci", expect: { layers: ["ci"] } },
+				{ envName: "DEV_TOKEN", keyringKey: "dev", expect: { layers: ["dev", "ci"] } },
+			],
+		});
+		const { report } = await run(loadedWith(), inspecting("Demo"), tokens);
+		expect(report.rows.map((r) => [r.id, r.status, r.detail])).toEqual([
+			["1password:CI_ONLY_TOKEN", "skip", 'optional, not set in "Demo"'],
+			["1password:DEV_TOKEN", "fail", 'missing from "Demo"'],
+		]);
+	});
+
 	it("sorts by code unit, not by locale", async () => {
 		const tokens: AuthImporter = async () => ({
 			tokens: ["b_TOKEN", "A_TOKEN", "a_TOKEN", "B_TOKEN"].map((envName) => ({ envName, keyringKey: envName })),
