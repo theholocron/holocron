@@ -34,12 +34,12 @@ A load-time check (`validateRepoViews()`, beside `validateRepoLabels()`) refuses
 
 ### What setup and doctor do
 
-A view cannot be made or read through the API, so the command can only report it:
+A view cannot be made or read through the API (a view's node id does not resolve in GraphQL and the REST paths answer 404, checked 2026-11-30), so the commands can only report it, and a row can never turn green because a view exists. Decided: the rows are `info`, never a failure for a missing view.
 
-- `setup` prints, per declared view, a `todo` row with the name, the settings to fill in and the link that opens the search (`https://github.com/<owner>/<repo>/issues?q=<encoded filter>`), so saving the view is one click and a paste. The `todo` fails the run until the person says the views are saved (`doctor.manualViews`, a list of view names, the same way `doctor.manualSecrets` works).
-- `doctor repo` adds a `repo-views` row per view: the `todo` while it is not listed in `manualViews`, and an `info` row with the number of issues the filter matches today (one search request, count only). A filter the search API refuses is a failing row, so a typo shows before anyone saves it.
+- `setup` prints, per declared view, an `info` row with the name, the settings to fill in and the link that opens the search (`https://github.com/<owner>/<repo>/issues?q=<encoded filter>`), so saving the view is one click and a paste.
+- `doctor repo` adds a `repo-views` row per view with the same link and the number of issues the filter matches today (one search request, count only). A filter the search API refuses is a failing row, so a typo shows before anyone saves it. That is the only failure: it is a real, checkable error.
 
-Nothing is deleted or compared with the UI, because nothing can be read from it. This is stated in the row so nobody trusts it more than it deserves.
+There is no `manualViews` list: it would be a claim nothing can check, and it would go stale when a view is deleted. Nothing is deleted or compared with the UI. The row says so, so nobody trusts it more than it deserves.
 
 ### The views
 
@@ -54,7 +54,7 @@ On 2026-11-30 they match 0, 5, 13 and 20 issues. `is:blocked`, `type:`, `no:pare
 
 ### Suggested additions
 
-Counted on 2026-11-30 against this repository. A filter marked "unverified" was accepted by the API but its count looks wrong (it matched every open issue), so it is declared only after a person confirms the qualifier in the UI.
+Counted on 2026-11-30 against this repository. Declared with the four above: Ready to start, In flight, Mine, Blocking and Spikes. A filter marked "unverified" was accepted by the API but its count looks wrong (it matched every open issue), so it is declared only after a person confirms the qualifier in the UI.
 
 | Name           | Filter                                                  | Matches | Why                                                                 |
 | -------------- | ------------------------------------------------------- | ------- | ------------------------------------------------------------------- |
@@ -75,7 +75,6 @@ Views of a Projects board can be created through the API (`createProjectV2View`)
 
 ## Not decided here
 
-- Whether `manualViews` is the right way to quiet the `todo`, or whether a repository should have a way to mark a view saved without a list.
 - The exact set of GitHub icons and colours (to read from the UI: GitHub does not document them).
 - Whether a view's visibility can differ per person (it is the saving person's choice, so the declaration is a recommendation).
 
