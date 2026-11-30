@@ -30,7 +30,7 @@ GitHub has no API for them. The GraphQL schema (checked 2026-11-30) has `createP
 | `color`       | One of GitHub's icon colours                                                     |
 | `visibility`  | `private` (only the person who saved it) or `public` (everyone with repo access) |
 
-A load-time check (`validateRepoViews()`, beside `validateRepoLabels()`) refuses an empty name or filter, a filter that does not start with a scope GitHub accepts, an unknown icon or colour, and two views with one name (ignoring case).
+A load-time check (`validateRepoViews()`, beside `validateRepoLabels()`) refuses an empty name or filter, an unknown `visibility`, blank optional text and two views with one name (ignoring case). It does not judge the filter's scope or the icon and colour: GitHub documents neither, so any non-empty text is accepted and the search itself (`doctor repo`) is what refuses a bad filter.
 
 ### What setup and doctor do
 
