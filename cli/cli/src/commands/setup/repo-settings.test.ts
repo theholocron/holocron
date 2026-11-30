@@ -15,9 +15,9 @@ describe("BALANCED_REPO_SETTINGS", () => {
 		expect(BALANCED_REPO_SETTINGS.delete_branch_on_merge).toBe(true);
 	});
 
-	it("enables issues and discussions but not wiki", () => {
+	it("enables issues but not discussions or wiki", () => {
 		expect(BALANCED_REPO_SETTINGS.has_issues).toBe(true);
-		expect(BALANCED_REPO_SETTINGS.has_discussions).toBe(true);
+		expect(BALANCED_REPO_SETTINGS.has_discussions).toBe(false);
 		expect(BALANCED_REPO_SETTINGS.has_wiki).toBe(false);
 	});
 
