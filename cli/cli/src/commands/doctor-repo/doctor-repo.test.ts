@@ -423,6 +423,23 @@ describe("doctor repo — labels and teams", () => {
 			expect(row.detail).toContain("no API for saved views");
 		});
 
+		it("lists the settings to fill in and ends with the link, so no separator follows the URL", async () => {
+			const view = {
+				name: "Blocked",
+				filter: "is:issue state:open is:blocked",
+				icon: "alert",
+				color: "red",
+				visibility: "private" as const,
+			};
+			const { report } = await run(loadedWith({ repo: { views: { blocked: view } } }), {
+				...base,
+				countIssues: async () => 0,
+			});
+			const detail = byId(report.rows, "repo-views:blocked").detail ?? "";
+			expect(detail).toContain("save it with: icon alert, color red, private");
+			expect(detail).toMatch(/https:\/\/github\.com\/o\/r\/issues\?q=\S+$/);
+		});
+
 		it("says 1 issue in the singular", async () => {
 			const { report } = await run(loadedWith({ repo: { views: { a: { name: "A", filter: "is:issue" } } } }), {
 				...base,
