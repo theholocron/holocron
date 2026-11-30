@@ -170,4 +170,18 @@ describe("runProviderRevoke", () => {
 		await promise;
 		expect(text()).not.toContain("keyed-token-value");
 	});
+
+	it("prints to the console when no print is given", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		await runProviderRevoke({
+			loaded: { resolved: {} } as LoadedConfig,
+			context: { repoRoot: "/tmp/repo" },
+			provider: "cloudflare",
+			id: "tok-9",
+			yes: true,
+			loader: loaderOf({ cloudflare: async () => ({ revoked: true, notes: [] }) }),
+		});
+		expect(log.mock.calls.flat().join("\n")).toContain("deleted at cloudflare");
+		log.mockRestore();
+	});
 });
