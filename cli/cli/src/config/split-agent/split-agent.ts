@@ -3,7 +3,7 @@ import { ConfigError } from "@theholocron/kyber/config";
 import type { AgentName, AgentOptions } from "../config/config.type.js";
 import type { SplitAgent } from "./split-agent.type.js";
 
-const AGENT_OPTIONS = ["dcg"] as const;
+const AGENT_OPTIONS = ["dcg", "denyRead"] as const;
 
 /**
  * Reads `agent` in either form, a name (`"claude"`) or a name with options (`["claude", { dcg: true }]`), the form a
@@ -38,6 +38,17 @@ export function splitAgent(raw: AgentName | [AgentName, AgentOptions] | undefine
 		throw new ConfigError(
 			`\`dcg\` wires a hook into .claude/settings.json, so it is an option of "claude", not "${agent}"`
 		);
+	}
+	if (options.denyRead !== undefined) {
+		const paths = options.denyRead as unknown;
+		if (!Array.isArray(paths) || paths.some((path) => typeof path !== "string" || path === "")) {
+			throw new ConfigError(`the \`denyRead\` option of the \`${agent}\` agent must be a list of paths`);
+		}
+		if (paths.length > 0 && agent !== "claude") {
+			throw new ConfigError(
+				`\`denyRead\` writes permission rules into .claude/settings.json, so it is an option of "claude", not "${agent}"`
+			);
+		}
 	}
 	return { agent, agentOptions: options };
 }

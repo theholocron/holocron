@@ -27,6 +27,27 @@ describe("splitAgent", () => {
 		expect(splitAgent(["codex", { dcg: false }])).toEqual({ agent: "codex", agentOptions: { dcg: false } });
 	});
 
+	it("takes denyRead as a list of paths for claude, and an empty one for any agent", () => {
+		expect(splitAgent(["claude", { denyRead: ["~/.config/holocron/**"] }])).toEqual({
+			agent: "claude",
+			agentOptions: { denyRead: ["~/.config/holocron/**"] },
+		});
+		expect(splitAgent(["claude", { dcg: true, denyRead: ["~/a", "~/b"] }]).agentOptions).toEqual({
+			dcg: true,
+			denyRead: ["~/a", "~/b"],
+		});
+		expect(splitAgent(["codex", { denyRead: [] }])).toEqual({ agent: "codex", agentOptions: { denyRead: [] } });
+	});
+
+	it("refuses a denyRead that is not a list of paths, or that is on an agent with no settings file", () => {
+		expect(messageOf(["claude", { denyRead: "~/.ssh" }])).toContain(
+			"`denyRead` option of the `claude` agent must be a list of paths"
+		);
+		expect(messageOf(["claude", { denyRead: [1] }])).toContain("must be a list of paths");
+		expect(messageOf(["claude", { denyRead: [""] }])).toContain("must be a list of paths");
+		expect(messageOf(["codex", { denyRead: ["~/.ssh"] }])).toContain('an option of "claude", not "codex"');
+	});
+
 	it("names what is wrong with a value it cannot read", () => {
 		expect(messageOf(7)).toContain("`agent` must be a name");
 		expect(messageOf([])).toContain("`agent` must be a name");
@@ -35,7 +56,7 @@ describe("splitAgent", () => {
 		expect(messageOf(["claude", "dcg"])).toContain("must be an object");
 		expect(messageOf(["claude", ["dcg"]])).toContain("must be an object");
 		expect(messageOf(["claude", null])).toContain("must be an object");
-		expect(messageOf(["claude", { dcgg: true }])).toContain("no option `dcgg` (the options are: dcg)");
+		expect(messageOf(["claude", { dcgg: true }])).toContain("no option `dcgg` (the options are: dcg, denyRead)");
 		expect(messageOf(["claude", { dcg: "yes" }])).toContain(
 			"`dcg` option of the `claude` agent must be true or false"
 		);

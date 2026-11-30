@@ -529,10 +529,12 @@ config entry is for `holocron setup` (provisioning the dataset/project) and
 ## Claude Code settings
 
 ```ts
-agent: ["claude", { dcg: true }],
+agent: ["claude", { dcg: true, denyRead: ["~/.config/holocron/**"] }],
 ```
 
 Opt-in, in the same form a provider takes: `agent` is a name, or a name with its options. With `dcg: true`, `holocron setup` and `holocron sync` merge a `PreToolUse` hook for Bash calls into `.claude/settings.json`, so the [destructive command guard](/holocron/skills/destructive-command-guard/) (`dcg`) checks each command before Claude Code runs it. The file already there is read and merged, so a repo's own `permissions` and hooks stay, and a second run changes nothing. A file that is not valid JSON, or whose `hooks` is not an object, fails the step and is left as it is. `holocron probe generated check` fails when the hook is missing. A repo that sets nothing gets no file.
+
+With `denyRead: [<path>, ...]` (a list of paths, only for `"claude"`) the same merge adds a `Read(<path>)` rule to `permissions.deny` for each one, so Claude's read tool is refused them: this repository lists `~/.config/holocron/**`, the folder of the agent's Service Account token ([`start agent`](/holocron/commands/start-agent/)). It is a second layer and not a boundary: it stops Claude's own read tool, not a shell command run as the same user. Either option makes the file; a rule already listed is not added again, and a `permissions` that is not an object, or a `deny` that is not a list, fails the step like a bad `hooks`.
 
 Each machine needs the `dcg` binary on its `PATH`. It is not in Homebrew; `./.humans/setup.sh` checks for it in a repo that wires it in and prints the install command, and `./.humans/setup.sh doctor` fails when it is missing.
 

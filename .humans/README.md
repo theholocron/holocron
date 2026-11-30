@@ -28,8 +28,24 @@ do. Running it again only changes what is missing.
 5. **Checks your git identity.**
 6. **Checks `gh` and `op` are signed in.** It reports; it never signs in for you.
 7. **Runs `pnpm install` and `pnpm build`.**
+8. **Sets up agent access** (`agent-access.sh`), on a machine with `op`: the private directory and file for the agent's
+   Service Account token, taken with a hidden prompt and never echoed, then `holocron doctor agent`. See below.
 
 `doctor` does the same checks and installs, enables and builds nothing.
+
+## Agent access
+
+An agent that runs while nobody is at the keyboard reads its credentials with `holocron start agent -- <command>`
+(spec `tech-agent-secrets`). It needs a 1Password Service Account's token in `~/.config/holocron/agent.token` (or the path in
+`HOLOCRON_AGENT_TOKEN_FILE`), mode 600, in a directory only you can use. When there is a terminal and no token yet,
+`setup.sh` explains where the account is made (1Password.com, Developer, Service Accounts, read access to the `agent`
+Environment only) and reads the token with a hidden prompt straight into the file: never echoed, never an argument, never in
+your shell history, and never over a token that is already there. A file or directory of yours that is open to others is
+tightened. Press Enter to skip: an agent is optional, so a machine without one is not a problem and `doctor` says so. Then
+`holocron doctor agent` checks the whole setup, including that the account reaches the `agent` Environment and no other.
+The token is a file and not a Keychain item on purpose, and it rotates by replacing the Service Account every 90 days (to
+replace the file, remove it first: the step never overwrites one); both are explained in
+[`start agent`](/holocron/commands/start-agent/).
 
 ## Why each tool
 

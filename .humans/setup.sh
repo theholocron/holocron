@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sets up a development environment for this repo on a fresh clone: Homebrew packages, Node, pnpm, git identity, the
-# dependency install and the build that makes the `holocron` CLI exist. Safe to run again; it only changes what is
-# missing. `doctor` changes nothing and reports what is missing.
+# dependency install and the build that makes the `holocron` CLI exist, and, on a machine that runs agents, the private
+# file for the agent's Service Account token. Safe to run again; it only changes what is missing. `doctor` changes
+# nothing and reports what is missing.
 #
 #   ./.humans/setup.sh           set everything up
 #   ./.humans/setup.sh doctor    report only
@@ -12,7 +13,7 @@ case "${1:-}" in
 	"") ;;
 	doctor) CHECK=1 ;;
 	-h | --help)
-		sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'
+		sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
 		exit 0
 		;;
 	*)
@@ -189,6 +190,13 @@ elif pnpm install --frozen-lockfile && pnpm build; then
 else
 	bad "pnpm install or pnpm build failed"
 fi
+
+step "Agent access"
+# What `holocron start agent` needs (spec `tech-agent-secrets`): a private directory and file for the agent's Service Account
+# token, taken with a hidden prompt, then `holocron doctor agent`. It runs after the CLI is built, which the doctor needs.
+# shellcheck source=agent-access.sh
+. "$ROOT/.humans/agent-access.sh"
+agent_access
 
 printf '\n'
 if [ "${#manual[@]}" -gt 0 ]; then

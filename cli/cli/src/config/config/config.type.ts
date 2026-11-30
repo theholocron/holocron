@@ -252,6 +252,13 @@ export interface AgentOptions {
 	 * for `"claude"` (any other agent with `dcg` is a `ConfigError`). Needs the `dcg` binary on each machine.
 	 */
 	dcg?: boolean;
+	/**
+	 * Paths the agent is refused when it asks to read them, written into `.claude/settings.json` as `permissions.deny`
+	 * rules (`Read(<path>)`), for the file that holds the agent's Service Account token (`~/.config/holocron/**`; spec
+	 * `tech-agent-secrets`). Only for `"claude"`. A second layer, not a boundary: it stops Claude's own read tool, not a
+	 * shell command run as the same user.
+	 */
+	denyRead?: string[];
 }
 
 /** Per-repo switches for the repo-validation checks (spec `tech-api-docs`, #1368). */
