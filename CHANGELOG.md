@@ -1,3 +1,9 @@
+## [5.0.0-alpha.571](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.570...v5.0.0-alpha.571) (2026-11-30)
+
+### Bug Fixes
+
+* **doctor:** 🐛 ci-only tokens are optional on local and dev ([#2738](https://github.com/theholocron/holocron/issues/2738)) ([b6c813a](https://github.com/theholocron/holocron/commit/b6c813a6d659fa6b610ef06948b2db377c6543a1)), closes [#2737](https://github.com/theholocron/holocron/issues/2737), references [#2059](https://github.com/theholocron/holocron/issues/2059)
+
 ## [5.0.0-alpha.570](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.569...v5.0.0-alpha.570) (2026-11-30)
 
 ### Bug Fixes
