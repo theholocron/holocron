@@ -156,8 +156,8 @@ describe("sharedRows", () => {
 
 	it("audits without the allow list and marks the names it would have excused (--ignore-allowed)", async () => {
 		const world = {
-			dev: [secret("ONE", SHARED), secret("TWO", OTHER), visible("PLAIN", "x")],
-			ci: [secret("ONE", SHARED), secret("TWO", OTHER), visible("PLAIN", "y")],
+			dev: [secret("ONE", SHARED), secret("TWO", OTHER), secret("THREE", ONLY_DEV), visible("PLAIN", "x")],
+			ci: [secret("ONE", SHARED), secret("TWO", OTHER), secret("THREE", ONLY_DEV), visible("PLAIN", "y")],
 		};
 		const config = { doctor: { sharedVariables: ["ONE"] } };
 		const normal = await run(world, {}, {}, config);
@@ -166,7 +166,9 @@ describe("sharedRows", () => {
 		const audit = await run(world, { ignoreAllowed: true, allow: ["TWO"] }, {}, config);
 		expect(audit.text).toContain("ONE (allowed)");
 		expect(audit.text).toContain("TWO (allowed)");
-		expect(audit.text).toContain("2 shared names");
+		expect(audit.text).toContain("THREE");
+		expect(audit.text).not.toContain("THREE (allowed)");
+		expect(audit.text).toContain("3 shared names");
 		expect(audit.everything).not.toContain(SHARED);
 	});
 
