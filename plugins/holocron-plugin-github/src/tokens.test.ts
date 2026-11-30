@@ -32,6 +32,24 @@ describe("the github tokens declaration", () => {
 		expect(layers("HOLOCRON_ADMIN_TOKEN")).toEqual(["local", "dev", "ci"]);
 	});
 
+	it("gives the agent layer the read and issues tokens only, with the same rules and none of the broad ones", () => {
+		const held = tokenExpectations(tokens, { layer: "agent" }).map((e) => e.envName);
+		expect(held).toEqual(["HOLOCRON_READ_TOKEN", "HOLOCRON_ISSUES_TOKEN"]);
+		const [read] = tokenExpectations(tokens, { envName: "HOLOCRON_READ_TOKEN", layer: "agent" });
+		expect(read?.required).toEqual(["contents", "actions"]);
+		expect(read?.absent).toEqual(["administration", "secrets", "environments"]);
+		const [issues] = tokenExpectations(tokens, { envName: "HOLOCRON_ISSUES_TOKEN", layer: "agent" });
+		expect(issues?.required).toEqual(["issues"]);
+		for (const broad of [
+			"HOLOCRON_ADMIN_TOKEN",
+			"HOLOCRON_SECRETS_TOKEN",
+			"HOLOCRON_DEPLOY_TOKEN",
+			"HOLOCRON_ORG_TOKEN",
+		]) {
+			expect(tokenExpectations(tokens, { envName: broad, layer: "agent" })).toEqual([]);
+		}
+	});
+
 	it("keeps the narrow tokens off administration and secrets, and org secrets off the admin token", () => {
 		const absent = (envName: string) => tokenExpectations(tokens, { envName, layer: "ci" })[0]!.absent;
 		expect(absent("HOLOCRON_READ_TOKEN")).toEqual(expect.arrayContaining(["administration", "secrets"]));

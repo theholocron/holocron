@@ -23,7 +23,7 @@ const RULES: Record<Permission, Rule> = { read: "required", ingest: "required", 
  * `tokenExpectations()`; change it and that table together.
  */
 export const EXPECTED: TokenExpectation = {
-	permissions: { local: RULES, dev: RULES, ci: RULES, prod: RULES },
+	permissions: { local: RULES, dev: RULES, ci: RULES, prod: RULES, agent: RULES },
 };
 
 /**

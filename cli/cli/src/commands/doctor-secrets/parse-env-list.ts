@@ -3,7 +3,15 @@ import { ConfigError } from "@theholocron/kyber/config";
 import type { DoctorEnvironment } from "./doctor-secrets.type.js";
 
 /** The environments `--env` accepts, in the order they are checked and listed. */
-export const DOCTOR_ENVIRONMENTS: readonly DoctorEnvironment[] = ["local", "dev", "ci", "test", "prod"];
+export const DOCTOR_ENVIRONMENTS: readonly DoctorEnvironment[] = [
+	"local",
+	"dev",
+	"ci",
+	"test",
+	"prod",
+	"preview",
+	"agent",
+];
 
 /**
  * Turns the `--env` values into the environments to check. Each value may itself be a comma-separated list, so

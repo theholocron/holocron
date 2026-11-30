@@ -10,6 +10,13 @@ describe("environmentSkipRow", () => {
 		});
 	});
 
+	it.each(["preview", "agent"] as const)("says %s is compared by --shared and has no names matrix", (layer) => {
+		expect(environmentSkipRow(layer)).toMatchObject({
+			status: "skip",
+			detail: expect.stringContaining("--shared"),
+		});
+	});
+
 	it("has no row for the environments that are compared", () => {
 		expect(environmentSkipRow("local")).toBeUndefined();
 		expect(environmentSkipRow("dev")).toBeUndefined();

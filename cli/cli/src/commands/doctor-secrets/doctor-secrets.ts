@@ -124,6 +124,8 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 	} else {
 		rows.push(...skipRow("test"));
 	}
+	// `preview` and `agent` have no names matrix; named without `--shared`, they say so instead of passing unseen.
+	if (!input.shared) rows.push(...skipRow("preview"), ...skipRow("agent"));
 
 	// `--verify`: ask each vendor whether the tokens the plugins take are still accepted. The only part that goes online.
 	if (input.verify) {
@@ -155,15 +157,16 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 	// `--shared`: do two layers hold the same value of a secret? Compares by a per-run salted hash, in memory.
 	if (input.shared) {
 		ran = true;
-		// `preview` is read by `sync <app> --env preview` and its deploy entries show under `prod`'s `deploy-<environment>` rows;
-		// `--env` does not name it yet, so the cross-layer comparison leaves it out.
-		const layers = ENVIRONMENT_LAYERS.filter((layer) => layer !== "preview" && wants(layer));
+		// Every layer is compared, `preview` and `agent` included: a token made for an instance or an agent must never be a
+		// copy of one held in another layer (spec `tech-agent-secrets`). A layer whose Environment does not exist yet is
+		// left out quietly (`readLayers()`), so an organization with no `agent` layer sees no difference.
+		const layers = ENVIRONMENT_LAYERS.filter((layer) => wants(layer));
 		if (layers.length < 2) {
 			rows.push({
 				id: "shared:layers",
 				title: "compare the layers",
 				status: "skip",
-				detail: "--shared needs two or more of local, dev, ci and prod in --env",
+				detail: "--shared needs two or more of local, dev, ci, prod, preview and agent in --env",
 				problems: [],
 			});
 		} else {
