@@ -333,6 +333,19 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				repos: ["theholocron/holocron"],
 			} as never
 		);
+		// And (#2745): the two Sentinel Environments' Vercel tokens are synced from the `prod` and `preview` layers, last.
+		secretEntries.push(
+			{
+				environment: `${SLUG} - prod`,
+				scope: "env=sentinel-production",
+				keys: ["HOLOCRON_VERCEL_TOKEN"],
+			} as (typeof secretEntries)[number],
+			{
+				environment: `${SLUG} - preview`,
+				scope: "env=sentinel-preview",
+				keys: ["HOLOCRON_VERCEL_TOKEN"],
+			} as (typeof secretEntries)[number]
+		);
 		// And (#1727): `SENTRY_ORG` is a synced variable too (the release workflow reads it); the Sentry `errors` entry
 		// is unchanged, its `org` now filled from `.holocron/org.ts` instead of written inline.
 		// And (#1827): the Cloudflare `accountId` is no longer a literal in the presets (the plugin reads

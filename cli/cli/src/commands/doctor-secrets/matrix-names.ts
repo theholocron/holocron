@@ -1,7 +1,7 @@
-const LAYER = /^.+ - (local|dev|ci|prod)$/;
+const LAYER = /^.+ - (local|dev|ci|prod|preview)$/;
 
 /** The layer words an Environment name can end in (`<org/repo> - ci`). */
-export type Layer = "local" | "dev" | "ci" | "prod";
+export type Layer = "local" | "dev" | "ci" | "prod" | "preview";
 
 /**
  * The layer an Environment name ends in, or `fallback` for a name that is not a layer's.

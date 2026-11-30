@@ -166,6 +166,19 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 				"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 			],
 		});
+		// And (#2745): the two Sentinel Environments' Vercel tokens are synced from the `prod` and `preview` layers, last.
+		sync.push(
+			{
+				environment: "theholocron/holocron - prod",
+				scope: "env=sentinel-production",
+				keys: ["HOLOCRON_VERCEL_TOKEN"],
+			},
+			{
+				environment: "theholocron/holocron - preview",
+				scope: "env=sentinel-preview",
+				keys: ["HOLOCRON_VERCEL_TOKEN"],
+			}
+		);
 		expect(afterRest).toEqual(beforeRest);
 		// Guard against a vacuous pass: the moved keys are really there on both sides, and the kept ones too.
 		expect(before).toMatchObject({
