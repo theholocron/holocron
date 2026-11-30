@@ -33,6 +33,37 @@ describe("verifyToken", () => {
 		expect((result as { ok: boolean; subject?: string; message?: string }).message).toMatch(/→ 401/);
 	});
 
+	it.each([403, 404])("accepts a project-scoped token on %i by listing its projects", async (status) => {
+		const stub = stubFetch([
+			{ status, body: { error: { code: "not_found" } } },
+			{ status: 200, body: { projects: [{ id: "p1" }, { id: "p2" }] } },
+		]);
+		const result = await verifyToken("scoped", { fetch: stub.fetch });
+		expect(result.ok).toBe(true);
+		expect((result as { ok: boolean; subject?: string; message?: string }).subject).toBe(
+			"scoped token (2 projects)"
+		);
+		expect(stub.calls[1]?.url).toMatch(/\/v10\/projects/);
+	});
+
+	it("rejects a token whose project list is refused too, naming both calls", async () => {
+		const stub = stubFetch([
+			{ status: 404, body: { error: { code: "not_found" } } },
+			{ status: 403, body: { error: { code: "forbidden" } } },
+		]);
+		const result = await verifyToken("scoped", { fetch: stub.fetch });
+		expect(result.ok).toBe(false);
+		const message = (result as { ok: boolean; subject?: string; message?: string }).message ?? "";
+		expect(message).toMatch(/\/v2\/user → 404/);
+		expect(message).toMatch(/projects list: .*→ 403/);
+	});
+
+	it("does not list projects after a 401", async () => {
+		const stub = stubFetch([{ status: 401, body: { error: { code: "forbidden" } } }]);
+		await verifyToken("bad", { fetch: stub.fetch });
+		expect(stub.calls).toHaveLength(1);
+	});
+
 	it("returns ok:false when the network layer throws", async () => {
 		const throwing: typeof fetch = async () => {
 			throw new TypeError("network down");
