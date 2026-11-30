@@ -36,11 +36,11 @@ export default {
 	topics: ["automation", "cli", "developer-tools", "holocron", "nodejs", "typescript"],
 	// The deployment Environments beside `staging` and `production` that `holocron setup` makes (#2674). The production
 	// Sentinel deploy job names this one, so it waits for a required reviewer, and the Vercel token is this Environment's
-	// secret (`holocron new secret HOLOCRON_VERCEL_TOKEN --scope env=sentinel-production`). Reviewers are GitHub's numeric
+	// secret, written from the `prod` layer by `holocron sync secrets --env prod` (the entry in `secrets.sync` below, #2745). Reviewers are GitHub's numeric
 	// ids (not secrets): `gh api users/<login> --jq .id`, or `gh api orgs/<org>/teams/<slug> --jq .id` for a team. A person
 	// who starts a deploy may approve it, because the maintainer is the only reviewer.
 	// `sentinel-preview` has no reviewer: the preview deploy runs by itself after an `alpha` release, and the Environment
-	// only holds that instance's own Vercel token (`holocron new secret HOLOCRON_VERCEL_TOKEN --scope env=sentinel-preview`).
+	// only holds that instance's own Vercel token, written from the `preview` layer by `holocron sync secrets --env preview`.
 	environments: [
 		{
 			name: "sentinel-production",
@@ -144,6 +144,13 @@ export default {
 					"HOLOCRON_VERCEL_TOKEN",
 				],
 			},
+			// The Vercel tokens of the two Sentinel deploys (#2745, #2059): each Environment's own project-scoped token, which
+			// takes the place of the repository's `ci` one for the job that names the Environment. The values differ from `ci`'s
+			// and from each other (`holocron doctor secrets --shared --strict` is the proof). `holocron sync secrets --env prod`
+			// and `--env preview` write them; `doctor secrets --env ci` expects them in these GitHub Environments and reads no
+			// 1Password Environment but `ci`'s, because these entries list their `keys`.
+			{ layer: "prod", scope: "env=sentinel-production", keys: ["HOLOCRON_VERCEL_TOKEN"] },
+			{ layer: "preview", scope: "env=sentinel-preview", keys: ["HOLOCRON_VERCEL_TOKEN"] },
 		],
 	},
 	// The `area:<name>` labels (#2430, spec `tech-github-area-labels`): `holocron setup` makes them, `doctor repo` checks

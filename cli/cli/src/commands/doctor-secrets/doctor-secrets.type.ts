@@ -130,7 +130,7 @@ export interface MatrixColumn {
 	/** The place within its group: a layer, a scope or an environment name. */
 	label: string;
 	/** The environment that `--env` selects this column with. */
-	env: "local" | "dev" | "ci" | "prod";
+	env: "local" | "dev" | "ci" | "prod" | "preview";
 	/** The column's MISSING names are already a failing row of another check, so the matrix adds none. */
 	reportedElsewhere?: boolean;
 	/** When the column cannot be read, another check already has a skipped row that says why, so the matrix adds none. */
