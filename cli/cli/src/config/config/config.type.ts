@@ -341,6 +341,25 @@ export interface OrgIssueType {
 }
 
 /**
+ * One saved view of the repository's Issues page (spec `tech-issue-views`, #2733). GitHub has no API for these, so the
+ * declaration only feeds the rows `setup` and `doctor repo` print; checked at load by `validateRepoViews()`.
+ */
+export interface RepoView {
+	/** The view's name in GitHub. */
+	name: string;
+	/** The search text as typed in the filter box, such as `is:issue state:open is:blocked`. */
+	filter: string;
+	/** One line shown in the view's settings. */
+	description?: string;
+	/** The icon to pick in the view's settings. GitHub does not document the set, so any non-empty text is accepted. */
+	icon?: string;
+	/** The icon colour to pick. GitHub does not document the set, so any non-empty text is accepted. */
+	color?: string;
+	/** `private` (only the person who saves it) or `public` (everyone with access). A recommendation: the saver chooses. */
+	visibility?: "private" | "public";
+}
+
+/**
  * The label map of the `repo` block (spec `tech-github-area-labels`, #2430). Names only, checked when the config loads
  * (`validateRepoLabels()`). `holocron setup` makes the `area:<name>` labels, `doctor repo` checks them, `--area` on
  * `new issue` and `update issue` takes the names, and `areaLabelsForFiles()` / `areaLabelsForTitle()` (exported from
@@ -448,6 +467,8 @@ export interface RepoConfig {
 	secrets?: RepoSecrets;
 	/** The area labels of this repository, from folders and title scopes. */
 	labels?: RepoLabels;
+	/** Saved views of the Issues page, by slug. Reported by `setup` and `doctor repo`; GitHub has no API to make them. */
+	views?: Record<string, RepoView>;
 	/** The deployment Environments `holocron setup` makes, with their reviewers (#2674). */
 	environments?: RepoEnvironment[];
 }
