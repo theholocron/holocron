@@ -1,7 +1,10 @@
 ---
+id: SPEC-0116
 status: draft
 issue: theholocron/holocron#2717
 blocked-by: []
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1576836652104417292
 ---
 
 # Rotating the tokens `doctor tokens` reports as due
