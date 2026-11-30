@@ -5,7 +5,7 @@
  * See README for auth + config docs.
  */
 
-import type { Deployment, MintTokenInput } from "@theholocron/cli";
+import type { Deployment, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
 import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
@@ -14,6 +14,7 @@ import { VercelDeployment } from "./capabilities/deployment.js";
 import { mintVercelToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { createVercelClient, type VercelClient } from "./rest.js";
+import { revokeVercelToken } from "./revoke-token.js";
 import { tokenLifetime } from "./token-lifetime.js";
 import { verifyToken } from "./verify-token.js";
 
@@ -97,6 +98,8 @@ export function createPlugin(options: VercelPluginOptions = {}) {
 		}),
 		mintToken: (input: MintTokenInput) =>
 			mintVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
+		revokeToken: (input: RevokeTokenInput) =>
+			revokeVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			deployment: () => deployment(ctx),
 		},
