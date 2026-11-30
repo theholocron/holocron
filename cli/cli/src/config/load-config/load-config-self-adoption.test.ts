@@ -521,11 +521,15 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		// And (#2183): the strays of the `dev` layer, which nothing syncs, are set by hand on purpose.
 		(doctorBefore as { manualSecrets?: string[] }).manualSecrets = [
 			"COMLINK_AXIOM_DATASET",
+			"HOLOCRON_AXIOM_ORG", // And (#2059): Sentinel's dev instance reads it.
 			"HOLOCRON_CHECKLY_DASHBOARD_KEY", // And (#2302): the private dashboard's view key.
+			"HOLOCRON_CODECOV_API_TOKEN", // And (#2059): held in 1Password only.
 			"HOLOCRON_ENVIRONMENT",
 			"HOLOCRON_LINEAR_TOKEN",
 			"HOLOCRON_OP_SERVICE_ACCOUNT_TOKEN",
 			"HOLOCRON_POSTMAN_TOKEN",
+			"HOLOCRON_VERCEL_TOKEN", // And (#2059): the `dev` copy.
+			"SENTINEL_AXIOM_DATASET", // And (#2059): Sentinel's dev instance reads it.
 			"SENTINEL_AXIOM_INGEST_TOKEN",
 			"SENTINEL_GITHUB_APP_PRIVATE_KEY",
 			"SENTINEL_REPO",

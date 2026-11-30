@@ -43,11 +43,15 @@ export default defineConfig({
 		mail: "icloud",
 		manualSecrets: [
 			"COMLINK_AXIOM_DATASET",
+			"HOLOCRON_AXIOM_ORG", // Sentinel's dev instance reads it; its other layers get it from the vault.
 			"HOLOCRON_CHECKLY_DASHBOARD_KEY",
+			"HOLOCRON_CODECOV_API_TOKEN", // Held in 1Password only, for `probe codecov repo` in `dev` and `ci`.
 			"HOLOCRON_ENVIRONMENT",
 			"HOLOCRON_LINEAR_TOKEN",
 			"HOLOCRON_OP_SERVICE_ACCOUNT_TOKEN",
 			"HOLOCRON_POSTMAN_TOKEN",
+			"HOLOCRON_VERCEL_TOKEN", // The `dev` copy: Vercel is only Sentinel's provider, so nothing in the root config feeds it.
+			"SENTINEL_AXIOM_DATASET", // Sentinel's dev instance reads it; its other layers get it from the vault.
 			"SENTINEL_AXIOM_INGEST_TOKEN",
 			"SENTINEL_GITHUB_APP_PRIVATE_KEY",
 			"SENTINEL_REPO",
