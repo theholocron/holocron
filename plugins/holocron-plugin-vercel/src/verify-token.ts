@@ -5,6 +5,7 @@
  */
 
 import type { VerifyTokenResult } from "@theholocron/cli";
+import { ProviderApiError } from "@theholocron/cli";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { createVercelClient } from "./rest.js";
@@ -14,7 +15,13 @@ export interface VerifyTokenOptions {
 	fetch?: typeof fetch;
 }
 
-/** Checks a Vercel token by fetching the current user; the success subject is `user @` followed by the email, username, name or id, the failure carries the error message. */
+/**
+ * Checks a Vercel token by fetching the current user; the success subject is `user @` followed by the email, username, name or id, the failure carries the error message.
+ *
+ * A token scoped to one project cannot read the user (Vercel answers 403 or 404), so for those two answers the token is
+ * judged by listing its projects instead and the subject is `scoped token (N projects)`. A 401, any other status and a
+ * failed project list are still a rejected token, and the message then names both calls.
+ */
 export async function verifyToken(token: string, opts: VerifyTokenOptions = {}): Promise<VerifyTokenResult> {
 	const client = createVercelClient({ token, baseUrl: opts.baseUrl, fetch: opts.fetch });
 	try {
@@ -23,6 +30,13 @@ export async function verifyToken(token: string, opts: VerifyTokenOptions = {}):
 		return { ok: true, subject: `user @ ${subject}` };
 	} catch (err) {
 		const message = errorMessage(err);
-		return { ok: false, message };
+		if (!(err instanceof ProviderApiError && (err.status === 403 || err.status === 404)))
+			return { ok: false, message };
+		try {
+			const { projects } = await client.projects.list();
+			return { ok: true, subject: `scoped token (${projects.length} projects)` };
+		} catch (listErr) {
+			return { ok: false, message: `${message}; projects list: ${errorMessage(listErr)}` };
+		}
 	}
 }
