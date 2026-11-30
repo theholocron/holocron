@@ -123,7 +123,7 @@ One rule per concern (the shared-code groups are folders in this monorepo, forme
   from GitHub Projects to Jira changes a provider entry and a plugin, not the commands, templates or config. A board is
   found by name among the open boards, no project number is stored, and `providers.projects` holds only a list of
   `{ template, name }`. A template is a file, never inline config: the built-ins (`roadmap`, `sprint`) ship in
-  `cli/cli/src/commands/project/templates/`, `validateTemplateFile()` checks a file and `resolveTemplate()` merges an
+  `cli/cli/src/commands/project/templates/` (both end with `BOARD_ISSUE_VIEWS`, `templates/board-issue-views/`, #2743: the `repo.views` filters that mean the same on a board, in the board's own filter syntax, as table views after the template's own; `no:parent-issue` is inferred from the docs, Backlog and Blocking are left out), `validateTemplateFile()` checks a file and `resolveTemplate()` merges an
   `extends` in by name. The capability's mutating methods are optional (`ensure`, `items`, `setStatus`, `move`), and a
   field change must never clear an item's value: the GitHub provider sends every existing option with its `id`.
   `holocron project` (`commands/project/`, one parent, `project.command.ts`) has `list`, `create`, `close` and `setup`; each

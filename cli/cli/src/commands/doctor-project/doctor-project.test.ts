@@ -174,18 +174,31 @@ describe("doctor project: the board", () => {
 		expect(gone.text).toContain("missing rule Auto-add sub-issues to project");
 	});
 
+	it("compares the issue views the template carries like any other view", async () => {
+		const full = roadmapState(v5).views;
+		const state = roadmapState(v5, {
+			views: full
+				.filter((v) => v.name !== "Epics")
+				.map((v) => (v.name === "Mine" ? { ...v, filter: "assignee:@me" } : v)),
+		});
+		const { report, text } = await run(withBoards(), { projects: healthy({ read: vi.fn(async () => state) }) });
+		expect(report.status).toBe("fail");
+		expect(text).toContain("missing view Epics");
+		expect(text).toContain("filter is assignee:@me, declared is:open assignee:@me");
+	});
+
 	it("reports what the board has beyond the template as info and never fails on it", async () => {
 		const state = roadmapState(v5, {
 			statuses: ["Someday", "Todo", "In Progress", "In Review", "Blocked", "Done", "Parked"],
 			fields: [...roadmapState(v5).fields, { name: "Size", type: "number" }],
-			views: [...roadmapState(v5).views, { name: "Mine", layout: "table" }],
+			views: [...roadmapState(v5).views, { name: "Scratch", layout: "table" }],
 		});
 		const { report, text } = await run(withBoards(), { projects: healthy({ read: vi.fn(async () => state) }) });
 		expect(report.status).toBe("ok");
 		expect(text).toContain("v5: extra statuses");
 		expect(text).toContain("- Parked");
 		expect(text).toContain("- Size");
-		expect(text).toContain("- Mine");
+		expect(text).toContain("- Scratch");
 		expect(text).toContain("info: 1 status(es) not in the template (never deleted)");
 	});
 

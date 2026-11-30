@@ -1,4 +1,5 @@
 import type { BoardTemplate } from "../../../../plugin/index.js";
+import { BOARD_ISSUE_VIEWS } from "../board-issue-views/index.js";
 
 /** A lightweight iteration board: a status, the sprint an item is in, an active view and a done view. */
 export const SPRINT_TEMPLATE: BoardTemplate = {
@@ -14,5 +15,6 @@ export const SPRINT_TEMPLATE: BoardTemplate = {
 	views: [
 		{ name: "Active", layout: "table", filter: "-status:Done", default: true },
 		{ name: "Done", layout: "table", filter: "status:Done" },
+		...BOARD_ISSUE_VIEWS,
 	],
 };

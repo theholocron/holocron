@@ -245,6 +245,18 @@ Someday is `backlog`, Todo `planned`, In Progress `active`, Blocked `blocked`, D
 | Backlog | board  | `status:Someday`               | Everything parked for later                          |
 | Done    | table  | `status:Done`                  | Completed work, historical record                    |
 
+Both built-in templates then carry the issue-list views of `tech-issue-views` that mean the same on a board (#2743), all `table`, none the default, after the views above (existing views are never deleted or reordered; Backlog is not repeated and Blocking has no board qualifier):
+
+| Name           | Filter                                        |
+| -------------- | --------------------------------------------- |
+| Blocked        | `is:open status:Blocked`                      |
+| Epics          | `is:open type:Epic`                           |
+| No Epic        | `is:open is:issue no:parent-issue -type:Epic` |
+| Ready to start | `is:open status:Todo -type:Epic`              |
+| In flight      | `is:open status:"In Progress"`                |
+| Mine           | `is:open assignee:@me`                        |
+| Spikes         | `is:open type:Spike`                          |
+
 The Active view is set as the default so the board opens showing only
 committed work. Done items are never seen unless you switch to the Done view —
 no need to archive individual items to keep the board clean.
@@ -253,10 +265,10 @@ no need to archive individual items to keep the board clean.
 
 Lightweight iteration board:
 
-| Component  | Definition                                                                   |
-| ---------- | ---------------------------------------------------------------------------- |
-| **Fields** | Status (Todo / In Progress / Done / Blocked), Sprint (text, e.g. "2026-W36") |
-| **Views**  | Active (table, `-status:Done`, default), Done (table, `status:Done`)         |
+| Component  | Definition                                                                                                        |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Fields** | Status (Todo / In Progress / Done / Blocked), Sprint (text, e.g. "2026-W36")                                      |
+| **Views**  | Active (table, `-status:Done`, default), Done (table, `status:Done`), then the issue views listed under `roadmap` |
 
 ### Template schema
 
