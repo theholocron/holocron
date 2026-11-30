@@ -200,4 +200,72 @@ export default {
 			tooling: "tooling",
 		},
 	},
+	// The saved views of the Issues page (#2733, spec `tech-issue-views`). GitHub has no API for them, so `holocron setup`
+	// and `holocron doctor repo` print the settings and a link that opens each search, and a person saves it once.
+	// Icon and colour are the names in GitHub's dialog (GitHub does not document the set). `Untyped`, `Bare epics` and
+	// `No milestone` are left out until their qualifiers are confirmed in the UI (the spec's "unverified" rows).
+	views: {
+		blocked: {
+			name: "Blocked",
+			filter: "is:issue state:open is:blocked",
+			icon: "alert",
+			color: "red",
+			visibility: "private",
+			description: "Let's unblock these",
+		},
+		epics: {
+			name: "Epics",
+			filter: "is:issue state:open type:Epic",
+			icon: "rocket",
+			color: "purple",
+			visibility: "private",
+			description: "Each body of work, with its sub-issues",
+		},
+		"no-epic": {
+			name: "No Epic",
+			filter: "is:issue state:open no:parent-issue -type:Epic",
+			icon: "rocket",
+			color: "purple",
+			visibility: "private",
+			description: "Issues in no epic: attach one, or choose a better one",
+		},
+		backlog: {
+			name: "Backlog",
+			filter: "is:issue state:open -is:blocked -type:Epic sort:updated-desc",
+			icon: "issue opened",
+			color: "blue",
+			visibility: "public",
+			description: "Open work that is not blocked, newest activity first",
+		},
+		"ready-to-start": {
+			name: "Ready to start",
+			filter: "is:issue state:open -is:blocked -type:Epic -linked:pr",
+			visibility: "public",
+			description: "Backlog less what already has a pull request",
+		},
+		"in-flight": {
+			name: "In flight",
+			filter: "is:issue state:open linked:pr",
+			visibility: "public",
+			description: "Work with a pull request open",
+		},
+		mine: {
+			name: "Mine",
+			filter: "is:issue state:open assignee:@me",
+			visibility: "private",
+			description: "Open issues assigned to me",
+		},
+		blocking: {
+			name: "Blocking",
+			filter: "is:issue state:open is:blocking",
+			visibility: "public",
+			description: "What other work waits on",
+		},
+		spikes: {
+			name: "Spikes",
+			filter: "is:issue state:open type:Spike",
+			visibility: "public",
+			description: "Research waiting to end in a finding",
+		},
+	},
 } satisfies RepoConfig;

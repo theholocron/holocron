@@ -69,6 +69,7 @@ import { BALANCED_REPO_SETTINGS } from "./repo-settings.js";
 import { formatStep, type RunSetupInput, runStep, type SetupReport, type SetupStepResult } from "./run-step/index.js";
 import { AGENT_SYMLINK_PATHS, installSkills } from "./skills/index.js";
 import { statusPagesStep } from "./status-pages-step/index.js";
+import { viewSteps } from "./view-steps/index.js";
 
 export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
@@ -330,6 +331,22 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				});
 			}
 			print(formatStep(steps[steps.length - 1]));
+		}
+
+		// The saved views of the Issues page: GitHub has no API for them, so each is a skipped step that carries the
+		// settings and the link to save it by hand (spec `tech-issue-views`).
+		if (repo?.views && Object.keys(repo.views).length > 0) {
+			let ref: { owner: string; name: string } | undefined;
+			try {
+				const found = await source.getRepo();
+				ref = { owner: found.owner, name: found.name };
+			} catch {
+				// Without the repository's name the step prints the filter instead of a link.
+			}
+			for (const step of viewSteps(repo.views, ref)) {
+				steps.push(step);
+				print(formatStep(step));
+			}
 		}
 
 		const properties: Record<string, string | string[]> = {};

@@ -391,6 +391,77 @@ describe("doctor repo — labels and teams", () => {
 		});
 	});
 
+	describe("issue views", () => {
+		const declared = {
+			repo: {
+				views: {
+					blocked: { name: "Blocked", filter: "is:issue state:open is:blocked" },
+					bad: { name: "Bad", filter: "is:issue nonsense:" },
+				},
+			},
+		};
+		const base = {
+			listLabels: async () => labels(),
+			getSecurity: async () => ALL_ON,
+			getRepo: async () => ({ owner: "o", name: "r", defaultBranch: "alpha" }),
+		};
+
+		it("adds no row for a repo that declares no views", async () => {
+			const { report } = await run(loadedWith(), base);
+			expect(report.rows.some((r) => r.id.startsWith("repo-views"))).toBe(false);
+		});
+
+		it("gives each view an ok row with the match count and the search link, and never fails for it", async () => {
+			const { report } = await run(loadedWith({ repo: { views: { blocked: declared.repo.views.blocked } } }), {
+				...base,
+				countIssues: async () => 5,
+			});
+			const row = byId(report.rows, "repo-views:blocked");
+			expect(row.status).toBe("ok");
+			expect(row.detail).toContain("5 issues match today");
+			expect(row.detail).toContain("https://github.com/o/r/issues?q=is%3Aissue%20state%3Aopen%20is%3Ablocked");
+			expect(row.detail).toContain("no API for saved views");
+		});
+
+		it("says 1 issue in the singular", async () => {
+			const { report } = await run(loadedWith({ repo: { views: { a: { name: "A", filter: "is:issue" } } } }), {
+				...base,
+				countIssues: async () => 1,
+			});
+			expect(byId(report.rows, "repo-views:a").detail).toContain("1 issue match today");
+		});
+
+		it("fails only a filter the search refuses (422), still with the link", async () => {
+			const { report } = await run(loadedWith(declared), {
+				...base,
+				countIssues: async (q: string) => {
+					if (q.includes("nonsense")) throw new ProviderApiError("Validation Failed", 422, "bad qualifier");
+					return 0;
+				},
+			});
+			expect(byId(report.rows, "repo-views:blocked").status).toBe("ok");
+			const bad = byId(report.rows, "repo-views:bad");
+			expect(bad.status).toBe("fail");
+			expect(bad.problems[0]).toContain("refuses the filter");
+			expect(bad.detail).toContain("https://github.com/o/r/issues?q=");
+		});
+
+		it("fails the row, not the run, for any other error from the search", async () => {
+			const { report } = await run(loadedWith({ repo: { views: { a: { name: "A", filter: "is:issue" } } } }), {
+				...base,
+				countIssues: async () => {
+					throw new ProviderApiError("boom", 500);
+				},
+			});
+			expect(byId(report.rows, "repo-views:a").status).toBe("fail");
+		});
+
+		it("skips when the provider cannot count issues", async () => {
+			const { report } = await run(loadedWith(declared), base);
+			expect(byId(report.rows, "repo-views:blocked").status).toBe("skip");
+		});
+	});
+
 	it("compares team permissions, with a bare slug meaning push", async () => {
 		const { report } = await run(
 			loadedWith({ repo: { teams: ["maintainers", { slug: "owners", permission: "admin" }, "ghosts"] } }),

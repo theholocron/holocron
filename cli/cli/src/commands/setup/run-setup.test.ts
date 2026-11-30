@@ -4519,6 +4519,47 @@ describe("runSetup", () => {
 			const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
 			expect(report.steps.some((s) => s.step === "ensure area labels")).toBe(false);
 		});
+
+		describe("issue views", () => {
+			const views = {
+				repo: { views: { blocked: { name: "Blocked", filter: "is:issue is:blocked", icon: "alert" } } },
+			};
+
+			it("prints a skipped step with the settings and the link, and writes nothing", async () => {
+				const { loaded, loader } = loaderFor(
+					{ getRepo: async () => ({ owner: "o", name: "r", defaultBranch: "alpha" }) },
+					views
+				);
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(report.steps.find((s) => s.step === "issue view Blocked")).toMatchObject({
+					status: "skip",
+					message: expect.stringContaining(
+						"(icon alert): https://github.com/o/r/issues?q=is%3Aissue%20is%3Ablocked"
+					),
+				});
+			});
+
+			it("falls back to the filter when the repository cannot be read", async () => {
+				const { loaded, loader } = loaderFor(
+					{
+						getRepo: async () => {
+							throw new Error("boom");
+						},
+					},
+					views
+				);
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(report.steps.find((s) => s.step === "issue view Blocked")?.message).toContain(
+					"filter: is:issue is:blocked"
+				);
+			});
+
+			it("adds no step for a repo that declares no views", async () => {
+				const { loaded, loader } = loaderFor({}, {});
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(report.steps.some((s) => s.step.startsWith("issue view"))).toBe(false);
+			});
+		});
 	});
 });
 

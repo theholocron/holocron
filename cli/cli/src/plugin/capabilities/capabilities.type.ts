@@ -369,6 +369,14 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	listLabels?(): Promise<LabelDef[]>;
 
 	/**
+	 * How many issues a search matches in this repository (or in `repo`, as `owner/name`): the text is the filter of a
+	 * saved view (`is:issue state:open is:blocked`), and the provider scopes it to the repository. Reads only the count.
+	 * Rejects with a `ProviderApiError` of status 422 when the search refuses the text. Used by `doctor repo` for
+	 * `repo.views`. Optional.
+	 */
+	countIssues?(query: string, repo?: string): Promise<number>;
+
+	/**
 	 * The teams that have access to the repository, with each team's permission. Read-only.
 	 * Optional — providers without a team concept omit this.
 	 */

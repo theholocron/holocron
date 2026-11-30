@@ -79,6 +79,16 @@ export interface IssueSearchParams {
 
 export function issues(rest: RestClient) {
 	return {
+		/**
+		 * How many issues a search matches inside one repository (`GET /search/issues`, one item asked for, only the count
+		 * read). The query is the text of GitHub's filter box; `repo:<repo>` is added. A query the search refuses answers 422.
+		 */
+		countSearch: async (repo: string, query: string): Promise<number> => {
+			const qs = new URLSearchParams({ q: `${query} repo:${repo}`, per_page: "1" });
+			const result = await rest.request<{ total_count: number }>(`/search/issues?${qs.toString()}`);
+			return result.total_count;
+		},
+
 		listIssues: (repo: string, params: IssueSearchParams = {}): Promise<GitHubIssue[]> => {
 			const qs = new URLSearchParams();
 			if (params.state) qs.set("state", params.state);

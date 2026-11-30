@@ -104,9 +104,12 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		// And (#2674): the `sentinel-production` Environment, with its reviewer, and `sentinel-preview` are new, so the old
 		// inline text has none.
 		expect(after?.environments?.map((entry) => entry.name)).toEqual(["sentinel-production", "sentinel-preview"]);
+		// And (#2733): the saved views of the Issues page are new, so the old inline text has none.
+		expect(Object.keys(after?.views ?? {})).toContain("blocked");
 		const {
 			variables: _movedVariables,
 			labels: _labels,
+			views: _views,
 			requiredChecks: _requiredChecks,
 			environments: _environments,
 			...afterRest

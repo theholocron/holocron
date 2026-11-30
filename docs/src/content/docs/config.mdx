@@ -109,6 +109,19 @@ export default defineConfig({
       scopes: { astromech: "cli" },
     },
 
+    // Saved views of the Issues page (spec `tech-issue-views`, #2733), by slug. GitHub has no API for them, so
+    // `holocron setup` and `holocron doctor repo` only print the settings and a link that opens the search.
+    views: {
+      blocked: {
+        name: "Blocked",
+        filter: "is:issue state:open is:blocked",
+        icon: "alert",
+        color: "red",
+        visibility: "private",
+        description: "Let's unblock these",
+      },
+    },
+
     // The GitHub deployment Environments `holocron setup` makes, and no others (#2674), and `holocron doctor
     // environments` compares. A job that names one as `environment:` waits for its reviewers. A reviewer is
     // GitHub's numeric id (`gh api users/<login> --jq .id`; a login would be ignored), at most six; `waitTimer` is in
@@ -286,6 +299,19 @@ Setting a table replaces it whole, and a table left out keeps its default, so a 
 - `@theholocron/cli` exports the one mapping for other tools: `areaLabelsForFiles(files, areas)`, `areaLabelsForTitle(title, scopes)`, `areaForScope(scope, scopes)`, `titleScopes(title)`, `pathMatches(path, pattern)`, `areaLabelDefs(areas)` and `AREA_PREFIX`.
 
 This repo's list is in `.holocron/repo.ts`. Renaming an existing label (the old `cli` to `area:cli`) is a manual step (`gh label edit cli --name area:cli`), which keeps the issues that carry it.
+
+### Issue views (`repo.views`)
+
+GitHub's saved views of a repository's Issues page (Blocked, Epics, Backlog, ...) cannot be made, listed or read through any API (checked 2026-11-30: the GraphQL `createProjectV2View` is for a Projects board, and the Issues page has no endpoint). `repo.views` keeps them in the repo anyway, so a change to a view is reviewed and a new repository starts with the same set. A view is a slug and `name` and `filter` (the text typed in the filter box, `is:issue state:open is:blocked`), plus optional `description`, `icon`, `color` and `visibility` (`private`, only the person who saves it, or `public`, everyone with access; the saver chooses, so it is a recommendation). Names only.
+
+The config load refuses, with a `ConfigError` naming the path (`repo.views.<slug>`), an empty `name` or `filter`, two views whose names match ignoring case, an unknown `visibility` and a blank `description`, `icon` or `color`. GitHub does not document its icons and colours, so any non-empty text is accepted for those two: write the name the dialog shows.
+
+Nothing is written and nothing is compared with the UI, so no row can turn green because a view exists:
+
+- [`holocron setup`](/holocron/commands/setup/) prints one skipped (`info`) step per view with the settings to fill in and the link `https://github.com/<owner>/<repo>/issues?q=<url-encoded filter>`, so saving the view is one click and a paste.
+- [`holocron doctor repo`](/holocron/commands/doctor-repo/) adds a `repo-views:<slug>` row per view with the same link and the number of issues the filter matches today (the provider's optional `Source.countIssues()`, one search request that reads only the count). The only failure is a filter GitHub's search refuses (HTTP 422), so a typo shows before anyone saves the view. A provider without `countIssues` is a skipped row.
+
+A "stale" view cannot be declared: the search takes a fixed date, never "60 days ago". The qualifiers `is:blocked`, `type:`, `no:parent-issue` and `linked:pr` were accepted by the search API; `no:type`, `no:sub-issue` and `no:milestone` matched suspiciously, so this repo does not declare them until a person confirms them in the UI. Views of a Projects board (the `roadmap` and `sprint` templates) are a separate follow-up.
 
 ## Task vocabulary
 
