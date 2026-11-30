@@ -34,6 +34,11 @@ describe("validateRepoViews", () => {
 		).not.toThrow();
 	});
 
+	it("refuses a table that is not an object and an empty slug", () => {
+		expect(() => validateRepoViews([] as never)).toThrow(/table of views/);
+		expect(problem({ " ": { name: "A", filter: "x" } })).toMatch(/empty slug/);
+	});
+
 	it("refuses an empty name or filter", () => {
 		expect(problem({ a: { name: " ", filter: "x" } })).toMatch(/`repo.views.a` needs a `name`/);
 		expect(problem({ a: { name: "A", filter: "" } })).toMatch(/needs a `filter`/);

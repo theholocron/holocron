@@ -446,6 +446,16 @@ describe("doctor repo — labels and teams", () => {
 			expect(bad.detail).toContain("https://github.com/o/r/issues?q=");
 		});
 
+		it("fails the row, not the run, for any other error from the search", async () => {
+			const { report } = await run(loadedWith({ repo: { views: { a: { name: "A", filter: "is:issue" } } } }), {
+				...base,
+				countIssues: async () => {
+					throw new ProviderApiError("boom", 500);
+				},
+			});
+			expect(byId(report.rows, "repo-views:a").status).toBe("fail");
+		});
+
 		it("skips when the provider cannot count issues", async () => {
 			const { report } = await run(loadedWith(declared), base);
 			expect(byId(report.rows, "repo-views:blocked").status).toBe("skip");
