@@ -611,5 +611,7 @@ capability takes a narrower token (the `agent` layer does not hold the admin tok
 Every value in the `agent` layer, and in every other, is its own. `holocron doctor secrets --shared --strict` is the check:
 it compares each layer's concealed values with a per-run salted hash (`local`, `dev`, `ci`, `prod`, `preview` and `agent`),
 prints names only, and fails when two layers hold the same secret. A plain, not concealed value is a constant (an account id,
-a dataset name) and is left out; a name shared on purpose is listed in `doctor.sharedVariables` or passed with `--allow`. Run
-it after making or rotating any token.
+a dataset name) and is left out; a name shared on purpose is listed in `doctor.sharedVariables` or passed with `--allow`, and
+that excuses it between the layers that hold it **but never for the `agent` layer** (this repository lists the GitHub read
+and issues tokens and Axiom's there, as held twice on purpose, and an agent's copy must still differ). Run it after making or
+rotating any token. It reads the 1Password Environments only, and compares a value across layers, not two names inside one.
