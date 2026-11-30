@@ -1,3 +1,9 @@
+## [1.58.0-alpha.64](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.63...clients-v1.58.0-alpha.64) (2026-11-30)
+
+### Features
+
+* **axiom:** ✨ token minting through POST /v2/tokens ([#2708](https://github.com/theholocron/holocron/issues/2708)) ([6883d41](https://github.com/theholocron/holocron/commit/6883d41e6808b578aef7e9e16b84aea6ec39dce9)), references [#2682](https://github.com/theholocron/holocron/issues/2682) [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [1.58.0-alpha.63](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.62...clients-v1.58.0-alpha.63) (2026-11-29)
 
 ### Features
