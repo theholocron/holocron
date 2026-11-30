@@ -15,6 +15,12 @@ describe("the plugin's tokens export", () => {
 				verify: expect.any(Function),
 				expect: EXPECTED,
 			},
+			{
+				envName: "HOLOCRON_AXIOM_PERSONAL_TOKEN",
+				keyringKey: "axiom.personal",
+				optional: true,
+				expect: { layers: ["local"] },
+			},
 		]);
 	});
 
@@ -25,8 +31,13 @@ describe("the plugin's tokens export", () => {
 	});
 
 	it("is read through tokenExpectations(), layer by layer", () => {
-		expect(tokenExpectations(tokens).map((e) => e.layer)).toEqual(["local", "dev", "ci", "prod"]);
-		const [prod] = tokenExpectations(tokens, { layer: "prod" });
+		expect(tokenExpectations(tokens, { envName: "HOLOCRON_AXIOM_TOKEN" }).map((e) => e.layer)).toEqual([
+			"local",
+			"dev",
+			"ci",
+			"prod",
+		]);
+		const [prod] = tokenExpectations(tokens, { layer: "prod", envName: "HOLOCRON_AXIOM_TOKEN" });
 		expect(prod!.required).toEqual(["read", "ingest"]);
 		expect(prod!.absent).toEqual(["query"]);
 		expect(tokenExpectations(tokens, { layer: "test" })).toEqual([]);

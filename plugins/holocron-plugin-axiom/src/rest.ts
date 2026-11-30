@@ -1,4 +1,5 @@
 export {
+	type AxiomCapability,
 	type AxiomClient,
 	type AxiomClientOptions,
 	type AxiomDataset,
