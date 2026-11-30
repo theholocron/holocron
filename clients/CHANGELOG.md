@@ -1,3 +1,9 @@
+## [1.58.0-alpha.66](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.65...clients-v1.58.0-alpha.66) (2026-11-30)
+
+### Features
+
+* **doppler:** ✨ make and revoke a service token through the API ([#2727](https://github.com/theholocron/holocron/issues/2727)) ([a8c4922](https://github.com/theholocron/holocron/commit/a8c49220bc2982f103c512d26968ff7b880964a9)), references [#2682](https://github.com/theholocron/holocron/issues/2682)
+
 ## [1.58.0-alpha.65](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.64...clients-v1.58.0-alpha.65) (2026-11-30)
 
 ### Features
