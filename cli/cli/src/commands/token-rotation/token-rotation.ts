@@ -5,6 +5,13 @@ import type { TokenLifetime } from "./token-rotation.type.js";
 /** The rotation policy of a token that declares none: a token is due after 90 days, and an expiry is flagged 14 days ahead. */
 export const DEFAULT_TOKEN_ROTATION: Required<TokenRotation> = { maxAgeDays: 90, warnDays: 14 };
 
+/**
+ * The labels of the rows that fail for a token that is due (`expired on ...`, `expires on ... (N days left)` inside the
+ * warning window, `N days old`): what `rotate tokens` looks for in a `doctor tokens` problem to tell a token that is due
+ * from one that only lacks a permission.
+ */
+export const ROTATION_LABELS = ["expiry", "age"] as const;
+
 const DAY_MS = 86_400_000;
 
 /** The whole days from `from` to `to`, rounded down (negative once `to` is past). */
