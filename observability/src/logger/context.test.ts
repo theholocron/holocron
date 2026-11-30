@@ -50,6 +50,7 @@ describe("detectEnv and isCI", () => {
 		const same: Equal<LogEnv, Environment> = true;
 		expect(same).toBe(true);
 		expect(([...ENVIRONMENTS] as string[]).sort()).toEqual([
+			"agent",
 			"ci",
 			"development",
 			"local",
