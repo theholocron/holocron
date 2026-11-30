@@ -13,6 +13,7 @@ import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { VercelDeployment } from "./capabilities/deployment.js";
 import { mintVercelToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
+import { readVercelTokenId } from "./read-token-id.js";
 import { createVercelClient, type VercelClient } from "./rest.js";
 import { revokeVercelToken } from "./revoke-token.js";
 import { tokenLifetime } from "./token-lifetime.js";
@@ -100,6 +101,7 @@ export function createPlugin(options: VercelPluginOptions = {}) {
 			mintVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
 		revokeToken: (input: RevokeTokenInput) =>
 			revokeVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
+		readTokenId: () => readVercelTokenId(resolveToken(options), { baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			deployment: () => deployment(ctx),
 		},

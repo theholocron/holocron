@@ -46,7 +46,7 @@ Generate a token at [vercel.com/account/tokens](https://vercel.com/account/token
 
 ## Revoking a token
 
-`holocron provider vercel revoke <id>` deletes an account token through `DELETE /v3/user/tokens/{tokenId}`, with the token the run already resolves. The id is the one minting printed (it is never the token's value). Anything still using that token stops working, so replace it first and run `holocron sync secrets --env <layer>`.
+`holocron provider vercel revoke <id>` deletes an account token through `DELETE /v3/user/tokens/{tokenId}`, with the token the run already resolves. The id is the one minting printed (it is never the token's value). Anything still using that token stops working, so replace it first and run `holocron sync secrets --env <layer>`. The plugin can also say the id of the token it was built with (`GET /v5/user/tokens/current`, `token.id`), which is how `holocron rotate tokens` names the exact `revoke <id>` for the token a layer holds.
 
 Vercel lets a token delete itself, which would lock the run out, so the plugin refuses the id `current` and the id of the token the call is made with (read from `GET /v5/user/tokens/current`). If Vercel does not describe the calling token, nothing is deleted: run it with a different token. An id Vercel does not have (404) is reported as already gone, not as a failure; any other refusal, such as a 403, fails the run.
 

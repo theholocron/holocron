@@ -4,6 +4,7 @@ import type { LoadedConfig } from "../../config/index.js";
 import type { PluginLoader, RuntimeContext } from "../../plugin/index.js";
 import type { DoctorTokensReport, RunDoctorTokensInput } from "../doctor-tokens/index.js";
 import type { ProviderTokenReport, RunProviderTokenInput } from "../provider/provider-token/index.js";
+import type { ReadLayerTokenIdInput, TokenIdResult } from "../token-id/index.js";
 
 export interface RunRotateTokensInput {
 	loaded: LoadedConfig;
@@ -19,6 +20,8 @@ export interface RunRotateTokensInput {
 	confirm?: (message: string) => Promise<boolean>;
 	/** Test seam: the check that finds what is due. Defaults to `runDoctorTokens()` with its output silenced. */
 	doctor?: (input: RunDoctorTokensInput) => Promise<DoctorTokensReport>;
+	/** Test seam: reads the vendor's id of the token a layer holds. Defaults to `readLayerTokenId()`. */
+	readId?: (input: ReadLayerTokenIdInput) => Promise<TokenIdResult>;
 	/** Test seam: makes one token. Defaults to `runProviderToken()`. */
 	mint?: (input: RunProviderTokenInput) => Promise<ProviderTokenReport>;
 }

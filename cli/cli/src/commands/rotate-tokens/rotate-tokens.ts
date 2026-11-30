@@ -3,7 +3,9 @@
  * `tech-token-rotation`). It reads the same rows the doctor does, so the two cannot disagree, lists each token that is
  * past its declared rotation or near its expiry, and for a provider that can make a token runs `provider <name> token`
  * once per token after one question. It revokes nothing and syncs nothing: the CLI cannot write a 1Password Environment,
- * so it cannot know the import and the sync happened. It ends with the order of what is left for each replaced token.
+ * so it cannot know the import and the sync happened. It reads the vendor's id of the token each layer holds now
+ * (`readLayerTokenId()`, the plugin's `readTokenId`, handed that token the way `doctor tokens` hands it) and ends with the
+ * order of what is left for each replaced token, naming the exact `provider <name> revoke <id>` when the id was read.
  * No token value is printed, logged or returned.
  */
 import {
@@ -20,6 +22,8 @@ import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
 import { runDoctorTokens } from "../doctor-tokens/index.js";
 import { type DueToken, dueTokens } from "../due-tokens/index.js";
 import { runProviderToken } from "../provider/provider-token/index.js";
+import { readLayerTokenId, type TokenIdResult } from "../token-id/index.js";
+import { workspaceProviders } from "../workspace-providers/index.js";
 import type { RotateTokensReport, RunRotateTokensInput } from "./rotate-tokens.type.js";
 
 const row = (
@@ -35,6 +39,16 @@ const row = (
 	detail,
 	problems,
 });
+
+/** What the plan says about the id of the token a layer holds now. */
+const idNote = (found: TokenIdResult): string =>
+	"id" in found ? `its id is \`${found.id}\`` : `its id could not be read (${found.reason})`;
+
+/** The last step for a replaced token: the exact revoke command when the old id was read, else where to find it. */
+const revokeStep = (d: DueToken, found: TokenIdResult): string =>
+	"id" in found
+		? `delete the one it replaces with \`holocron provider ${d.provider} revoke ${found.id}\``
+		: `delete the one it replaces with \`holocron provider ${d.provider} revoke <old-id>\`; its id could not be read (${found.reason}), so take it from ${d.provider}'s token page`;
 
 const label = (d: DueToken): string => `${d.provider} ${d.envName} (${d.layer})`;
 
@@ -90,6 +104,27 @@ export async function runRotateTokens(input: RunRotateTokensInput): Promise<Rota
 		canMint.push(mint !== undefined);
 	}
 	const replaceable = due.filter((_, i) => canMint[i]);
+	/* v8 ignore start -- the real read opens the layers' Environments and plugin packages, which tests replace with `readId` */
+	const extras = input.readId ? [] : await workspaceProviders(input.context.repoRoot, input.loaded.resolved);
+	const readId =
+		input.readId ??
+		((i: Parameters<typeof readLayerTokenId>[0]) => readLayerTokenId({ ...i, extraProviders: extras }));
+	/* v8 ignore stop */
+	// The id of the token each layer holds now, read the way `doctor tokens` hands a plugin that token.
+	const ids = new Map<DueToken, TokenIdResult>();
+	for (const d of due) {
+		ids.set(
+			d,
+			await readId({
+				loaded: input.loaded,
+				context: input.context,
+				loader,
+				provider: d.provider,
+				layer: d.layer,
+				envName: d.envName,
+			})
+		);
+	}
 	show(
 		due.map((d, i) =>
 			canMint[i]
@@ -101,6 +136,7 @@ export async function runRotateTokens(input: RunRotateTokensInput): Promise<Rota
 					)
 				: row(`${d.layer}:${d.provider}:${d.envName}`, label(d), "fail", `due (${d.problems.join("; ")})`, [
 						`${d.provider} cannot make a token through its API: make one in its dashboard and store it with \`holocron new token ${d.provider} <token>\``,
+						`the token it holds now: ${idNote(ids.get(d)!)}`,
 					])
 		)
 	);
@@ -144,7 +180,7 @@ export async function runRotateTokens(input: RunRotateTokensInput): Promise<Rota
 					`next:${id}`,
 					"next",
 					"skip",
-					`after the import: \`holocron sync secrets --env ${d.layer}\`, then delete the one it replaces with \`holocron provider ${d.provider} revoke <old-id>\` (the id is on ${d.provider}'s token page)`
+					`after the import: \`holocron sync secrets --env ${d.layer}\`, then ${revokeStep(d, ids.get(d)!)}`
 				),
 			]);
 		} else {

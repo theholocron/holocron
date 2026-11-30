@@ -36,16 +36,21 @@ verb. It reads the same rows `doctor tokens` does, so the two cannot disagree, a
    for its 1Password import. A failure on one is a row; the next still runs.
 4. **It revokes nothing and syncs nothing.** The CLI cannot write a 1Password Environment, so it cannot know the import and
    the sync happened. It ends with the order of what is left for each replaced token: `holocron sync secrets --env <layer>`,
-   then `holocron provider <name> revoke <old-id>`. The old id is the one the vendor's page shows. It is not read for
-   the person: the token a layer holds is in a 1Password Environment the run reads in memory and the plugin is never
-   handed, and `provider <name> whoami` describes the token this machine resolves, which need not be the one the layer
-   holds, so printing its id as "the old one" could name the wrong token.
+   then `holocron provider <name> revoke <old-id>`. The old id is read for the person, never guessed: the token a layer
+   holds is in a 1Password Environment the run reads in memory, and `doctor tokens` already builds the loader again with
+   that held token as the provider's `cliToken`, so a plugin is handed the layer's own token for the run. `rotate tokens`
+   does the same (`readLayerTokenId()`) and asks the plugin's optional `readTokenId` (the vendor's id for the token it
+   was built with). When the id is read and is a plain id, the last row names the exact `revoke <id>` command; when it
+   cannot be (the Environment is unreadable, the layer does not hold the token, the provider has no `readTokenId`, it
+   returns nothing or throws) the row says so, with the reason, and sends the person to the vendor's token page. Only
+   Cloudflare and Vercel have `readTokenId`. `provider <name> whoami` is not used for this: it describes the token this
+   machine resolves, which need not be the one the layer holds.
 
 ## Not built
 
-Writing a 1Password Environment, running the sync, a schedule (a person is in the loop for the import), finding the old
-token's id for the person (see 4), and a provider with no mint API (it is only listed).
+Writing a 1Password Environment, running the sync, a schedule (a person is in the loop for the import), reading the old
+token's id for a provider with no `readTokenId` (Neon, Axiom and the rest, see 4), and a provider with no mint API (it is only listed).
 
 ## Not verified
 
-Against any live vendor: the whole flow is the existing doctor, mint and hand-off steps joined together.
+Against any live vendor, the two id reads included (Cloudflare `/user/tokens/verify`, Vercel `/v5/user/tokens/current`): the whole flow is the existing doctor, mint and hand-off steps joined together.

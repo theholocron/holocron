@@ -26,7 +26,7 @@ import { createScrubber } from "../../probe/index.js";
 import type { ProviderRevokeReport, RunProviderRevokeInput } from "./provider-revoke.type.js";
 
 /** A vendor's token id: letters, digits and `._:-`, so it is one path segment and nothing that could change a request. */
-const TOKEN_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+export const TOKEN_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
 const row = (
 	id: string,
