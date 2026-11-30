@@ -8,7 +8,7 @@ export const BALANCED_REPO_SETTINGS: RepoSettings = {
 	allow_update_branch: true,
 	delete_branch_on_merge: true,
 	has_issues: true,
-	has_discussions: true,
+	has_discussions: false,
 	has_projects: true,
 	has_wiki: false,
 	// web_commit_signoff_required is intentionally omitted: GitHub rejects this
