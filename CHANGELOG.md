@@ -1,3 +1,9 @@
+## [5.0.0-alpha.573](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.572...v5.0.0-alpha.573) (2026-11-30)
+
+### Features
+
+* **secrets:** ✨ sync and check the Vercel tokens of the Sentinel Environments ([#2746](https://github.com/theholocron/holocron/issues/2746)) ([2a47b7d](https://github.com/theholocron/holocron/commit/2a47b7da2a6c23f15f15b0cba3f78fc92e32efcb)), closes [#2745](https://github.com/theholocron/holocron/issues/2745), references [#2059](https://github.com/theholocron/holocron/issues/2059)
+
 ## [5.0.0-alpha.572](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.571...v5.0.0-alpha.572) (2026-11-30)
 
 ### Features
