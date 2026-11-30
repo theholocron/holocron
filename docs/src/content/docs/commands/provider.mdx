@@ -93,7 +93,16 @@ Deletes a token through the provider's own API: the last step of a rotation, aft
 - **A token the vendor no longer has is done**, not an error, so running it twice is safe.
 - **Fails for a provider that cannot delete a token** and says to delete it in the vendor's dashboard.
 
-A plugin adds it by returning `revokeToken` from `createPlugin`. The providers that make a token, `cloudflare`, `vercel`, `neon` and `axiom`, are the ones that delete one.
+A plugin adds it by returning `revokeToken` from `createPlugin`. The providers that make a token, `cloudflare`, `vercel`, `neon` and `axiom`, are the ones that delete one:
+
+| Provider     | Route                              | The calling token needs                                  | Refuses its own token                                                                                                   |
+| ------------ | ---------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `cloudflare` | `DELETE /user/tokens/{token_id}`   | `API Tokens: Write`                                      | yes, through `GET /user/tokens/verify`; an account or zone token cannot verify itself, so a note says it could not tell |
+| `vercel`     | `DELETE /v3/user/tokens/{tokenId}` | any account token                                        | yes: refuses `current`, refuses its own id from `GET /v5/user/tokens/current`, and deletes nothing if that read fails   |
+| `neon`       | `DELETE /api_keys/{key_id}`        | the key itself                                           | cannot: Neon says nothing about which key a call is made with, so a note warns that the next call fails if it was it    |
+| `axiom`      | `DELETE /v2/tokens/{id}`           | `HOLOCRON_AXIOM_PERSONAL_TOKEN` and `HOLOCRON_AXIOM_ORG` | not needed: the call uses the personal token, which the plugin never minted                                             |
+
+In each, a 404 is "already gone". Not verified live: that the vendors answer 404 for an unknown id (Cloudflare's and Neon's pages document no error statuses), that Cloudflare's `API Tokens: Write` is what the call needs, and that Axiom accepts the `X-Axiom-Org-Id` header on this route.
 
 ## `provider <name> setup`
 
