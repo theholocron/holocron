@@ -1179,6 +1179,24 @@ describe("PluginLoader — mintToken", () => {
 	});
 });
 
+describe("PluginLoader — readTokenId", () => {
+	it("lists the providers that can say their token's id, by name", async () => {
+		const read = async () => "id-1";
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github", vault: "1password" } },
+			{
+				"@theholocron/holocron-plugin-github": {
+					createPlugin: () => ({ name: "github", readTokenId: read, capabilities: { source: () => ({}) } }),
+				},
+				"@theholocron/holocron-plugin-1password": makePlugin("1password", { vault: {} }),
+			}
+		);
+		await loader.load();
+		expect([...loader.tokenIdReaders().keys()]).toEqual(["github"]);
+		expect(loader.tokenIdReaders().get("github")).toBe(read);
+	});
+});
+
 describe("PluginLoader — revokeToken", () => {
 	const revoke = async () => ({ revoked: true, notes: [] });
 

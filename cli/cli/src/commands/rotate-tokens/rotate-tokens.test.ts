@@ -8,6 +8,7 @@ import type { LoadedConfig } from "../../config/index.js";
 import { type MintToken, type PluginLoader } from "../../plugin/index.js";
 import type { DoctorTokensReport } from "../doctor-tokens/index.js";
 import type { ProviderTokenReport } from "../provider/provider-token/index.js";
+import type { ReadLayerTokenIdInput } from "../token-id/index.js";
 import { runRotateTokens } from "./rotate-tokens.js";
 import type { RunRotateTokensInput } from "./rotate-tokens.type.js";
 
@@ -55,6 +56,7 @@ function run(over: Partial<RunRotateTokensInput> = {}, rows: CheckRow[] = [due("
 		print: (l) => lines.push(stripVTControlCharacters(l)),
 		doctor: async () => report(rows),
 		mint,
+		readId: async () => ({ id: "old-token-id" }),
 		...over,
 	});
 	return { promise, text: () => lines.join("\n"), mint };
@@ -76,7 +78,37 @@ describe("runRotateTokens", () => {
 		expect(text()).toContain("will be replaced through cloudflare's API");
 		expect(mint).toHaveBeenCalledWith(expect.objectContaining({ provider: "cloudflare", layer: "ci", yes: true }));
 		expect(text()).toContain("holocron sync secrets --env ci");
-		expect(text()).toContain("holocron provider cloudflare revoke <old-id>");
+		expect(text()).toContain("holocron provider cloudflare revoke old-token-id");
+		expect(text()).not.toContain("<old-id>");
+	});
+
+	it("reads the id of the token each due layer holds, by provider, layer and variable", async () => {
+		const readId = vi.fn(async (_input: ReadLayerTokenIdInput) => ({ id: "x" }));
+		const { promise } = run({ readId }, [due("ci", "cloudflare"), due("prod", "vercel")]);
+		await promise;
+		expect(readId.mock.calls.map(([i]) => [i.provider, i.layer, i.envName])).toEqual([
+			["cloudflare", "ci", "HOLOCRON_CLOUDFLARE_TOKEN"],
+			["vercel", "prod", "HOLOCRON_VERCEL_TOKEN"],
+		]);
+	});
+
+	it("falls back to the vendor's page, saying why, when the id could not be read", async () => {
+		const { promise, text } = run({
+			readId: async () => ({ reason: "cloudflare cannot say the id of its token" }),
+		});
+		expect((await promise).status).toBe("ok");
+		expect(text()).toContain("revoke <old-id>");
+		expect(text()).toContain("its id could not be read (cloudflare cannot say the id of its token)");
+		expect(text()).toContain("take it from cloudflare's token page");
+	});
+
+	it("names the id of a due token that cannot be replaced, or says it could not be read", async () => {
+		const found = run({ loader: loaderOf([]) }, [due("ci", "github")]);
+		await found.promise;
+		expect(found.text()).toContain("the token it holds now: its id is `old-token-id`");
+		const lost = run({ loader: loaderOf([]), readId: async () => ({ reason: "no" }) }, [due("ci", "github")]);
+		await lost.promise;
+		expect(lost.text()).toContain("the token it holds now: its id could not be read (no)");
 	});
 
 	it("lists a due token whose provider cannot make one as a failure naming the dashboard, and makes nothing for it", async () => {

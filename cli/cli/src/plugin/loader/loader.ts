@@ -33,6 +33,7 @@ import { hintingImporter } from "../missing-plugin-hint/index.js";
 import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderActions } from "../provider-actions/index.js";
 import type { RevokeToken } from "../revoke-token/index.js";
+import type { ReadTokenId } from "../token-id/index.js";
 import { WorkspaceContextError } from "../workspace/index.js";
 import type {
 	HolocronCapabilities,
@@ -189,6 +190,15 @@ export class PluginLoader extends system.PluginLoader {
 		const found = new Map<string, RevokeToken>();
 		for (const [provider, plugin] of this.plugins()) {
 			if (plugin.revokeToken) found.set(provider, plugin.revokeToken);
+		}
+		return found;
+	}
+
+	/** The `readTokenId` each loaded provider offers, by provider name. A provider that cannot say its token's id is left out. */
+	tokenIdReaders(): ReadonlyMap<string, ReadTokenId> {
+		const found = new Map<string, ReadTokenId>();
+		for (const [provider, plugin] of this.plugins()) {
+			if (plugin.readTokenId) found.set(provider, plugin.readTokenId);
 		}
 		return found;
 	}
