@@ -1,3 +1,20 @@
+## [5.0.0-alpha.572](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.571...v5.0.0-alpha.572) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ 🔭 carry the issue-view filters in the project board templates ([#2744](https://github.com/theholocron/holocron/issues/2744)) ([92ba85d](https://github.com/theholocron/holocron/commit/92ba85d321c46a01d53420fc8187d0a9b5838df5)), references [#2743](https://github.com/theholocron/holocron/issues/2743)
+* **cli:** ✨ issue views as code (repo.views) ([#2739](https://github.com/theholocron/holocron/issues/2739)) ([838891c](https://github.com/theholocron/holocron/commit/838891c90cdf29fc8cc0987552b3115485cb547b)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
+### Documentation
+
+* **specs:** 📝 issue views as code ([#2734](https://github.com/theholocron/holocron/issues/2734)) ([230c945](https://github.com/theholocron/holocron/commit/230c94500a28aa615122f4b9a2a0c3e8a7fcb8f1)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
+### Chores
+
+* **config:** 🔧 ⚙️ keep only the shared secrets that are shared on purpose ([#2740](https://github.com/theholocron/holocron/issues/2740)) ([a1b2fc9](https://github.com/theholocron/holocron/commit/a1b2fc9137a76ee2d35c393fe6de9eccbe781fe8)), references [#2059](https://github.com/theholocron/holocron/issues/2059) [#2059](https://github.com/theholocron/holocron/issues/2059)
+* **config:** 🔧 ⚙️ list four hand-held secrets in doctor.manualSecrets ([#2742](https://github.com/theholocron/holocron/issues/2742)) ([d14ed8d](https://github.com/theholocron/holocron/commit/d14ed8dc1df09b630949c57125d70aade51c5b7d)), references [#2059](https://github.com/theholocron/holocron/issues/2059)
+* **specs:** 🔧 🔄 sync spec discussions ([#2747](https://github.com/theholocron/holocron/issues/2747)) ([ae4c17a](https://github.com/theholocron/holocron/commit/ae4c17a88058390ec5516aaf53e2ea012b9e0f88))
+
 ## [5.0.0-alpha.571](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.570...v5.0.0-alpha.571) (2026-11-30)
 
 ### Bug Fixes
