@@ -10,6 +10,7 @@ holocron provider <name> doctor                     # compare the provider's blo
 holocron provider <name> setup [--dry-run] [--yes]  # make what the block declares
 holocron provider <name> whoami                     # who the provider's token is and when it expires (read-only)
 holocron provider <name> token --env <layer> [--name <name>] [--expires-in <days>] [--yes]  # make a token through its API
+holocron provider <name> revoke <token-id> [--yes]    # delete a token through its API (irreversible: asks first)
 holocron provider <name> doctor --with <file or key=value>...  # a provider the config does not name
 ```
 
@@ -64,7 +65,7 @@ holocron provider cloudflare whoami                     # check the new one (onc
 1. **Asks the provider to make the token**, named `holocron-<provider>-<layer>-<yyyymmdd>` unless `--name` says otherwise. It asks first unless `--yes` or `--dry-run`; without a terminal it refuses to run without one of them.
 2. **Scopes it by the declaration.** What a token may do comes from the plugin's own `tokens` declaration for the layer (`PluginToken.expect`), not from a flag. A layer the plugin declares no permissions for is refused and nothing is made: a token with no declared scope is never made. A vendor that cannot scope a token says so in a note under the row.
 3. **Hands the value over, and never shows it.** The value goes to `.holocron/.private/.credentials` (mode 0600, never overwritten, git must ignore it, deleted once you have imported it into the layer's 1Password Environment). It is not printed, logged or returned, and the output is scrubbed of it. If the hand-off fails after the token exists, the row names the token's id: its value cannot be shown again, so delete it at the vendor and run the command again.
-4. **Revokes nothing.** After the import, send the value where it runs with `holocron sync secrets --env <layer>` (or `holocron sync <app> --env <layer>`), then delete the token it replaces at the vendor.
+4. **Revokes nothing itself** (the old one goes with [`revoke`](#provider-name-revoke)). After the import, send the value where it runs with `holocron sync secrets --env <layer>` (or `holocron sync <app> --env <layer>`), then delete the token it replaces at the vendor.
 
 A token expires after the rotation the plugin declares for it (90 days unless the plugin says otherwise), or after `--expires-in` days, where the vendor enforces an expiry. A provider that cannot mint is a failing row that names `new token`; a plugin adds minting by returning `mintToken` from `createPlugin`. The provider is found the way `whoami` finds it, including one only a workspace package names.
 
@@ -76,6 +77,32 @@ A token expires after the rotation the plugin declares for it (90 days unless th
 Both need a more powerful token than the one they make: the one the command resolves (`--token`, the environment, `.env`, the keyring) is that bootstrap token, held on a maintainer's machine and never in `ci`. It stays manual.
 
 Not verified against the live APIs: that Cloudflare accepts the policy built from the declaration (its permission group names are looked up in `GET /user/tokens/permission_groups`, and a name that is not there stops the run naming the near ones) and that Vercel returns the value in `bearerToken` once.
+
+## `provider <name> revoke`
+
+```bash
+holocron provider <name> revoke <token-id> --dry-run   # what it would delete; nothing is called
+holocron provider <name> revoke <token-id>             # asks, then deletes the token at the vendor
+```
+
+Deletes a token through the provider's own API: the last step of a rotation, after [`token`](#provider-name-token) made the replacement, you imported it and `sync secrets` sent it where it runs. It takes the vendor's **id** for the token (what `token` printed, or what the vendor's page shows), never its value.
+
+- **Always asks**, because a deleted token cannot be brought back: `--yes` skips the question, `--dry-run` calls nothing, and without a terminal it refuses to run without one of them.
+- **Refuses anything that is not a plain id** (letters, digits and `. _ : -`, at most 128) before a provider is even loaded, so an id can never change the request it is put in.
+- **Refuses the token the call is made with** where the plugin can tell, because deleting it would lock the run out.
+- **A token the vendor no longer has is done**, not an error, so running it twice is safe.
+- **Fails for a provider that cannot delete a token** and says to delete it in the vendor's dashboard.
+
+A plugin adds it by returning `revokeToken` from `createPlugin`. The providers that make a token, `cloudflare`, `vercel`, `neon` and `axiom`, are the ones that delete one:
+
+| Provider     | Route                              | The calling token needs                                  | Refuses its own token                                                                                                   |
+| ------------ | ---------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `cloudflare` | `DELETE /user/tokens/{token_id}`   | `API Tokens: Write`                                      | yes, through `GET /user/tokens/verify`; an account or zone token cannot verify itself, so a note says it could not tell |
+| `vercel`     | `DELETE /v3/user/tokens/{tokenId}` | any account token                                        | yes: refuses `current`, refuses its own id from `GET /v5/user/tokens/current`, and deletes nothing if that read fails   |
+| `neon`       | `DELETE /api_keys/{key_id}`        | the key itself                                           | cannot: Neon says nothing about which key a call is made with, so a note warns that the next call fails if it was it    |
+| `axiom`      | `DELETE /v2/tokens/{id}`           | `HOLOCRON_AXIOM_PERSONAL_TOKEN` and `HOLOCRON_AXIOM_ORG` | not needed: the call uses the personal token, which the plugin never minted                                             |
+
+In each, a 404 is "already gone". Not verified live: that the vendors answer 404 for an unknown id (Cloudflare's and Neon's pages document no error statuses), that Cloudflare's `API Tokens: Write` is what the call needs, and that Axiom accepts the `X-Axiom-Org-Id` header on this route.
 
 ## `provider <name> setup`
 

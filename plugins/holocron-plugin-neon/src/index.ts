@@ -5,13 +5,14 @@
  * README for auth + config docs.
  */
 
-import type { MintTokenInput, Storage } from "@theholocron/cli";
+import type { MintTokenInput, RevokeTokenInput, Storage } from "@theholocron/cli";
 import { connectionProbe, whoamiAction } from "@theholocron/cli";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { NeonStorage } from "./capabilities/storage.js";
 import { mintNeonToken } from "./mint-token.js";
 import { createNeonClient, type NeonClient } from "./rest.js";
+import { revokeNeonToken } from "./revoke-token.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the Neon plugin: the token lookup inputs plus the project it is bound to. */
@@ -81,6 +82,8 @@ export function createPlugin(options: NeonPluginOptions = {}) {
 		}),
 		mintToken: (input: MintTokenInput) =>
 			mintNeonToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
+		revokeToken: (input: RevokeTokenInput) =>
+			revokeNeonToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			storage: () => storage(ctx),
 		},

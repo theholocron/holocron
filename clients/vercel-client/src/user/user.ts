@@ -58,6 +58,12 @@ export interface VercelCreatedToken {
 	bearerToken?: string;
 }
 
+/** The response of `user.deleteToken()`. */
+export interface VercelDeletedToken {
+	/** The id of the token Vercel deleted. */
+	tokenId?: string;
+}
+
 export function user(rest: RestClient) {
 	return {
 		get: (): Promise<VercelUserResponse> => rest.request<VercelUserResponse>("/v2/user"),
@@ -66,5 +72,12 @@ export function user(rest: RestClient) {
 		/** `POST /v3/user/tokens`: makes an account token and returns its value (`bearerToken`), once. */
 		createToken: (input: VercelCreateTokenInput): Promise<VercelCreatedToken> =>
 			rest.request<VercelCreatedToken>("/v3/user/tokens", { method: "POST", body: input }),
+		/**
+		 * `DELETE /v3/user/tokens/{tokenId}`: invalidates a token. The id goes in the path through `encodeURIComponent`.
+		 * Vercel reads the special id `current` as the token making the request, so a caller that must not delete its own
+		 * token has to refuse that word itself. A token Vercel does not have is a 404 `ProviderApiError`.
+		 */
+		deleteToken: (tokenId: string): Promise<VercelDeletedToken> =>
+			rest.request<VercelDeletedToken>(`/v3/user/tokens/${encodeURIComponent(tokenId)}`, { method: "DELETE" }),
 	};
 }

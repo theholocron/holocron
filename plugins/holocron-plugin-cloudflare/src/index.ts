@@ -1,4 +1,4 @@
-import type { Deployment, Dns, MintTokenInput, Tunnels, Workers } from "@theholocron/cli";
+import type { Deployment, Dns, MintTokenInput, RevokeTokenInput, Tunnels, Workers } from "@theholocron/cli";
 import { connectionProbe, ProviderApiError, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
@@ -10,6 +10,7 @@ import { CloudflareWorkers } from "./capabilities/workers.js";
 import { mintCloudflareToken } from "./mint-token/mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type CloudflareClient, createCloudflareClient } from "./rest.js";
+import { revokeCloudflareToken } from "./revoke-token/revoke-token.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the Cloudflare plugin: how the API token is resolved, the account, and test overrides. */
@@ -136,6 +137,7 @@ export function createPlugin(options: CloudflarePluginOptions = {}) {
 			},
 		}),
 		mintToken: (input: MintTokenInput) => mintCloudflareToken(ctx, input),
+		revokeToken: (input: RevokeTokenInput) => revokeCloudflareToken(ctx, input),
 		capabilities: {
 			dns: () => dns(ctx),
 			...(ctx.options.accountId

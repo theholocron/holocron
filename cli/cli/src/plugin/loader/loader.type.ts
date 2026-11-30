@@ -6,6 +6,7 @@ import type { CapabilityImpls, CapabilityKey, CardinalityFor } from "../capabili
 import type { MintToken } from "../mint-token/index.js";
 import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderAction } from "../provider-actions/index.js";
+import type { RevokeToken } from "../revoke-token/index.js";
 
 /**
  * Per-invocation context every plugin receives, on top of its own
@@ -61,6 +62,8 @@ export interface PluginExtras {
 	whoami?: ProviderAction;
 	/** Makes a token through the vendor's own API (`holocron provider <name> token`); optional. */
 	mintToken?: MintToken;
+	/** Deletes a token through the vendor's own API (`holocron provider <name> revoke <id>`); optional. */
+	revokeToken?: RevokeToken;
 }
 
 /** Returns `unknown` — the loader type-narrows inside `loadOne`. */

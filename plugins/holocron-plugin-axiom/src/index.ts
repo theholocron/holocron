@@ -6,7 +6,7 @@
  * for auth + config docs.
  */
 
-import type { Logs, MintTokenInput } from "@theholocron/cli";
+import type { Logs, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
 import { connectionProbe, whoamiAction } from "@theholocron/cli";
 import { createEnvLookup, firstEnv } from "@theholocron/env-utils/lookup";
 
@@ -15,6 +15,7 @@ import { AxiomLogs, type AxiomLogsOptions } from "./capabilities/logs.js";
 import { mintAxiomToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { type AxiomClient, createAxiomClient } from "./rest.js";
+import { revokeAxiomToken } from "./revoke-token.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the Axiom plugin: token resolution, the target dataset and test overrides. */
@@ -102,6 +103,9 @@ export function createPlugin(options: AxiomPluginOptions) {
 				baseUrl: options.baseUrl,
 				fetch: options.fetch,
 			}),
+		// The same bootstrap as minting: a personal access token and the org id (see `revokeAxiomToken`).
+		revokeToken: (input: RevokeTokenInput) =>
+			revokeAxiomToken(input, { env: options.env, baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			logs: () => logs(ctx),
 		},

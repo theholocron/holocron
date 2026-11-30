@@ -52,6 +52,13 @@ resolved, and hands the value to the private import file (never printed). It ref
 (`prod`, `ci`). Neon cannot limit a key by permission or give it an expiry, so the new key reaches everything the user
 does; the run says so and names the old key to revoke in the Neon console.
 
+## Revoking a key
+
+`holocron provider neon revoke <id>` deletes a personal API key through `DELETE /api_keys/{key_id}`, with the id that
+`token` printed. A key Neon does not have is reported as already gone, not a failure. Neon has no call that says which
+key a request is made with, so the plugin cannot refuse the key it is using: do not revoke the key the run resolves, or
+the next call fails. Anything still using the revoked key stops working.
+
 ## What `storage` provides
 
 - `getConnectionString(branch, options?)` — returns the `postgresql://` connection URL for a branch. Pass `{ pooled: true }` for the PgBouncer pooled URL.

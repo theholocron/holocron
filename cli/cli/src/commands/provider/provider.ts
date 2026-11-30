@@ -32,24 +32,25 @@ import {
 import { createScrubber } from "../probe/index.js";
 import { workspaceProviders } from "../workspace-providers/index.js";
 import type { ProviderActionName, ProviderReport, RunProviderInput } from "./provider.type.js";
+import { runProviderRevoke } from "./provider-revoke/index.js";
 import { runProviderToken } from "./provider-token/index.js";
 
-/** What a plugin returns from `createPlugin`; `token` is its `mintToken`, which `runProviderToken()` runs. */
-const ACTIONS: readonly Exclude<ProviderActionName, "token">[] = ["setup", "doctor", "whoami"];
+/** What a plugin returns from `createPlugin`; `token` and `revoke` are its `mintToken` and `revokeToken`, which `runProviderToken()` and `runProviderRevoke()` run. */
+const ACTIONS: readonly Exclude<ProviderActionName, "token" | "revoke">[] = ["setup", "doctor", "whoami"];
 
 const fail = (print: (line: string) => void, ...text: string[]): ProviderReport => {
 	print(statusRow("fail", text));
 	return { status: "fail", rows: [] };
 };
 
-/** `linear: setup, doctor` lines for the providers given, sorted by name; `token` is added for one that can mint. */
-function listing(groups: ReadonlyMap<string, ProviderActions>, minters: ReadonlySet<string>): string[] {
+/** `linear: setup, doctor` lines for the providers given, sorted by name; `extras` adds `token` and `revoke` where offered. */
+function listing(groups: ReadonlyMap<string, ProviderActions>, extras: ReadonlyMap<string, string[]>): string[] {
 	const width = Math.max(0, ...[...groups.keys()].map((name) => name.length));
 	return [...groups]
 		.sort(([a], [b]) => a.localeCompare(b))
 		.map(
 			([name, actions]) =>
-				`  ${name.padEnd(width)}  ${[...ACTIONS.filter((a) => actions[a]), ...(minters.has(name) ? ["token"] : [])].join(", ")}`
+				`  ${name.padEnd(width)}  ${[...ACTIONS.filter((a) => actions[a]), ...(extras.get(name) ?? [])].join(", ")}`
 		);
 }
 
@@ -93,7 +94,10 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 	assertPluginsResolvable(loader, "provider");
 
 	const groups = new Map(loader.providerActions());
-	const minters = new Set(loader.mintTokens().keys());
+	// What the CLI runs from a plugin's `mintToken` and `revokeToken`, which are not plugin actions.
+	const extras = new Map<string, string[]>();
+	for (const name of loader.mintTokens().keys()) extras.set(name, ["token"]);
+	for (const name of loader.revokeTokens().keys()) extras.set(name, [...(extras.get(name) ?? []), "revoke"]);
 	/* v8 ignore start -- reads the workspace's package configs from disk, which tests replace with `workspaceProviders` */
 	const workspaceTuples = async (): Promise<ResolvedTuple[]> =>
 		input.workspaceProviders ?? (await workspaceProviders(input.context.repoRoot, input.loaded.resolved));
@@ -108,7 +112,7 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 		if (groups.size === 0) print("  no configured provider offers `setup`, `doctor` or `whoami`");
 		else {
 			print(style.header("Providers with their own setup and doctor"));
-			for (const line of listing(groups, minters)) print(line);
+			for (const line of listing(groups, extras)) print(line);
 		}
 		return { status: "listed", rows: [] };
 	}
@@ -134,6 +138,29 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 			loader,
 			print,
 			interactive,
+			...(interactive ? { confirm: input.confirm ?? ((message) => confirm({ message, default: false })) } : {}),
+		});
+		return { status: report.status === "dry-run" ? "ok" : report.status, rows: report.rows };
+	}
+	if (input.action === "revoke") {
+		// Not a plugin action either: the plugin's `revokeToken`, which the CLI runs so it can ask first.
+		if (!input.tokenId) {
+			return fail(
+				print,
+				`\`provider ${input.provider} revoke\` needs the token's id`,
+				"the id minting or `whoami` printed, never the token's value"
+			);
+		}
+		const interactive = input.interactive ?? Boolean(process.stdin.isTTY);
+		const report = await runProviderRevoke({
+			loaded: input.loaded,
+			context: input.context,
+			provider: input.provider,
+			id: input.tokenId,
+			options: { ...configOptions(input.loaded.resolved.providers, input.provider), ...input.options },
+			...(input.yes === undefined ? {} : { yes: input.yes }),
+			loader,
+			print,
 			...(interactive ? { confirm: input.confirm ?? ((message) => confirm({ message, default: false })) } : {}),
 		});
 		return { status: report.status === "dry-run" ? "ok" : report.status, rows: report.rows };
@@ -166,7 +193,7 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 		);
 	}
 	if (!input.action) {
-		for (const line of listing(new Map([[input.provider, actions]]), minters)) print(line);
+		for (const line of listing(new Map([[input.provider, actions]]), extras)) print(line);
 		return { status: "listed", rows: [] };
 	}
 	const name = ACTIONS.find((a) => a === input.action);
@@ -175,7 +202,7 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 		return fail(
 			print,
 			`\`${input.provider}\` has no \`${input.action}\``,
-			`try: ${[...ACTIONS.filter((a) => actions[a]), ...(minters.has(input.provider) ? ["token"] : [])].join(", ")}`
+			`try: ${[...ACTIONS.filter((a) => actions[a]), ...(extras.get(input.provider) ?? [])].join(", ")}`
 		);
 	}
 

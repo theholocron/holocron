@@ -33,6 +33,22 @@ describe("user.createToken", () => {
 	});
 });
 
+describe("user.deleteToken", () => {
+	it("DELETE /v3/user/tokens/{id} and returns the deleted id", async () => {
+		const { client, calls } = makeClient([{ body: { tokenId: "tok_3" } }]);
+		const result = await client.user.deleteToken("tok_3");
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toContain("/v3/user/tokens/tok_3");
+		expect(result.tokenId).toBe("tok_3");
+	});
+
+	it("encodes the id in the path", async () => {
+		const { client, calls } = makeClient([{ body: {} }]);
+		await client.user.deleteToken("a/b?c");
+		expect(calls[0]?.url).toContain("/v3/user/tokens/a%2Fb%3Fc");
+	});
+});
+
 describe("user.get", () => {
 	it("GET /v2/user", async () => {
 		const { client, calls } = makeClient([

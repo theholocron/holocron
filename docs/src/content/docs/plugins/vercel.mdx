@@ -44,6 +44,12 @@ Generate a token at [vercel.com/account/tokens](https://vercel.com/account/token
 
 [`holocron doctor tokens`](/holocron/commands/doctor-tokens/) runs the same probe for the `local`, `dev` and `ci` layers, one row each: `ok` when the token is accepted and lists projects, `fail` when Vercel rejects it or the layer is declared to hold it and does not. A repo whose own config deploys elsewhere still gets these rows when a workspace package's config names `vercel` (this repo: Sentinel), with no `providers` key for it in the root config.
 
+## Revoking a token
+
+`holocron provider vercel revoke <id>` deletes an account token through `DELETE /v3/user/tokens/{tokenId}`, with the token the run already resolves. The id is the one minting printed (it is never the token's value). Anything still using that token stops working, so replace it first and run `holocron sync secrets --env <layer>`.
+
+Vercel lets a token delete itself, which would lock the run out, so the plugin refuses the id `current` and the id of the token the call is made with (read from `GET /v5/user/tokens/current`). If Vercel does not describe the calling token, nothing is deleted: run it with a different token. An id Vercel does not have (404) is reported as already gone, not as a failure; any other refusal, such as a 403, fails the run.
+
 ## What `deployment` provides
 
 - List and create Vercel projects

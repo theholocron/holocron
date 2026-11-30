@@ -30,11 +30,12 @@ const row = (over: Partial<ProviderRow> = {}): ProviderRow => ({
 const setup = vi.fn<ProviderAction>(async () => [row()]);
 const doctor = vi.fn<ProviderAction>(async () => [row(), row({ id: "b", title: "step b", status: "skip" })]);
 
-function loaderOf(groups: Record<string, ProviderActions>, minters: string[] = []) {
+function loaderOf(groups: Record<string, ProviderActions>, minters: string[] = [], revokers: string[] = []) {
 	return {
 		load: async () => {},
 		providerActions: () => new Map(Object.entries(groups)),
 		mintTokens: () => new Map(minters.map((name) => [name, vi.fn()])),
+		revokeTokens: () => new Map(revokers.map((name) => [name, vi.fn(async () => ({ revoked: true, notes: [] }))])),
 		loadedKeys: () => ["issues"],
 		get: () => [{}],
 		loadFailures: () => [],
@@ -517,5 +518,92 @@ describe("runProvider — token", () => {
 		const { promise, text } = make({ workspaceProviders: [tuple] }, ["demo"]);
 		await promise;
 		expect(text().match(/demo/g)?.length).toBeGreaterThan(0);
+	});
+});
+
+describe("runProvider — revoke", () => {
+	const make = (over: Partial<Parameters<typeof runProvider>[0]> = {}, revokers: string[] = ["demo"]) => {
+		const lines: string[] = [];
+		const promise = runProvider({
+			loaded: { resolved: { providers: {} } } as unknown as LoadedConfig,
+			context: { repoRoot: "/tmp" },
+			loader: loaderOf({ demo: { whoami: vi.fn<ProviderAction>(async () => []) } }, ["demo"], revokers),
+			print: (l) => lines.push(strip(l)),
+			interactive: false,
+			workspaceProviders: [],
+			...over,
+		});
+		return { promise, text: () => lines.join("\n") };
+	};
+
+	it("is listed after token for a provider that can delete a token", async () => {
+		const { promise, text } = make();
+		await promise;
+		expect(text()).toMatch(/demo {2}whoami, token, revoke/);
+	});
+
+	it("is listed alone for a provider that can delete but not make a token", async () => {
+		const { promise, text } = make({
+			loader: loaderOf({ demo: { whoami: vi.fn<ProviderAction>(async () => []) } }, [], ["demo"]),
+		});
+		await promise;
+		expect(text()).toMatch(/demo {2}whoami, revoke/);
+	});
+
+	it("needs the token's id", async () => {
+		const { promise, text } = make({ provider: "demo", action: "revoke" });
+		expect((await promise).status).toBe("fail");
+		expect(text()).toContain("needs the token's id");
+	});
+
+	it("plans on --dry-run and reports ok", async () => {
+		const { promise, text } = make({
+			provider: "demo",
+			action: "revoke",
+			tokenId: "tok-1",
+			context: { repoRoot: "/tmp", dryRun: true },
+		});
+		expect((await promise).status).toBe("ok");
+		expect(text()).toContain("would delete token tok-1 at demo");
+	});
+
+	it("refuses without a terminal and without --yes", async () => {
+		const err = await make({ provider: "demo", action: "revoke", tokenId: "tok-1" }).promise.catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(NonInteractiveError);
+	});
+
+	it("asks on a terminal, and stops on no", async () => {
+		const confirm = vi.fn(async () => false);
+		const { promise } = make({ provider: "demo", action: "revoke", tokenId: "tok-1", interactive: true, confirm });
+		expect((await promise).status).toBe("cancelled");
+		expect(confirm).toHaveBeenCalled();
+	});
+
+	it("asks through the terminal prompt when no confirm is injected, and --yes skips the question", async () => {
+		asked.mockClear().mockResolvedValueOnce(false);
+		const asking = make({ provider: "demo", action: "revoke", tokenId: "tok-1", interactive: true });
+		expect((await asking.promise).status).toBe("cancelled");
+		expect(asked).toHaveBeenCalled();
+		const yes = make({ provider: "demo", action: "revoke", tokenId: "tok-1", yes: true });
+		expect((await yes.promise).status).toBe("ok");
+	});
+
+	it("reads whether a terminal is there when not told", async () => {
+		const { promise } = make({
+			provider: "demo",
+			action: "revoke",
+			tokenId: "tok-1",
+			yes: true,
+			interactive: undefined,
+		});
+		expect((await promise).status).toBe("ok");
+	});
+
+	it("names revoke among the actions to try for an unknown action", async () => {
+		const { promise, text } = make({ provider: "demo", action: "nope" });
+		expect((await promise).status).toBe("fail");
+		expect(text()).toContain("try: whoami, token, revoke");
 	});
 });
