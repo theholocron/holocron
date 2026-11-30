@@ -116,6 +116,37 @@ vi.mock("../doctor-logs/index.js", async (importActual) => ({
 	runDoctorLogs,
 }));
 
+const runDoctorAgent = vi.hoisted(() => vi.fn());
+vi.mock("../doctor-agent/index.js", async (importActual) => ({
+	...(await importActual<typeof import("../doctor-agent/index.js")>()),
+	runDoctorAgent,
+}));
+
+describe("the agent entry", () => {
+	const input = { loaded: {} as never, context: {} as never };
+	const agent = DEEP_CHECKS.find((c) => c.name === "agent")!;
+
+	it("reads an Environment through the vault and reports the run's status and counts", async () => {
+		expect(agent.capability).toBe("vault");
+		runDoctorAgent.mockResolvedValue({ status: "fail", rows: [], summary: { ok: 3, fail: 1, skip: 1 } });
+		expect(await agent.run(input)).toEqual({ status: "fail", summary: { ok: 3, fail: 1, skip: 1 } });
+	});
+
+	it("carries the reason a machine with no agent set up was skipped", async () => {
+		runDoctorAgent.mockResolvedValue({
+			status: "skip",
+			rows: [],
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no token file",
+		});
+		expect(await agent.run(input)).toEqual({
+			status: "skip",
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no token file",
+		});
+	});
+});
+
 const runDoctorTokens = vi.hoisted(() => vi.fn());
 vi.mock("../doctor-tokens/index.js", async (importActual) => ({
 	...(await importActual<typeof import("../doctor-tokens/index.js")>()),
