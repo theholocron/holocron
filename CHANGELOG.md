@@ -1,3 +1,12 @@
+## [5.0.0-alpha.567](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.566...v5.0.0-alpha.567) (2026-11-30)
+
+### Features
+
+* **cli:** ✨ an agent layer: its own Environment, never synced, and compared by --shared ([#2718](https://github.com/theholocron/holocron/issues/2718)) ([e80e5f2](https://github.com/theholocron/holocron/commit/e80e5f2933a4a7c2c7e6a251a28a0310e27469dc)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711)
+* **cli:** ✨ holocron doctor agent: a private token file, a narrow account, the tokens left to make ([#2720](https://github.com/theholocron/holocron/issues/2720)) ([1a9785f](https://github.com/theholocron/holocron/commit/1a9785f0a20c33790dd6c046818e63cfc2df832d)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711)
+* **cli:** ✨ holocron start agent: an agent's program with its own credentials and no token ([#2719](https://github.com/theholocron/holocron/issues/2719)) ([506c115](https://github.com/theholocron/holocron/commit/506c11579278ebed625b2884b803a820b1b5584e)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711)
+* **cli:** ✨ setup takes the agent's token into a private file, and Claude is refused the folder ([#2721](https://github.com/theholocron/holocron/issues/2721)) ([a6f457b](https://github.com/theholocron/holocron/commit/a6f457b33be78bc032833a5a55aa0160abd170e5)), references [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711) [#2711](https://github.com/theholocron/holocron/issues/2711)
+
 ## [5.0.0-alpha.566](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.565...v5.0.0-alpha.566) (2026-11-30)
 
 ### Features
