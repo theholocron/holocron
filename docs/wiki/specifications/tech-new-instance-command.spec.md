@@ -1,6 +1,6 @@
 ---
 id: SPEC-0114
-status: draft
+status: accepted
 issue: theholocron/holocron#2679
 blocked-by: []
 related:
@@ -109,16 +109,38 @@ production Sentinel is the app itself, made by `setup`, and its deploy has the a
 
 ## Rollout
 
-Each part is its own pull request, with its tests and docs, stacked in this order.
+Each part is its own pull request, with its tests and docs. All are merged.
 
-1. This spec.
-2. The declaration: `generate`, `values` and `copy`, their validation, `instanceInputs()` and `PluginToken.page`.
-3. The hand-off: `handOffSecrets()` and the `collect` option of `runGithubAppCreate()`.
-4. The steps: `ensureInstanceProject()`, the read-back rows and `runNewInstance()` over injected seams.
-5. The command: yargs, menu and registry entries, docs, `AGENTS.md`, and Sentinel's declaration.
+1. This spec (#2692).
+2. The declaration: `generate`, `values` and `copy`, their validation, `instanceInputs()`, `instanceTokenGuide()` and
+   `PluginToken.page` (#2693).
+3. The hand-off: `handOffSecrets()` and the `collect` option of `runGithubAppCreate()` (#2702).
+4. The steps: `ensureInstanceProject()`, the read-back rows and `runNewInstance()` over injected seams (#2699).
+5. The command, in three pull requests: the read seams (#2703), the write seams (#2704) and the command itself with its
+   registration, docs and `createNewInstanceDeps()` (#2705).
+
+## As built
+
+- **One context.** Both sets of seams take one `InstanceSeamContext` (`cwd`, `dryRun`, `tokens`, `org`, `print`).
+- **No rotation.** A name the Environment already holds is never written again, so a rerun does not make a new
+  `CRON_SECRET`.
+- **A copy that cannot be read.** A `copy` name that `prod` conceals, lacks or holds blank becomes a person's slot, and its
+  row says why.
+- **`doctor secrets` for the instance.** It has no `preview` environment of its own, so the instance's row is the
+  `deploy-<environment>` row of the `prod` run.
+- **The App's name** is derived by `githubAppName()` from the organization and the `githubApps` entry's name
+  (`theholocron-sentinel-preview`), because no field of the entry holds it. It only matters on the first creation, since
+  a run that finds the App's id in the Environment skips the step. The three Apps were renamed to match, and Sentinel
+  recognizes both the old and the new logins (#2706).
+- **Exit codes.** `fail` and `waiting` are exit code 1; `cancelled` is not.
+- **No throwing across a seam.** A write seam returns a `fail` outcome naming no value. The one throw is the question
+  without a terminal (`NonInteractiveError`), and `@inquirer/prompts` is loaded only when it is asked, so Sentinel's
+  bundle is unchanged.
 
 ## Not verified
 
 Against the real services: the whole chain on a fresh app (the preview Sentinel was made by hand, in this order), that a
-1Password import with an empty `NAME=` line creates a blank variable, and that a project-scoped Vercel token can run the
-domain check and the deploy for a project of its own (the preview instance's did, 2026-11-29).
+1Password import with an empty `NAME=` line creates a blank variable, and how 1Password reports an Environment that does
+not exist (the seam treats "could not be found" as missing and any other wording as unreadable). Checked live since the
+spec was written: that a project-scoped Vercel token can run the domain check and the deploy for a project of its own
+(the preview instance's did, 2026-11-29).

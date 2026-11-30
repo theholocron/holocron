@@ -1,6 +1,6 @@
 ---
 id: SPEC-0112
-status: draft
+status: accepted
 issue: theholocron/holocron#2659
 blocked-by: []
 related:
@@ -117,7 +117,9 @@ The GitHub App shares Sentinel's manifest file, which holds only the permissions
 (`https://sentinel-preview.<domain>/api/webhook`) are flags of `holocron new github-app`, which writes its id, key and
 webhook secret to the private import file for the `preview` Environment. A `githubApps` entry with `layer: "preview"` makes
 `doctor github-app` compare it like the others, and its row is a skip, not a failure, until that Environment exists. `setup`
-does not make the App (GitHub's manifest flow needs a click) and has no row for it; the doctor's skip is the reminder.
+does not make the App (GitHub's manifest flow needs a click) and has no row for it; the doctor's skip is the reminder. Later
+(#2679, `tech-new-instance-command`) `holocron new instance` makes the App as one step of the chain, and the instance's
+declaration gained `generate`, `values` and `copy`, which say where each of its secrets comes from.
 
 ## Not decided, left for later
 
@@ -125,7 +127,10 @@ does not make the App (GitHub's manifest flow needs a click) and has no row for 
   project's Vercel preview target today, which holds production's variables; moving it is a separate change.
 - A second Discord bot or Checkly checks for the preview instance. Its Environment can hold copies of the same values, by
   hand; monitoring a second hostname is not part of this.
-- Who the reviewers are beyond the maintainer, and whether the preview instance's token moves into an Environment too.
+- Who the reviewers are beyond the maintainer. (Settled since: each Sentinel instance deploys with its own Vercel token,
+  held in its own GitHub Environment, `sentinel-production` with the reviewer and `sentinel-preview` with none, and each
+  token is scoped to its project in Vercel. The repository-level token stays for `release`, `deploy-preview`,
+  `check-preview` and `sync-secrets`, which read it.)
 
 ## Verification
 
@@ -149,4 +154,23 @@ domain creation, that a project's own production deployment serves the domain, t
 6. Human steps, in order: the `sentinel-production` Environment with its reviewers and the Vercel token as its secret (before
    the first run of step 5), the `preview` Environment in 1Password, `new github-app` and its installation, `setup`, `sync
 sentinel --env preview`, the first deploy, a pull request's checks read from the preview App, then moving this repository's
-   installation from the production App to it.
+   installation from the production App to it. (As built, the last step is not a move: both Apps stay installed on every
+   repository and each serves the repositories whose default branch it names, `SENTINEL_DEFAULT_BRANCH`, so the
+   production App is never taken off this repository.)
+
+## Outcome
+
+Built and running (2026-11-29, epic #2203). The preview instance is the `sentinel-preview` project at its own domain with
+its own GitHub App, `preview` secrets layer and deploy token. It deploys after every `alpha` release (`workflow_run`),
+runs the scheduled workflows (the App that holds this repository's installation dispatches them), and judges the pull
+requests of the repositories whose default branch is `alpha`. Production deploys behind the `sentinel-production`
+approval, its payload has no crons, and it serves the `main` repositories. Seen live: a pull request to this repository
+got all of its Sentinel checks from the preview App and none from production's; the preview deploy and the approved
+production deploy both ran green; the scheduled workflow kept starting after production's crons were removed. Still the
+maintainer's to see: production's checks on one of the `main` repositories.
+
+Two decisions changed on the way, and the sections above say what was built: routing is by each repository's default
+branch and not by which App is installed where (GitHub cannot install an App on all but one repository, #2683), and the
+crons follow the App that holds the repository's installation (#2681). The three Apps were renamed to the names
+`holocron new instance` derives from their `githubApps` entries (`theholocron-sentinel`, `-dev` and `-preview`), and
+Sentinel recognizes both the old and the new logins (#2706).
