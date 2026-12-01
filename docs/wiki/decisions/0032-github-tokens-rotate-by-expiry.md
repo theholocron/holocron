@@ -7,7 +7,7 @@ owners: []
 specs:
   - .notes/tech-token-rotation.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577449537079869574
 supersedes: []
 superseded-by: []
 tags: [tokens, rotation, github]
