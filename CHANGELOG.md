@@ -1,3 +1,13 @@
+## [5.0.0-alpha.575](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.574...v5.0.0-alpha.575) (2026-12-01)
+
+### Features
+
+* **astromech:** ✨ a verdict for a commit's required checks ([#2759](https://github.com/theholocron/holocron/issues/2759)) ([95df5b5](https://github.com/theholocron/holocron/commit/95df5b5eb859a7bf3c6afb0a6556dea14feb8bbd)), closes [#2754](https://github.com/theholocron/holocron/issues/2754), references [#2748](https://github.com/theholocron/holocron/issues/2748)
+
+### Chores
+
+* **config:** 🔧 ⚙️ 🎨 set icon and colour on the issue views ([#2753](https://github.com/theholocron/holocron/issues/2753)) ([df3be92](https://github.com/theholocron/holocron/commit/df3be92c52546809a8f7db0f2e6bee3694555df9)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
 ## [5.0.0-alpha.574](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.573...v5.0.0-alpha.574) (2026-12-01)
 
 ### Features
