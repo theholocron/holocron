@@ -1,3 +1,23 @@
+## [5.0.0-alpha.583](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.582...v5.0.0-alpha.583) (2026-12-01)
+
+### Features
+
+* **cli:** ✨ announce a release in releases with sync releases ([#2790](https://github.com/theholocron/holocron/issues/2790)) ([1ea7fc5](https://github.com/theholocron/holocron/commit/1ea7fc553d93b22db9e89357ba6237abba903be1)), references [#2777](https://github.com/theholocron/holocron/issues/2777)
+* **cli:** ✨ stage new packages with an npm stage-only token on publish --initial ([#2788](https://github.com/theholocron/holocron/issues/2788)) ([b79e768](https://github.com/theholocron/holocron/commit/b79e768a0fb965db1087e638ec7f71fb5babc03d)), references [#2777](https://github.com/theholocron/holocron/issues/2777)
+* **discord:** ✨ post a release message, thread on it and read it back ([#2789](https://github.com/theholocron/holocron/issues/2789)) ([5d7132b](https://github.com/theholocron/holocron/commit/5d7132b44d8e1be03e63968c9e5f024827a6346a)), references [#2777](https://github.com/theholocron/holocron/issues/2777)
+
+### Performance
+
+* **github-client:** ⚡ cache installation access tokens ([#2795](https://github.com/theholocron/holocron/issues/2795)) ([de2d6ba](https://github.com/theholocron/holocron/commit/de2d6bafe069eb7c08c605e7621b9697652cb6ac)), closes [#2794](https://github.com/theholocron/holocron/issues/2794), references [#2794](https://github.com/theholocron/holocron/issues/2794)
+
+### Documentation
+
+* **specs:** 📝 spec the stage-only npm token and release announcements ([#2787](https://github.com/theholocron/holocron/issues/2787)) ([d0940d5](https://github.com/theholocron/holocron/commit/d0940d5e559a676809680f24d4fe7a874a107274)), references [#2777](https://github.com/theholocron/holocron/issues/2777)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2800](https://github.com/theholocron/holocron/issues/2800)) ([a88e9a5](https://github.com/theholocron/holocron/commit/a88e9a5299e2211386e218f974daedff6245e354))
+
 ## [5.0.0-alpha.582](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.581...v5.0.0-alpha.582) (2026-12-01)
 
 ### Features
