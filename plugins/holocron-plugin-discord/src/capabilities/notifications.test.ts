@@ -2267,6 +2267,21 @@ describe("DiscordNotifications.inspect — access", () => {
 		}
 	});
 
+	it("does not call the bot's own overwrite custom because it also holds thread permissions", async () => {
+		const withThreads = locked.map((o) =>
+			o.id === BOT ? { ...o, allow: permissions([...KEEPS, ...THREAD_BITS]) } : o
+		);
+		const plain = await inspectWith(locked);
+		expect(plain).not.toBe("custom");
+		expect(await inspectWith(withThreads)).toEqual(plain);
+	});
+
+	it("still calls the bot's own overwrite custom when it holds or denies anything else", async () => {
+		const bot = (change: Record<string, string>) => locked.map((o) => (o.id === BOT ? { ...o, ...change } : o));
+		expect(await inspectWith(bot({ allow: permissions([...KEEPS, "AddReactions"]) }))).toBe("custom");
+		expect(await inspectWith(bot({ deny: permissions(["AddReactions"]) }))).toBe("custom");
+	});
+
 	it("does not call a role overwrite custom because it also denies thread permissions", async () => {
 		const { notifs } = makeProvisioner([
 			{

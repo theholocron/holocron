@@ -1887,7 +1887,8 @@ export class DiscordNotifications implements Notifications {
 		const roles: DiscordPermissionOverwrite[] = [];
 		for (const o of list) {
 			if (o.type === 1) {
-				if (o.allow !== botSignature || o.deny !== "0") return "custom";
+				// Thread bits on the bot's own overwrite (granted by hand so it can start threads) are not ours either.
+				if (unthreaded(o.allow) !== BigInt(botSignature) || unthreaded(o.deny) !== 0n) return "custom";
 			} else if (o.id === this.guild()) {
 				everyone = o;
 			} else {
