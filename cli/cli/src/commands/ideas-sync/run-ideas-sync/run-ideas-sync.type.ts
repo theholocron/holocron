@@ -21,6 +21,8 @@ export interface RunIdeasSyncInput {
 	interactive?: boolean;
 	/** Asks the yes/no question. Defaults to an inquirer prompt. */
 	confirm?: (message: string) => Promise<boolean>;
+	/** The clock, for the date in the issue footer. Defaults to the current time. */
+	now?: () => Date;
 	/** Where the lines go. Defaults to the console. */
 	print?: (line: string) => void;
 }

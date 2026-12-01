@@ -4374,6 +4374,10 @@ export interface IdeaRecord {
 	body: string;
 	/** The idea's state, in the repo's own words (`seed`, `in-progress`, ...); empty when it has none. */
 	status: string;
+	/** The Conventional Commits type the idea asks for (`feat`, `fix`, ...); absent when it names none. */
+	type?: string;
+	/** The Conventional Commits scope the idea asks for (`cli`); absent when it names none. */
+	scope?: string;
 	/** The issue the idea was filed as, in the tracker's own syntax; absent when it is not filed. */
 	issue?: string;
 	/**

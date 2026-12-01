@@ -24,6 +24,10 @@ export interface ParsedNote {
 	status: string;
 	/** The `issue:` property, without quotes; empty when there is none or it is blank. */
 	issue: string;
+	/** The `type:` property (a Conventional Commits type), without quotes; empty when there is none. */
+	type: string;
+	/** The `scope:` property, without quotes; empty when there is none. */
+	scope: string;
 	/** The first `#` heading, else the file name without `.md`. */
 	title: string;
 	/** The note text without its frontmatter. */

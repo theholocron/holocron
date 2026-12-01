@@ -62,6 +62,8 @@ export class ObsidianIdeas implements Ideas {
 				body: note.body,
 				status: note.status,
 				...(note.issue === "" ? {} : { issue: note.issue }),
+				...(note.type === "" ? {} : { type: note.type }),
+				...(note.scope === "" ? {} : { scope: note.scope }),
 				attachments: note.attachments,
 			};
 		});

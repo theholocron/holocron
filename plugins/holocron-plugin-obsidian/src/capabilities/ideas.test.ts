@@ -84,6 +84,12 @@ describe("ObsidianIdeas", () => {
 			expect((await provider(io).list()).map((r) => r.key)).toEqual(["ok.md"]);
 		});
 
+		it("carries a note's type and scope when it names them", async () => {
+			const { io } = memoryIo({ "t.md": "---\nstatus: seed\ntype: fix\nscope: cli\n---\n# T\n" });
+			const [record] = await provider(io).list();
+			expect(record).toMatchObject({ type: "fix", scope: "cli" });
+		});
+
 		it("reports embedded files and notes as attachments, not web images or fenced ones", async () => {
 			const { io } = memoryIo({
 				"n.md": "---\nstatus: x\n---\n![[photo.png]]\n![[other note]]\n![a](assets/a.png)\n![w](https://x.dev/a.png)\n```\n![[fenced]]\n```\n",

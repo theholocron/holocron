@@ -5,7 +5,9 @@
  * Obsidian plugin skips folders whose name starts with `_` or `.`). An idea whose status is the filing state (default
  * `in-progress`) and that has no issue becomes an issue through the repo's `issues` provider, and the issue is then
  * recorded with `Ideas.markFiled` (for Obsidian, an `issue:` property in the tracker's own syntax), which is what makes
- * the step run once. An idea with attachments is reported and skipped, since an issue body cannot carry them. Only
+ * the step run once. The issue's title is the note's heading as a Conventional Commits title (`type(scope): text`, from the
+ * note's `type:` and `scope:` properties, default `feat`; a heading with a prefix is kept, an unknown `type:` is a failing
+ * row), and its body ends with a footer naming the note's path and the day it was filed. An idea with attachments is reported and skipped, since an issue body cannot carry them. Only
  * ideas to be filed, and ideas that need the person's attention, get a row; the rest are counted. The issue body ends
  * with a hidden `<!-- holocron:idea <key> -->` line, and an issue that carries it is reused instead of making a second
  * one (found with one `Issues.search({ text })` per note about to be filed, confirmed by the exact marker in the body;
@@ -30,6 +32,8 @@ import {
 import { assertPluginsResolvable, type IdeaRecord, type Issue, PluginLoader } from "../../../plugin/index.js";
 import { resolveIdeasProvider } from "../resolve-ideas-provider/index.js";
 import { convergeCreatedIssue } from "./converge-created-issue/index.js";
+import { ideaMarker as marker, issueBody } from "./issue-body/index.js";
+import { issueTitle } from "./issue-title/index.js";
 import { pickCanonicalIssue } from "./pick-canonical-issue/index.js";
 import type { IdeasSyncReport, RunIdeasSyncInput } from "./run-ideas-sync.type.js";
 import { SEARCH_LIMIT } from "./search-limit/index.js";
@@ -44,16 +48,6 @@ const row = (id: string, status: CheckRow["status"], detail: string): CheckRow =
 	detail,
 	problems: [],
 });
-
-/**
- * The hidden line that ties an issue to its note. A later run looks for it before it creates an issue, so a note whose
- * `issue:` could not be written is not filed twice.
- */
-const marker = (key: string): string => `<!-- holocron:idea ${key} -->`;
-
-/** The issue's body: the idea's text, the line that traces the issue to its idea, and the hidden marker. */
-const issueBody = (idea: IdeaRecord): string =>
-	`${idea.body.trim()}\n\nFiled from idea: ${idea.title}\n${marker(idea.key)}`;
 
 export async function runIdeasSync(input: RunIdeasSyncInput): Promise<IdeasSyncReport> {
 	/* v8 ignore next -- the console is only used outside tests, which inject `print` */
@@ -109,6 +103,7 @@ export async function runIdeasSync(input: RunIdeasSyncInput): Promise<IdeasSyncR
 
 	const rows: CheckRow[] = [];
 	const ready: IdeaRecord[] = [];
+	const titles = new Map<string, string>();
 	for (const idea of records) {
 		if (idea.error !== undefined) {
 			rows.push(row(idea.key, "fail", idea.error));
@@ -123,13 +118,19 @@ export async function runIdeasSync(input: RunIdeasSyncInput): Promise<IdeasSyncR
 				)
 			);
 		} else {
-			ready.push(idea);
+			const title = issueTitle(idea);
+			if (title.ok) {
+				titles.set(idea.key, title.title);
+				ready.push(idea);
+			} else {
+				rows.push(row(idea.key, "fail", title.problem));
+			}
 		}
 	}
 
 	if (ready.length === 0) return finish(rows);
 	if (dryRun) {
-		for (const idea of ready) rows.push(row(idea.key, "skip", `would file "${idea.title}"`));
+		for (const idea of ready) rows.push(row(idea.key, "skip", `would file "${titles.get(idea.key)}"`));
 		return finish(rows.sort((a, b) => a.id.localeCompare(b.id)));
 	}
 
@@ -155,6 +156,7 @@ export async function runIdeasSync(input: RunIdeasSyncInput): Promise<IdeasSyncR
 	assertPluginsResolvable(loader, "sync ideas");
 	const issues = loader.has("issues") ? loader.get("issues") : undefined;
 
+	const filedOn = (input.now?.() ?? new Date()).toISOString().slice(0, 10);
 	for (const idea of ready) {
 		const path = idea.key;
 		if (!issues) {
@@ -182,7 +184,10 @@ export async function runIdeasSync(input: RunIdeasSyncInput): Promise<IdeasSyncR
 		} else {
 			let created: string;
 			try {
-				({ key: created } = await issues.create({ summary: idea.title, body: issueBody(idea) }));
+				({ key: created } = await issues.create({
+					summary: titles.get(path) as string,
+					body: issueBody(idea, filedOn),
+				}));
 			} catch (err) {
 				rows.push(row(path, "fail", `could not create the issue: ${describeError(err)}`));
 				continue;
