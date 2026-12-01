@@ -1,3 +1,13 @@
+## [5.0.0-alpha.585](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.584...v5.0.0-alpha.585) (2026-12-01)
+
+### Features
+
+* **github:** a narrower token for the pull request methods, so an agent can open pull requests ([#2810](https://github.com/theholocron/holocron/issues/2810)) ([df744a1](https://github.com/theholocron/holocron/commit/df744a1a0b618ceb66dde57904b3c83385e7b576)), closes [#2807](https://github.com/theholocron/holocron/issues/2807), references [#2807](https://github.com/theholocron/holocron/issues/2807)
+
+### Chores
+
+* **ci:** 🧹 drop the Preview fallback from the preview cleanup ([#2812](https://github.com/theholocron/holocron/issues/2812)) ([b40b5a7](https://github.com/theholocron/holocron/commit/b40b5a7630f21c49ad8780933e9e70fce1ea882f)), closes [#2804](https://github.com/theholocron/holocron/issues/2804) [#2809](https://github.com/theholocron/holocron/issues/2809)
+
 ## [5.0.0-alpha.584](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.583...v5.0.0-alpha.584) (2026-12-01)
 
 ### Features
