@@ -88,7 +88,7 @@ holocron setup
 - Syncs labels, repo settings, teams, security features (GitHub plugin)
 - Installs agent skills (from `skills[]`)
 
-Add `--dry-run` to see what would happen without making any changes.
+Add `--dry-run` to see what would happen without making any changes. When you run a command that has a dry run in a terminal and the dry run succeeds, the CLI asks at once whether to run it for real (the default is no), then runs the same command without `--dry-run`. Nothing is asked in CI, with no terminal, after a failed dry run, or for help.
 
 ## Keep repo metadata in sync
 

@@ -1,9 +1,11 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-import { createEnvLookup } from "@theholocron/env-utils/lookup";
+import { confirm } from "@inquirer/prompts";
+import { createEnvLookup, isCI, PREFIX } from "@theholocron/env-utils/lookup";
 import { onRetry } from "@theholocron/http-client";
 import { addGlobalOptions } from "@theholocron/kyber/flags";
+import { dryRunPreviewEnvVar, spawnChild } from "@theholocron/kyber/menu";
 import { checkForUpdates } from "@theholocron/kyber/notifier";
 import { commandFailureMessage, createRetryNotice, setProgressListener } from "@theholocron/kyber/ui";
 import { LOG_LEVELS } from "@theholocron/observability/core";
@@ -12,6 +14,8 @@ import { hideBin } from "yargs/helpers";
 
 import { commandsInContext } from "../commands/contexts/index.js";
 import { menuCommand } from "../commands/menu/menu.command.js";
+import { commandSupportsDryRun, offerRealRun } from "../commands/offer-real-run/index.js";
+import { COMMAND_REGISTRY } from "../interactive-menu/index.js";
 import { buildCliLogger, getRunId, reportError } from "../observability/logger/index.js";
 import { captureException, endSession, flush, init, startCommand } from "../observability/telemetry/index.js";
 import { COMMAND_MODULES } from "./command-modules/index.js";
@@ -41,6 +45,9 @@ const updateCheckPromise = checkForUpdates({
 });
 
 let finishCommand: (ok: boolean) => void = () => {};
+/** What ran, for the offer to run it for real after a `--dry-run` of it. */
+let ranWords: string[] = [];
+let ranDryRun = false;
 /** Set by `.fail()` once it has printed an error, so the outer catch doesn't repeat it. */
 let errorReported = false;
 
@@ -110,6 +117,8 @@ try {
 		.middleware((argv) => {
 			const name = (argv._ as string[]).slice(0, 3).join(" ") || "unknown";
 			printRunId = Boolean(argv.debug || argv.verbose);
+			ranWords = argv._.map(String);
+			ranDryRun = argv.dryRun === true;
 			// Establish the root logger first (command name + flags + env) so its
 			// `runId` is available to tag telemetry events. Handlers that load a
 			// config call `buildCliLogger(argv, { configLevel })` again to fold in
@@ -162,6 +171,19 @@ finishCommand(!process.exitCode);
 endSession();
 // `--debug` / `--verbose`: surface the correlation id for Axiom lookup. This is
 // user-facing reference output (print semantics); cli.ts has no `print` injection.
+const offered = await offerRealRun({
+	words: ranWords,
+	args: process.argv.slice(2),
+	dryRun: ranDryRun,
+	exitCode: Number(process.exitCode ?? 0),
+	interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+	ci: isCI(),
+	preview: Boolean(env.get(dryRunPreviewEnvVar(PREFIX))),
+	supportsDryRun: (words) => commandSupportsDryRun(words, COMMAND_REGISTRY),
+	confirm: (message) => confirm({ message, default: false }),
+	spawn: (args) => spawnChild(args),
+});
+if (offered !== undefined) process.exitCode = offered;
 const rid = getRunId();
 if (printRunId && rid) console.log(`Run ID: ${rid}`);
 const notify = await updateCheckPromise;
