@@ -2846,6 +2846,94 @@ describe("handler — the required checks of a repo with no aggregate (holocron#
 		vi.mocked(parseWebhookEvent).mockReturnValue(leaf);
 	});
 
+	/** A runRequiredChecks stand-in that holds every run until `release()`, so deliveries overlap on purpose. */
+	function held() {
+		const gates: Array<() => void> = [];
+		vi.mocked(runRequiredChecks).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					gates.push(() => resolve(ok(pull("pending"))));
+				})
+		);
+		const settle = async () => {
+			// Every run in flight is released, and so are the trailing runs they ask for, until none is left.
+			for (let i = 0; i < 20; i += 1) {
+				await new Promise((resolve) => setTimeout(resolve, 0));
+				while (gates.length > 0) gates.shift()!();
+			}
+		};
+		return { settle };
+	}
+	const leafOf = (overrides: Record<string, unknown>) => ({
+		...leaf,
+		event: { ...leaf.event, ...overrides },
+	});
+
+	it("makes one client and one verdict for a burst of finished check runs on one commit, not one each", async () => {
+		const run = held();
+		const burst = Array.from({ length: 100 }, () => handleWebhookRequest(req(), REPO_ENV));
+		await run.settle();
+		const answers = await Promise.all(burst);
+		expect(answers.every((res) => res.status === 200)).toBe(true);
+		// A verdict ran, and no more than the flight and the trailing runs it can ask for: never one per delivery.
+		expect(vi.mocked(runRequiredChecks).mock.calls.length).toBeGreaterThanOrEqual(1);
+		expect(vi.mocked(runRequiredChecks).mock.calls.length).toBeLessThanOrEqual(4);
+		expect(vi.mocked(createInstallationClient).mock.calls.length).toBe(
+			vi.mocked(runRequiredChecks).mock.calls.length
+		);
+	});
+
+	it("keeps two commits apart while both are in flight: each gets its own verdict", async () => {
+		const run = held();
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(leafOf({ headSha: "abc" }));
+		const first = handleWebhookRequest(req(), REPO_ENV);
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(leafOf({ headSha: "def" }));
+		const second = handleWebhookRequest(req(), REPO_ENV);
+		await run.settle();
+		await Promise.all([first, second]);
+		const shas = vi.mocked(runRequiredChecks).mock.calls.map(([input]) => input.trigger.sha);
+		expect(shas).toContain("abc");
+		expect(shas).toContain("def");
+	});
+
+	it("keeps two installations apart while both are in flight", async () => {
+		const run = held();
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(leafOf({ installationId: 7 }));
+		const old = handleWebhookRequest(req(), REPO_ENV);
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(leafOf({ installationId: 8 }));
+		const fresh = handleWebhookRequest(req(), REPO_ENV);
+		await run.settle();
+		await Promise.all([old, fresh]);
+		const installations = vi.mocked(createInstallationClient).mock.calls.map(([, id]) => id);
+		expect(installations).toContain(7);
+		expect(installations).toContain(8);
+	});
+
+	it("judges every pull request the overlapping deliveries named, and no check's name decides", async () => {
+		const run = held();
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(
+			leafOf({ checkName: "codecov/patch/cli", pullRequests: [{ number: 12, baseRef: "alpha" }] })
+		);
+		const first = handleWebhookRequest(req(), REPO_ENV);
+		vi.mocked(parseWebhookEvent).mockReturnValueOnce(
+			leafOf({ checkName: "typecheck / Conclusion", pullRequests: [{ number: 13, baseRef: "alpha" }] })
+		);
+		const second = handleWebhookRequest(req(), REPO_ENV);
+		await run.settle();
+		await Promise.all([first, second]);
+		const last = vi.mocked(runRequiredChecks).mock.calls.at(-1)![0].trigger;
+		expect(last.name).toBeUndefined();
+		expect(last.pullRequests.map((pr) => pr.number).sort()).toEqual([12, 13]);
+	});
+
+	it("gives the feed and the board the run's one client instead of minting its own", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("success")));
+		await handleWebhookRequest(req(), REPO_ENV);
+		expect(createInstallationClient).toHaveBeenCalledTimes(1);
+		expect(runPrFeed).toHaveBeenCalledWith(expect.objectContaining({ client: FAKE_CLIENT }));
+		expect(runBoardStatus).toHaveBeenCalledWith(expect.objectContaining({ client: FAKE_CLIENT }));
+	});
+
 	it("hands a success to the feed and the board as a completed check, with the verdict for the board", async () => {
 		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("success")));
 		const res = await handleWebhookRequest(req(), REPO_ENV);
@@ -2858,7 +2946,7 @@ describe("handler — the required checks of a repo with no aggregate (holocron#
 			client: FAKE_CLIENT,
 			env: REPO_ENV,
 			repo: "acme/demo",
-			trigger: { sha: "abc", name: "typecheck / Conclusion", pullRequests: [{ number: 12, baseRef: "alpha" }] },
+			trigger: { sha: "abc", pullRequests: [{ number: 12, baseRef: "alpha" }] },
 		});
 		const check = {
 			name: "ci / Required checks",

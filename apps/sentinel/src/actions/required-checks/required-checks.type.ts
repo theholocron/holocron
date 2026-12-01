@@ -4,8 +4,11 @@ import type { BoardPullRequestChecks, SourceRequiredChecks } from "@theholocron/
 export interface RequiredChecksTrigger {
 	/** The commit the check ran on. */
 	sha: string;
-	/** The check run's name, as GitHub sends it (`<caller job> / <called job>`). */
-	name: string;
+	/**
+	 * The check run's name, as GitHub sends it (`<caller job> / <called job>`). Left out when the verdict is of the
+	 * commit and not of one check (a coalesced burst), so no name decides whether it is judged.
+	 */
+	name?: string;
 	/** The pull requests the commit is in, each with its base branch when the payload gave one. */
 	pullRequests: Array<{ number: number; baseRef?: string }>;
 }

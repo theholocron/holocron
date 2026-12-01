@@ -54,18 +54,40 @@ describe("coalesce", () => {
 		await Promise.all([a, b]);
 	});
 
-	it("stops after the extra runs it allows, even if calls keep arriving", async () => {
+	it("stops after the extra runs it allows, even if calls keep arriving before the last one starts", async () => {
 		const flights = new Map();
 		const g = gated();
 		const done = coalesce("k", g.run, flights);
-		for (let i = 0; i <= COALESCE_MAX_EXTRA_RUNS; i += 1) {
+		for (let i = 0; i < COALESCE_MAX_EXTRA_RUNS; i += 1) {
 			coalesce("k", g.run, flights);
 			g.gates[i]!();
 			await Promise.resolve();
 			await Promise.resolve();
 		}
+		g.gates[COALESCE_MAX_EXTRA_RUNS]!();
 		await expect(done).resolves.toBe(COALESCE_MAX_EXTRA_RUNS + 1);
 		expect(g.count()).toBe(COALESCE_MAX_EXTRA_RUNS + 1);
+		expect(flights.size).toBe(0);
+	});
+
+	it("reads again for a call that arrives during the last run the flight may make, not answer it with older state", async () => {
+		const flights = new Map();
+		const g = gated();
+		const done = coalesce("k", g.run, flights);
+		for (let i = 0; i < COALESCE_MAX_EXTRA_RUNS; i += 1) {
+			coalesce("k", g.run, flights);
+			g.gates[i]!();
+			await Promise.resolve();
+			await Promise.resolve();
+		}
+		// The last permitted run is executing and began before this call's data existed.
+		const late = coalesce("k", g.run, flights);
+		g.gates[COALESCE_MAX_EXTRA_RUNS]!();
+		await expect(done).resolves.toBe(COALESCE_MAX_EXTRA_RUNS + 1);
+		await Promise.resolve();
+		await Promise.resolve();
+		g.gates[COALESCE_MAX_EXTRA_RUNS + 1]!();
+		await expect(late).resolves.toBe(COALESCE_MAX_EXTRA_RUNS + 2);
 		expect(flights.size).toBe(0);
 	});
 
