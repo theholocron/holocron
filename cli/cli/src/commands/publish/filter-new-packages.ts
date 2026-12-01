@@ -3,6 +3,9 @@ import { pad, statusRow } from "@theholocron/kyber/ui";
 import type { PublicPackageEntry } from "./public-package-entry.type.js";
 import type { PublishExecResult, PublishPrint } from "./publish.type.js";
 
+/** The version npm gives a staged new package's public placeholder until the stage is approved. */
+const STAGE_PLACEHOLDER_VERSION = "0.0.0-stage";
+
 /**
  * Keeps only the entries that don't exist on npm yet — the actual
  * chicken-and-egg case `--initial` exists for (ADR: npm requires a package
@@ -39,7 +42,9 @@ export async function filterNewPackages(
 	for (const entry of entries) {
 		const view = await exec("npm", ["view", entry.name, "version"], { cwd });
 		const publishedVersion = view.exitCode === 0 ? view.stdout.trim() : "";
-		if (publishedVersion) {
+		// npm's staging makes a new package's name appear with this placeholder until a stage is approved, so a package
+		// that holds only it has not been bootstrapped: a rerun reaches it again (and reports its pending stage).
+		if (publishedVersion && publishedVersion !== STAGE_PLACEHOLDER_VERSION) {
 			print(
 				statusRow("skip", [
 					pad(entry.name, nameWidth),

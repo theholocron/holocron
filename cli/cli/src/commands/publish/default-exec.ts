@@ -9,12 +9,13 @@ export const defaultExec: NonNullable<RunPublishInput["exec"]> = async (cmd, arg
 	// --otp arg when needed. It must never also be inherited into that
 	// subprocess's own env: npm/pnpm never reads an OTP from there, but a
 	// compromised package's lifecycle script (prepublishOnly, etc.) could.
-	const { HOLOCRON_OTP: _omittedOtp, ...env } = process.env;
+	const { HOLOCRON_OTP: _omittedOtp, ...inherited } = process.env;
+	// `opts.env` is for one call only (the stage-only npm token goes here, never into an `.npmrc`).
 	const result = spawnSync(cmd, args, {
 		cwd: opts.cwd,
 		encoding: "utf8",
 		stdio: ["inherit", "pipe", "pipe"],
-		env,
+		env: { ...inherited, ...opts.env },
 	});
 	return {
 		exitCode: result.status ?? -1,

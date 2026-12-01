@@ -68,6 +68,15 @@ workflow's own options; nothing from a different workflow is ever shown:
 ? One-time password (2FA), if npm requires it for this publish: › ***
 ```
 
+**`--initial` with a stage-only token.** With `HOLOCRON_NPM_TOKEN` (or bare `NPM_TOKEN`) set, `publish package --initial`
+runs no `npm login` and publishes nothing: it stages each new package with `npm stage publish` (npm 11.15 or later; an
+older npm stops the command with the version it needs) and prints one `npm stage approve <id>` line per package. You
+approve each, which asks for 2FA (`--otp <code>` can give the code), or use the package's Staged Packages tab on
+npmjs.com. The token is a stage-only granular token made on npmjs.com (`@theholocron` scope, 2FA bypass off, a short
+expiry); it is read through `resolveValue()` (so a 1Password Environment can hold it), handed to `npm` in the child's
+environment for that run only, never written to an `.npmrc` and never printed. `npm whoami` runs first, so an expired
+token is reported as such (E401). With no token the command behaves as before (web login, direct publish).
+
 Each workflow's label ends with its real flag in parentheses when it has
 one, and a longer caveat ("use only for a package's very first publish")
 shows as helper text under the highlighted choice rather than bloating the

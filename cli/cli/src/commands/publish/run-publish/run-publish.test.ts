@@ -642,9 +642,22 @@ describe("runPublish", () => {
 
 	it("prints a token-revoke reminder when NPM_TOKEN is detected in env", async () => {
 		const lines: string[] = [];
-		const { exec } = makeExec({
-			npm: { exitCode: 0, stdout: "iamnewton", stderr: "" },
-			pnpm: { exitCode: 0, stdout: "", stderr: "" },
+		// With a token the run stages (npm >= 11.15), so the fake npm answers `--version` and `stage publish` too.
+		const exec = async (cmd: string, args: string[]): Promise<PublishExecResult> => ({
+			exitCode: 0,
+			stdout:
+				cmd === "npm" && args[0] === "--version"
+					? "11.15.0"
+					: cmd === "node"
+						? "v24.0.0"
+						: cmd === "npm" && args[0] === "stage" && args[1] === "list"
+							? ""
+							: cmd === "npm" && args[0] === "stage"
+								? "+ p@1.0.0 (staged with id 790be6b3-a8cf-4a72-b0e3-556c69ae7e56)"
+								: cmd === "pnpm"
+									? "p-1.0.0.tgz"
+									: "iamnewton",
+			stderr: "",
 		});
 		await runPublish({
 			cwd: "/tmp/test",
@@ -656,7 +669,7 @@ describe("runPublish", () => {
 			exec,
 		});
 		const joined = lines.join("\n");
-		expect(joined).toContain("Revoke it now");
+		expect(joined).toContain("revoke it now");
 		expect(joined).toContain("npmjs.com/settings/~/tokens");
 	});
 
