@@ -91,7 +91,7 @@ jobs:
         run: |
           retry=""
           if [ "$ATTEMPT" -gt 1 ]; then retry=" (attempt $ATTEMPT)"; fi
-          text="❌ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) failed on $BRANCH — $URL$retry"
+          text="❌ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) failed on $BRANCH — <$URL>$retry"
           # The jobs of this attempt that failed, five at most, then "and N more". A name loses its brackets and is cut
           # to 80 characters, so the message stays inside Discord's 2000. If the jobs cannot be read, or none failed
           # (a cancelled run), the message is the line above.
@@ -145,7 +145,7 @@ jobs:
         run: |
           where="on $BRANCH"
           if [ "$EVENT" = "pull_request" ]; then where="for a pull request ($BRANCH)"; fi
-          echo "text=✅ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) succeeded $where — $URL" >> "$GITHUB_OUTPUT"
+          echo "text=✅ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) succeeded $where — <$URL>" >> "$GITHUB_OUTPUT"
 
       - uses: theholocron/.github/.github/actions/notify@main
         name: "Notify #deploys"
@@ -188,4 +188,4 @@ jobs:
         if: ${{ steps.tags.outputs.list != '' }}
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_RELEASES }}
-          message: "🚀 ${{ github.repository }}: released ${{ steps.tags.outputs.list }} — ${{ env.URL }}"
+          message: "🚀 ${{ github.repository }}: released ${{ steps.tags.outputs.list }} — <${{ env.URL }}>"

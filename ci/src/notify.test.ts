@@ -89,6 +89,12 @@ describe.skipIf(!hasJq)("notify action script", () => {
 		});
 	});
 
+	it("posts with the suppress-embeds flag, so a link in the message draws no preview card", () => {
+		const r = run({ WEBHOOK: "https://hook.test/x", MESSAGE: "see https://github.com/o/r/actions/runs/9" }, "204");
+		expect(r.code).toBe(0);
+		expect(r.body).toMatchObject({ flags: 4 });
+	});
+
 	it("pings only the one numeric role id it is given", () => {
 		const r = run({ WEBHOOK: "https://hook.test/x", MENTION: "1562979974502424668" });
 		expect(r.body).toMatchObject({

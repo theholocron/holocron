@@ -4099,13 +4099,13 @@ describe("application intents and redirect URIs in inspect and validateLayout", 
 describe("DiscordNotifications postMessage", () => {
 	const chans = { body: [text("2001", "alerts")] };
 
-	it("posts as the bot in the named channel, mentioning no one, and cuts a long message at 2000 characters", async () => {
+	it("posts as the bot in the named channel, mentioning no one and drawing no link cards, and cuts a long message at 2000 characters", async () => {
 		const { notifs, calls } = makeProvisioner([chans, { body: { id: "9", channel_id: "2001", content: "x" } }]);
 		await notifs.postMessage("alerts", "x".repeat(2500));
 		expect(calls[1]).toMatchObject({
 			method: "POST",
 			url: `${BASE}/channels/2001/messages`,
-			body: { content: "x".repeat(2000), allowed_mentions: { parse: [] } },
+			body: { content: "x".repeat(2000), flags: 4, allowed_mentions: { parse: [] } },
 		});
 	});
 
