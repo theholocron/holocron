@@ -1,3 +1,9 @@
+## [5.0.0-alpha.588](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.587...v5.0.0-alpha.588) (2026-12-01)
+
+### Bug Fixes
+
+* **discord:** 🐛 require a discord-client that has the thread methods ([#2819](https://github.com/theholocron/holocron/issues/2819)) ([5578581](https://github.com/theholocron/holocron/commit/55785810d7fec45b3e474b4bf150dbab7c3e5e66)), closes [#2818](https://github.com/theholocron/holocron/issues/2818), references [#2818](https://github.com/theholocron/holocron/issues/2818)
+
 ## [5.0.0-alpha.587](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.586...v5.0.0-alpha.587) (2026-12-01)
 
 ### Bug Fixes
