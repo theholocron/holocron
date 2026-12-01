@@ -16,21 +16,32 @@ blocked-by: []
 
 ## Decision
 
-### Part 1: a granular token for `--initial`
+### Part 1: a stage-only token for `--initial`
 
-- **The token.** A granular access token made in the npmjs.com web UI (there is no API to make one): read and write,
-  scoped to the `@theholocron` scope rather than named packages (a token limited to named packages cannot publish a
-  package that does not exist yet, which is the `--initial` case), with "bypass 2FA" so no OTP is asked. It expires, and a
-  write token that bypasses 2FA has the shortest allowed life, so it is a rotating secret, not a permanent one. The limits
-  are npm's and change; the UI states them when the token is made.
+npm is ending direct publishing with granular tokens (January 2027 per its docs), so a token that publishes without 2FA is
+not an option. What replaces it is **staged publishing** (npm CLI 11.15 or later, Node 22.14 or later, 2FA on the account):
+`npm stage publish` uploads a version that is not public until a maintainer approves it with 2FA (`npm stage approve <id>`,
+or the Staged Packages tab). A **stage-only** granular token can stage and cannot publish.
+
+Verified by hand on 2026-12-01: a stage-only token scoped to `@theholocron` (no 2FA bypass, no IP range, no org
+permission) ran `npm stage publish` for `@theholocron/stage-test`, a package that did not exist, and got a stage id with
+status `validating`. Nothing was published. The docs say a new package also gets a public placeholder version
+`0.0.0-stage`; that was not looked at.
+
+- **The token.** Made in the npmjs.com web UI (no API): Read and write (stage only), `@theholocron` scope, 2FA bypass
+  unchecked, a short expiry. It is a rotating secret.
 - **Where it lives.** `HOLOCRON_NPM_TOKEN`, with the bare `NPM_TOKEN` as the fallback (already in `env-allowlist.ts`), read
   by `resolveValue()` so a 1Password Environment for `dev` or `local` supplies it with no `process.env` copy.
-- **How it is used.** `runPublish()` passes it to its `npm` and `pnpm publish` calls through the child's environment
-  (`npm_config_//registry.npmjs.org/:_authToken`), for that run only. No `.npmrc` is written, so nothing is left behind and
-  nothing can be committed. With a token present the web login is skipped; with none, behaviour is unchanged. `npm whoami`
-  still runs first, so a revoked or expired token is reported by name, not as a failed publish.
-- **Steady state is untouched.** Releases stay on OIDC trusted publishing; the token is for `--initial` only. The existing
-  "revoke this token" reminder (`print-next-steps.ts`) stays, now naming the token's expiry.
+- **How it is used.** With a token present, `publish package --initial` stages each new package with `npm stage publish`
+  (the token in the child's environment as `npm_config_//registry.npmjs.org/:_authToken`, for that run only; no `.npmrc` is
+  written) instead of publishing, then prints one `npm stage approve <id>` per package and the Staged Packages link. The
+  person approves each, which asks for 2FA, so the command removes the browser login and the upload, not the approval. It
+  publishes nothing itself. With no token, behaviour is as today (web login, direct publish). A package that exists is
+  never staged by this path. `npm whoami` runs first, so an expired token is reported by name.
+- **Requirements the command checks.** `npm --version` of 11.15 or later; the command names the version it needs and
+  stops, and does not fetch a newer npm itself.
+- **Steady state is untouched.** Releases stay on OIDC trusted publishing. The existing "revoke this token" reminder
+  (`print-next-steps.ts`) stays, now naming the token's expiry.
 - **`doctor tokens`.** The token joins the expectations with its rotation (`rotation`, expiry) so it fails when due. npm
   has no `mintToken`, so `rotate tokens` names the npm tokens page as the way, as it does for any provider without one.
 
@@ -69,8 +80,9 @@ blocked-by: []
 
 - Does the npm token go in the `local` or the `dev` Environment? The user said either: the command reads the layer the
   run resolves, so it needs no decision in code, only in the docs.
-- Not verified live: that a granular token scoped to the organization's scope can publish a first version of a new
-  package under the current npm rules, and that a webhook post with `wait=true` returns an id the bot can thread on.
+- Not verified live: that a webhook post with `wait=true` returns an id the bot can thread on; that `npm stage approve`
+  accepts `--otp` (so an approval can be scripted); the `0.0.0-stage` placeholder's effect on a real package name.
+- Is the public placeholder acceptable for a real package name? It is public until the stage is approved or rejected.
 
 ## Plan
 
