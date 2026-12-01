@@ -1,12 +1,12 @@
 import type { RepoView } from "../../config/index.js";
-import { viewLink } from "../../issue-views/index.js";
+import { viewLink, viewSettings } from "../../issue-views/index.js";
 import { ProviderApiError } from "../../plugin/index.js";
 import type { RepoCheck } from "./doctor-repo.type.js";
 
 /**
  * One row per declared saved view (`repo.views`, spec `tech-issue-views`, #2733). GitHub has no API to read a saved
  * view, so the row cannot say whether it exists: it carries the link that opens the search, the number of issues the
- * filter matches today and a note saying so. The only failure is a filter the search refuses (HTTP 422), which a person
+ * filter matches today, the settings to fill in and a note saying so, with the link last. The only failure is a filter the search refuses (HTTP 422), which a person
  * would otherwise find out after saving it.
  *
  * @param views - `repo.views`, if the config has it.
@@ -20,6 +20,7 @@ export function viewChecks(views: Record<string, RepoView> | undefined): RepoChe
 		async run(source) {
 			const { owner, name } = await source.getRepo();
 			const link = viewLink(owner, name, view.filter);
+			const settings = viewSettings(view);
 			try {
 				const count = await source.countIssues!(view.filter);
 				return {
@@ -27,8 +28,10 @@ export function viewChecks(views: Record<string, RepoView> | undefined): RepoChe
 					checked: 1,
 					info: [
 						`${count} issue${count === 1 ? "" : "s"} match today`,
-						link,
+						...(settings ? [`save it with: ${settings}`] : []),
 						"GitHub has no API for saved views, so whether this one is saved is not checked",
+						// Last, so no separator follows it: a `;` after the link is read as part of the URL.
+						link,
 					],
 				};
 			} catch (err) {
