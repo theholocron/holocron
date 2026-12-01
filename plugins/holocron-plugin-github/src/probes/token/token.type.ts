@@ -10,4 +10,6 @@ export interface TokenProbeContext {
 	resolve: (envName: string) => string | undefined;
 	/** The plugin's token names, for the message that says which are valid. */
 	tokenNames: readonly string[];
+	/** The current time, for how long a token has left. Defaults to the clock; tests pass a fixed one. */
+	now?: () => Date;
 }
