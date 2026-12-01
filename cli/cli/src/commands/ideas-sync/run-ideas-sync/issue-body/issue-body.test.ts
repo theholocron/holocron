@@ -13,4 +13,12 @@ describe("issueBody", () => {
 		);
 		expect(body.endsWith(ideaMarker("sub/idea.md"))).toBe(true);
 	});
+
+	it("names the vault in the footer when the provider knows it", () => {
+		const body = issueBody(
+			{ key: "idea.md", title: "T", body: "Text", status: "x", vault: "The Holocron", attachments: [] },
+			"2026-11-30"
+		);
+		expect(body).toContain("Filed from Obsidian: vault `The Holocron`, note `idea.md`, 2026-11-30\n");
+	});
 });

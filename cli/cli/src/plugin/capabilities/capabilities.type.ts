@@ -4380,6 +4380,8 @@ export interface IdeaRecord {
 	scope?: string;
 	/** The issue the idea was filed as, in the tracker's own syntax; absent when it is not filed. */
 	issue?: string;
+	/** The name of the vault the idea lives in, for the issue's footer; a name, never a path. Absent when unknown. */
+	vault?: string;
 	/**
 	 * What the provider cannot put in an issue body (an embedded image or file, another note). The command reports an
 	 * idea that has any and does not file it.

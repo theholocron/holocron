@@ -55,6 +55,13 @@ describe("ObsidianIdeas", () => {
 	});
 
 	describe("list", () => {
+		it("names the vault on each record: the configured one, else the folder that holds .obsidian", async () => {
+			const { io } = memoryIo({ ".obsidian/app.json": "{}", "a.md": READY });
+			expect((await provider(io).list())[0]?.vault).toBe("vault");
+			const configured = provider(io, { dir: "/vault", env: {}, vault: "The Holocron" });
+			expect((await configured.list())[0]?.vault).toBe("The Holocron");
+		});
+
 		it("returns every note as a record keyed by its path, sorted", async () => {
 			const { io } = memoryIo({
 				"b.md": "---\nstatus: seed\nissue: #4\n---\n# B\n",
@@ -152,7 +159,9 @@ describe("ObsidianIdeas", () => {
 			};
 			await provider(io, { dir: "/ignored", env: { HOLOCRON_IDEAS_DIR: "~/Notes" } }).list();
 			await provider(io, { dir: "~/Vault", env: {} }).list();
-			expect(seen).toEqual(["/home/leia/Notes", "/home/leia/Vault"]);
+			expect(seen).toContain("/home/leia/Notes");
+			expect(seen).toContain("/home/leia/Vault");
+			expect(seen).not.toContain("/ignored");
 		});
 	});
 

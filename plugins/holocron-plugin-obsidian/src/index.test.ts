@@ -29,6 +29,6 @@ describe("createPlugin", () => {
 			},
 		});
 		expect(await cap.list()).toEqual([]);
-		expect(reads).toEqual(["/vault"]);
+		expect(reads[0]).toBe("/vault");
 	});
 });

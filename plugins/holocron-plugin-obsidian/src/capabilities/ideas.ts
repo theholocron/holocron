@@ -6,6 +6,7 @@ import type { IdeasIo } from "../ideas-io.type.js";
 import { listNotes } from "../list-notes.js";
 import { parseNote } from "../parse-note.js";
 import { resolveIdeasDir } from "../resolve-ideas-dir.js";
+import { vaultName } from "../vault-name.js";
 import { writeProperty } from "../write-property.js";
 
 /** Options for the Obsidian `ideas` provider. */
@@ -49,6 +50,7 @@ export class ObsidianIdeas implements Ideas {
 		const dir = this.dir();
 		const paths = listNotes(this.io, dir);
 		if (!paths) throw new Error(`the notes folder does not exist or cannot be read: ${dir}`);
+		const vault = vaultName(this.io, dir, this.options.vault);
 		return paths.map((path) => {
 			const text = this.io.read(join(dir, path));
 			const fileName = basename(path);
@@ -64,6 +66,7 @@ export class ObsidianIdeas implements Ideas {
 				...(note.issue === "" ? {} : { issue: note.issue }),
 				...(note.type === "" ? {} : { type: note.type }),
 				...(note.scope === "" ? {} : { scope: note.scope }),
+				...(vault === undefined ? {} : { vault }),
 				attachments: note.attachments,
 			};
 		});
