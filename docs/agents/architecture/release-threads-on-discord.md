@@ -38,6 +38,11 @@ way it does for a feed forum (`botThreadsIn()`: View Channel, Create Public Thre
 channel's overwrites; the owner and an Administrator pass), and the row fails when `post` is false, the channel is missing,
 or the permissions could not be read.
 
+The bot's thread permissions normally come from its role (`BOT_NEEDS`), so a channel needs no overwrite for them. When one
+is added by hand on a locked channel (the bot's own member overwrite also holding thread bits), `accessOf()` ignores the
+thread bits, as `overwriteKey()` already did for setup, so the access check reads it as the layout's access instead of
+"custom" (#2802).
+
 ## Not verified live
 
 That a `wait=true` webhook post returns an id the bot can thread on, and the real permission responses, are covered by
