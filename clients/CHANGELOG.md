@@ -1,3 +1,9 @@
+## [1.58.0-alpha.69](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.68...clients-v1.58.0-alpha.69) (2026-12-01)
+
+### Bug Fixes
+
+* **github-client:** 🐛 read every page of listSecrets and the other single-page lists ([#2797](https://github.com/theholocron/holocron/issues/2797)) ([e14f1cb](https://github.com/theholocron/holocron/commit/e14f1cb917f209629e322cafe6537b57fc2a3393)), closes [#2796](https://github.com/theholocron/holocron/issues/2796)
+
 ## [1.58.0-alpha.68](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.67...clients-v1.58.0-alpha.68) (2026-12-01)
 
 ### Features
