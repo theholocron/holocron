@@ -1,4 +1,4 @@
-# Standards (codified in .claude/skills/holocron-skill-plugin/):
+# Standards (codified in .claude/skills/holocron-skill-plugin/)
 
 **Standards (codified in `.claude/skills/holocron-skill-plugin/`):**
 
