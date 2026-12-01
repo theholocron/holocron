@@ -1,3 +1,9 @@
+## [5.0.0-alpha.586](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.585...v5.0.0-alpha.586) (2026-12-01)
+
+### Features
+
+* **cli:** doctor agent warns when the Service Account token file is old ([#2813](https://github.com/theholocron/holocron/issues/2813)) ([cd0da67](https://github.com/theholocron/holocron/commit/cd0da67996ff44f3f41477806ab82687dddc6f93)), closes [#2808](https://github.com/theholocron/holocron/issues/2808), references [#2808](https://github.com/theholocron/holocron/issues/2808)
+
 ## [5.0.0-alpha.585](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.584...v5.0.0-alpha.585) (2026-12-01)
 
 ### Features
