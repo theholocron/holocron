@@ -225,6 +225,7 @@ export function repoChecks(
 
 	if (repo?.teams && repo.teams.length > 0) {
 		const teams = repo.teams;
+		const manualTeams = config.doctor?.manualTeams ?? [];
 		checks.push({
 			id: "repo-teams",
 			title: "team access matches",
@@ -236,7 +237,16 @@ export function repoChecks(
 					new Map(found.map((t) => [t.slug, t.permission])),
 					{ noun: "team", flagExtra: false, show: quote }
 				);
-				return { problems, checked: teams.length };
+				// A team with access that the config does not list is only said, never a failure.
+				const known = new Set(
+					[...teams.map((t) => teamPermission(t)[0]), ...manualTeams].map((s) => s.toLowerCase())
+				);
+				const undeclared = found.map((t) => t.slug).filter((slug) => !known.has(slug.toLowerCase()));
+				const info =
+					undeclared.length > 0
+						? [`${undeclared.length} team(s) with access not in \`repo.teams\`: ${undeclared.join(", ")}`]
+						: [];
+				return { problems, checked: teams.length, info };
 			},
 		});
 	}

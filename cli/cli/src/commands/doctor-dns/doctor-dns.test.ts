@@ -320,6 +320,7 @@ describe("doctor dns", () => {
 			const { report } = await run(loaded(), { dns: dns([docsRecord, ...mail]) });
 			expect(report.rows.map((r) => [r.id, r.status, r.detail])).toEqual([
 				["dns-docs.example.dev", "ok", "1 of 1 exist"],
+				["dns-undeclared-docs.example.dev", "skip", "1 not declared: TXT example.dev"],
 				["dns-example.dev", "ok", "3 of 3 exist"],
 			]);
 		});
@@ -331,10 +332,47 @@ describe("doctor dns", () => {
 			expect(report.rows[0]!.problems).toEqual([
 				"record CNAME docs.example.dev: declared acme.github.io, found acme.github.io (proxied)",
 			]);
-			expect(report.rows[1]!.problems).toEqual([
+			expect(report.rows.find((r) => r.id === "dns-example.dev")!.problems).toEqual([
 				"missing record MX example.dev mx02.mail.icloud.com",
 				"missing record TXT example.dev v=spf1 include:icloud.com ~all",
 			]);
+		});
+	});
+
+	describe("records nothing declares", () => {
+		const loaded = (doctor: Record<string, unknown> = {}) => loadedWith(WITH_RELAY, { doctor });
+		const extras = [
+			{ type: "TXT", name: "_vercel.example.dev", content: "vc-domain-verify=abc" },
+			{ type: "A", name: "Old.example.dev.", content: "192.0.2.1" },
+		];
+		const caps = () => ({ dns: dns([relayRecord, ...extras]), notifications: RELAY });
+
+		it("lists them in an information row that never fails the run", async () => {
+			const { report } = await run(loaded(), caps());
+			expect(report.rows.map((r) => [r.id, r.status])).toEqual([
+				["dns-example.dev", "ok"],
+				["dns-undeclared-example.dev", "skip"],
+			]);
+			expect(report.rows[1]!.detail).toBe("2 not declared: TXT _vercel.example.dev, A Old.example.dev.");
+			expect(report.status).toBe("ok");
+		});
+
+		it("leaves out what doctor.manualDnsRecords names, by type and name or by name alone", async () => {
+			const { report } = await run(
+				loaded({ manualDnsRecords: ["txt _vercel.example.dev", "old.example.dev"] }),
+				caps()
+			);
+			expect(report.rows.map((r) => r.id)).toEqual(["dns-example.dev"]);
+		});
+
+		it("keeps a record the allow-list names with another type", async () => {
+			const { report } = await run(loaded({ manualDnsRecords: ["A _vercel.example.dev"] }), caps());
+			expect(report.rows[1]!.detail).toContain("TXT _vercel.example.dev");
+		});
+
+		it("adds no row when the zone holds only declared records", async () => {
+			const { report } = await run(loaded(), { dns: dns([relayRecord]), notifications: RELAY });
+			expect(report.rows.map((r) => r.id)).toEqual(["dns-example.dev"]);
 		});
 	});
 

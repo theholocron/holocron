@@ -54,6 +54,16 @@ A row is a **skip**, not a failure, when it cannot be read: no `source` provider
 
 A row **fails** when something differs and when the provider reports an error for that group.
 
+## Teams nothing declares
+
+When `repo.teams` is set, a team that has access to the repository but is not listed there is added to the `team access` row as an information note (`info: 2 team(s) with access not in repo.teams: ...`); it never fails the row. A team that has access on purpose (an organization-wide one) goes in `doctor.manualTeams` (slugs only, case ignored):
+
+```ts
+doctor: { manualTeams: ["org-wide"] },
+```
+
+A repository that sets no `repo.teams` has no `team access` row and nothing is said about its teams.
+
 ## Authentication
 
 The reads use the same token as `setup`: `github.admin` for the repository, rulesets and security settings, and `github.org` for the teams when set. Security settings GitHub does not report to the token are left out of the comparison rather than counted as off.

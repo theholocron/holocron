@@ -35,6 +35,14 @@ The records [`new domain`](/holocron/commands/new-domain/) keeps in `.holocron/d
 
 A record is found by its type and name (case and a final dot do not matter). The target must match; where the record must be proxied, it must be. A record in the zone that is not expected is never a problem.
 
+**Records nothing declares.** A record in the zone that no config declares (not one `setup` writes, not one in `.holocron/dns-records.json`, not a deployment domain's) is listed in an information row, `dns-undeclared-<zone>`, shown as skipped, so it can never fail the run. A record that exists on purpose with no declaration (a vendor's verification `TXT`, a mail `MX`) goes in `doctor.manualDnsRecords` (names only): `"TXT _vercel.example.dev"` names one type at that name, a bare `"mail.example.dev"` every record of that name. Case and a final dot do not matter.
+
+```ts
+doctor: { manualDnsRecords: ["TXT _vercel.example.dev", "mail.example.dev"] },
+```
+
+A record whose value differs from the declared one (a changed SPF `TXT`) fails as missing and is also listed here, since the zone's own value is not declared.
+
 A name can hold several `MX` or `TXT` records, so for those two types the value is part of what identifies a record; a `TXT` value is compared without its quotes.
 
 ## A deployment's custom domain
