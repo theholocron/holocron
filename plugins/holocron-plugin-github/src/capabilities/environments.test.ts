@@ -47,7 +47,7 @@ describe("GitHubEnvironments", () => {
 		]);
 
 		const result = await envs.listEnvironments();
-		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/environments`);
+		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/environments?per_page=100&page=1`);
 		expect(result).toHaveLength(2);
 		expect(result[0]).toMatchObject({ name: "staging", waitTimer: 0, preventSelfReview: false });
 		expect(result[1]).toMatchObject({

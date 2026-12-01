@@ -13,6 +13,21 @@ describe("environments", () => {
 		expect(result).toEqual(envs);
 	});
 
+	it("reads every page, so an environment past the first hundred is listed too", async () => {
+		const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ name: `env-${from + i}` }));
+		const { fetch, calls } = stubFetch([
+			{ body: { total_count: 130, environments: page(0, 100) } },
+			{ body: { total_count: 130, environments: page(100, 30) } },
+		]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const result = await client.environments.listEnvironments(REPO);
+		expect(result).toHaveLength(130);
+		expect(result.at(-1)).toEqual({ name: "env-129" });
+		expect(calls).toHaveLength(2);
+		expect(calls[0]?.url).toContain("per_page=100&page=1");
+		expect(calls[1]?.url).toContain("page=2");
+	});
+
 	it("PUT /repos/{owner}/{name}/environments/{name}", async () => {
 		const { fetch, calls } = stubFetch([{ status: 204 }]);
 		const client = createGitHubClient({ token: TOKEN, fetch });

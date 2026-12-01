@@ -44,17 +44,30 @@ async function run(loaded: LoadedConfig, environments: Record<string, unknown> |
 const listing = (...names: string[]) => ({ listEnvironments: async () => names.map((name) => ({ name })) });
 
 describe("doctor environments", () => {
-	it("expects nothing when nothing is declared, and never reads the provider", async () => {
-		const listEnvironments = vi.fn(async () => []);
+	it("expects nothing when nothing is declared, and lists what the provider holds as information", async () => {
+		const listEnvironments = vi.fn(async () => [{ name: "staging" }]);
 		const { report, lines } = await run(loadedWith(undefined, WITH_PROVIDER), { listEnvironments });
 		expect(report.status).toBe("ok");
 		expect(report.rows[0]).toMatchObject({ id: "environments", status: "ok", detail: "none declared" });
+		expect(report.rows[1]).toMatchObject({ id: "environments-undeclared", detail: "1 not declared: staging" });
 		expect(lines[0]).toContain("environments exist");
-		expect(lines.at(-1)).toBe("1 ok, 0 fail, 0 skipped");
-		expect(listEnvironments).not.toHaveBeenCalled();
+		expect(lines.at(-1)).toBe("1 ok, 0 fail, 1 skipped");
 	});
 
-	it("expects the environments repo.secrets names, once each whatever their case, and ignores extra ones", async () => {
+	it("passes with nothing declared when the provider cannot be read, and with no provider at all", async () => {
+		const unreadable = await run(loadedWith(undefined, WITH_PROVIDER), {
+			listEnvironments: async () => {
+				throw new MissingTokenError("github");
+			},
+		});
+		expect(unreadable.report.status).toBe("ok");
+		expect(unreadable.report.rows).toHaveLength(1);
+		const none = await run(loadedWith(undefined, {}), null);
+		expect(none.report.rows).toHaveLength(1);
+		expect(none.report.rows[0]).toMatchObject({ status: "ok", detail: "none declared" });
+	});
+
+	it("expects the environments repo.secrets names, once each whatever their case, and never fails for an extra one", async () => {
 		const { report } = await run(
 			loadedWith(
 				{ secrets: { environments: { Production: ["A"], qa: ["B"], production: ["C"] } } },
@@ -62,7 +75,48 @@ describe("doctor environments", () => {
 			),
 			listing("production", "qa", "preview")
 		);
+		expect(report.status).toBe("ok");
 		expect(report.rows[0]).toMatchObject({ status: "ok", detail: "2 of 2 exist" });
+	});
+
+	describe("an Environment nothing declares", () => {
+		const secrets = { secrets: { environments: { production: ["A"] } } };
+
+		it("is an information row naming it, and does not fail the run", async () => {
+			const { report, lines } = await run(
+				loadedWith(secrets, WITH_PROVIDER),
+				listing("Production", "staging", "github-pages")
+			);
+			expect(report.status).toBe("ok");
+			expect(report.rows).toHaveLength(2);
+			expect(report.rows[1]).toMatchObject({
+				id: "environments-undeclared",
+				status: "skip",
+				detail: "2 not declared: staging, github-pages",
+			});
+			expect(lines.at(-1)).toBe("1 ok, 0 fail, 1 skipped");
+		});
+
+		it("leaves out a name doctor.manualEnvironments lists, whatever its case, and adds no row when none is left", async () => {
+			const loaded = {
+				resolved: resolveConfig({
+					name: "demo",
+					providers: WITH_PROVIDER,
+					repo: secrets.secrets ? secrets : undefined,
+					doctor: { manualEnvironments: ["GitHub-Pages", "wiki (Preview)"] },
+				} as Raw),
+				filepath: "/tmp/test/holocron.config.json",
+			} as LoadedConfig;
+			const { report } = await run(loaded, listing("production", "github-pages", "Wiki (Preview)"));
+			expect(report.rows).toHaveLength(1);
+			expect(report.summary).toEqual({ ok: 1, fail: 0, skip: 0 });
+		});
+
+		it("is still listed when the declared ones are missing, beside the failing row", async () => {
+			const { report } = await run(loadedWith(secrets, WITH_PROVIDER), listing("staging"));
+			expect(report.status).toBe("fail");
+			expect(report.rows.map((r) => r.id)).toEqual(["environments", "environments-undeclared"]);
+		});
 	});
 
 	describe("a declared Environment (#2674)", () => {

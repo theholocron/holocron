@@ -550,6 +550,14 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			"SENTINEL_WEBHOOK_SECRET",
 		];
 
+		// And: the Environments that exist with no `repo.environments` entry, which `doctor environments` leaves out of its list.
+		(doctorBefore as { manualEnvironments?: string[] }).manualEnvironments = [
+			"github-pages",
+			"sentinel-pr-preview",
+			"theholocron-preview (Preview)",
+			"wiki (Preview)",
+		];
+
 		// And (#2263): the five tasks whose checks Sentinel posts are marked, so they have no Actions workflow.
 		markSentinelTasks(expected as unknown as { tasks: { name?: string; sentinel?: boolean }[] }, [
 			"lint:editorconfig",
