@@ -209,8 +209,7 @@ export default {
 	},
 	// The saved views of the Issues page (#2733, spec `tech-issue-views`). GitHub has no API for them, so `holocron setup`
 	// and `holocron doctor repo` print the settings and a link that opens each search, and a person saves it once.
-	// Icon and colour are the names in GitHub's dialog (GitHub does not document the set). `Untyped`, `Bare epics` and
-	// `No milestone` are left out until their qualifiers are confirmed in the UI (the spec's "unverified" rows).
+	// Icon and colour are the names in GitHub's dialog (GitHub does not document the set). `Untyped` and `Bare epics` are left out until their qualifiers are confirmed in the UI (the spec's "unverified" rows).
 	views: {
 		blocked: {
 			name: "Blocked",
@@ -273,6 +272,22 @@ export default {
 			filter: "is:issue state:open type:Spike",
 			visibility: "public",
 			description: "Research waiting to end in a finding",
+		},
+		"no-project": {
+			name: "No Project",
+			filter: "is:issue state:open no:project",
+			icon: "project",
+			color: "orange",
+			visibility: "private",
+			description: "Issues on no board: add them to one, or close them",
+		},
+		"no-milestone": {
+			name: "No Milestone",
+			filter: "is:issue state:open no:milestone",
+			icon: "milestone",
+			color: "orange",
+			visibility: "private",
+			description: "Issues with no milestone: plan them, or leave them out on purpose",
 		},
 	},
 } satisfies RepoConfig;
