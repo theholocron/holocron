@@ -555,3 +555,145 @@ describe("runCloseWork wording and defaults", () => {
 		expect(text).not.toContain("green on");
 	});
 });
+
+describe("runCloseWork in a repo with no aggregate (ci.aggregate: none)", () => {
+	const noAggregate = () => {
+		const loaded = loadedWith({ issues: "github", source: "github", projects: "github" });
+		return { ...loaded, resolved: { ...loaded.resolved, ci: { aggregate: "none" as const } } };
+	};
+	const rulesetReads = () => ({
+		listRulesets: vi.fn(async () => [{ id: 4, name: "holocron-default-branch", enforcement: "active" as const }]),
+		getRulesetDetail: vi.fn(async () => ({
+			name: "holocron-default-branch",
+			enforcement: "active" as const,
+			ruleTypes: [],
+			requiredChecks: ["test:unit / Conclusion", "codecov/patch"],
+		})),
+	});
+	const required = { expected: ["test:unit"], statuses: ["codecov/patch"] };
+	const noneRun = (source: ReturnType<typeof sourceFake>, over: Parameters<typeof run>[0] = {}) =>
+		run({ source, loaded: noAggregate(), ...over });
+
+	it("passes the live ruleset's required checks to the provider and marks ready on green", async () => {
+		const source = sourceFake(rulesetReads());
+		const { report, text, confirm } = await noneRun(source, { answers: [true] });
+		expect(source.getPullRequestChecks).toHaveBeenCalledWith(7, undefined, required);
+		expect(source.markReady).toHaveBeenCalledWith(7);
+		expect(confirm).toHaveBeenCalledTimes(1);
+		expect(report.status).toBe("ok");
+		expect(text).toContain("from the live ruleset: test:unit, codecov/patch");
+		expect(text).toContain("green on abcdef0");
+		expect(text).not.toContain("ci / Required checks");
+	});
+
+	it("falls back to the config's list and says why", async () => {
+		const source = sourceFake({
+			listRulesets: vi.fn(async () => {
+				throw new Error("403");
+			}),
+			getRulesetDetail: vi.fn(),
+		});
+		const { text } = await noneRun(source, { yes: true });
+		expect(text).toContain("from the config (could not read the ruleset: 403):");
+		expect(source.markReady).toHaveBeenCalled();
+	});
+
+	it("says none are listed when the list is empty", async () => {
+		const loaded = noAggregate();
+		const empty = { ...loaded, resolved: { ...loaded.resolved, repo: { requiredChecks: [] } } };
+		const source = sourceFake({ getPullRequestChecks: vi.fn(async () => ({ state: "none", failing: [] })) });
+		const { report, text } = await run({ source, loaded: empty as typeof loaded, yes: true });
+		expect(report.status).toBe("fail");
+		expect(text).toContain("not known yet");
+		expect(text).toContain("again once they are green");
+	});
+
+	it("waits while a required check is pending, then marks ready", async () => {
+		const states = ["pending", "pending", "success"];
+		const source = sourceFake({
+			...rulesetReads(),
+			getPullRequestChecks: vi.fn(async () => ({ state: states.shift(), failing: [] })),
+		});
+		const { report, text } = await noneRun(source, { yes: true, wait: true });
+		expect(source.getPullRequestChecks).toHaveBeenCalledTimes(3);
+		expect(text).toContain("waiting: the required checks are pending (read 1)");
+		expect(report.status).toBe("ok");
+	});
+
+	it("does not wait without --wait and names --wait", async () => {
+		const source = sourceFake({ getPullRequestChecks: vi.fn(async () => ({ state: "pending", failing: [] })) });
+		const { report, text } = await noneRun(source, { yes: true });
+		expect(report.status).toBe("fail");
+		expect(text).toContain("are still running; --wait polls until they are green");
+	});
+
+	it("gives up at the timeout", async () => {
+		let t = 0;
+		const source = sourceFake({ getPullRequestChecks: vi.fn(async () => ({ state: "pending", failing: [] })) });
+		const { text } = await noneRun(source, {
+			yes: true,
+			wait: true,
+			timeoutMinutes: 1,
+			intervalMs: 30_000,
+			now: () => t,
+			sleep: async (ms) => void (t += ms),
+		});
+		expect(text).toContain("are still pending after 1 minute");
+	});
+
+	it("stops at once on a required failure and names the failing checks, the required ones first", async () => {
+		const source = sourceFake({
+			getPullRequestChecks: vi.fn(async () => ({
+				state: "failure",
+				sha: "abc",
+				failing: [
+					{ name: "lint:code", url: "https://x/1", required: true },
+					{ name: "extra", required: false },
+				],
+			})),
+		});
+		const { report, text } = await noneRun(source, { yes: true, wait: true });
+		expect(report.status).toBe("fail");
+		expect(source.getPullRequestChecks).toHaveBeenCalledTimes(1);
+		expect(text).toContain("are red: lint:code (https://x/1), extra [optional]");
+		expect(source.markReady).not.toHaveBeenCalled();
+	});
+
+	it("marks ready on green and lists an optional failure", async () => {
+		const source = sourceFake({
+			getPullRequestChecks: vi.fn(async () => ({
+				state: "success",
+				sha: "abcdef0123",
+				failing: [{ name: "scan:secrets", url: "https://x/2", required: false }],
+			})),
+		});
+		const { report, text } = await noneRun(source, { yes: true });
+		expect(report.status).toBe("ok");
+		expect(source.markReady).toHaveBeenCalled();
+		expect(text).toContain("optional checks failing: scan:secrets (https://x/2) [optional]");
+	});
+
+	it("fails by the required checks when the provider cannot read them or the read throws", async () => {
+		const none = await noneRun(sourceFake({ getPullRequestChecks: undefined }), { yes: true });
+		expect(none.text).toContain("cannot read a pull request's checks");
+		const throws = await noneRun(
+			sourceFake({
+				getPullRequestChecks: vi.fn(async () => {
+					throw new Error("boom");
+				}),
+			}),
+			{ yes: true }
+		);
+		expect(throws.text).toContain("could not read the checks: boom");
+	});
+
+	it("leaves a repo with an aggregate as it was: no list, no ruleset read, the old words", async () => {
+		const reads = rulesetReads();
+		const source = sourceFake(reads);
+		const { text } = await run({ source, yes: true });
+		expect(source.getPullRequestChecks).toHaveBeenCalledWith(7);
+		expect(reads.listRulesets).not.toHaveBeenCalled();
+		expect(text).toContain("ci / Required checks");
+		expect(text).not.toContain("required checks list");
+	});
+});

@@ -1,5 +1,8 @@
-import type { PullRequestChecks, PullRequestChecksState } from "@theholocron/cli";
+import type { PullRequestChecks, PullRequestChecksState, SourceRequiredChecks } from "@theholocron/cli";
+import { requiredChecksVerdict } from "@theholocron/cli";
 import type { GitHubCheckRun, GitHubClient } from "@theholocron/github-client";
+
+import { readCheckRuns, readCommitStatuses } from "./check-runs.js";
 
 /** The check run the aggregate `ci` workflow posts on a pull request's head commit. */
 const AGGREGATE_CHECK = "ci / Required checks";
@@ -40,4 +43,34 @@ export async function readPullRequestChecks(
 		.filter((r) => r.status === "completed" && r.conclusion !== null && FAILED.has(r.conclusion))
 		.map((r) => ({ name: r.name, url: r.details_url ?? r.html_url }));
 	return { state, sha, failing };
+}
+
+/**
+ * Whether the required checks of a pull request's newest commit are green, for a repo with no `ci / Required checks`
+ * aggregate (`ci.aggregate: "none"`). Reads the commit's check runs and, only when a status context is required, its
+ * commit statuses, then lets the CLI's `requiredChecksVerdict()` decide: the rule lives there and nowhere else. Read
+ * now, never cached. Optional checks that failed are listed with `required: false` and never change the state.
+ */
+export async function readRequiredPullRequestChecks(
+	client: GitHubClient,
+	repo: string,
+	number: number,
+	required: SourceRequiredChecks
+): Promise<PullRequestChecks> {
+	const pr = await client.pulls.getPullRequest(repo, number);
+	const sha = pr.head.sha;
+	const checkRuns = await readCheckRuns(client, repo, sha);
+	const commitStatuses = required.statuses.length > 0 ? await readCommitStatuses(client, repo, sha) : [];
+	const verdict = requiredChecksVerdict({
+		expected: required.expected,
+		statuses: required.statuses,
+		checkRuns,
+		commitStatuses,
+	});
+	const failing = verdict.failing.map((f) => ({
+		name: f.name,
+		...(f.url === undefined ? {} : { url: f.url }),
+		required: f.required,
+	}));
+	return { state: verdict.state, sha, failing };
 }

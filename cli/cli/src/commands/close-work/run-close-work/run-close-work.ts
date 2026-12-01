@@ -2,7 +2,9 @@
  * `holocron close work <issue>` — the end of a piece of work (spec `tool-work-commands`, #2429, part 6).
  *
  * It never merges: the maintainer does. For work with an open pull request it reads the `ci / Required checks`
- * aggregate (with `--wait`, polling until it is green or red or `--timeout` passes), and only on green asks, marks the
+ * aggregate, or, in a repo whose `ci.aggregate` is `none`, the required checks themselves (the live ruleset's list, else
+ * the config's; optional checks never block and a failure of one is only listed), with `--wait` polling until they are
+ * green or red or `--timeout` passes, and only on green asks, marks the
  * pull request ready (the board then moves to In Review by itself), adds the area labels the changed folders earn
  * (through `update work`, add-only) and takes closed blockers off the issue. Not green stops there and names the failing
  * checks. Run again after the maintainer merged, it removes the worktree and the local branch and checks the remote
@@ -15,6 +17,7 @@
  */
 
 import { confirm } from "@inquirer/prompts";
+import { aggregatePoster } from "@theholocron/astromech";
 import { runGit } from "@theholocron/kyber/git";
 import {
 	type CheckRow,
@@ -26,11 +29,18 @@ import {
 	summariseChecks,
 } from "@theholocron/kyber/ui";
 
-import { assertPluginsResolvable, PluginLoader, type PullRequest } from "../../../plugin/index.js";
+import {
+	assertPluginsResolvable,
+	PluginLoader,
+	type PullRequest,
+	type SourceRequiredChecks,
+} from "../../../plugin/index.js";
+import { resolveRequiredChecks } from "../../../required-checks/index.js";
 import { runIssueUpdate } from "../../issue-update/run-issue-update/index.js";
 import { findWorkPullRequests } from "../../update-work/find-work-pull-request/index.js";
 import { runUpdateWork } from "../../update-work/run-update-work/index.js";
 import { abandonWork } from "../abandon-work/index.js";
+import { checksWording } from "../checks-wording/index.js";
 import { cleanUpWork } from "../clean-up-work/index.js";
 import { findClosedWorkPullRequests } from "../find-closed-work-pull-request/index.js";
 import { releaseClosedBlockers } from "../release-closed-blockers/index.js";
@@ -50,6 +60,10 @@ const row = (id: string, status: CheckRow["status"], detail: string): CheckRow =
 	detail,
 	problems: [],
 });
+
+/** A failing check as a row names it: its name, a link when there is one, and a note when it is optional. */
+const nameOf = (c: { name: string; url?: string; required?: boolean }): string =>
+	`${c.url ? `${c.name} (${c.url})` : c.name}${c.required === false ? " [optional]" : ""}`;
 
 /** Runs `holocron close work`; see the file's comment. */
 export async function runCloseWork(input: RunCloseWorkInput): Promise<CloseWorkReport> {
@@ -216,49 +230,76 @@ export async function runCloseWork(input: RunCloseWorkInput): Promise<CloseWorkR
 		return finish();
 	}
 
-	// An open pull request: read the aggregate, each time.
+	// An open pull request: read the checks, each time. With no aggregate (`ci.aggregate: "none"`) that is the repo's
+	// required checks, from the live ruleset or else the config; with one it is the aggregate, exactly as before.
+	const noAggregate = aggregatePoster({ ci: input.loaded.resolved.ci }) === "none";
+	const words = checksWording(noAggregate);
 	rows.push(row("pull request", "ok", `#${pr.number} ${pr.title}`));
 	if (!source.getPullRequestChecks) {
-		return fail(
-			"ci / Required checks",
-			`the \`${source.providerName}\` provider cannot read a pull request's checks`
-		);
+		return fail(words.id, `the \`${source.providerName}\` provider cannot read a pull request's checks`);
 	}
 	const readChecks = source.getPullRequestChecks.bind(source);
 	const number = pr.number;
+	let required: SourceRequiredChecks | undefined;
+	if (noAggregate) {
+		const resolved = await resolveRequiredChecks({ source, config: input.loaded.resolved });
+		required = resolved.required;
+		const list = [...required.expected, ...required.statuses].join(", ") || "none";
+		rows.push(
+			row(
+				"required checks list",
+				"skip",
+				resolved.from === "ruleset"
+					? `from the live ruleset: ${list}`
+					: `from the config (${resolved.why}): ${list}`
+			)
+		);
+	}
 	const minutes = input.timeoutMinutes ?? DEFAULT_TIMEOUT_MINUTES;
 	let result;
 	try {
 		result = await waitForChecks({
-			read: () => readChecks(number),
+			read: () => (required ? readChecks(number, undefined, required) : readChecks(number)),
 			wait: Boolean(input.wait),
 			timeoutMs: minutes * 60_000,
 			intervalMs: input.intervalMs ?? DEFAULT_INTERVAL_MS,
 			now: input.now ?? Date.now,
 			sleep: input.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms))),
 			onPoll: (state, polls) =>
-				print(`  ${style.skip(`waiting: ci / Required checks is ${state.state} (read ${polls})`)}`),
+				print(`  ${style.skip(`waiting: ${words.subject} ${words.are} ${state.state} (read ${polls})`)}`),
 		});
 	} catch (err) {
-		return fail("ci / Required checks", `could not read the aggregate: ${describeError(err)}`);
+		return fail(words.id, `could not read ${noAggregate ? "the checks" : "the aggregate"}: ${describeError(err)}`);
 	}
 	const { checks } = result;
 	if (checks.state !== "success") {
-		const failing = checks.failing.slice(0, MAX_NAMED).map((c) => (c.url ? `${c.name} (${c.url})` : c.name));
+		const failing = checks.failing.slice(0, MAX_NAMED).map(nameOf);
 		const more = checks.failing.length - failing.length;
 		const named = failing.length > 0 ? `: ${failing.join(", ")}${more > 0 ? `, and ${more} more` : ""}` : "";
 		const why =
 			checks.state === "failure"
-				? `is red${named}`
+				? `${words.are} red${named}`
 				: result.timedOut
-					? `is still ${checks.state} after ${minutes} minute${minutes === 1 ? "" : "s"}`
-					: `is ${checks.state === "none" ? "not posted yet" : "still running"}; --wait polls until it is green`;
+					? `${words.are} still ${checks.state} after ${minutes} minute${minutes === 1 ? "" : "s"}`
+					: `${words.are} ${checks.state === "none" ? words.unknown : "still running"}; --wait polls until ${words.they} green`;
 		return fail(
-			"ci / Required checks",
-			`${why}. #${number} was not marked ready; run \`close work ${key}\` again once it is green`
+			words.id,
+			`${why}. #${number} was not marked ready; run \`close work ${key}\` again once ${words.they} green`
 		);
 	}
-	rows.push(row("ci / Required checks", "ok", `green${checks.sha ? ` on ${checks.sha.slice(0, 7)}` : ""}`));
+	// Optional checks never block, but a failure of one is worth a line (only a provider that tells them apart says).
+	const optional = checks.failing.filter((c) => c.required === false);
+	rows.push(
+		row(
+			words.id,
+			"ok",
+			`green${checks.sha ? ` on ${checks.sha.slice(0, 7)}` : ""}${
+				optional.length > 0
+					? `; optional checks failing: ${optional.slice(0, MAX_NAMED).map(nameOf).join(", ")}`
+					: ""
+			}`
+		)
+	);
 
 	// Green: ask once, then the steps that write.
 	if (!dryRun && !input.yes) {

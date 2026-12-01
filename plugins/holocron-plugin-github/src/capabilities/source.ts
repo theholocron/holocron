@@ -25,6 +25,7 @@ import {
 	type SourceCommitStatus,
 	type SourceFile,
 	type SourceRepoInfo,
+	type SourceRequiredChecks,
 	type SourceRulesetDetail,
 	type SourceSecurity,
 	type SourceTeamMember,
@@ -43,7 +44,7 @@ import { patchCheckRun, postCheckRun, readCheckRuns, readCommitStatuses } from "
 import { readRepoFile, writeRepoFile } from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
-import { readPullRequestChecks } from "./pull-request-checks.js";
+import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
 import { createPullRequest, markReady, toPullRequest, updatePullRequest } from "./pull-requests.js";
 import { readRepoInfo, readSecurity, toRulesetDetail } from "./read-repo.js";
 import { ensureRelaySource, inspectRelaySource } from "./relay-source.js";
@@ -430,7 +431,12 @@ export class GitHubSource implements Source {
 		return markReady(this.client, repo ?? this.repo, number);
 	}
 
-	async getPullRequestChecks(number: number, repo?: string): Promise<PullRequestChecks> {
+	async getPullRequestChecks(
+		number: number,
+		repo?: string,
+		required?: SourceRequiredChecks
+	): Promise<PullRequestChecks> {
+		if (required) return readRequiredPullRequestChecks(this.client, repo ?? this.repo, number, required);
 		return readPullRequestChecks(this.client, repo ?? this.repo, number);
 	}
 

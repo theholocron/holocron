@@ -190,6 +190,98 @@ describe("GitHubSource.getPullRequestChecks", () => {
 		await source.getPullRequestChecks(5, "theholocron/clients");
 		expect(calls[0]?.url).toContain("/repos/theholocron/clients/pulls/5");
 	});
+
+	it("with no required checks it makes exactly the same two calls as before and never reads statuses", async () => {
+		const { source, calls } = makeSource([
+			{ status: 200, body: prBody },
+			{ status: 200, body: { check_runs: [] } },
+		]);
+		await source.getPullRequestChecks(5);
+		expect(calls.map((c) => c.url)).toEqual([
+			expect.stringContaining("/repos/theholocron/holocron/pulls/5"),
+			expect.stringContaining("/commits/abc/check-runs"),
+		]);
+	});
+
+	describe("with the required checks (a repo with no aggregate)", () => {
+		const required = { expected: ["test:unit", "lint:code"], statuses: [] };
+
+		it("is success when every required check is green, and lists an optional failure without blocking", async () => {
+			const { source, calls } = makeSource([
+				{ status: 200, body: prBody },
+				{
+					status: 200,
+					body: {
+						check_runs: [
+							run(1, "test:unit / Conclusion", "completed", "success", "2026-01-01T00:00:00Z"),
+							run(2, "lint:code / Conclusion", "completed", "success", "2026-01-01T00:00:00Z"),
+							run(3, "scan:secrets / Conclusion", "completed", "failure", "2026-01-01T00:00:00Z"),
+						],
+					},
+				},
+			]);
+			expect(await source.getPullRequestChecks(5, undefined, required)).toEqual({
+				state: "success",
+				sha: "abc",
+				failing: [{ name: "scan:secrets / Conclusion", url: "https://x/runs/3", required: false }],
+			});
+			// A pull request and its runs; no statuses were required, so none were read.
+			expect(calls).toHaveLength(2);
+			expect(calls[1]?.url).toContain("/commits/abc/check-runs");
+		});
+
+		it("is failure with the required failure listed first, and pending while one has not posted", async () => {
+			const failed = makeSource([
+				{ status: 200, body: prBody },
+				{
+					status: 200,
+					body: {
+						check_runs: [
+							run(1, "test:unit / Conclusion", "completed", "failure", "a"),
+							run(2, "lint:code / Conclusion", "in_progress", null, "a"),
+						],
+					},
+				},
+			]);
+			expect(await failed.source.getPullRequestChecks(5, undefined, required)).toMatchObject({
+				state: "failure",
+				failing: [{ name: "test:unit", required: true }],
+			});
+			const waiting = makeSource([
+				{ status: 200, body: prBody },
+				{ status: 200, body: { check_runs: [run(1, "test:unit / Conclusion", "completed", "success", "a")] } },
+			]);
+			expect((await waiting.source.getPullRequestChecks(5, undefined, required)).state).toBe("pending");
+		});
+
+		it("reads the commit's statuses when a status context is required, and a repo override applies", async () => {
+			const { source, calls } = makeSource([
+				{ status: 200, body: prBody },
+				{ status: 200, body: { check_runs: [run(1, "test:unit / Conclusion", "completed", "success", "a")] } },
+				{
+					status: 200,
+					body: [{ id: 1, context: "codecov/patch", state: "failure", target_url: null, created_at: "t" }],
+				},
+			]);
+			const result = await source.getPullRequestChecks(5, "theholocron/clients", {
+				expected: ["test:unit"],
+				statuses: ["codecov/patch"],
+			});
+			expect(result.state).toBe("failure");
+			expect(result.failing).toEqual([{ name: "codecov/patch", required: true }]);
+			expect(calls[2]?.url).toContain("/repos/theholocron/clients/commits/abc/statuses");
+		});
+
+		it("is none, never success, when the list is empty", async () => {
+			const { source } = makeSource([
+				{ status: 200, body: prBody },
+				{ status: 200, body: { check_runs: [] } },
+			]);
+			expect((await source.getPullRequestChecks(5, undefined, { expected: [], statuses: [] })).state).toBe(
+				"none"
+			);
+		});
+	});
 });
 
 describe("GitHubSource.listBranches", () => {
