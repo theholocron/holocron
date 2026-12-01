@@ -8,7 +8,7 @@ specs:
   - .notes/process-sentinel-posts-ci.spec.md
   - .notes/tech-checks-without-aggregate.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145000968589432
 supersedes: []
 superseded-by: []
 tags: [ci, sentinel, github-api, quota]

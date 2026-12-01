@@ -8,7 +8,7 @@ specs:
   - docs/wiki/specifications/process-sentinel-and-actions-roles.spec.md
   - docs/wiki/specifications/ci-sentinel-check-names.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577144987773308988
 supersedes: []
 superseded-by: []
 tags: [sentinel, ci, github-actions]

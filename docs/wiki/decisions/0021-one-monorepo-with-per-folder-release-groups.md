@@ -7,7 +7,7 @@ owners: []
 specs:
   - .notes/tech-monorepo-consolidation.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577144969003540703
 supersedes: []
 superseded-by: []
 tags: [monorepo, releases, repositories]

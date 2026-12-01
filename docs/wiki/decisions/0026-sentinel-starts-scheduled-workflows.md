@@ -7,7 +7,7 @@ owners: []
 specs:
   - docs/wiki/specifications/tech-sentinel-scheduled-dispatch.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145021164167340
 supersedes: []
 superseded-by: []
 tags: [sentinel, scheduling, github-actions, vercel]

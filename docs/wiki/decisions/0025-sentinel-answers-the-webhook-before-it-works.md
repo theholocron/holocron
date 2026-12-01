@@ -7,7 +7,7 @@ owners: []
 specs:
   - docs/wiki/specifications/tech-sentinel-v1.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145007813562438
 supersedes: []
 superseded-by: []
 tags: [sentinel, webhooks, vercel]
