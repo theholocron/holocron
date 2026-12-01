@@ -1,5 +1,6 @@
 import { SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
 import { describeFailure } from "../../ci-aggregate/describe-failure/index.js";
+import { createRequiredCiReader } from "../../required-checks/create-required-ci-reader/index.js";
 import { loadPrFeed } from "../load-pr-feed/index.js";
 import type { PrFeedPullResult } from "../sync-pull-request/index.js";
 import { syncPullRequest } from "../sync-pull-request/index.js";
@@ -40,11 +41,25 @@ export async function runPrFeed(input: RunPrFeedInput): Promise<RunPrFeedResult>
 		if ((await client.repos.getRepo(repo)).archived) return { status: "skipped", reason: `${repo} is archived` };
 
 		const now = input.now ?? new Date();
+		// A pull request with no aggregate run on its commit is read through the required checks, in a repo that has no
+		// aggregate (holocron#2757); a repo that has one never reaches the reader.
+		const requiredCi = input.requiredCi ?? createRequiredCiReader({ client, repo });
 		const pulls: PrFeedPullResult[] = [];
 		const errors: string[] = [];
 		for (const number of trigger.numbers) {
 			try {
-				pulls.push(await syncPullRequest({ client, notifications, channel, repo, number, trigger, now }));
+				pulls.push(
+					await syncPullRequest({
+						client,
+						notifications,
+						channel,
+						repo,
+						number,
+						trigger,
+						now,
+						requiredCi,
+					})
+				);
 			} catch (err) {
 				errors.push(`${repo}#${number}: ${describeFailure(err)}`);
 			}

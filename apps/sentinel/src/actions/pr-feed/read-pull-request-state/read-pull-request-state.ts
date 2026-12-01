@@ -36,15 +36,23 @@ export async function readPullRequestState(input: ReadPullRequestStateInput): Pr
 	const aggregate = checkRuns
 		.filter((c) => c.name === SENTINEL_PR_FEED_CHECK_NAME)
 		.reduce<(typeof checkRuns)[number] | undefined>((a, c) => (a && a.id > c.id ? a : c), undefined);
-	const ci: PullRequestState["ci"] = !aggregate
-		? "none"
-		: aggregate.status !== "completed"
-			? "pending"
-			: aggregate.conclusion === "success"
-				? "passing"
-				: aggregate.conclusion && FAILED.has(aggregate.conclusion)
-					? "failing"
-					: "none";
+	// No aggregate run on the commit: in a repo that has none, the required checks are the verdict (holocron#2757).
+	const baseRef = pull.base?.ref;
+	const required =
+		aggregate || !input.requiredCi || !baseRef
+			? undefined
+			: await input.requiredCi({ baseRef, sha: pull.head.sha, checkRuns });
+	const ci: PullRequestState["ci"] = required
+		? required
+		: !aggregate
+			? "none"
+			: aggregate.status !== "completed"
+				? "pending"
+				: aggregate.conclusion === "success"
+					? "passing"
+					: aggregate.conclusion && FAILED.has(aggregate.conclusion)
+						? "failing"
+						: "none";
 	const mergeable: PullRequestState["mergeable"] =
 		pull.mergeable_state === "dirty"
 			? "conflicting"

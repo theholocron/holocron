@@ -2,6 +2,7 @@ import type { GitHubClient } from "@theholocron/github-client";
 
 import type { LoadPrFeedInput, LoadPrFeedResult, PrFeedEnv } from "../load-pr-feed/index.js";
 import type { PrFeedTrigger } from "../pr-feed.type.js";
+import type { RequiredCiReader } from "../read-pull-request-state/index.js";
 import type { PrFeedPullResult } from "../sync-pull-request/index.js";
 
 export interface RunPrFeedInput {
@@ -13,6 +14,8 @@ export interface RunPrFeedInput {
 	trigger: PrFeedTrigger;
 	/** The time the ages are counted to; now when left out. */
 	now?: Date;
+	/** Reads "CI" for a pull request with no aggregate run on its head commit (holocron#2757); the aggregate's is used without it. */
+	requiredCi?: RequiredCiReader;
 	/** Replaces the provider loader, for tests. */
 	loadFeed?: (input: LoadPrFeedInput) => Promise<LoadPrFeedResult>;
 }

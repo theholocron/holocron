@@ -1,3 +1,4 @@
+import type { BoardPullRequestChecks } from "@theholocron/cli";
 import type { GitHubClient } from "@theholocron/github-client";
 
 import type { BoardStatusTrigger } from "../board-status.type.js";
@@ -10,6 +11,12 @@ export interface RunBoardStatusInput {
 	/** `owner/repo`. */
 	repo: string;
 	trigger: BoardStatusTrigger;
+	/**
+	 * The verdict of each pull request's required checks, by pull request number, for a repo with no `ci / Required checks`
+	 * aggregate (holocron#2757): it replaces the `checks` of that open pull request on every item the delivery plans, so
+	 * `planPullRequestStatus()` reads the same verdict the aggregate would have given. Left out, the aggregate's state is read as always.
+	 */
+	pullRequestChecks?: ReadonlyMap<number, BoardPullRequestChecks>;
 	/** Replaces the provider loader, for tests. */
 	loadBoard?: (input: LoadBoardStatusInput) => Promise<LoadBoardStatusResult>;
 }

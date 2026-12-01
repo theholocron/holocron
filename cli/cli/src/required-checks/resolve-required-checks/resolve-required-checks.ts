@@ -1,22 +1,9 @@
-import { requiredChecks } from "@theholocron/astromech";
-import type { TasksConfig } from "@theholocron/astromech/config";
 import { describeError } from "@theholocron/kyber/ui";
 
-import { declaredRequiredChecks } from "../../commands/declared-required-checks/index.js";
 import { RULESET_NAME } from "../../commands/setup/branch-protection.js";
-import type { ResolvedHolocronConfig } from "../../config/index.js";
+import { configRequiredContexts } from "../config-required-contexts/index.js";
 import { requiredFromContexts } from "../required-from-contexts/index.js";
 import type { ResolvedRequiredChecks, ResolveRequiredChecksInput } from "./resolve-required-checks.type.js";
-
-/** The contexts of the repo's own list: what `holocron setup` writes to the ruleset when there is no aggregate. */
-function configContexts(config: ResolvedHolocronConfig): string[] {
-	const declared = declaredRequiredChecks(config.repo);
-	if (declared !== undefined) return declared;
-	const tasks: TasksConfig = { tasks: config.tasks };
-	if (config.extraRequiredChecks) tasks.extraRequiredChecks = config.extraRequiredChecks;
-	if (config.ci) tasks.ci = config.ci;
-	return requiredChecks(tasks, false);
-}
 
 /**
  * The checks that must be green before a pull request may merge, for a repo whose `ci.aggregate` is `none` (spec
@@ -32,7 +19,7 @@ function configContexts(config: ResolvedHolocronConfig): string[] {
 export async function resolveRequiredChecks(input: ResolveRequiredChecksInput): Promise<ResolvedRequiredChecks> {
 	const { source, config } = input;
 	const fallback = (why: string): ResolvedRequiredChecks => ({
-		required: requiredFromContexts(configContexts(config)),
+		required: requiredFromContexts(configRequiredContexts(config)),
 		from: "config",
 		why,
 	});

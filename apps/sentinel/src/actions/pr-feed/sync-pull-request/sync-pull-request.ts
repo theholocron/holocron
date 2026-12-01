@@ -23,7 +23,7 @@ export async function syncPullRequest(input: SyncPullRequestInput): Promise<PrFe
 	const { client, notifications, channel, repo, number, trigger, now } = input;
 	const skipped = (reason: string): PrFeedPullResult => ({ number, outcome: "skipped", reason, posted: [] });
 
-	const snapshot = await readPullRequestState({ client, repo, number, now });
+	const snapshot = await readPullRequestState({ client, repo, number, now, requiredCi: input.requiredCi });
 	const { state } = snapshot;
 	if (channel.excludeAuthors.some((a) => a.toLowerCase() === state.author.toLowerCase())) {
 		return skipped(`${state.author} is excluded`);

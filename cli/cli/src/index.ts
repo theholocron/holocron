@@ -28,6 +28,10 @@ export type {
 	RequiredChecksVerdict,
 } from "@theholocron/astromech";
 export { requiredChecksVerdict } from "@theholocron/astromech";
+// The list of required checks a repo's ruleset or config gives, and the ruleset's name, for Sentinel's board and feed
+// in a repo with no aggregate (#2757); the CLI's `resolveRequiredChecks()` reads the same two.
+export { RULESET_NAME } from "./commands/setup/branch-protection.js";
+export { configRequiredContexts, requiredFromContexts } from "./required-checks/index.js";
 // The one mapping from changed folders and title scopes to `area:<name>` labels (spec `tech-github-area-labels`, #2430),
 // for Sentinel's area labeling and the backfill probe.
 export * from "./area-labels/index.js";

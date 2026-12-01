@@ -87,6 +87,9 @@ vi.mock("../actions/pr-feed/run-pr-feed/run-pr-feed.js", () => ({ runPrFeed: vi.
 vi.mock("../actions/board-status/run-board-status/run-board-status.js", () => ({ runBoardStatus: vi.fn() }));
 vi.mock("../actions/area-labels/run-area-labels/run-area-labels.js", () => ({ runAreaLabels: vi.fn() }));
 vi.mock("../actions/ci-aggregate/run-ci-aggregate/run-ci-aggregate.js", () => ({ runCiAggregate: vi.fn() }));
+vi.mock("../actions/required-checks/run-required-checks/run-required-checks.js", () => ({
+	runRequiredChecks: vi.fn(),
+}));
 vi.mock("../actions/role-sync/run-role-sync/run-role-sync.js", () => ({ runRoleSync: vi.fn() }));
 vi.mock("../utils/validate-config/validate-config.js", () => ({ validateConfig: vi.fn() }));
 vi.mock("../utils/webhook/webhook.js", async (importOriginal) => {
@@ -122,6 +125,7 @@ import {
 	runBoardStatus,
 	runCiAggregate,
 	runPrFeed,
+	runRequiredChecks,
 	runRoleSync,
 	syncPropertiesFromConfig,
 	validateAdrs,
@@ -185,6 +189,7 @@ beforeEach(() => {
 	vi.mocked(runAreaLabels).mockReset();
 	vi.mocked(runAreaLabels).mockResolvedValue(SKIPPED_AREAS);
 	vi.mocked(runCiAggregate).mockReset();
+	vi.mocked(runRequiredChecks).mockReset();
 	vi.mocked(findAutoFixLoop).mockReset();
 	vi.mocked(findAutoFixLoop).mockResolvedValue({ blocked: [] });
 	vi.mocked(postAutoFixLoopComment).mockReset();
@@ -2796,5 +2801,181 @@ describe("handler — the quota reserve for the required checks", () => {
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: leaf as never });
 		await handleWebhookRequest(req(), SHADOW_ENV);
 		expect(runCiAggregate).toHaveBeenCalledTimes(1);
+	});
+
+	it("judges no required check below the reserve (holocron#2757): no client, no read, the hourly run repairs it", async () => {
+		recordQuota(QUOTA_RESERVE - 1, RESET);
+		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: leaf as never });
+		await handleWebhookRequest(req(), { ...SHADOW_ENV, SENTINEL_REPO: "acme/holocron" });
+		expect(createInstallationClient).not.toHaveBeenCalled();
+		expect(runRequiredChecks).not.toHaveBeenCalled();
+	});
+});
+
+describe("handler — the required checks of a repo with no aggregate (holocron#2757)", () => {
+	const REPO_ENV: Env = { ...ENV, SENTINEL_REPO: "acme/holocron" };
+	const leaf = {
+		handled: true as const,
+		event: {
+			type: "check_run.leaf" as const,
+			repo: "acme/demo",
+			installationId: 7,
+			action: "completed",
+			headSha: "abc",
+			checkName: "typecheck / Conclusion",
+			pullNumbers: [12],
+			pullRequests: [{ number: 12, baseRef: "alpha" }],
+			raw: {},
+		},
+	};
+	const pull = (state: "success" | "failure" | "pending" | "none", number = 12) => ({
+		number,
+		sha: "abc",
+		state,
+		from: "ruleset" as const,
+		failing: [],
+	});
+	const ok = (...pulls: ReturnType<typeof pull>[]) => ({ status: "ok" as const, pulls, skipped: [] });
+
+	beforeEach(() => {
+		resetQuota();
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		vi.mocked(runCiAggregate).mockResolvedValue({ status: "skipped", reason: "off" });
+		vi.mocked(runPrFeed).mockResolvedValue({ status: "skipped", reason: "x" });
+		vi.mocked(runBoardStatus).mockResolvedValue({ status: "skipped", reason: "y" });
+		vi.mocked(parseWebhookEvent).mockReturnValue(leaf);
+	});
+
+	it("hands a success to the feed and the board as a completed check, with the verdict for the board", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("success")));
+		const res = await handleWebhookRequest(req(), REPO_ENV);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { requiredChecks: { followUps: unknown } };
+		expect(body.requiredChecks.followUps).toEqual([
+			{ number: 12, prFeed: { status: "skipped", reason: "x" }, boardStatus: { status: "skipped", reason: "y" } },
+		]);
+		expect(runRequiredChecks).toHaveBeenCalledWith({
+			client: FAKE_CLIENT,
+			env: REPO_ENV,
+			repo: "acme/demo",
+			trigger: { sha: "abc", name: "typecheck / Conclusion", pullRequests: [{ number: 12, baseRef: "alpha" }] },
+		});
+		const check = {
+			name: "ci / Required checks",
+			headSha: "abc",
+			conclusion: "success",
+			url: "https://github.com/acme/demo/commit/abc/checks",
+		};
+		expect(runPrFeed).toHaveBeenCalledWith(
+			expect.objectContaining({ repo: "acme/demo", trigger: { kind: "check_run", numbers: [12], check } })
+		);
+		expect(runBoardStatus).toHaveBeenCalledWith(
+			expect.objectContaining({
+				repo: "acme/demo",
+				trigger: { kind: "check_run", numbers: [12], check },
+				pullRequestChecks: new Map([[12, "success"]]),
+			})
+		);
+	});
+
+	it("follows a failure, and a pending or unknown verdict changes nothing", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("failure")));
+		await handleWebhookRequest(req(), REPO_ENV);
+		expect(runBoardStatus).toHaveBeenCalledWith(
+			expect.objectContaining({ pullRequestChecks: new Map([[12, "failure"]]) })
+		);
+		vi.mocked(runPrFeed).mockClear();
+		vi.mocked(runBoardStatus).mockClear();
+		for (const state of ["pending", "none"] as const) {
+			vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull(state)));
+			const body = (await (await handleWebhookRequest(req(), REPO_ENV)).json()) as {
+				requiredChecks: { followUps?: unknown };
+			};
+			expect(body.requiredChecks.followUps).toBeUndefined();
+		}
+		expect(runPrFeed).not.toHaveBeenCalled();
+		expect(runBoardStatus).not.toHaveBeenCalled();
+	});
+
+	it("follows each pull request of the commit with its own verdict", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("success", 12), pull("failure", 13)));
+		await handleWebhookRequest(req(), REPO_ENV);
+		expect(runBoardStatus).toHaveBeenCalledTimes(2);
+		expect(runBoardStatus).toHaveBeenLastCalledWith(
+			expect.objectContaining({ pullRequestChecks: new Map([[13, "failure"]]) })
+		);
+	});
+
+	it("answers as before, and logs, when nothing was judged: a repo that keeps its aggregate or a check that is not required", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue({
+			status: "skipped",
+			reason: "#12: acme/demo posts an aggregate (actions)",
+		});
+		const res = await handleWebhookRequest(req(), REPO_ENV);
+		expect(await res.json()).toEqual({
+			handled: true,
+			type: "check_run.leaf",
+			ciAggregate: { status: "skipped", reason: "SENTINEL_CI_AGGREGATE is not shadow or on" },
+		});
+		expect(runPrFeed).not.toHaveBeenCalled();
+		expect(runBoardStatus).not.toHaveBeenCalled();
+	});
+
+	it("does nothing but log, and does not fail the delivery, when a config could not be read", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue({
+			status: "skipped",
+			reason: "#12: acme/demo@abc has no usable holocron config (no-config)",
+			unreadable: true,
+		});
+		const res = await handleWebhookRequest(req(), REPO_ENV);
+		expect(res.status).toBe(200);
+		expect(runPrFeed).not.toHaveBeenCalled();
+		expect(runBoardStatus).not.toHaveBeenCalled();
+	});
+
+	it("reports a failed read in the response and the error tracker, without changing the status", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.mocked(runRequiredChecks).mockResolvedValue({ status: "fail", reason: "#12: boom" });
+		const res = await handleWebhookRequest(req(), REPO_ENV);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ requiredChecks: { status: "fail", reason: "#12: boom" } });
+		expect(fakeErrorSink.captureException).toHaveBeenCalledTimes(1);
+	});
+
+	it("turns a throw, even a failure to get a client, into a failed result", async () => {
+		vi.mocked(createInstallationClient).mockRejectedValue(new Error("no token"));
+		const res = await handleWebhookRequest(req(), REPO_ENV);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ requiredChecks: { status: "fail", reason: "no token" } });
+		expect(runRequiredChecks).not.toHaveBeenCalled();
+	});
+
+	it("does nothing, and makes no client, while the board and the feed are not set up (SENTINEL_REPO unset)", async () => {
+		const res = await handleWebhookRequest(req(), ENV);
+		expect(await res.json()).toEqual({
+			handled: true,
+			type: "check_run.leaf",
+			ciAggregate: { status: "skipped", reason: "SENTINEL_CI_AGGREGATE is not shadow or on" },
+		});
+		expect(createInstallationClient).not.toHaveBeenCalled();
+		expect(runRequiredChecks).not.toHaveBeenCalled();
+	});
+
+	it("does not judge a check run with no pull request, a Re-run or a status", async () => {
+		for (const event of [
+			{ ...leaf.event, pullRequests: [], pullNumbers: [] },
+			{ ...leaf.event, type: "check_run.rerequested" as const },
+			{
+				...leaf.event,
+				type: "status" as const,
+				branches: ["feat/x"],
+				pullRequests: undefined,
+				pullNumbers: undefined,
+			},
+		]) {
+			vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event });
+			await handleWebhookRequest(req(), REPO_ENV);
+		}
+		expect(runRequiredChecks).not.toHaveBeenCalled();
 	});
 });

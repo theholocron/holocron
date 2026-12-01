@@ -199,3 +199,68 @@ describe("runBoardStatus", () => {
 		expect(await t.go(PULL)).toEqual({ status: "fail", reason: "boom" });
 	});
 });
+
+describe("runBoardStatus with the verdict of the required checks (holocron#2757)", () => {
+	const PENDING = { key: "#12", state: "open", draft: false, checks: "none" } as const;
+
+	/** The same fake client and board as `setup`, with the verdicts the handler would pass for a repo with no aggregate. */
+	function withVerdicts(
+		items: BoardItem[],
+		pullRequestChecks: ReadonlyMap<number, "success" | "failure" | "pending" | "none">
+	) {
+		const t = setup(items);
+		const client = {
+			graphql: {
+				query: vi.fn(async () => ({
+					repository: {
+						pullRequest: {
+							closingIssuesReferences: {
+								nodes: [{ number: 5, repository: { nameWithOwner: "acme/widgets" } }],
+							},
+						},
+					},
+				})),
+			},
+		} as unknown as GitHubClient;
+		return runBoardStatus({
+			client,
+			env: ENV,
+			repo: "acme/widgets",
+			trigger: checkRun(),
+			loadBoard: t.loadBoard,
+			pullRequestChecks,
+		});
+	}
+
+	it("moves the item to In Review when the verdict of its pull request is success, though the board reads none", async () => {
+		const result = await withVerdicts([item({ pullRequests: [PENDING] })], new Map([[12, "success"]]));
+		expect(result).toMatchObject({ status: "ok", applied: [{ key: "#5", to: "In Review" }] });
+	});
+
+	it("moves an item in review back to In Progress on a failure verdict, and leaves it on pending or none", async () => {
+		for (const [verdict, applied] of [
+			["failure", [{ to: "In Progress" }]],
+			["pending", []],
+			["none", []],
+		] as const) {
+			const result = await withVerdicts(
+				[item({ status: "In Review", pullRequests: [PENDING] })],
+				new Map([[12, verdict]])
+			);
+			expect(result).toMatchObject({ status: "ok", applied });
+		}
+	});
+
+	it("lays the verdict only over an open pull request of the delivery, not over another or a merged one", async () => {
+		const merged = { key: "#12", state: "merged", draft: false, checks: "none" } as const;
+		const other = { key: "#99", state: "open", draft: false, checks: "none" } as const;
+		const result = await withVerdicts([item({ pullRequests: [merged, other] })], new Map([[12, "success"]]));
+		// #99 is open and read as it is (none): In Progress, not In Review.
+		expect(result).toMatchObject({ status: "ok", applied: [{ to: "In Progress" }] });
+	});
+
+	it("leaves an item with no pull request list alone", async () => {
+		const result = await withVerdicts([item({ pullRequests: undefined })], new Map([[12, "success"]]));
+		expect(result).toMatchObject({ status: "ok", applied: [] });
+	});
+});

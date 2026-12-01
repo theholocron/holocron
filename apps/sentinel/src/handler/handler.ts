@@ -139,7 +139,10 @@
  *   reaches here). For opened/synchronize/edited it runs before the checks and
  *   independent of them. Off, with a quiet `skipped`, unless the role-sync settings
  *   `SENTINEL_REPO` and `HOLOCRON_DISCORD_BOT_TOKEN` are set and that repo's
- *   layout has a forum with `feeds.prs` (no new secret). A feed error answers 500 with
+ *   layout has a forum with `feeds.prs` (no new secret). In a repo with no `ci / Required checks`
+ *   aggregate (`ci.aggregate: none`, holocron#2757) a finished required check (`check_run.leaf`)
+ *   is judged by `runRequiredChecks` and a `success` or `failure` reaches the feed and the board
+ *   as if the aggregate had finished (`runRequiredChecksFor`). A feed error answers 500 with
  *   the reason (merged into the checks' own response, which is otherwise unchanged)
  *   and logs an error line, so GitHub offers a redelivery, which is safe.
  *
@@ -174,6 +177,7 @@
  */
 
 import { normalizeTaskEntry } from "@theholocron/astromech/config";
+import type { BoardPullRequestChecks } from "@theholocron/cli";
 import { createEnvLookup } from "@theholocron/env-utils/lookup";
 import { createInstallationClient, type GitHubClient } from "@theholocron/github-client";
 import { ProviderApiError } from "@theholocron/http-client";
@@ -217,12 +221,15 @@ import {
 	type RunCiAggregateResult,
 	runPrFeed,
 	type RunPrFeedResult,
+	runRequiredChecks,
+	type RunRequiredChecksResult,
 	runRoleSync,
 	syncPropertiesFromConfig,
 	toAreaLabelsTrigger,
 	toBoardStatusTrigger,
 	toCiAggregateTrigger,
 	toPrFeedTrigger,
+	toRequiredChecksTrigger,
 	validateAdrs,
 	validateDocsPresence,
 } from "../actions/index.js";
@@ -256,6 +263,7 @@ import {
 	SENTINEL_PR_CONFIG_VALIDATION_LOG_MSG,
 	SENTINEL_PR_FEED_CHECK_NAME,
 	SENTINEL_PR_FEED_LOG_MSG,
+	SENTINEL_REQUIRED_CHECKS_LOG_MSG,
 	SENTINEL_ROLE_SYNC_LOG_MSG,
 	type SentinelEvent,
 	validateConfig,
@@ -574,7 +582,14 @@ async function dispatch(event: SentinelEvent, env: Env): Promise<Response> {
 	// alone. Answered 500 on a failure, so the delivery shows as failed and can be redelivered (the compute is idempotent).
 	if (CI_AGGREGATE_ONLY_EVENTS.has(event.type)) {
 		const ciAggregate = await runCiAggregateFor(event, repo, env);
-		return json({ handled: true, type: event.type, ciAggregate }, ciAggregate?.status === "fail" ? 500 : 200);
+		// A repo with no aggregate (holocron#2757): a finished required check can settle the board and the feed. Its result
+		// is in the response only when it judged something or failed, so a repo that keeps its aggregate answers as before,
+		// and it never changes the status, because the hourly `reconcile-projects` run repairs a miss.
+		const requiredChecks = await runRequiredChecksFor(event, repo, env);
+		return json(
+			{ handled: true, type: event.type, ciAggregate, ...(requiredChecks ? { requiredChecks } : {}) },
+			ciAggregate?.status === "fail" ? 500 : 200
+		);
 	}
 
 	const trigger = toPrFeedTrigger(event);
@@ -645,6 +660,74 @@ async function runCiAggregateFor(
 		logger.info({ repo, type: event.type, ciAggregate }, SENTINEL_CI_AGGREGATE_LOG_MSG);
 	}
 	return ciAggregate;
+}
+
+/** What {@link runRequiredChecksFor} answers: the verdicts, and for each conclusive one what the feed and board did. */
+type RequiredChecksOutcome = RunRequiredChecksResult & {
+	followUps?: Array<{ number: number; prFeed: RunPrFeedResult; boardStatus: RunBoardStatusResult | undefined }>;
+};
+
+/**
+ * For a finished check run of a repository with no `ci / Required checks` aggregate (holocron#2757, spec
+ * `tech-checks-without-aggregate`): judges the pull requests it belongs to by their required checks and, for each
+ * verdict that is a `success` or a `failure`, runs the #prs feed and the board's status as if the aggregate had finished,
+ * with a synthetic `check_run.completed` event read by the same triggers (a `pending` verdict changes nothing). `undefined`
+ * for any other event, when `SENTINEL_REPO` is not set (the board and the feed are off then, so no client is made), and
+ * when nothing was judged, which is logged: an info line, or a warning when a config could not be read, since Sentinel
+ * then does nothing rather than guess. Never throws.
+ */
+async function runRequiredChecksFor(
+	event: SentinelEvent,
+	repo: string,
+	env: Env
+): Promise<RequiredChecksOutcome | undefined> {
+	const trigger = toRequiredChecksTrigger(event);
+	if (!trigger || !env.SENTINEL_REPO) return undefined;
+	let requiredChecks: RequiredChecksOutcome;
+	let thrown: unknown;
+	try {
+		const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
+			fetch: githubFetch,
+		});
+		requiredChecks = await runRequiredChecks({ client, env, repo, trigger });
+		if (requiredChecks.status === "ok") {
+			const followUps: NonNullable<RequiredChecksOutcome["followUps"]> = [];
+			for (const { number, sha, state } of requiredChecks.pulls) {
+				if (state !== "success" && state !== "failure") continue;
+				const completed: SentinelEvent = {
+					type: "check_run.completed",
+					repo,
+					installationId: event.installationId,
+					action: "completed",
+					pullNumbers: [number],
+					checkRun: {
+						name: SENTINEL_PR_FEED_CHECK_NAME,
+						headSha: sha,
+						conclusion: state,
+						url: `https://github.com/${repo}/commit/${sha}/checks`,
+					},
+					raw: {},
+				};
+				// The event carries a check run and its pull request, so the feed always has a trigger for it.
+				const prFeed = await runFeed(completed, repo, toPrFeedTrigger(completed) as PrFeedTrigger, env);
+				const boardStatus = await runBoard(completed, repo, env, new Map([[number, state]]));
+				followUps.push({ number, prFeed, boardStatus });
+			}
+			if (followUps.length > 0) requiredChecks = { ...requiredChecks, followUps };
+		}
+	} catch (err) {
+		thrown = err;
+		requiredChecks = { status: "fail", reason: failureReason(err) };
+	}
+	if (requiredChecks.status === "fail") {
+		errors.capture(thrown ?? new Error(`required checks failed: ${requiredChecks.reason}`));
+		logger.error({ repo, type: event.type, requiredChecks }, SENTINEL_REQUIRED_CHECKS_LOG_MSG);
+	} else if (requiredChecks.status === "skipped" && requiredChecks.unreadable) {
+		logger.warn({ repo, type: event.type, requiredChecks }, SENTINEL_REQUIRED_CHECKS_LOG_MSG);
+	} else {
+		logger.info({ repo, type: event.type, requiredChecks }, SENTINEL_REQUIRED_CHECKS_LOG_MSG);
+	}
+	return requiredChecks.status === "skipped" ? undefined : requiredChecks;
 }
 
 /** What {@link runCiAggregateFor} answers: the result, and for each real check just finished what the feed and board did. */
@@ -724,7 +807,12 @@ async function runFeed(event: SentinelEvent, repo: string, trigger: PrFeedTrigge
  * Never throws: a failure to get an installation token is a `fail` result, and an item that could not be moved is
  * logged as a warning. No result changes the response status.
  */
-async function runBoard(event: SentinelEvent, repo: string, env: Env): Promise<RunBoardStatusResult | undefined> {
+async function runBoard(
+	event: SentinelEvent,
+	repo: string,
+	env: Env,
+	pullRequestChecks?: ReadonlyMap<number, BoardPullRequestChecks>
+): Promise<RunBoardStatusResult | undefined> {
 	const trigger = toBoardStatusTrigger(event);
 	if (!trigger) return undefined;
 	let boardStatus: RunBoardStatusResult;
@@ -733,7 +821,13 @@ async function runBoard(event: SentinelEvent, repo: string, env: Env): Promise<R
 		const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
 			fetch: githubFetch,
 		});
-		boardStatus = await runBoardStatus({ client, env, repo, trigger });
+		boardStatus = await runBoardStatus({
+			client,
+			env,
+			repo,
+			trigger,
+			...(pullRequestChecks ? { pullRequestChecks } : {}),
+		});
 	} catch (err) {
 		thrown = err;
 		boardStatus = { status: "fail", reason: failureReason(err) };

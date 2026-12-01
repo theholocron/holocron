@@ -1,4 +1,4 @@
-import { type BoardItem, planPullRequestStatus, planReconcile } from "@theholocron/cli";
+import { type BoardItem, type BoardPullRequestChecks, planPullRequestStatus, planReconcile } from "@theholocron/cli";
 
 import { SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
 import { failureReason } from "../../../utils/failure-reason/index.js";
@@ -14,6 +14,18 @@ import type {
 
 /** The conclusions of the `ci` aggregate that are a verdict; the others (neutral, skipped, …) change nothing. */
 const VERDICTS = new Set(["success", "failure", "timed_out", "cancelled"]);
+
+/** The item with the verdict of the required checks laid over each open pull request that has one; the item itself when none does. */
+function withVerdicts(item: BoardItem, verdicts: ReadonlyMap<string, BoardPullRequestChecks>): BoardItem {
+	if (verdicts.size === 0 || !item.pullRequests) return item;
+	return {
+		...item,
+		pullRequests: item.pullRequests.map((pr) => {
+			const checks = verdicts.get(pr.key);
+			return checks !== undefined && pr.state === "open" ? { ...pr, checks } : pr;
+		}),
+	};
+}
 
 /**
  * The board's statuses for one delivery (spec `tech-board-status-automation`, part 5): for each issue the delivery's
@@ -59,6 +71,10 @@ export async function runBoardStatus(input: RunBoardStatusInput): Promise<RunBoa
 		}
 		if (keys.size === 0) return { status: "skipped", reason: "the pull request closes no issue" };
 
+		// A repo with no aggregate: the verdicts are keyed as the provider keys the pull requests of the delivery's repository.
+		const verdicts = new Map(
+			[...(input.pullRequestChecks ?? [])].map(([number, checks]) => [issueKey(repo, number, repo), checks])
+		);
 		const applied: BoardStatusApplied[] = [];
 		const failed: BoardStatusFailure[] = [];
 		for (const declared of boards) {
@@ -66,7 +82,7 @@ export async function runBoardStatus(input: RunBoardStatusInput): Promise<RunBoa
 			if (!board) continue;
 			const onBoard = (await items(owner, board, declared.template)).filter((i) => keys.has(i.key));
 			for (const item of onBoard) {
-				let current: BoardItem = item;
+				let current: BoardItem = withVerdicts(item, verdicts);
 				const move = async (key: string, to: string): Promise<void> => {
 					const result = await setStatus(owner, board, key, to);
 					if (result.status !== to) throw new Error(`refused: still ${result.status}`);

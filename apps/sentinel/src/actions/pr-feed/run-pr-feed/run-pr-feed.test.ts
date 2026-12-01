@@ -192,3 +192,49 @@ describe("runPrFeed", () => {
 		expect(await repoFails.go(pr())).toEqual({ status: "fail", reason: "404" });
 	});
 });
+
+describe("runPrFeed's reader of CI for a repo with no aggregate (holocron#2757)", () => {
+	function withBase() {
+		const t = setup();
+		t.client.pulls.getPullRequest.mockImplementation(async (_repo: string, number: number) => ({
+			number,
+			title: `pr ${number}`,
+			state: "open",
+			merged_at: null,
+			html_url: "u",
+			head: { ref: "b", sha: "s" },
+			base: { ref: "alpha" },
+		}));
+		return t;
+	}
+
+	it("reads CI through the given reader for a pull request with no aggregate run, and tags the post by it", async () => {
+		const t = withBase();
+		const requiredCi = vi.fn(async () => "failing" as const);
+		const out = await runPrFeed({
+			client: t.client as unknown as GitHubClient,
+			env: ENV,
+			repo: "acme/widgets",
+			trigger: pr(),
+			loadFeed: t.loadFeed,
+			requiredCi,
+		});
+		expect(out).toMatchObject({ status: "ok" });
+		expect(requiredCi).toHaveBeenCalledWith({ baseRef: "alpha", sha: "s", checkRuns: [] });
+		expect(t.n.updateDiscussion).toHaveBeenCalledWith(
+			"prs",
+			"acme/widgets#1",
+			expect.objectContaining({ state: "failing" })
+		);
+	});
+
+	it("builds its own reader when given none, which leaves the feed's reading alone where the config cannot be read", async () => {
+		const t = withBase();
+		expect(await t.go(pr())).toMatchObject({ status: "ok" });
+		expect(t.n.updateDiscussion).toHaveBeenCalledWith(
+			"prs",
+			"acme/widgets#1",
+			expect.not.objectContaining({ state: "failing" })
+		);
+	});
+});

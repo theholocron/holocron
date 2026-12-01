@@ -79,6 +79,8 @@ export const SENTINEL_PR_FEED_CHECK_NAME = "ci / Required checks";
 export const SENTINEL_CI_AGGREGATE_SHADOW_NAME = "ci / Required checks (sentinel)";
 /** Logged once per `ci` aggregate delivery, whatever its result (SPEC-0099) — never hand-copy this string elsewhere. */
 export const SENTINEL_CI_AGGREGATE_LOG_MSG = "runCiAggregate: finished";
+/** Logged once per finished check run of a repo with no aggregate that was judged, or that Sentinel left alone because it could not read a config (holocron#2757) — never hand-copy this string elsewhere. */
+export const SENTINEL_REQUIRED_CHECKS_LOG_MSG = "runRequiredChecks: finished";
 /** Logged (and linked to) once `postEditorConfigCheck()` actually posts — never hand-copy this string elsewhere. */
 export const SENTINEL_EDITORCONFIG_LOG_MSG = "postEditorConfigCheck: posted";
 /** Logged once `commitEditorConfigFix()` actually commits a fix — never hand-copy this string elsewhere. */
