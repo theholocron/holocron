@@ -1,3 +1,21 @@
+## [5.0.0-alpha.574](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.573...v5.0.0-alpha.574) (2026-12-01)
+
+### Features
+
+* **config:** ✨ ⚙️ declare the No Project and No Milestone issue views ([#2751](https://github.com/theholocron/holocron/issues/2751)) ([0a86034](https://github.com/theholocron/holocron/commit/0a860346cc375fb28517ec272b19c7d1b5218d25)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
+### Bug Fixes
+
+* **cli:** 🐛 doctor repo ends a view row with its link and lists the settings ([#2750](https://github.com/theholocron/holocron/issues/2750)) ([ed5ff73](https://github.com/theholocron/holocron/commit/ed5ff738d3f274a53f4531d185550483334fa4d1)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
+### Documentation
+
+* **specs:** spec for reading green checks without an aggregate ([#2749](https://github.com/theholocron/holocron/issues/2749)) ([560fe3b](https://github.com/theholocron/holocron/commit/560fe3b40d4643e586dddb69182a11905e5e04d8)), references [#2748](https://github.com/theholocron/holocron/issues/2748)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2752](https://github.com/theholocron/holocron/issues/2752)) ([0408cd2](https://github.com/theholocron/holocron/commit/0408cd29844b79833a3b5ce07424a99f3d93d019))
+
 ## [5.0.0-alpha.573](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.572...v5.0.0-alpha.573) (2026-11-30)
 
 ### Features
