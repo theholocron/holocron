@@ -371,7 +371,8 @@
                 "termsUrl": "https://docs.theholocron.dev/holocron/legal/terms/",
                 "privacyUrl": "https://docs.theholocron.dev/holocron/legal/privacy/",
                 "intents": {
-                  "members": true
+                  "members": true,
+                  "messageContent": true
                 }
               },
               "links": {

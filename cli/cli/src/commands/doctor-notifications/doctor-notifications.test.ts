@@ -1547,6 +1547,26 @@ describe("runDoctorNotifications — bot application", () => {
 		);
 	});
 
+	it("checks the Message Content Intent when the layout declares it", async () => {
+		const have = (messageContent: boolean) => ({
+			...same,
+			application: { ...same.application, intents: { members: true, messageContent } },
+		});
+		const layout = withApp({ intents: { messageContent: true } });
+		expect(check(await setup(fakeNotifications({ layout, found: have(true) })).run()).problems).toEqual([]);
+		expect(check(await setup(fakeNotifications({ layout, found: have(false) })).run()).problems).toEqual([
+			"the Message Content Intent is off but the layout says on (`holocron setup notifications` changes it)",
+		]);
+		const missing = { ...same, application: { ...same.application, intents: undefined } };
+		expect(
+			check(await setup(fakeNotifications({ layout, found: missing as typeof same })).run()).problems[0]
+		).toContain("Message Content Intent is off but");
+		const wantOff = withApp({ intents: { messageContent: false } });
+		expect(
+			check(await setup(fakeNotifications({ layout: wantOff, found: have(true) })).run()).problems[0]
+		).toContain("is on but the layout says off");
+	});
+
 	it("checks the redirect URIs the layout names, saying what to add and where", async () => {
 		const layout = withApp({ redirectUris: ["http://localhost:53682/callback"] });
 		const none = { ...same, application: { ...same.application, redirectUris: [] } };

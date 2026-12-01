@@ -624,7 +624,10 @@ export class DiscordNotifications implements Notifications {
 					...(app.role_connections_verification_url
 						? { roleConnectionsUrl: app.role_connections_verification_url }
 						: {}),
-					intents: { members: DiscordNotifications.membersIntentOn(app.flags ?? 0) },
+					intents: {
+						members: DiscordNotifications.membersIntentOn(app.flags ?? 0),
+						messageContent: DiscordNotifications.messageContentIntentOn(app.flags ?? 0),
+					},
 					redirectUris: app.redirect_uris ?? [],
 				};
 			} catch (err) {
@@ -1652,14 +1655,28 @@ export class DiscordNotifications implements Notifications {
 			}
 		}
 		const flagsNow = current.flags ?? 0;
+		// Both intents live in the one `flags` field, so each one owns its bit and keeps every other.
+		let flagsWanted = flagsNow;
 		const membersWanted = app.intents?.members;
 		if (membersWanted !== undefined && membersWanted !== DiscordNotifications.membersIntentOn(flagsNow)) {
 			// The `Limited` bit is the portal toggle of an unverified app; a verified app's plain bit is Discord's to change.
-			body.flags = membersWanted
-				? flagsNow | ApplicationFlag.GatewayGuildMembersLimited
-				: flagsNow & ~ApplicationFlag.GatewayGuildMembersLimited;
+			flagsWanted = membersWanted
+				? flagsWanted | ApplicationFlag.GatewayGuildMembersLimited
+				: flagsWanted & ~ApplicationFlag.GatewayGuildMembersLimited;
 			updated.push("intents");
 		}
+		const messageContentWanted = app.intents?.messageContent;
+		if (
+			messageContentWanted !== undefined &&
+			messageContentWanted !== DiscordNotifications.messageContentIntentOn(flagsNow)
+		) {
+			// Same as above: the `Limited` bit is the unverified app's toggle.
+			flagsWanted = messageContentWanted
+				? flagsWanted | ApplicationFlag.GatewayMessageContentLimited
+				: flagsWanted & ~ApplicationFlag.GatewayMessageContentLimited;
+			updated.push("message content intent");
+		}
+		if (flagsWanted !== flagsNow) body.flags = flagsWanted;
 		// The API accepts a write to the redirect URIs and ignores it, so they can only be reported.
 		const missing = (app.redirectUris ?? []).filter((uri) => !(current.redirect_uris ?? []).includes(uri));
 		const todo = missing.map(
@@ -1692,6 +1709,8 @@ export class DiscordNotifications implements Notifications {
 			if (name === "tags") return set(after.tags ?? []) !== set(app.tags!);
 			if (name === "intents")
 				return DiscordNotifications.membersIntentOn(after.flags ?? 0) !== app.intents!.members;
+			if (name === "message content intent")
+				return DiscordNotifications.messageContentIntentOn(after.flags ?? 0) !== app.intents!.messageContent;
 			if (name === "install") {
 				return (
 					!after.install_params ||
@@ -1716,9 +1735,17 @@ export class DiscordNotifications implements Notifications {
 		return (flags & (ApplicationFlag.GatewayGuildMembers | ApplicationFlag.GatewayGuildMembersLimited)) !== 0;
 	}
 
+	/** Whether the Message Content Intent is on: the unverified app's toggle, or the verified app's own bit. */
+	private static messageContentIntentOn(flags: number): boolean {
+		return (flags & (ApplicationFlag.GatewayMessageContent | ApplicationFlag.GatewayMessageContentLimited)) !== 0;
+	}
+
 	validateLayout(layout: NotificationsLayout): string | undefined {
 		const app = layout.application;
 		if (app) {
+			for (const [name, value] of Object.entries(app.intents ?? {})) {
+				if (typeof value !== "boolean") return `application: \`intents.${name}\` must be true or false`;
+			}
 			if (app.description !== undefined && app.description.length > 400) {
 				return `application: \`description\` is ${app.description.length} characters; Discord allows up to 400`;
 			}

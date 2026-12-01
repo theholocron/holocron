@@ -765,15 +765,16 @@ Pinned messages are declared under the provider's `layout` as `pinned: [{ channe
 
 Config shape added for role sync and sign-in (all under the provider's `layout`):
 
-| Field                         | Meaning                                                                                                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `testChannel`                 | The channel (it must declare a webhook) the doctor posts its one self-removing test message to.                                                             |
-| `roles[].team`                | A GitHub team slug. The role follows that team: given to linked members, taken from linked people who left. Never touches holders nobody has linked.        |
-| `links.hostedUrl`             | A hosted sign-in service (Sentinel). `link` asks `<hostedUrl>/api/link` and uses it when it answers `{ "service": "link" }`; otherwise it signs in locally. |
-| `links.localPort`             | The port of the local sign-in listener (default `53682`, bound to `127.0.0.1` only).                                                                        |
-| `links.repo` / `links.path`   | Where the links file lives (default `<org>/.github-private` and `notifications/<provider>-links.json`).                                                     |
-| `application.intents.members` | Switches the Server Members Intent on or off (needed to list who holds a role).                                                                             |
-| `application.redirectUris`    | Redirect URIs that must be registered. Check-only: the API cannot set them, so `setup` and the doctor say what to add in the developer portal.              |
+| Field                                | Meaning                                                                                                                                                     |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `testChannel`                        | The channel (it must declare a webhook) the doctor posts its one self-removing test message to.                                                             |
+| `roles[].team`                       | A GitHub team slug. The role follows that team: given to linked members, taken from linked people who left. Never touches holders nobody has linked.        |
+| `links.hostedUrl`                    | A hosted sign-in service (Sentinel). `link` asks `<hostedUrl>/api/link` and uses it when it answers `{ "service": "link" }`; otherwise it signs in locally. |
+| `links.localPort`                    | The port of the local sign-in listener (default `53682`, bound to `127.0.0.1` only).                                                                        |
+| `links.repo` / `links.path`          | Where the links file lives (default `<org>/.github-private` and `notifications/<provider>-links.json`).                                                     |
+| `application.intents.members`        | Switches the Server Members Intent on or off (needed to list who holds a role).                                                                             |
+| `application.intents.messageContent` | Switches the Message Content Intent on or off (needed to read message text and embeds).                                                                     |
+| `application.redirectUris`           | Redirect URIs that must be registered. Check-only: the API cannot set them, so `setup` and the doctor say what to add in the developer portal.              |
 
 The links file is `{ "version": 1, "links": [{ "github": "<id>", "login": "<login>", "member": "<id>" }] }`: two public ids per person.
 It is read and written through the `source` capability with the `github.user-sync` token (fine-grained, **only** the
