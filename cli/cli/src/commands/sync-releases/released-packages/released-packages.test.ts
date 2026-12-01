@@ -7,10 +7,25 @@ import { makeTempWorkspace } from "../../publish/publish.fixtures.js";
 import { distTagOf, releasedPackages } from "./released-packages.js";
 
 const git = (cwd: string, ...args: string[]) =>
-	execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
-		cwd,
-		encoding: "utf8",
-	}).trim();
+	// Signing off: a machine with `commit.gpgsign` set globally would otherwise fail the temporary repo's commits.
+	execFileSync(
+		"git",
+		[
+			"-c",
+			"user.name=t",
+			"-c",
+			"user.email=t@example.com",
+			"-c",
+			"commit.gpgsign=false",
+			"-c",
+			"tag.gpgsign=false",
+			...args,
+		],
+		{
+			cwd,
+			encoding: "utf8",
+		}
+	).trim();
 
 const pkg = (name: string, version: string, extra: Record<string, unknown> = {}) => ({ name, version, ...extra });
 
