@@ -40,6 +40,7 @@ const EVERY_COMMAND = [
 	"publish bump-versions",
 	"publish tag",
 	"publish package",
+	"publish approve",
 	"install skills",
 	"remove skill",
 	"update skills",

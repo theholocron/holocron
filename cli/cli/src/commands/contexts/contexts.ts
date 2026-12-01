@@ -37,6 +37,7 @@ export const COMMAND_CONTEXTS = {
 	"publish bump-versions": "global",
 	"publish tag": "global",
 	"publish package": "global",
+	"publish approve": "global",
 	"install skills": "global",
 	"remove skill": "global",
 	"update skills": "global",

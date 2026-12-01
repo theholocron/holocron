@@ -1,0 +1,25 @@
+---
+title: "publish approve"
+description: Approve the npm stages that a first publish with a stage-only token left pending.
+---
+
+```bash
+holocron publish approve [--otp <code>] [--yes] [--group <folder> | --exclude-group <folder>...] [--package <name or folder>...] [--dry-run]
+```
+
+[`publish package --initial`](/holocron/commands/publish-package/) with a stage-only npm token (`HOLOCRON_NPM_TOKEN`) uploads each new package with `npm stage publish` and approves nothing: a staged version stays private until a maintainer approves it with 2FA. `publish approve` is that step, so you do not type one `npm stage approve <id>` per package.
+
+What it does:
+
+1. Checks `npm --version` is 11.15.0 or later, then runs `npm stage list`.
+2. Keeps the stages whose package name belongs to this repository (the public packages the workspace discovers, narrowed by `--group`, `--exclude-group` and `--package` the way `publish package` narrows them) and whose status is still pending. A status of `approved`, `rejected`, `published`, `cancelled` or `expired` is over; any other status (npm shows `validating` while it checks an upload) counts as pending.
+3. Prints one row per stage (package, version, id, status) and asks once. `--yes` skips the question; without a terminal and without `--yes` the command stops with an error and approves nothing.
+4. Runs `npm stage approve <id>` for each. `--otp <code>` is handed to every approval and redacted from everything printed; without it npm asks for the code itself on your terminal.
+
+A failed approval is a failing row and the next one still runs; the exit code is non-zero when any failed. A rerun finds only what is still pending, and nothing pending is a success. `--dry-run` lists what it would approve and approves nothing.
+
+## Your own npm session, never the token
+
+Approving needs the maintainer's own logged-in npm session (`npm login`) and 2FA. The command never reads `HOLOCRON_NPM_TOKEN` or `NPM_TOKEN`, and it drops both, npm's registry auth variable and `HOLOCRON_OTP` from the environment of the `npm` it starts. It does not stage, publish or log in: if `npm stage list` fails, it stops with a failing row that says to run `npm login`.
+
+The same stages can be approved on npmjs.com, in the Staged Packages tab of each package.

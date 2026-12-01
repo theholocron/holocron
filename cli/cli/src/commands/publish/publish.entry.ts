@@ -11,7 +11,7 @@ const PUBLISH_TAG_OPTION: OptionPrompt = {
 	message: "npm dist-tag (blank = alpha for a bootstrap publish, latest otherwise):",
 };
 
-const PUBLISH_OTP_OPTION: OptionPrompt = {
+export const PUBLISH_OTP_OPTION: OptionPrompt = {
 	key: "otp",
 	flag: "--otp",
 	type: "password",
