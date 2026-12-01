@@ -1,3 +1,9 @@
+## [5.0.0-alpha.580](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.579...v5.0.0-alpha.580) (2026-12-01)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 one required-checks verdict per commit per burst ([#2793](https://github.com/theholocron/holocron/issues/2793)) ([502bb78](https://github.com/theholocron/holocron/commit/502bb78b7393762dba5bb4d26b9cada70f61215f)), closes [#2792](https://github.com/theholocron/holocron/issues/2792), references [#2792](https://github.com/theholocron/holocron/issues/2792)
+
 ## [5.0.0-alpha.579](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.578...v5.0.0-alpha.579) (2026-12-01)
 
 ### Features
