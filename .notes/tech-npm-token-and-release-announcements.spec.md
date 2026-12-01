@@ -25,8 +25,10 @@ or the Staged Packages tab). A **stage-only** granular token can stage and canno
 
 Verified by hand on 2026-12-01: a stage-only token scoped to `@theholocron` (no 2FA bypass, no IP range, no org
 permission) ran `npm stage publish` for `@theholocron/stage-test`, a package that did not exist, and got a stage id with
-status `validating`. Nothing was published. The docs say a new package also gets a public placeholder version
-`0.0.0-stage`; that was not looked at.
+status `validating`. No real version was published. npm's docs say a new package's name also appears on the registry with
+a public placeholder version, `0.0.0-stage`, until the stage is approved or rejected; that was not looked at on the
+registry. It cannot be avoided from here (a package that has never existed must exist to be staged), so staging a new
+package makes its name visible before anyone approves it.
 
 - **The token.** Made in the npmjs.com web UI (no API): Read and write (stage only), `@theholocron` scope, 2FA bypass
   unchecked, a short expiry. It is a rotating secret.
@@ -37,9 +39,15 @@ status `validating`. Nothing was published. The docs say a new package also gets
   written) instead of publishing, then prints one `npm stage approve <id>` per package and the Staged Packages link. The
   person approves each, which asks for 2FA, so the command removes the browser login and the upload, not the approval. It
   publishes nothing itself. With no token, behaviour is as today (web login, direct publish). A package that exists is
-  never staged by this path. `npm whoami` runs first, so an expired token is reported by name.
-- **Requirements the command checks.** `npm --version` of 11.15 or later; the command names the version it needs and
-  stops, and does not fetch a newer npm itself.
+  never staged by this path. `npm whoami` runs first, so an expired token is reported by name. The dist-tag the run
+  uses (`--tag`, `alpha` by default for `--initial`) is passed to `npm stage publish`, so approving applies it.
+- **Partial runs and reruns.** When a later package fails to stage, the ones already staged are still reported, each with
+  its stage id and `npm stage approve <id>` line, and the exit is a failure. A rerun does not stage them twice: before
+  staging it reads `npm stage list` (id, package name, version, status) and reports a pending stage for the same name and
+  version again instead of uploading it. A package whose only version on npm is the `0.0.0-stage` placeholder is not
+  counted as already published, so the existing-package filter does not skip it.
+- **Requirements the command checks.** `npm --version` of 11.15 or later and `node --version` of 22.14 or later; the
+  command names the version it needs and stops, and does not fetch a newer npm itself.
 - **Steady state is untouched.** Releases stay on OIDC trusted publishing. The existing "revoke this token" reminder
   (`print-next-steps.ts`) stays, now naming the token's expiry.
 - **`doctor tokens`.** The token joins the expectations with its rotation (`rotation`, expiry) so it fails when due. npm
@@ -52,16 +60,25 @@ status `validating`. Nothing was published. The docs say a new package also gets
 
 1. **What was published.** `--from <sha> --to <sha>` (the release's `previous` and `commit` outputs, as `deploy on-release`
    takes them). A package is published when its `version` in `package.json` differs between the two commits and it is
-   public (not `private`, not an app). Each is a `name`, a `version` and the dist-tag (`latest` or `alpha`).
+   public (not `private`, not an app). Each is a `name`, a `version` and the dist-tag (`latest` or `alpha`). The first
+   release has no earlier tag, so `previous` is empty and `--from` is absent: every public package then counts as
+   published, and the announcement lists them all.
 2. **The post.** One message in the `releases` channel through its webhook (`Notifications.send()`): the release's name
    (the tag, or the group's tag), the count, the channel, and a link to the GitHub Release.
 3. **The thread.** The bot starts a thread on that message, named after the release, and posts one line per package
    (`@theholocron/cli 5.0.0-alpha.577`), in chunks under Discord's 2,000 character limit. A webhook cannot start a thread
    on a text channel's message, so this needs the bot token the Discord plugin already holds for provisioning, and the
-   Create Public Threads permission on `#releases`. It needs two new optional methods on `Notifications`: the webhook post
-   that returns the message id (`wait=true`), and `startThread(channel, messageId, name, lines)`; `send()` is unchanged.
+   Create Public Threads permission on `#releases`. It needs five new optional methods on `Notifications`, the ones in
+   `capabilities.type.ts`: `sendWithId(channel, message)` (the webhook post that returns the message, `wait=true`),
+   `findMessage(channel, marker)`, `startThread(message, name)`, `postToThread(threadId, lines)` and
+   `readThread(threadId)`; `send()` is unchanged.
 4. **Idempotent.** The message carries a marker with the release tag (the way incident posts do). A rerun finds it and
-   adds only the lines that are missing; it never posts twice.
+   adds only the lines that are missing; it never posts twice. `findMessage` reads back through the channel in pages of
+   100, up to 1,000 messages, before it decides there is no post, so newer chatter does not hide a release. A post older
+   than that counts as not found, and the cap is the stated limit. There is no lock: the release workflow's concurrency
+   group queues the runs of one ref, so two announcements of one release do not overlap there, and two started by hand at
+   the same moment could both post (accepted: the marker is looked up before each post, and a duplicate is a visible,
+   harmless message).
 5. **Where it runs.** A job in `ci/workflows/release.yml` after `release`, only when `commit` is not empty and the run is
    not a dry run. Like the deploy job, its failure fails only that job: the release is already on npm.
 6. **`--dry-run`** prints the message and the thread lines and posts nothing. **`doctor notifications`** gains a row

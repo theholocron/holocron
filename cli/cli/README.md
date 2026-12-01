@@ -770,6 +770,10 @@ Capability surface behind it (all optional, so providers without the concept omi
 - `Notifications.roleMembers(role)`, `addRoleMember(role, memberId)`, `removeRoleMember(role, memberId)`.
 - `Notifications.checkDelivery({ channel, name, category?, text })`: posts through a channel's webhook, reads the post back and removes it, and says which step fails.
 - `Notifications.signIn()` returning `{ authorizeUrl, complete }`: the provider-neutral shape of "prove which account you own".
+- `Notifications.sendWithId(channel, message)`, `findMessage(channel, marker)`, `startThread(message, name)`,
+  `postToThread(threadId, lines)` and `readThread(threadId)`: post a message and get it back as a `NotificationsPostedMessage`
+  (`id`, `channelId`, `threadId?`), find an earlier post by a marker in its text, start a thread on it, and write and read
+  the thread. Looking up and then posting is not atomic; a caller serialises its own runs.
 - `Notifications.ensureApplication` returns `{ updated, todo? }`; each `todo` is a step only a person can do (a portal setting
   the API ignores) and is reported as a failure until done.
 

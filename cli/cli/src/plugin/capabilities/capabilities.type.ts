@@ -3540,6 +3540,16 @@ export interface NotificationsDelivery {
 	problems: string[];
 }
 
+/** A message a provider made or found, as {@link Notifications.sendWithId} and {@link Notifications.findMessage} report it. */
+export interface NotificationsPostedMessage {
+	/** The provider's id for the message; for Discord, the message id. */
+	id: string;
+	/** The id of the channel it is in; for Discord, the channel id. */
+	channelId: string;
+	/** The thread started on it, when it has one. Set by `findMessage`; absent on a message `sendWithId` just made. */
+	threadId?: string;
+}
+
 /** A member of the server, as {@link Notifications.roleMembers} reports it. */
 export interface NotificationsMember {
 	/** The provider's id for them; for Discord, the user id. */
@@ -3558,6 +3568,37 @@ export interface Notifications extends ProviderIdentity {
 	 * Discord webhook url-name, etc.); adapters resolve from config.
 	 */
 	send(channel: string, message: string): Promise<void>;
+
+	/**
+	 * Like {@link Notifications.send}, but waits for the provider and returns the message it made, so a caller can
+	 * thread on it or find it again. Optional: a provider that cannot read its own post back omits it.
+	 */
+	sendWithId?(channel: string, message: string): Promise<NotificationsPostedMessage>;
+
+	/**
+	 * Find the newest message in `channel` whose text contains `marker`, and the thread started on it when it has one.
+	 * Reads the channel's history, newest first and a page at a time, up to the provider's cap (1,000 messages for
+	 * Discord), so it needs the provider's bot credentials, not the posting URL. Undefined when no message within the cap
+	 * carries the marker, which a caller treats as "not posted yet": a post older than the cap is posted again.
+	 *
+	 * Looking a post up and then making it is not atomic, and neither is reading a thread and then posting the lines it
+	 * lacks: two callers working on the same marker at the same moment can both post. The provider does not lock; a
+	 * caller serialises its own runs (the release workflow's concurrency group does for `sync releases`).
+	 */
+	findMessage?(channel: string, marker: string): Promise<NotificationsPostedMessage | undefined>;
+
+	/**
+	 * Start a thread on a message `sendWithId` or `findMessage` returned. Needs the permission to create threads in
+	 * the channel; the error says so when the bot lacks it. A message that already has a thread is an error, so callers
+	 * look at `NotificationsPostedMessage.threadId` first.
+	 */
+	startThread?(message: NotificationsPostedMessage, name: string): Promise<{ id: string }>;
+
+	/** Post `lines` into a thread, one message per chunk that fits the provider's limit (2,000 characters for Discord). */
+	postToThread?(threadId: string, lines: string[]): Promise<void>;
+
+	/** The text of the messages in a thread, oldest first, so a rerun can post only the lines that are missing. */
+	readThread?(threadId: string): Promise<string[]>;
 
 	/**
 	 * The server layout the owner declared for this provider, if any. Read by
