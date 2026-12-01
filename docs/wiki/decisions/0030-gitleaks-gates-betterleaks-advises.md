@@ -67,7 +67,7 @@ When v2 is stable: bump the pin, drop `continue-on-error`, and retire gitleaks. 
 
 ### Gitleaks only
 
-- Good, because it is simple and stable.
+- Good, because it is plain and stable.
 - Bad, because there is no evidence about the successor before gitleaks ages out.
 
 ### Replace now

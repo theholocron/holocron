@@ -86,4 +86,4 @@ rules:
 ### Combined files per suite
 
 - Good, because fewer files.
-- Bad, because a disabled job still shows in the checks.
+- Bad, because a turned-off job still shows in the checks.

@@ -60,7 +60,7 @@ idempotent, or must not be dispatched on a period shorter than its run.
 
 - The App needs Actions read and write, set by hand on each existing App.
 - GitHub keeps one pending run per concurrency group, so several dispatches during a running sync collapse into one.
-- Not verified live: that Vercel fires the cron every ten minutes on this plan, and that the installation token can dispatch.
+- Not verified live: that Vercel runs the cron every ten minutes on this plan, and that the installation token can dispatch.
 
 ## Trade-offs of the Options
 

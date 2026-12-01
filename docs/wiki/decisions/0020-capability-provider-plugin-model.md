@@ -55,7 +55,7 @@ the method and a provider without it is a skipped step, not a failure.
 ### Positive Consequences
 
 - A swap is a provider entry and a plugin. Commands, templates and config keep their shape.
-- `single` and `many` are first-class, so two notification providers or two analytics sinks need no special case.
+- `single` and `many` are first-class, so two notification providers or two analytics sinks need no extra code.
 - Optional methods let a capability grow (`ensureRelaySource`, `checkEmoji`) without breaking existing plugins.
 
 ### Negative Consequences
@@ -75,7 +75,7 @@ the method and a provider without it is a skipped step, not a failure.
 
 ### One package per vendor
 
-- Good, because it is simple to install one vendor.
+- Good, because installing one vendor means installing one package.
 - Bad, because a vendor with several capabilities is either duplicated per capability or loses the capability model.
 
 ### One package per capability

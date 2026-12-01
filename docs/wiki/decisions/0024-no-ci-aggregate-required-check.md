@@ -62,7 +62,7 @@ the tasks drift apart. The aggregate, `reconcile ci` and `doctor ci --shadow` st
   timeout, the board never reaches In Review by itself, and the `#prs` feed posts no CI message. The agent rules still say
   to wait for the aggregate. `tech-checks-without-aggregate` (draft, #2748) decides to compute "green" from the newest run
   of each required check; it is not built.
-- The Sentinel aggregate code remains and has to be kept working without being used here.
+- The Sentinel aggregate code stays and has to be kept working without being used here.
 
 ## Trade-offs of the Options
 

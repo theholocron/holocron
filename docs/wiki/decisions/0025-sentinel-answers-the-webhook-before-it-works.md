@@ -21,7 +21,7 @@ tags: [sentinel, webhooks, vercel]
 ## Context and Problem Statement
 
 GitHub waits about 10 seconds for a webhook delivery to answer. A pull request's work (checks, feed, board, labels,
-aggregate) takes tens of seconds, so production deliveries timed out. A timed-out delivery shows as failed in GitHub and
+aggregate) takes tens of seconds, so production deliveries timed out. A timed-out delivery shows as an error in GitHub and
 can be redelivered, so the work was repeated, and the repeats multiplied the load.
 
 ## Decision Drivers
@@ -54,7 +54,7 @@ is the response.
 
 ### Negative Consequences
 
-- A failed run is `202` in GitHub's deliveries. `doctor github-app`'s `deliveries` row and `redeliver webhooks` no longer see
+- A run that errors is `202` in GitHub's deliveries. `doctor github-app`'s `deliveries` row and `redeliver webhooks` no longer see
   it; only the log lines and the error tracker do.
 - The work now depends on the platform keeping the function alive after the response, bounded by `maxDuration`.
 - Not verified on the live deployment: that the request-context global is present in the Node runtime, and that the plan
