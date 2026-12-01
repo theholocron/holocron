@@ -1,6 +1,6 @@
 ---
 id: SPEC-0118
-status: draft
+status: accepted
 issue: theholocron/holocron#2748
 blocked-by: []
 related:
@@ -23,7 +23,7 @@ discussion:
 - The #prs forum gets no CI message, because that message is posted when the aggregate finishes.
 - The agent rules (`.holocron/org.md`, step 3 of "Keeping the project board true"; `CLAUDE.md`) still say to wait for the aggregate.
 
-None of this is a crash. Each reader treats "no such run" as "not posted yet" or as nothing to do, which is right while an aggregate is on its way and wrong when the repo has declared there will never be one. This spec lists the readers, says what each does today, and offers ways to let "green" mean something in a repo with no aggregate. The reader code is read-only evidence here; nothing was run against a live service.
+None of this stops the program. Each reader treats "no such run" as "not posted yet" or as nothing to do, which is right while an aggregate is on its way and wrong when the repo has declared there will never be one. This spec lists the readers, says what each does today, and offers ways to let "green" mean something in a repo with no aggregate. The reader code is read-only evidence here; nothing was run against a live service.
 
 ## How the aggregate is declared and read
 
@@ -143,7 +143,7 @@ None. `aggregatePoster()` is `actions` or `sentinel`, so every reader takes the 
 ## Failure modes
 
 - **A required check that never posts for a path-filtered change.** A thin caller with `paths:` posts nothing when no path matches, so `expected` names a check that does not exist for that commit. The aggregate's answer today is `missing`, then a failure at its deadline (30 minutes). Without an aggregate, a ruleset that requires that context blocks the merge too ("Expected, waiting for status"), so the repo has the same property; a reader must not report green over it. Recommendation: `missing` is `pending`, and `close work --wait` fails at its timeout naming the check, as the aggregate does. Whether a path-filtered task should be dropped from the required list is the ruleset's question and out of scope (Decision 3). Not verified: how many required tasks in this repo have path filters.
-- **A check that is re-run.** The newest run of each name counts (latest `started_at`, then id), as in `newestCheckRuns()` and `readPullRequestChecks()`. A first run that failed and a re-run that is still going is `pending`, not `failure`; a re-run that went green is `success`.
+- **A check that is re-run.** The newest run of each name counts (latest `started_at`, then id), as in `newestCheckRuns()` and `readPullRequestChecks()`. A first run that did not pass and a re-run that is still going is `pending`, not `failure`; a re-run that went green is `success`.
 - **A cancelled run.** `cancelled` is `pending` in the plugin (a superseded run), and a `failure` in `evaluateAggregate()` unless it is not the newest. Option A reads a cancelled newest run as `pending` and tests it (Decision 6).
 - **Skipped and neutral checks.** `skipped` and `neutral` pass in `evaluateAggregate()`. A required check that is skipped on purpose therefore counts as green, as it does for the aggregate (GitHub treating a skipped required check as passing is its documented behaviour but is not verified here). `readPullRequestChecks()` today maps a `skipped` aggregate to `none`; for individual checks the passing set is the aggregate's.
 - **A name that matches by prefix.** `expected` ids match a run named `<id> / ...`, so a sibling check with the same prefix is read as part of that task, as the aggregate already does.

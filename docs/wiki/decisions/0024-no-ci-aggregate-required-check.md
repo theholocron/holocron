@@ -6,7 +6,7 @@ date: 2026-11-30
 owners: []
 specs:
   - .notes/process-sentinel-posts-ci.spec.md
-  - .notes/tech-checks-without-aggregate.spec.md
+  - docs/wiki/specifications/tech-checks-without-aggregate.spec.md
 discussion:
   url: https://discord.com/channels/1303969001822486568/1577145000968589432
 supersedes: []
@@ -58,10 +58,12 @@ the tasks drift apart. The aggregate, `reconcile ci` and `doctor ci --shadow` st
 ### Negative Consequences
 
 - A rename or a new required task now needs `repo.requiredChecks` updated, enforced by a test, not derived.
-- Readers that look for exactly `ci / Required checks` never see a verdict here: `close work --wait` waits out its
-  timeout, the board never reaches In Review by itself, and the `#prs` feed posts no CI message. The agent rules still say
-  to wait for the aggregate. `tech-checks-without-aggregate` (draft, #2748) decides to compute "green" from the newest run
-  of each required check; it is not built.
+- Readers that looked for exactly `ci / Required checks` saw no verdict here: `close work --wait` waited out its
+  timeout, the board never reached In Review by itself, and the `#prs` feed posted no CI message. #2748
+  (`tech-checks-without-aggregate`) fixed that: one verdict, computed from the newest run of each required check, is read
+  by `close work`, the board and Sentinel's feed when the repo has no aggregate (#2759, #2760, #2764, #2768, #2773,
+  #2776). The aggregate is still read when a repo has one. Not verified live: a real pull request moving to In Review in
+  this repo on its own.
 - The Sentinel aggregate code stays and has to be kept working without being used here.
 
 ## Trade-offs of the Options
