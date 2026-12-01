@@ -43,9 +43,11 @@ answer read as if it did.
 
 ## Decision Outcome
 
-Chosen option: **rotate by expiry, 366 days**. A GitHub token is due when it nears the date it was made to expire:
-`holocron doctor tokens` fails a token with fewer than 14 days left (about day 352), and `holocron doctor secrets --verify`
-fails one with 7 days or fewer. The 90-day age rule stays the default for providers that expose a creation date (Cloudflare
+Chosen option: **rotate by expiry, 366 days**. A GitHub token is due when it nears the date it was made to expire. Two
+things read that date: `holocron doctor secrets --verify` fails a token with 7 days or fewer left (the `check-tokens`
+task runs it daily in CI), and `holocron provider github whoami` prints the days left and flags fewer than 14.
+`holocron doctor tokens` runs the permission probe for a GitHub token and does not read its expiry, so it gives no
+warning for one. The 90-day age rule stays the default for providers that expose a creation date (Cloudflare
 and others) and for the agent's Service Account token file, whose age `doctor agent` reads from the file's modified time
 (a proxy).
 
@@ -57,8 +59,10 @@ and others) and for the agent's Service Account token file, whose age `doctor ag
 ### Negative Consequences
 
 - A leaked GitHub token stays valid for up to a year unless it is revoked by hand, longer than the 90-day default.
+- The warning comes 7 days ahead, from the daily CI run, not the 14 days the other providers get. Passing the expiry
+  through the GitHub probe to `tokenRotationRows()` would give `doctor tokens` the 14 day warning; it is not built.
 - Nothing flags a GitHub token made with a shorter or longer life than intended: the expiry check passes whatever date was
-  chosen, as long as 14 days remain.
+  chosen, as long as more than 7 days remain.
 
 ## Trade-offs of the Options
 
