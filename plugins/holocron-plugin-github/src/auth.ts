@@ -15,6 +15,15 @@ export const resolveIssuesToken = createFeatureResolver({
 	keyringKey: "github.issues",
 });
 
+/**
+ * Resolves the token for pull request operations (`HOLOCRON_PULLS_TOKEN`, keyring key `github.pulls`): open, change and
+ * read pull requests, with no administration. Optional: without it the `source` capability uses the admin token.
+ */
+export const resolvePullsToken = createFeatureResolver({
+	envName: "HOLOCRON_PULLS_TOKEN",
+	keyringKey: "github.pulls",
+});
+
 /** Resolves the token for syncing repo files and settings (`HOLOCRON_SYNC_TOKEN`, keyring key `github.sync`). */
 export const resolveSyncToken = createFeatureResolver({
 	envName: "HOLOCRON_SYNC_TOKEN",

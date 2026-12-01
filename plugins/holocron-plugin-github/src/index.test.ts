@@ -187,18 +187,19 @@ describe("projects capability", () => {
 });
 
 describe("the plugin's tokens export", () => {
-	it("marks only the release token optional, since only CI's release workflow reads it", () => {
+	it("marks the release and pull requests tokens optional: CI's release workflow and the agent layer alone hold them", () => {
 		const optional = tokens.filter((t) => t.optional === true).map((t) => t.envName);
-		expect(optional).toEqual(["HOLOCRON_RELEASE_TOKEN"]);
+		expect(optional).toEqual(["HOLOCRON_PULLS_TOKEN", "HOLOCRON_RELEASE_TOKEN"]);
 		expect(tokens.find((t) => t.envName === "HOLOCRON_RELEASE_TOKEN")).toMatchObject({
 			keyringKey: "github.release",
 		});
 	});
 
-	it("still lists every other token as needed", () => {
+	it("lists every token, release and pull requests included", () => {
 		expect(tokens.map((t) => t.envName)).toEqual([
 			"HOLOCRON_READ_TOKEN",
 			"HOLOCRON_ISSUES_TOKEN",
+			"HOLOCRON_PULLS_TOKEN",
 			"HOLOCRON_SYNC_TOKEN",
 			"HOLOCRON_RELEASE_TOKEN",
 			"HOLOCRON_ADMIN_TOKEN",
@@ -207,6 +208,49 @@ describe("the plugin's tokens export", () => {
 			"HOLOCRON_USER_SYNC_TOKEN",
 			"HOLOCRON_ORG_TOKEN",
 		]);
+	});
+});
+
+describe("source capability tokens", () => {
+	/** A plugin whose every request is answered `[]` and whose bearer tokens are recorded, in order. */
+	function plugin(env: Record<string, string>) {
+		const seen: string[] = [];
+		const fakeFetch: typeof fetch = async (_input, init) => {
+			seen.push(new Headers(init?.headers).get("authorization") ?? "");
+			return new Response("[]", { status: 200 });
+		};
+		return {
+			seen,
+			plugin: createPlugin({ repo: "theholocron/holocron", env, keyring: () => null, fetch: fakeFetch }),
+		};
+	}
+
+	it("opens and reads pull requests with the pull requests token and settings calls with the admin token", async () => {
+		const { seen, plugin: p } = plugin({ HOLOCRON_ADMIN_TOKEN: "admin", HOLOCRON_PULLS_TOKEN: "pulls" });
+		const source = p.capabilities.source();
+		await source.listPullRequests?.("open");
+		await source.syncTopics?.(["a"]).catch(() => undefined);
+		expect(seen[0]).toBe("Bearer pulls");
+		expect(seen[1]).toBe("Bearer admin");
+	});
+
+	it("uses the admin token for pull requests until the pull requests token is set", async () => {
+		const { seen, plugin: p } = plugin({ HOLOCRON_ADMIN_TOKEN: "admin" });
+		await p.capabilities.source().listPullRequests?.("open");
+		expect(seen).toEqual(["Bearer admin"]);
+	});
+
+	it("builds the source with only the pull requests token, which is what an agent holds, and uses it for every call", async () => {
+		const { seen, plugin: p } = plugin({ HOLOCRON_PULLS_TOKEN: "pulls" });
+		const source = p.capabilities.source();
+		await source.listPullRequests?.("open");
+		await source.syncTopics?.(["a"]).catch(() => undefined);
+		expect(seen).toEqual(["Bearer pulls", "Bearer pulls"]);
+	});
+
+	it("still names the admin token when neither is set", () => {
+		const { plugin: p } = plugin({});
+		expect(() => p.capabilities.source()).toThrow(/HOLOCRON_ADMIN_TOKEN/);
 	});
 });
 

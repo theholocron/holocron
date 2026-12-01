@@ -32,9 +32,15 @@ describe("the github tokens declaration", () => {
 		expect(layers("HOLOCRON_ADMIN_TOKEN")).toEqual(["local", "dev", "ci"]);
 	});
 
-	it("gives the agent layer the read and issues tokens only, with the same rules and none of the broad ones", () => {
+	it("gives the agent layer the read, issues and pull requests tokens only, with none of the broad ones", () => {
 		const held = tokenExpectations(tokens, { layer: "agent" }).map((e) => e.envName);
-		expect(held).toEqual(["HOLOCRON_READ_TOKEN", "HOLOCRON_ISSUES_TOKEN"]);
+		expect(held).toEqual(["HOLOCRON_READ_TOKEN", "HOLOCRON_ISSUES_TOKEN", "HOLOCRON_PULLS_TOKEN"]);
+		const [pulls] = tokenExpectations(tokens, { envName: "HOLOCRON_PULLS_TOKEN", layer: "agent" });
+		expect(pulls?.required).toEqual(["pull-requests", "contents"]);
+		expect(pulls?.absent).toEqual(["administration", "secrets", "environments", "actions"]);
+		for (const layer of ["local", "dev", "ci"] as const) {
+			expect(tokenExpectations(tokens, { envName: "HOLOCRON_PULLS_TOKEN", layer })).toEqual([]);
+		}
 		const [read] = tokenExpectations(tokens, { envName: "HOLOCRON_READ_TOKEN", layer: "agent" });
 		expect(read?.required).toEqual(["contents", "actions"]);
 		expect(read?.absent).toEqual(["administration", "secrets", "environments"]);

@@ -905,6 +905,7 @@ credential only affects that feature. Store them once in the OS keyring
 ```sh
 holocron new token github.read     ghp_xxx  # clone + CI run listing
 holocron new token github.issues   ghp_xxx  # issue management
+holocron new token github.pulls    ghp_xxx  # open and change pull requests (an agent's; the admin token is the fallback)
 holocron new token github.sync     ghp_xxx  # sync-github workflow templates
 holocron new token github.release  ghp_xxx  # semantic-release
 holocron new token github.admin    ghp_xxx  # setup, secrets, environments

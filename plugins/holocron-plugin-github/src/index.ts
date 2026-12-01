@@ -17,6 +17,7 @@ import {
 	resolveAdminToken,
 	resolveIssuesToken,
 	resolveOrgToken,
+	resolvePullsToken,
 	resolveReadToken,
 	resolveSecretsToken,
 	type ResolveTokenInput,
@@ -78,13 +79,19 @@ export interface PluginContext {
 
 // ── Capability factories ──────────────────────────────────────────────
 
-/** Builds the `source` capability; the optional clients cover org-level and user-sync access. */
-export function source(ctx: PluginContext, orgClient?: GitHubClient, userSyncClient?: GitHubClient): Source {
+/** Builds the `source` capability; the optional clients cover org-level, user-sync and pull request access. */
+export function source(
+	ctx: PluginContext,
+	orgClient?: GitHubClient,
+	userSyncClient?: GitHubClient,
+	pullsClient?: GitHubClient
+): Source {
 	return new GitHubSource(ctx.client, {
 		repo: ctx.repo,
 		repoRoot: ctx.repoRoot,
 		orgClient,
 		userSyncClient,
+		pullsClient,
 		baseUrl: ctx.options.baseUrl,
 		fetch: ctx.options.fetch,
 	});
@@ -169,6 +176,28 @@ export function createPlugin(options: GitHubPluginOptions) {
 		);
 	}
 
+	/**
+	 * Repository settings need the admin token; opening and changing pull requests need only `github.pulls`. Each prefers
+	 * its own token and falls back to the other, so a setup with only the admin token keeps working, and an agent that
+	 * holds only the pull requests token can still open pull requests (a settings call then answers 403). With neither
+	 * configured this fails exactly as the admin-token capabilities do.
+	 */
+	function makeSource(): Source {
+		const adminToken = tryResolve(resolveAdminToken);
+		const pullsToken = tryResolve(resolvePullsToken);
+		if (!adminToken && !pullsToken) resolveAdminToken(options); // throws the familiar AuthError
+		const clientFor = (token: string) =>
+			createGitHubClient({ token, baseUrl: options.baseUrl, fetch: options.fetch });
+		const repoClient = clientFor((adminToken ?? pullsToken)!);
+		const pullsClient = clientFor((pullsToken ?? adminToken)!);
+		return source(
+			{ options, client: repoClient, repo: options.repo, repoRoot: options.repoRoot ?? process.cwd() },
+			makeOrgClient(),
+			makeUserSyncClient(),
+			pullsClient
+		);
+	}
+
 	function makeOrgClient(): GitHubClient | undefined {
 		try {
 			const token = resolveOrgToken(options);
@@ -218,7 +247,7 @@ export function createPlugin(options: GitHubPluginOptions) {
 				}),
 		}),
 		capabilities: {
-			source: () => source(makeCtx(resolveAdminToken), makeOrgClient(), makeUserSyncClient()),
+			source: () => makeSource(),
 			ci: () => ci(makeCtx(resolveReadToken)),
 			secrets: () => makeSecrets(),
 			environments: () => environments(makeCtx(resolveAdminToken)),
