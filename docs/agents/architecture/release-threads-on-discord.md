@@ -26,9 +26,10 @@ All five are optional on `Notifications` (`cli/cli/src/plugin/capabilities/capab
 `@theholocron/discord-client`: `webhooks.executeAndWait` now returns `{ id, channel_id }`; `channels.messages` takes a
 `before` id; `DiscordChannelMessage.thread`; `channels.startThread`; `threads.post`; `threads.messages`. A 403 on a thread
 call becomes a `ProviderApiError` (status kept) whose message names the missing permission: Create Public Threads to start,
-Send Messages in Threads to post. The plugin peers on the client through the `peers` catalog (`^1.50.0`); the new calls
-are additive, so the floor was not raised here (raise it by hand in the PR that releases a client version the plugin
-needs).
+Send Messages in Threads to post. The plugin peers on the client through the `peers` catalog, and the floor is
+`^1.58.0-alpha.70` (#2818): `1.58.0-alpha.70` is the first release with these calls (`.69` has none of them), and a
+prerelease floor is needed because no stable `1.58.0` exists yet, so `^1.58.0` would match no published version. The
+range also accepts the stable `1.58.0` and later releases once they ship.
 
 ## Doctor
 
