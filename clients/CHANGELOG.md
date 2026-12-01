@@ -1,3 +1,13 @@
+## [1.58.0-alpha.70](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.69...clients-v1.58.0-alpha.70) (2026-12-01)
+
+### Features
+
+* **discord:** ✨ post a release message, thread on it and read it back ([#2789](https://github.com/theholocron/holocron/issues/2789)) ([5d7132b](https://github.com/theholocron/holocron/commit/5d7132b44d8e1be03e63968c9e5f024827a6346a)), references [#2777](https://github.com/theholocron/holocron/issues/2777)
+
+### Performance
+
+* **github-client:** ⚡ cache installation access tokens ([#2795](https://github.com/theholocron/holocron/issues/2795)) ([de2d6ba](https://github.com/theholocron/holocron/commit/de2d6bafe069eb7c08c605e7621b9697652cb6ac)), closes [#2794](https://github.com/theholocron/holocron/issues/2794), references [#2794](https://github.com/theholocron/holocron/issues/2794)
+
 ## [1.58.0-alpha.69](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.68...clients-v1.58.0-alpha.69) (2026-12-01)
 
 ### Bug Fixes
