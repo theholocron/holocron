@@ -694,4 +694,24 @@ export interface DiscordChannelMessage extends DiscordMessage {
 	webhook_id?: string;
 	/** Whether the message is pinned in its channel. */
 	pinned?: boolean;
+	/** The thread started on this message, when there is one. */
+	thread?: DiscordMessageThread;
+}
+
+/** The part of a thread's channel object a message carries in its `thread` field. */
+export interface DiscordMessageThread {
+	/** The thread's id, which is also the id of the channel its messages are posted in. */
+	id: string;
+	/** The thread's name. */
+	name?: string;
+	/** Id of the text channel the thread belongs to. */
+	parent_id?: string;
+}
+
+/** What `POST /channels/{id}/messages/{id}/threads` takes to start a thread on a message. */
+export interface StartThreadInput {
+	/** The thread's name, 1 to 100 characters. */
+	name: string;
+	/** Minutes of silence after which the thread archives: 60, 1440, 4320 or 10080. Defaults to 10080 (7 days). */
+	auto_archive_duration?: number;
 }

@@ -53,8 +53,15 @@ export function webhooks(base: string, f: typeof fetch) {
 			}
 		},
 
-		/** Posts and waits for Discord to answer with the message, so a check can read it back or delete it. */
-		executeAndWait: async (id: string, token: string, content: string): Promise<{ id: string }> => {
+		/**
+		 * Posts and waits (`?wait=true`) for Discord to answer with the message, so a check can read it back or
+		 * delete it, or a bot can start a thread on it. `channel_id` is the channel the webhook posts to.
+		 */
+		executeAndWait: async (
+			id: string,
+			token: string,
+			content: string
+		): Promise<{ id: string; channel_id: string }> => {
 			let res: Response;
 			try {
 				res = await f(`${base}/webhooks/${id}/${token}?wait=true`, {
@@ -69,7 +76,7 @@ export function webhooks(base: string, f: typeof fetch) {
 			if (!res.ok) {
 				throw new ProviderApiError(`Discord webhook POST failed (${res.status})`, res.status, undefined);
 			}
-			return res.json() as Promise<{ id: string }>;
+			return res.json() as Promise<{ id: string; channel_id: string }>;
 		},
 
 		/** Removes a message this webhook posted, e.g. a smoke-test line. A 404 counts as done. */

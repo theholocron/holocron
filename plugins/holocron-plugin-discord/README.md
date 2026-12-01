@@ -64,6 +64,23 @@ The webhook id and token are embedded in the URL path — no `Authorization`
 header is sent. `parseWebhookUrl` is exported as a utility for callers
 that need to split the URL into its parts.
 
+## Release threads
+
+`sendWithId`, `findMessage`, `startThread`, `postToThread` and `readThread` carry the release announcement of
+`holocron sync releases` (SPEC-0119): one message in `#releases`, a thread on it, one line per package.
+
+| Method         | What it does                                                                                                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sendWithId`   | Posts through the channel's webhook with `?wait=true` and returns the message id and channel id. Resolved like `send`.                                               |
+| `findMessage`  | Reads the named channel as the bot, 100 messages a page for up to 1,000, and returns the newest whose text contains the marker, with its thread id when it has one.  |
+| `startThread`  | Starts a public thread on that message as the bot. A refusal says the bot needs Create Public Threads.                                                               |
+| `postToThread` | Posts lines into the thread as the bot, packed into messages under 2,000 characters without splitting a line. A refusal says the bot needs Send Messages in Threads. |
+| `readThread`   | Returns the thread's message texts, oldest first, so a rerun posts only the missing lines.                                                                           |
+
+A webhook cannot start a thread on a text channel's message, so the thread calls use the bot token and the server id.
+`holocron doctor notifications` has a `release-threads` row that fails when `#releases` is in the layout and the bot
+cannot create public threads there.
+
 ## Provisioning
 
 `holocron setup notifications` and `holocron new channel` create

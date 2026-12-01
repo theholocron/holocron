@@ -19,6 +19,7 @@ import {
 	type NotificationsMember,
 	type NotificationsOnboardingLayout,
 	type NotificationsPinnedLayout,
+	type NotificationsPostedMessage,
 	type NotificationsReaction,
 	type NotificationsServerLayout,
 	type NotificationsSignIn,
@@ -52,6 +53,7 @@ import {
 	permissionNames,
 	permissions,
 } from "../rest.js";
+import { chunkLines } from "./chunk-lines.js";
 import { DiscordDiscussions } from "./discussions.js";
 
 /** Discord's numeric settings, by the names the layout uses. */
@@ -177,6 +179,9 @@ function reason(err: unknown): string {
  */
 const POST: PermissionName[] = ["SendMessages"];
 /** Thread permissions an earlier version denied. Ignored when comparing, so such a channel is not "custom". */
+/** `findMessage` reads a channel back in pages of 100, up to 1,000 messages, before it says there is no such post. */
+const FIND_MESSAGE_PAGE_SIZE = 100;
+const FIND_MESSAGE_MAX_PAGES = 10;
 const THREAD_BITS: PermissionName[] = ["SendMessagesInThreads", "CreatePublicThreads", "CreatePrivateThreads"];
 const THREAD_MASK = ~BigInt(permissions(THREAD_BITS));
 /** What the bot keeps in a channel it has locked down, so it can still manage it and post. */
@@ -318,6 +323,61 @@ export class DiscordNotifications implements Notifications {
 	}
 
 	/**
+	 * Like `send`, but waits for Discord (`?wait=true`) and returns the message, so a thread can be started on it.
+	 * It posts through the channel's webhook, resolved as `send` does; the bot token is not used here.
+	 */
+	async sendWithId(channel: string, message: string): Promise<NotificationsPostedMessage> {
+		const webhookUrl = this.resolve(channel || this.opts.defaultChannel || "");
+		const { id, token } = parseWebhookUrl(webhookUrl);
+		const posted = await this.client.webhooks.executeAndWait(id, token, message);
+		return { id: posted.id, channelId: posted.channel_id };
+	}
+
+	/**
+	 * The newest message whose text contains `marker` among the last 1,000 of the named channel (read a page of 100 at
+	 * a time), with the thread started on it. Read with the bot (a webhook cannot read), so it needs the bot token and the server id.
+	 */
+	async findMessage(channel: string, marker: string): Promise<NotificationsPostedMessage | undefined> {
+		const channels = await this.channelList();
+		const channelId = DiscordNotifications.pickChannelId(channels, channel, "a message lookup");
+		let before: string | undefined;
+		for (let page = 0; page < FIND_MESSAGE_MAX_PAGES; page++) {
+			const messages = await this.bot().channels.messages(channelId, FIND_MESSAGE_PAGE_SIZE, before);
+			const found = messages.find((m) => m.content.includes(marker));
+			if (found) {
+				return {
+					id: found.id,
+					channelId: found.channel_id,
+					...(found.thread ? { threadId: found.thread.id } : {}),
+				};
+			}
+			// A short page is the start of the channel; otherwise read the page older than the oldest message seen.
+			const oldest = messages[messages.length - 1];
+			if (messages.length < FIND_MESSAGE_PAGE_SIZE || !oldest) return undefined;
+			before = oldest.id;
+		}
+		return undefined;
+	}
+
+	/** Starts a public thread on a message, as the bot. A 403 says the bot needs Create Public Threads in the channel. */
+	async startThread(message: NotificationsPostedMessage, name: string): Promise<{ id: string }> {
+		const thread = await this.bot().channels.startThread(message.channelId, message.id, {
+			name: name.slice(0, 100),
+		});
+		return { id: thread.id };
+	}
+
+	/** Posts `lines` in a thread as the bot, packed into messages under 2,000 characters without splitting a line. */
+	async postToThread(threadId: string, lines: string[]): Promise<void> {
+		for (const content of chunkLines(lines)) await this.bot().threads.post(threadId, { content });
+	}
+
+	/** The text of every message in a thread, oldest first. */
+	async readThread(threadId: string): Promise<string[]> {
+		return (await this.bot().threads.messages(threadId)).map((m) => m.content);
+	}
+
+	/**
 	 * `holocron doctor`: the bot token is valid and can see the configured server.
 	 * Null when no `guildId` is set -- a post-only config has no bot to check. A
 	 * `layout` without a `guildId` is a half-written provisioning config, so that
@@ -408,7 +468,10 @@ export class DiscordNotifications implements Notifications {
 			// The pull-request feed's forum: whether the bot can run it, after the channel's own overwrites.
 			let botThreads: { post: boolean; manage: boolean } | undefined;
 			let botThreadsError: string | undefined;
-			if (c.type === ChannelType.Forum && wantsPrs.has(c.name.toLowerCase())) {
+			// The `releases` text channel is read the same way: a release's thread needs the bot to create threads there.
+			const feedForum = c.type === ChannelType.Forum && wantsPrs.has(c.name.toLowerCase());
+			const releasesText = c.type === ChannelType.Text && c.name.toLowerCase() === "releases";
+			if (feedForum || releasesText) {
 				try {
 					botThreads = await this.botThreadsIn(c.permission_overwrites ?? []);
 				} catch (err) {
