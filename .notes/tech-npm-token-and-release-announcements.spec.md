@@ -3,6 +3,8 @@ id: SPEC-0119
 status: draft
 issue: theholocron/holocron#2777
 blocked-by: []
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1577362698000142386
 ---
 
 # An npm token for the first publish, and a Discord post for each release
