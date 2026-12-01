@@ -234,6 +234,22 @@ never gives `success`. Nothing calls it yet: the reusable `ci.yml` still polls w
 verdicts differ (it needs `jq`; CI has it, and without `jq` or `CI` it skips). One deliberate difference: the jq passes an empty
 `expected` list, the function does not.
 
+`requiredChecksVerdict({ expected, statuses, checkRuns, commitStatuses, incomplete? })` is the verdict for a repo with no
+aggregate (`ci: { aggregate: "none" }`; SPEC-0118, #2754, step 1): the same question, "are the required checks green?",
+answered from the newest run of each required check, as `{ state: "success" | "failure" | "pending" | "none", failing }`
+(the shape of the CLI's `PullRequestChecks`; each `failing` entry is `{ name, url?, required }`). It is pure and runs
+`evaluateAggregate()` and `newestCheckRuns()` with no deadline, so matching is theirs, and `evaluateAggregate()` itself is
+unchanged. Nothing calls it yet; `close work`, the board and Sentinel will, so the rule lives in one place. The rules:
+
+- Only the newest run of each name counts; `skipped` and `neutral` pass.
+- `success` only when every required check is satisfied; one that has not posted is `pending`.
+- `failure` as soon as a required check's newest run failed (`failure`, `timed_out`, `startup_failure`, `action_required`,
+  `stale`), because waiting cannot turn it green.
+- A re-run still going over an earlier failure is `pending`; so is a `cancelled` newest run (`evaluateAggregate()` counts
+  that as a failure).
+- An empty `expected` list or an `incomplete` read is `none`, never `success`.
+- Only required checks decide: a failing optional check is listed in `failing` with `required: false` and never changes `state`.
+
 ### `codecov.yml`
 
 Astromech no longer writes `codecov.yml`: the `coverage` provider does, through its optional `Coverage.configFiles()`
