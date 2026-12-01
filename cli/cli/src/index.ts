@@ -19,6 +19,15 @@ export * from "./commands/project/project-options/index.js";
 export { BUILTIN_TEMPLATES } from "./commands/project/templates/builtin-templates/index.js";
 export * from "./commands/setup/derived-properties/index.js";
 export { CANONICAL_LABELS } from "./commands/setup/labels.js";
+// The one rule for "the required checks of a commit are green" (astromech's, spec `tech-checks-without-aggregate`), for
+// a provider that answers `Source.getPullRequestChecks()` with no aggregate (#2755).
+export type {
+	RequiredChecksFailure,
+	RequiredChecksInput,
+	RequiredChecksState,
+	RequiredChecksVerdict,
+} from "@theholocron/astromech";
+export { requiredChecksVerdict } from "@theholocron/astromech";
 // The one mapping from changed folders and title scopes to `area:<name>` labels (spec `tech-github-area-labels`, #2430),
 // for Sentinel's area labeling and the backfill probe.
 export * from "./area-labels/index.js";

@@ -506,8 +506,13 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	 * The verdict of the aggregate check (`ci / Required checks`) on a pull request's newest commit, read each time it
 	 * is asked, with the checks that failed. `close work` reads it before it marks a pull request ready. Optional —
 	 * providers without checks omit this.
+	 *
+	 * With `required` (a repo whose `ci.aggregate` is `none`: nothing posts the aggregate) the provider reads the
+	 * commit's check runs and commit statuses instead and answers whether those required checks are green, whatever
+	 * the optional ones do (their failures are still listed, with `required: false`). Without it the read is the
+	 * aggregate's, as it always was.
 	 */
-	getPullRequestChecks?(number: number, repo?: string): Promise<PullRequestChecks>;
+	getPullRequestChecks?(number: number, repo?: string, required?: SourceRequiredChecks): Promise<PullRequestChecks>;
 
 	/**
 	 * Every check run on a commit, whoever posted it, as the aggregate reads them (`reconcile ci`). Optional —
@@ -676,14 +681,28 @@ export interface SourceCheckRunWrite {
 /** Where the aggregate check of a pull request stands. */
 export type PullRequestChecksState = "success" | "failure" | "pending" | "none";
 
+/**
+ * The checks that must be green on a commit, as {@link Source.getPullRequestChecks} takes them when there is no
+ * aggregate. The same two lists the `ci` aggregate reads.
+ */
+export interface SourceRequiredChecks {
+	/** Check ids: each needs a check run named `<id> / ...`. */
+	expected: string[];
+	/** Contexts that must reach success, as a check run named like the context, else as a commit status. */
+	statuses: string[];
+}
+
 /** What {@link Source.getPullRequestChecks} returns. */
 export interface PullRequestChecks {
-	/** The aggregate's verdict: `pending` while it runs (a cancelled run counts), `none` when it has not been posted. */
+	/**
+	 * The verdict: the aggregate's (`pending` while it runs, a cancelled run counts, `none` when it has not been
+	 * posted), or, when the required checks were passed in, theirs (`none` when none are listed).
+	 */
 	state: PullRequestChecksState;
 	/** The commit the verdict is for. */
 	sha?: string;
 	/** The checks that failed on that commit, newest run of each name; empty unless something failed. */
-	failing: Array<{ name: string; url?: string }>;
+	failing: Array<{ name: string; url?: string; required?: boolean }>;
 }
 
 /** A pull request as {@link Source.getPullRequest} and {@link Source.listPullRequests} report it. */

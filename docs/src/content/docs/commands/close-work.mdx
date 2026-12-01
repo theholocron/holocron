@@ -11,7 +11,7 @@ holocron close work <issue> --abandon [--keep-worktree] [--pr <number>] [--dry-r
 The end of a piece of work. Part 6 of spec `tool-work-commands` (#2429). **It never merges**: the maintainer does. What it does depends on where the pull request is.
 
 ```bash
-holocron close work 2429 --wait        # wait for the aggregate, mark the pull request ready
+holocron close work 2429 --wait        # wait for the required checks, mark the pull request ready
 holocron close work 2429               # after the merge: remove the worktree and the local branch
 holocron close work 2429 --abandon     # give the work up
 holocron close work 2429 --dry-run
@@ -19,15 +19,20 @@ holocron close work 2429 --dry-run
 
 ## An open pull request
 
-| Step                   | What it does                                                                                                                                                                                                      | Writes to         |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| pull request           | Finds the open pull request whose branch is `<type>/<issue>-<slug>` (`--pr` names one)                                                                                                                            | nothing           |
-| `ci / Required checks` | Reads the aggregate check on the pull request's newest commit, **every run**; with `--wait` it polls until the aggregate is green or red or `--timeout` passes. Not green stops here and names the failing checks | nothing           |
-| ready                  | Asks, then marks the pull request ready (`Source.markReady`); one that is already ready is left. The board moves to In Review by itself                                                                           | GitHub (`source`) |
-| area labels            | Adds the `area:<name>` labels the pull request's changed folders earn, as [`update work`](/holocron/commands/update-work/) does (add-only)                                                                        | tracker, GitHub   |
-| relations              | Takes a blocker that has closed off the issue's blocked-by list                                                                                                                                                   | tracker           |
+| Step            | What it does                                                                                                                                                                                                                | Writes to         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| pull request    | Finds the open pull request whose branch is `<type>/<issue>-<slug>` (`--pr` names one)                                                                                                                                      | nothing           |
+| required checks | Reads whether the required checks are green on the pull request's newest commit, **every run**; with `--wait` it polls until they are green or red or `--timeout` passes. Not green stops here and names the failing checks | nothing           |
+| ready           | Asks, then marks the pull request ready (`Source.markReady`); one that is already ready is left. The board moves to In Review by itself                                                                                     | GitHub (`source`) |
+| area labels     | Adds the `area:<name>` labels the pull request's changed folders earn, as [`update work`](/holocron/commands/update-work/) does (add-only)                                                                                  | tracker, GitHub   |
+| relations       | Takes a blocker that has closed off the issue's blocked-by list                                                                                                                                                             | tracker           |
 
-A red aggregate stops the wait at once; a pending one or one that has not been posted is waited on. Without `--wait` the aggregate is read once, and one still running is a failed row that names `--wait`. Every step is independent: a failed one does not stop the next, and a second run does only what is left.
+A red required check stops the wait at once; a pending one, or one that has not posted yet, is waited on, and `--wait` fails at its timeout if that never changes. Without `--wait` the checks are read once, and one still running is a failed row that names `--wait`. Only the required checks decide: an optional check that fails is listed in the row and never keeps the pull request from being marked ready. Every step is independent: a failed one does not stop the next, and a second run does only what is left.
+
+### Which checks are required
+
+- A repo that posts the `ci / Required checks` aggregate (`ci.aggregate` is `actions` or `sentinel`) reads that one check, as it always did.
+- A repo with no aggregate (`ci.aggregate: "none"`) reads each required check on the commit and its commit statuses. The list is the **live ruleset's** required contexts; when the provider cannot read them (no ruleset, no access, no required checks) the config's own list is used, and a `required checks list` row says which one it was and why. A required check that has not posted stays pending, so `--wait` times out rather than reporting green over it.
 
 ## After the merge
 
@@ -55,14 +60,14 @@ The remote branch is left, and a row says so.
 
 - **`--dry-run`** runs every read and prints each write as `would ...`; nothing is written, **local git included**. No question is asked.
 - **Without a terminal** and without `--yes` or `--dry-run` the command refuses (`NonInteractiveError`).
-- **The aggregate is read each time**, so "ready" is never assumed from an earlier run.
+- **The required checks are read each time**, so "ready" is never assumed from an earlier run.
 - **No pull request found** is a failed row; a pull request closed without merging is a skipped row that names `--abandon`.
 
 ## Options
 
 | Option                | Description                                                                      |
 | --------------------- | -------------------------------------------------------------------------------- |
-| `--wait`              | Poll the aggregate until it is green or red, or the timeout passes               |
+| `--wait`              | Poll the required checks until they are green or red, or the timeout passes      |
 | `--timeout <minutes>` | With `--wait`: how long to poll (default 30, the aggregate's own limit)          |
 | `--abandon`           | Close the pull request, withdraw the spec's post, remove the worktree and branch |
 | `--keep-worktree`     | Leave the worktree, and so its local branch                                      |
