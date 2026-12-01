@@ -66,6 +66,7 @@ import { projectStatusEntry } from "../../commands/project/project-status/projec
 import { projectReconcileEntry } from "../../commands/project/reconcile/reconcile.entry.js";
 import { providerEntry } from "../../commands/provider/provider.entry.js";
 import { publishEntry } from "../../commands/publish/publish.entry.js";
+import { publishApproveEntry } from "../../commands/publish/publish-approve.entry.js";
 import { reconcileCiEntry } from "../../commands/reconcile-ci/reconcile-ci.entry.js";
 import { redeliverWebhooksEntry } from "../../commands/redeliver-webhooks/redeliver-webhooks.entry.js";
 import { repoCleanupBranchesEntry } from "../../commands/repo-cleanup-branches/repo-cleanup-branches.entry.js";
@@ -157,6 +158,7 @@ const registry = createCommandRegistry(
 		npmBumpVersionsEntry,
 		moveTagEntry,
 		publishEntry,
+		publishApproveEntry,
 		syncEntry,
 		repoCleanupBranchesEntry,
 		runCiEntry,

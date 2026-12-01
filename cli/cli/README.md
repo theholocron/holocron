@@ -77,6 +77,14 @@ expiry); it is read through `resolveValue()` (so a 1Password Environment can hol
 environment for that run only, never written to an `.npmrc` and never printed. `npm whoami` runs first, so an expired
 token is reported as such (E401). With no token the command behaves as before (web login, direct publish).
 
+**`publish approve`** approves what `--initial` staged: `holocron publish approve [--otp <code>] [--yes] [--dry-run]`
+runs `npm stage list`, keeps the pending stages (any status but approved, rejected, published, cancelled or expired) of
+this repository's packages (`--group`, `--exclude-group` and `--package` narrow them as for `publish package`), prints
+one row each, asks once (`--yes` skips it; without a terminal it is required), then runs `npm stage approve <id>` for
+each, with `--otp` when given and otherwise letting npm ask. It uses your own npm login, never `HOLOCRON_NPM_TOKEN`; a
+failed approval is a row and the next still runs, with a non-zero exit. It never stages, publishes or logs in, and
+`--dry-run` approves nothing.
+
 Each workflow's label ends with its real flag in parentheses when it has
 one, and a longer caveat ("use only for a package's very first publish")
 shows as helper text under the highlighted choice rather than bloating the

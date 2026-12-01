@@ -27,6 +27,21 @@ with 2FA (`npm stage approve <id>`, or the Staged Packages tab on npmjs.com).
   bootstrapped, so a rerun reaches it.
 - With no token the behaviour is unchanged (web login, direct `pnpm publish`).
 
+## `publish approve` (#2803)
+
+`holocron publish approve [--otp] [--yes] [--dry-run]` (`publish/approve-stages/`, `approveStages()`) is the approving
+half. It checks `npm --version` (`npmVersionSupportsStage`), reads `npm stage list` with the maintainer's own npm
+session, keeps the stages (`parseStageList()`) whose name is a discovered public package of this repository
+(`discoverPublicPackageEntries()`, the same `--group`/`--exclude-group`/`--package` scope as `publish package`) and
+whose status is pending, then runs `npm stage approve <id>` for each after one question (`--yes`, else a
+`NonInteractiveError` without a terminal). Pending means not `approved`, `rejected`, `published`, `cancelled`,
+`canceled` or `expired` (`isPendingStage()`): the one status seen by hand is `validating`, and an unknown or empty
+status counts as pending. With `--otp` the code goes to every approval and is redacted from every printed line
+(`redactOtp()`, and the code is cut from npm's output); without it the approval inherits the terminal's stdio so npm can
+prompt. `defaultApproveExec` drops `HOLOCRON_NPM_TOKEN`, `NPM_TOKEN`, npm's registry auth variable and `HOLOCRON_OTP`
+from the child's environment, and the command never calls `resolveValue()`. A failed approval is a row and the rest
+still run (exit non-zero); nothing pending is a success; `--dry-run` approves nothing. Not run against real npm.
+
 ## The token never leaks
 
 It reaches `npm` only as `npm_config_//registry.npmjs.org/:_authToken` in that child's environment (`exec`'s `env`
