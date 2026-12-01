@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { AGGREGATE_CHECK_NAME } from "../../aggregate/post-aggregate/post-aggregate.type.js";
 import { AGGREGATE_CHECK, DCO_CHECK, requiredChecks } from "./required-checks.js";
 
 describe("requiredChecks", () => {
 	it("names the aggregate check by its caller and called job", () => {
 		expect(AGGREGATE_CHECK).toBe("ci / Required checks");
+		expect(AGGREGATE_CHECK).toBe(AGGREGATE_CHECK_NAME);
 	});
 
 	it("names Sentinel's DCO check, which replaced the DCO app's `DCO` (#1044)", () => {

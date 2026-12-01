@@ -1,7 +1,17 @@
+import { AGGREGATE_CHECK_NAME, AGGREGATE_SHADOW_CHECK_NAME } from "@theholocron/astromech";
 import { createEnvLookup } from "@theholocron/env-utils/lookup";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { sentinelAxiomLogUrl } from "./constants.js";
+import { SENTINEL_CI_AGGREGATE_SHADOW_NAME, SENTINEL_PR_FEED_CHECK_NAME, sentinelAxiomLogUrl } from "./constants.js";
+
+describe("the aggregate check names", () => {
+	it("are astromech's own, not copies (#2758)", () => {
+		expect(SENTINEL_PR_FEED_CHECK_NAME).toBe(AGGREGATE_CHECK_NAME);
+		expect(SENTINEL_CI_AGGREGATE_SHADOW_NAME).toBe(AGGREGATE_SHADOW_CHECK_NAME);
+		expect(SENTINEL_PR_FEED_CHECK_NAME).toBe("ci / Required checks");
+		expect(SENTINEL_CI_AGGREGATE_SHADOW_NAME).toBe("ci / Required checks (sentinel)");
+	});
+});
 
 const env = createEnvLookup({ AXIOM_ORG: "acme-org", SENTINEL_AXIOM_DATASET: "acme-dataset" });
 

@@ -6,7 +6,10 @@ const postAggregate = vi.hoisted(() => vi.fn());
 const readAggregatePoster = vi.hoisted(() => vi.fn());
 vi.mock("../read-aggregate-checks/index.js", () => ({ readAggregateChecks }));
 vi.mock("../read-aggregate-poster/index.js", () => ({ readAggregatePoster }));
-vi.mock("@theholocron/astromech", () => ({ postAggregate }));
+vi.mock("@theholocron/astromech", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@theholocron/astromech")>()),
+	postAggregate,
+}));
 
 import type { CiAggregateTrigger } from "../ci-aggregate.type.js";
 import { runCiAggregate } from "./run-ci-aggregate.js";
@@ -94,10 +97,51 @@ describe("runCiAggregate", () => {
 			return { out, name: postAggregate.mock.calls[0]?.[0].name as string | undefined };
 		};
 
-		it("is always the shadow in shadow mode, and never reads the head's setting", async () => {
+		it("is always the shadow in shadow mode, whatever the head's setting says", async () => {
 			const { name } = await posted(SHADOW, "sentinel");
 			expect(name).toBe("ci / Required checks (sentinel)");
-			expect(readAggregatePoster).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			["shadow", SHADOW],
+			["on", ON],
+		] as const)(
+			"posts nothing in %s mode when the head says ci.aggregate is none, and says why",
+			async (_mode, env) => {
+				const client = setup({ 12: pull(12) });
+				readAggregatePoster.mockResolvedValue({ poster: "none" });
+				const out = await run(client, { pullRequests: [{ number: 12 }] }, { env });
+				expect(postAggregate).not.toHaveBeenCalled();
+				expect(out).toEqual({
+					status: "ok",
+					posted: [],
+					skipped: [
+						{
+							number: 12,
+							reason: "ci.aggregate is none for this commit, so there is no aggregate to post",
+						},
+					],
+				});
+			}
+		);
+
+		it.each([
+			["shadow", SHADOW, "actions", "ci / Required checks (sentinel)"],
+			["shadow", SHADOW, "sentinel", "ci / Required checks (sentinel)"],
+			["on", ON, "actions", "ci / Required checks (sentinel)"],
+			["on", ON, "sentinel", "ci / Required checks"],
+		] as const)("still posts %s mode, poster %s, as %s (unchanged)", async (_mode, env, poster, name) => {
+			readAggregatePoster.mockResolvedValue({ poster });
+			const out = await run(setup({ 12: pull(12) }), { pullRequests: [{ number: 12 }] }, { env });
+			expect(postAggregate).toHaveBeenCalledTimes(1);
+			expect(postAggregate.mock.calls[0]?.[0]).toMatchObject({
+				sha: "abc",
+				expected: ["test:unit"],
+				statuses: ["codecov/patch"],
+				name,
+				refreshOutput: true,
+			});
+			expect(out).toMatchObject({ status: "ok", posted: [{ number: 12 }] });
 		});
 
 		it("is the real check in on mode when the head says sentinel, read at the head commit", async () => {

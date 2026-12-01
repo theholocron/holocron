@@ -66,7 +66,7 @@ export default defineConfig({
     // Branch protection preset applied by `holocron setup`.
     // "balanced" — squash merge only, delete branch on merge, no force-push.
     // "strict"   — same + required status checks. In a repo that contains the `ci`
-    //              aggregate the list is `ci / Required checks` and `DCO`: the aggregate waits on every
+    //              aggregate (`ci.aggregate` is `actions` or `sentinel`) the list is `ci / Required checks` and `DCO`: the aggregate waits on every
     //              `{ required: true }` task, the hand-written checks and the
     //              codecov statuses in `extraRequiredChecks`. In any other repo it
     //              is `DCO`, every required task's check context (in CI order) and

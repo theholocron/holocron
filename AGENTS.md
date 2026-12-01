@@ -71,7 +71,7 @@ when this file passes 150k characters, so keep an entry here to a few sentences.
   Each follows the proven template: `auth.ts` + `rest.ts` (or `shell.ts`
   for CLI-transport) + `capabilities/<key>.ts` + `index.ts` exporting
   `createPlugin()`.
-- **Task manifest → `@theholocron/astromech`** (ADR-0009, epic #581). One `tasks` array in `holocron.config` drives every workflow surface: `holocron run` / `holocron run ci`, each repo's `.github/workflows/*.yml` thin callers (`astromech.thinCallers()`, consumed by `holocron sync` / `holocron setup`), `package.json` scripts, the linter set, the branch-protection required checks (in holocron: `ci / Required checks` and `DCO`, ... Details: [task-manifest-astromech](docs/agents/architecture/task-manifest-astromech.md).
+- **Task manifest → `@theholocron/astromech`** (ADR-0009, epic #581). One `tasks` array in `holocron.config` drives every workflow surface: `holocron run` / `holocron run ci`, each repo's `.github/workflows/*.yml` thin callers (`astromech.thinCallers()`, consumed by `holocron sync` / `holocron setup`), `package.json` scripts, the linter set, the branch-protection required checks (the aggregate and `DCO` in a repo with `ci.aggregate: actions|sentinel`, each required check as its own entry with `ci.aggregate: none`, as in holocron, #2748 ... Details: [task-manifest-astromech](docs/agents/architecture/task-manifest-astromech.md).
 - **The `ci` aggregate check** (#1613, spec `ci-flat-task-vocabulary`, epic #1612). One stable required check: the reusable `ci/workflows/ci.yml` has one job, `Required checks` (called from the caller job `ci`, so the context is `ci / Required checks`), that polls the Checks API for the PR's head commit until every `expected` id has a check run named `<id> / ...` and has completed, and every `statuses` entry (the coverage ... Details: [the-ci-aggregate-check](docs/agents/architecture/the-ci-aggregate-check.md).
 - **Tasks Sentinel runs** (#2263, spec `process-sentinel-and-actions-roles`). Sentinel posts the checks that need only a pull request's diff and the API (`lint:commits`, `lint:editorconfig`, `lint:markdown`, `validate:specs`, `validate:docs`, `format`, `validate:config`, `validate:dco`, `lint:language`) under the bare task id (the temporary `sentinel:` prefix is gone); Actions owns everything that needs a checkout or a ... Details: [tasks-sentinel-runs](docs/agents/architecture/tasks-sentinel-runs.md).
 - **`annotate` is opt-in** (#2317, #2331). The registry task, its reusable (`ci/workflows/annotate.yml`) and the frozen thin caller stay, but the `node` preset (so `docsPreset()` and the others) no longer lists it: `lint:code` registers the eslint and actionlint problem matchers where `ci/matchers/` exists (this repo; the reusable skips them elsewhere). A repo that still wants ReviewDog lists `annotate` in its own `tasks:`. Repos that spread a preset and relied on it lose the task, its workflow and its check (it was never required) on their next `holocron sync`, and `holocron sync` and `holocron setup` remove the old generated caller (`.github/workflows/ci.annotate.yml`, or `annotate.yml` on the legacy gate) for them (#2338, #2466; `setup` lists and removes through `Source.listWorkflowFiles`/`readWorkflowFile`/`removeWorkflowFile`): `findObsoleteWorkflows()` (`commands/obsolete-workflows/`) names a file only when it has the `AUTO-GENERATED` header, is not `# HAND-MAINTAINED`, carries this run's `# Source package:` and is not written by this run; a run with no tasks or with a task that has no template removes nothing, and `--dry-run` lists the removal.
@@ -340,7 +340,7 @@ check` (`pnpm exec holocron probe generated check`, the required check `validate
   is only for non-conventional _file paths_ (unusual locations for known
   file types); it is not a substitute for adding a new pattern.
 - **PR checks must be green before merge.** `pnpm typecheck`,
-  `pnpm lint`, `pnpm test`, `pnpm build` all run in CI, behind the one required check `ci / Required checks`. Run
+  `pnpm lint`, `pnpm test`, `pnpm build` all run in CI, behind the required checks (each its own ruleset entry here, `ci.aggregate: none`; a repo with `ci.aggregate: actions|sentinel` has the one `ci / Required checks`). Run
   `holocron run ci` as the local pre-flight (a `pre-push` hook runs it
   automatically in `protection: "strict"` repos; `git push --no-verify`
   bypasses one push). CodeQL runs separately. DCO checks the Signed-off-by
@@ -427,7 +427,7 @@ plugins/                          — vendor capability providers, one package p
 holocron.config.ts                — this repo's own config (self-hosted)
 .notes/                           — in-progress design specs (settled ones move to docs/wiki/specifications/)
 .claude/skills/holocron-skill-plugin/ — scaffolding skill for new plugins
-.github/workflows/                — `ci.<id>.yml` callers (one per task, gated by `ci / Required checks`), the reusables they call (`<id>.yml`), release.yml, etc.
+.github/workflows/                — `ci.<id>.yml` callers (one per task, each a required check of its own), the reusables they call (`<id>.yml`), release.yml, etc.
 scripts/bump-versions.mjs         — lockstep version bump invoked by semantic-release
 
 ```
