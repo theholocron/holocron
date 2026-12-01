@@ -1,3 +1,19 @@
+## [5.0.0-alpha.578](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.577...v5.0.0-alpha.578) (2026-12-01)
+
+### Features
+
+* **astromech:** ✨ the required-checks verdict names the checks not yet posted ([#2773](https://github.com/theholocron/holocron/issues/2773)) ([227df51](https://github.com/theholocron/holocron/commit/227df51fd6d26b41cf3ded6bb6fe5ea6b3796106)), closes [#2761](https://github.com/theholocron/holocron/issues/2761), references [#2748](https://github.com/theholocron/holocron/issues/2748)
+* **cli:** ✨ install the Council plugin with setup council ([#2780](https://github.com/theholocron/holocron/issues/2780)) ([33c951f](https://github.com/theholocron/holocron/commit/33c951f558220f9780586e31b938d8d2684134fc)), closes [#2775](https://github.com/theholocron/holocron/issues/2775)
+* **sentinel:** the board and the feed read the required checks with no aggregate ([#2768](https://github.com/theholocron/holocron/issues/2768)) ([936af95](https://github.com/theholocron/holocron/commit/936af95af6b2f21e13f9764ef2635793606cc3a7)), closes [#2757](https://github.com/theholocron/holocron/issues/2757), references [#prs](https://github.com/theholocron/holocron/issues/prs) [#2748](https://github.com/theholocron/holocron/issues/2748) [#2757](https://github.com/theholocron/holocron/issues/2757) [#prs](https://github.com/theholocron/holocron/issues/prs) [#2757](https://github.com/theholocron/holocron/issues/2757)
+
+### Documentation
+
+* **agents:** 📚️ 📝 move the long Architecture entries out of AGENTS.md ([#2772](https://github.com/theholocron/holocron/issues/2772)) ([a06874e](https://github.com/theholocron/holocron/commit/a06874e82275511097fc2a52b9cbde580de51df1)), closes [#2771](https://github.com/theholocron/holocron/issues/2771)
+
+### Chores
+
+* **sentinel:** 🔧 stop the shadow aggregate for repos without one ([#2776](https://github.com/theholocron/holocron/issues/2776)) ([50d83ad](https://github.com/theholocron/holocron/commit/50d83adf186f075a57d2c78af920d9e3d0fb0d61)), closes [#2758](https://github.com/theholocron/holocron/issues/2758) [#2748](https://github.com/theholocron/holocron/issues/2748)
+
 ## [5.0.0-alpha.577](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.576...v5.0.0-alpha.577) (2026-12-01)
 
 ### Features
