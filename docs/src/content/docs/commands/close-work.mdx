@@ -27,7 +27,7 @@ holocron close work 2429 --dry-run
 | area labels     | Adds the `area:<name>` labels the pull request's changed folders earn, as [`update work`](/holocron/commands/update-work/) does (add-only)                                                                                  | tracker, GitHub   |
 | relations       | Takes a blocker that has closed off the issue's blocked-by list                                                                                                                                                             | tracker           |
 
-A red required check stops the wait at once; a pending one, or one that has not posted yet, is waited on, and `--wait` fails at its timeout if that never changes. Without `--wait` the checks are read once, and one still running is a failed row that names `--wait`. Only the required checks decide: an optional check that fails is listed in the row and never keeps the pull request from being marked ready. Every step is independent: a failed one does not stop the next, and a second run does only what is left.
+A red required check stops the wait at once; a pending one, or one that has not posted yet, is waited on, and `--wait` fails at its timeout if that never changes. With no aggregate, the timeout row and the "still running" row name the required checks that are still pending. Without `--wait` the checks are read once, and one still running is a failed row that names `--wait`. Only the required checks decide: an optional check that fails is listed in the row and never keeps the pull request from being marked ready. Every step is independent: a failed one does not stop the next, and a second run does only what is left.
 
 ### Which checks are required
 

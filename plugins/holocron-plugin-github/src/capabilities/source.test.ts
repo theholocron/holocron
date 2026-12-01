@@ -254,6 +254,27 @@ describe("GitHubSource.getPullRequestChecks", () => {
 			expect((await waiting.source.getPullRequestChecks(5, undefined, required)).state).toBe("pending");
 		});
 
+		it("names the required checks not yet green, and leaves the aggregate's answer without the field", async () => {
+			const waiting = makeSource([
+				{ status: 200, body: prBody },
+				{
+					status: 200,
+					body: { check_runs: [run(1, "test:unit / Conclusion", "completed", "cancelled", "a")] },
+				},
+			]);
+			expect(await waiting.source.getPullRequestChecks(5, undefined, required)).toEqual({
+				state: "pending",
+				sha: "abc",
+				failing: [],
+				pending: ["test:unit", "lint:code"],
+			});
+			const aggregate = makeSource([
+				{ status: 200, body: prBody },
+				{ status: 200, body: { check_runs: [run(1, "ci / Required checks", "in_progress", null, "a")] } },
+			]);
+			expect(await aggregate.source.getPullRequestChecks(5)).not.toHaveProperty("pending");
+		});
+
 		it("reads the commit's statuses when a status context is required, and a repo override applies", async () => {
 			const { source, calls } = makeSource([
 				{ status: 200, body: prBody },

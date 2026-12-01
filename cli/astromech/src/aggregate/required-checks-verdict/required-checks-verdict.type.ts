@@ -33,4 +33,6 @@ export interface RequiredChecksVerdict {
 	state: RequiredChecksState;
 	/** The failing checks of the commit, the required ones first; empty unless something failed. */
 	failing: RequiredChecksFailure[];
+	/** Ids of the required checks not yet green and not failed (unposted, running, cancelled); absent when none. */
+	pending?: string[];
 }

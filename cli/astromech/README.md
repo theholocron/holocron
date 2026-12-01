@@ -239,7 +239,7 @@ aggregate (`ci: { aggregate: "none" }`; SPEC-0118, #2754, step 1): the same ques
 answered from the newest run of each required check, as `{ state: "success" | "failure" | "pending" | "none", failing }`
 (the shape of the CLI's `PullRequestChecks`; each `failing` entry is `{ name, url?, required }`). It is pure and runs
 `evaluateAggregate()` and `newestCheckRuns()` with no deadline, so matching is theirs, and `evaluateAggregate()` itself is
-unchanged. Nothing calls it yet; `close work`, the board and Sentinel will, so the rule lives in one place. The rules:
+unchanged. When a required check is not yet green and not failed, the verdict also has `pending`, the ids of those checks in the order of `expected` then `statuses` (a cancelled newest run counts; absent when there are none or the state is `none`). Nothing calls it yet; `close work`, the board and Sentinel will, so the rule lives in one place. The rules:
 
 - Only the newest run of each name counts; `skipped` and `neutral` pass.
 - `success` only when every required check is satisfied; one that has not posted is `pending`.

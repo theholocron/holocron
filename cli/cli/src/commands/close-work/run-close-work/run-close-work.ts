@@ -276,12 +276,13 @@ export async function runCloseWork(input: RunCloseWorkInput): Promise<CloseWorkR
 		const failing = checks.failing.slice(0, MAX_NAMED).map(nameOf);
 		const more = checks.failing.length - failing.length;
 		const named = failing.length > 0 ? `: ${failing.join(", ")}${more > 0 ? `, and ${more} more` : ""}` : "";
+		const waiting = checks.pending?.length ? `: ${checks.pending.join(", ")}` : "";
 		const why =
 			checks.state === "failure"
 				? `${words.are} red${named}`
 				: result.timedOut
-					? `${words.are} still ${checks.state} after ${minutes} minute${minutes === 1 ? "" : "s"}`
-					: `${words.are} ${checks.state === "none" ? words.unknown : "still running"}; --wait polls until ${words.they} green`;
+					? `${words.are} still ${checks.state} after ${minutes} minute${minutes === 1 ? "" : "s"}${waiting}`
+					: `${words.are} ${checks.state === "none" ? words.unknown : `still running${waiting}`}; --wait polls until ${words.they} green`;
 		return fail(
 			words.id,
 			`${why}. #${number} was not marked ready; run \`close work ${key}\` again once ${words.they} green`

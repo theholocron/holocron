@@ -703,6 +703,8 @@ export interface PullRequestChecks {
 	sha?: string;
 	/** The checks that failed on that commit, newest run of each name; empty unless something failed. */
 	failing: Array<{ name: string; url?: string; required?: boolean }>;
+	/** With required checks passed in: the ids of those not yet green and not failed; absent when none or on the aggregate. */
+	pending?: string[];
 }
 
 /** A pull request as {@link Source.getPullRequest} and {@link Source.listPullRequests} report it. */

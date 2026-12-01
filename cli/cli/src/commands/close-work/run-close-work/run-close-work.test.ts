@@ -627,6 +627,23 @@ describe("runCloseWork in a repo with no aggregate (ci.aggregate: none)", () => 
 		expect(text).toContain("are still running; --wait polls until they are green");
 	});
 
+	it("names the required checks that have not posted, at the timeout and while it is still running", async () => {
+		const pending = ["lint:code", "codecov/patch"];
+		const checks = vi.fn(async () => ({ state: "pending", failing: [], pending }));
+		let t = 0;
+		const timed = await noneRun(sourceFake({ getPullRequestChecks: checks }), {
+			yes: true,
+			wait: true,
+			timeoutMinutes: 1,
+			intervalMs: 30_000,
+			now: () => t,
+			sleep: async (ms) => void (t += ms),
+		});
+		expect(timed.text).toContain("are still pending after 1 minute: lint:code, codecov/patch.");
+		const once = await noneRun(sourceFake({ getPullRequestChecks: checks }), { yes: true });
+		expect(once.text).toContain("are still running: lint:code, codecov/patch; --wait polls until they are green");
+	});
+
 	it("gives up at the timeout", async () => {
 		let t = 0;
 		const source = sourceFake({ getPullRequestChecks: vi.fn(async () => ({ state: "pending", failing: [] })) });
