@@ -3,6 +3,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 import { ProviderApiError, type Source } from "../../plugin/index.js";
 import type { SetupStepResult } from "./run-step/index.js";
 
+/** The name of the ruleset `holocron setup` makes for the default branch. */
 export const RULESET_NAME = "holocron-default-branch";
 
 export function buildClassicProtectionPayload(requiredChecks: string[] = []): Record<string, unknown> {
