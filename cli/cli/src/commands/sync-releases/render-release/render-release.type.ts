@@ -1,0 +1,23 @@
+import type { ReleasedPackage } from "../released-packages/index.js";
+
+/** What {@link renderRelease} needs. */
+export interface RenderReleaseInput {
+	/** The release's id: its tag, or the two commits. */
+	id: string;
+	/** The release's tag, when it has one; the message then links its GitHub release. */
+	tag?: string;
+	/** `owner/name`, for the link. */
+	repo?: string;
+	/** What the release published. */
+	packages: readonly ReleasedPackage[];
+}
+
+/** A release as it is posted. */
+export interface RenderedRelease {
+	/** The channel message: the headline, the link and the marker last. */
+	message: string;
+	/** The thread's name. */
+	threadName: string;
+	/** One line per package. */
+	lines: string[];
+}

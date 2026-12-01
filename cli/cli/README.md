@@ -836,6 +836,16 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
   provider, a throwing provider is a failing row and the others still run, `--dry-run` calls none, and there is no
   confirmation (like `setup`). Run it with `--cwd <app>` for an app's own config.
 
+## Announcing releases
+
+- **`holocron sync releases --from <sha> --to <sha> [--tag <tag>] [--channel releases] [--yes]`** — posts one message
+  in `#releases` for the public packages whose `version` differs between the two commits (private packages and apps left
+  out), ending with a `-# release [<id>]` marker, and a thread on it with a line per package. Idempotent: a rerun finds
+  the message by its marker, starts a thread only if it has none and posts only the missing lines. `--dry-run` prints
+  the post. Needs a `notifications` provider with `sendWithId`, `findMessage`, `startThread`, `postToThread` and
+  `readThread` (Discord); the release workflow's `announce` job runs it. See the
+  [command page](../../docs/src/content/docs/commands/sync-releases.mdx).
+
 ## Syncing issues
 
 - **`holocron sync issues --from <a> --to <b> [--since <time>] [--yes]`** — one direction of an issue sync between two

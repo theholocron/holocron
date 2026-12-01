@@ -138,6 +138,14 @@ on: # yamllint disable-line rule:truthy
           Vercel token for the deploy job. Only used when deploy-on-release is
           true, and only by that job.
         required: false
+      HOLOCRON_DISCORD_BOT_TOKEN:
+        description: >
+          The Holonet bot's token, for the announce job: it finds its earlier post and starts the thread. With
+          HOLOCRON_NOTIFY_WEBHOOK_RELEASES unset too, the release is not announced.
+        required: false
+      HOLOCRON_NOTIFY_WEBHOOK_RELEASES:
+        description: The webhook of the `releases` channel, the announce job's post. Only used by that job.
+        required: false
 
 jobs:
   release:
@@ -440,6 +448,62 @@ jobs:
           args: >-
             --record
             --record-file=${{ runner.temp }}/deployed.json
+
+  announce:
+    name: Announce release
+    needs: release
+    # Posts the release to #releases with a thread of its packages (holocron#2777, `holocron sync releases`). Only after
+    # a release that actually published, never on a dry run. Like the deploy job, a failure fails only this job: the
+    # release is already on npm. A repo without the two secrets gets a warning and no post.
+    if: ${{ inputs.dry-run != true && needs.release.outputs.commit != '' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOLOCRON_DISCORD_BOT_TOKEN: ${{ secrets.HOLOCRON_DISCORD_BOT_TOKEN }}
+      # The `releases` channel's webhook (the layout's `webhook: true` stores it as this org secret); the Discord
+      # provider reads HOLOCRON_DISCORD_WEBHOOK as its default webhook.
+      HOLOCRON_DISCORD_WEBHOOK: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_RELEASES }}
+    steps:
+      - name: Warn that the release is not announced
+        if: ${{ env.HOLOCRON_DISCORD_BOT_TOKEN == '' || env.HOLOCRON_DISCORD_WEBHOOK == '' }}
+        run: |
+          echo "::warning::HOLOCRON_DISCORD_BOT_TOKEN or HOLOCRON_NOTIFY_WEBHOOK_RELEASES is not set, so the release was not announced."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout the release commit
+        if: ${{ env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.HOLOCRON_DISCORD_WEBHOOK != '' }}
+        with:
+          ref: ${{ needs.release.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: theholocron/.github/.github/actions/setup@main
+        name: Setup
+        if: ${{ env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.HOLOCRON_DISCORD_WEBHOOK != '' }}
+
+      # The release's tag, the way the release job names it: `<group>-v<version>` for a group, `v<version>` otherwise.
+      - name: Find the release tag
+        id: tag
+        if: ${{ env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.HOLOCRON_DISCORD_WEBHOOK != '' }}
+        env:
+          RELEASE_GROUP: ${{ inputs.group }}
+        run: |
+          MATCH="v[0-9]*"
+          if [ -n "$RELEASE_GROUP" ]; then MATCH="${RELEASE_GROUP}-v*"; fi
+          echo "tag=$(git describe --tags --abbrev=0 --match "$MATCH" HEAD 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - uses: theholocron/.github/.github/actions/holocron@main
+        name: Announce the release
+        if: ${{ env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.HOLOCRON_DISCORD_WEBHOOK != '' }}
+        with:
+          command: sync releases
+          args: >-
+            --from=${{ needs.release.outputs.previous }}
+            --to=${{ needs.release.outputs.commit }}
+            --tag=${{ steps.tag.outputs.tag }}
+            --yes
 
   sync-readme:
     name: Post-release readme sync

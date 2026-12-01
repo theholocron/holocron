@@ -151,6 +151,8 @@ export const COMMAND_CONTEXTS = {
 	"sync issues": "workspace",
 	// Reads incidents through the `monitoring` provider and posts them through `notifications`, so both packages must be resolvable.
 	"sync incidents": "workspace",
+	// Posts through the `notifications` provider and reads package manifests from git.
+	"sync releases": "workspace",
 	// Reads ideas through the `ideas` provider and files each ready one through `issues`, so both packages must be resolvable.
 	"sync ideas": "workspace",
 	// Calls each `tooling` provider's `sync()`, so those packages (and a `credentials` one for their tokens) must be resolvable.

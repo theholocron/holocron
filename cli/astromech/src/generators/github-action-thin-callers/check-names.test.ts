@@ -112,6 +112,7 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 		"release / Semantic release",
 		"release / Republish",
 		"release / Deploy",
+		"release / Announce release",
 		"release / Post-release readme sync",
 	],
 	"scan:code": ["scan:code / Analyze (${{ inputs.language }})"],
