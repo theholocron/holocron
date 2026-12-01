@@ -2912,6 +2912,38 @@ export interface DuplicateDiscussion {
 	extra: number;
 }
 
+/** What {@link Notifications.hideLinkPreviews} is asked to do in one text channel. */
+export interface HideLinkPreviewsInput {
+	/** The text channel, by name as the layout and the server spell it. */
+	channel: string;
+	/** How many of the newest messages to read, 1 to 1,000 (the provider clamps it; default 200). */
+	limit?: number;
+	/** Read and count, and edit nothing. */
+	dryRun?: boolean;
+}
+
+/** What {@link Notifications.hideLinkPreviews} did in one channel. Counts and message ids only; no message text, URL or token. */
+export interface HideLinkPreviewsResult {
+	/** Messages read (at most the limit). */
+	read: number;
+	/** Messages with a link preview to hide: a link-type embed, no `rich` embed, not already hidden. */
+	toHide: number;
+	/** Messages edited to hide their previews (always 0 on a dry run). */
+	hidden: number;
+	/** Messages left alone because they carry an embed built on purpose (a `rich` one, or one of an unknown kind). */
+	skipped: number;
+	/** Messages the provider tried to edit and could not. */
+	failed: number;
+	/** Messages that were to be hidden and were not tried because the run stopped early. */
+	left: number;
+	/** The ids of the messages hidden (the first 25), or on a dry run those that would be. */
+	ids: string[];
+	/** Why the run stopped before it was done: the bot may not edit these messages, or Discord asked it to wait. */
+	stopped?: "forbidden" | "rate-limited";
+	/** What to do about `stopped` (names the missing permission and where to grant it), or the first failure's reason. */
+	problem?: string;
+}
+
 /** What {@link Notifications.updateDiscussion} changes; a field left out is left alone. */
 export interface DiscussionPatch {
 	/** A new key: the document moved, and the post records its new path. */
@@ -3763,6 +3795,16 @@ export interface Notifications extends ProviderIdentity {
 	 * can say what it would delete before it deletes.
 	 */
 	duplicateDiscussions?(channel: string): Promise<DuplicateDiscussion[]>;
+
+	/**
+	 * Hide the link-preview cards ("embeds") under the newest messages of a text channel, keeping the links: the message
+	 * is edited to set the provider's suppress-embeds flag. Only a message with a link-type embed (`link`, `article`,
+	 * `image`, `video`, `gifv`) and no flag yet is edited; one with a `rich` embed (built on purpose, such as a relay's
+	 * post) or any embed of another kind is never touched, because the flag hides every embed of the message. A refused
+	 * edit (the bot lacks the permission) or a rate limit ends the channel's run and says so in the result instead of
+	 * throwing; a channel that is not a text channel of the server throws. Idempotent. Never reports message text or URLs.
+	 */
+	hideLinkPreviews?(input: HideLinkPreviewsInput): Promise<HideLinkPreviewsResult>;
 
 	/** Whether the bot holds the permission right now (the owner holds every one). Used to prove an elevation was taken back. */
 	holdsPermission?(permission: string): Promise<boolean>;

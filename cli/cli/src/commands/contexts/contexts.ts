@@ -87,6 +87,8 @@ export const COMMAND_CONTEXTS = {
 	"sync roles": "workspace",
 	// Loads the notifications provider to list and delete the extra posts of a forum.
 	"cleanup posts": "workspace",
+	// Loads the notifications provider to hide the link-preview cards under messages already in a text channel.
+	"cleanup embeds": "workspace",
 	// Loads the notifications provider to keep a discussion post per ADR and spec.
 	"sync specs": "workspace",
 	// Reads a board's items and sets statuses through the `projects` provider.

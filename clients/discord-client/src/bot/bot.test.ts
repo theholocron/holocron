@@ -908,6 +908,16 @@ describe("forum posts and threads", () => {
 		});
 	});
 
+	it("channels.editMessage: a flags-only edit sends no content, and a missing permission still throws", async () => {
+		const { client, calls } = makeClient([
+			{ body: { id: "5", channel_id: "5", content: "kept" } },
+			{ status: 403, body: { message: "Missing Permissions" } },
+		]);
+		await client.channels.editMessage("5", "5", { flags: MessageFlag.SuppressEmbeds });
+		expect(calls[0]?.body).toEqual({ flags: 4, allowed_mentions: { parse: [] } });
+		await expect(client.channels.editMessage("5", "6", { flags: 4 })).rejects.toThrow(/403/);
+	});
+
 	it("threads.active: the active threads of the server", async () => {
 		const { client, calls } = makeClient([{ body: { threads: [thread("1")], members: [] } }]);
 		expect((await client.threads.active("111")).map((t) => t.id)).toEqual(["1"]);
