@@ -23,11 +23,14 @@ import { variables } from "./variables/variables.js";
 import { workflows } from "./workflows/workflows.js";
 
 export {
+	clearInstallationTokenCache,
 	createAppJWT,
 	createInstallationClient,
+	forgetInstallationToken,
 	getInstallationAccessToken,
 	type GitHubAppCredentials,
 	type InstallationAccessToken,
+	type InstallationTokenOptions,
 } from "./app-auth/app-auth.js";
 export {
 	getApp,
