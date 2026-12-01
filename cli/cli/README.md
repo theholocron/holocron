@@ -789,7 +789,8 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
   provider (`providers.ideas: ["obsidian", { dir }]`, an Obsidian vault; `HOLOCRON_IDEAS_DIR` overrides `dir`; the older
   `ideas.dir` is deprecated and read as that entry when `providers.ideas` is absent) and, for each one whose status is
   the filing state (`ideas.states.file`, default `in-progress`) with no issue, creates an issue through the `issues`
-  provider (title the first `#` heading, body the note plus `Filed from idea: <title>`) and records it with
+  provider (title the first `#` heading as a Conventional Commits title, `type(scope): text`, from the note's optional `type:` and
+  `scope:` properties, default `feat`; body the note plus a footer with the note's path, the date filed and `Filed from idea: <title>`) and records it with
   `Ideas.markFiled` (an `issue:` property, for Obsidian). Ideas with attachments are skipped. It never deletes, asks first
   unless `--dry-run` or `--yes`, and a second run changes nothing.
 - **`holocron new spec <issue> [--name <topic>] [--dry-run] [--yes]`** — the spec-time step: reads the issue through the

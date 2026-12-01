@@ -55,6 +55,13 @@ describe("ObsidianIdeas", () => {
 	});
 
 	describe("list", () => {
+		it("names the vault on each record: the configured one, else the folder that holds .obsidian", async () => {
+			const { io } = memoryIo({ ".obsidian/app.json": "{}", "a.md": READY });
+			expect((await provider(io).list())[0]?.vault).toBe("vault");
+			const configured = provider(io, { dir: "/vault", env: {}, vault: "The Holocron" });
+			expect((await configured.list())[0]?.vault).toBe("The Holocron");
+		});
+
 		it("returns every note as a record keyed by its path, sorted", async () => {
 			const { io } = memoryIo({
 				"b.md": "---\nstatus: seed\nissue: #4\n---\n# B\n",
@@ -82,6 +89,12 @@ describe("ObsidianIdeas", () => {
 				"ok.md": READY,
 			});
 			expect((await provider(io).list()).map((r) => r.key)).toEqual(["ok.md"]);
+		});
+
+		it("carries a note's type and scope when it names them", async () => {
+			const { io } = memoryIo({ "t.md": "---\nstatus: seed\ntype: fix\nscope: cli\n---\n# T\n" });
+			const [record] = await provider(io).list();
+			expect(record).toMatchObject({ type: "fix", scope: "cli" });
 		});
 
 		it("reports embedded files and notes as attachments, not web images or fenced ones", async () => {
@@ -146,7 +159,9 @@ describe("ObsidianIdeas", () => {
 			};
 			await provider(io, { dir: "/ignored", env: { HOLOCRON_IDEAS_DIR: "~/Notes" } }).list();
 			await provider(io, { dir: "~/Vault", env: {} }).list();
-			expect(seen).toEqual(["/home/leia/Notes", "/home/leia/Vault"]);
+			expect(seen).toContain("/home/leia/Notes");
+			expect(seen).toContain("/home/leia/Vault");
+			expect(seen).not.toContain("/ignored");
 		});
 	});
 

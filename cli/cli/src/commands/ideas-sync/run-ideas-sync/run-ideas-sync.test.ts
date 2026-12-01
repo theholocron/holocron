@@ -76,6 +76,7 @@ async function run(
 		context: { repoRoot: "/x" },
 		env: {},
 		yes: true,
+		now: () => new Date("2026-11-30T12:00:00Z"),
 		ideasLoader: fakeLoader(ideas ? { ideas } : {}),
 		loader: fakeLoader(issues ? { issues } : {}),
 		print: (l) => lines.push(stripVTControlCharacters(l)),
@@ -97,8 +98,8 @@ describe("runIdeasSync", () => {
 		const issues = issuesFake();
 		const { report, text } = await run(ideas, { issues });
 		expect(issues.create).toHaveBeenCalledWith({
-			summary: "Add a thing",
-			body: "# Add a thing\n\nWe should add a thing.\n\nFiled from idea: Add a thing\n<!-- holocron:idea idea.md -->",
+			summary: "feat: Add a thing",
+			body: "# Add a thing\n\nWe should add a thing.\n\n---\nFiled from Obsidian: note `idea.md`, 2026-11-30\n\nFiled from idea: Add a thing\n<!-- holocron:idea idea.md -->",
 		});
 		expect(markFiled).toHaveBeenCalledWith("idea.md", "#101");
 		expect(report.status).toBe("ok");
@@ -107,11 +108,43 @@ describe("runIdeasSync", () => {
 		expect(text).toContain("1 ok, 0 fail, 0 skipped");
 	});
 
+	it("files with the note's type and scope, leaves a prefixed heading alone and takes the date from the clock", async () => {
+		const { ideas } = ideasFake([
+			idea("a.md", { type: "fix", scope: "cli" }),
+			idea("b.md", { title: "docs(wiki): already prefixed", type: "fix" }),
+		]);
+		const issues = issuesFake();
+		await run(ideas, { issues });
+		expect(issues.create).toHaveBeenCalledWith(expect.objectContaining({ summary: "fix(cli): Add a thing" }));
+		expect(issues.create).toHaveBeenCalledWith(
+			expect.objectContaining({ summary: "docs(wiki): already prefixed" })
+		);
+	});
+
+	it("uses today's date when no clock is injected", async () => {
+		const { ideas } = ideasFake([idea("a.md")]);
+		const issues = issuesFake();
+		await run(ideas, { issues, now: undefined });
+		const body = (issues.create.mock.calls[0]![0] as { body: string }).body;
+		expect(body).toMatch(/Filed from Obsidian: note `a\.md`, \d{4}-\d{2}-\d{2}\n/);
+	});
+
+	it("fails a note with an unknown type, naming the allowed ones, and writes nothing for it", async () => {
+		const { ideas, markFiled } = ideasFake([idea("bad.md", { type: "feature" }), idea("good.md")]);
+		const issues = issuesFake();
+		const { report, text } = await run(ideas, { issues });
+		expect(report.status).toBe("fail");
+		expect(text).toContain("unknown `type: feature`; use one of feat, fix");
+		expect(issues.create).toHaveBeenCalledTimes(1);
+		expect(markFiled).toHaveBeenCalledTimes(1);
+		expect(markFiled).toHaveBeenCalledWith("good.md", "#101");
+	});
+
 	it("uses a tracker's own key syntax", async () => {
 		const { ideas, markFiled } = ideasFake([idea("sub/no heading.md", { title: "no heading" })]);
 		const issues = issuesFake({ create: async () => ({ key: "ENG-42" }) });
 		await run(ideas, { issues });
-		expect(issues.create).toHaveBeenCalledWith(expect.objectContaining({ summary: "no heading" }));
+		expect(issues.create).toHaveBeenCalledWith(expect.objectContaining({ summary: "feat: no heading" }));
 		expect(markFiled).toHaveBeenCalledWith("sub/no heading.md", "ENG-42");
 	});
 
@@ -230,7 +263,7 @@ describe("runIdeasSync", () => {
 		const issues = issuesFake();
 		await run(ideas, { issues, config: { states: { file: "queued" } } });
 		expect(issues.create).toHaveBeenCalledTimes(1);
-		expect(issues.create).toHaveBeenCalledWith(expect.objectContaining({ summary: "a" }));
+		expect(issues.create).toHaveBeenCalledWith(expect.objectContaining({ summary: "feat: a" }));
 	});
 
 	it("skips ideas in other states or with no status, and counts them", async () => {
@@ -266,7 +299,7 @@ describe("runIdeasSync", () => {
 		});
 		expect(load).not.toHaveBeenCalled();
 		expect(markFiled).not.toHaveBeenCalled();
-		expect(text).toContain('would file "Add a thing"');
+		expect(text).toContain('would file "feat: Add a thing"');
 		expect(text).toContain("(dry-run)");
 		expect(report.status).toBe("ok");
 	});

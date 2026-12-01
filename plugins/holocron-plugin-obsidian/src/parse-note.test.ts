@@ -24,6 +24,14 @@ describe("parseNote", () => {
 		expect(parseNote("---\nstatus: seed\nissue:\n---\nx", "t.md").issue).toBe("");
 	});
 
+	it("reads type and scope, empty when absent", () => {
+		expect(parseNote('---\nstatus: x\ntype: "fix"\nscope: cli\n---\n# T\n', "t.md")).toMatchObject({
+			type: "fix",
+			scope: "cli",
+		});
+		expect(parseNote("# T\n", "t.md")).toMatchObject({ type: "", scope: "" });
+	});
+
 	it("removes quotes around property values", () => {
 		const note = parseNote("---\nstatus: \"in-progress\"\nissue: 'ENG-4'\n---\nx", "t.md");
 		expect(note).toMatchObject({ status: "in-progress", issue: "ENG-4" });
