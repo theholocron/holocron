@@ -1,0 +1,28 @@
+import { type RequiredChecksVerdict, requiredChecksVerdict } from "@theholocron/astromech";
+
+import type { ReadCommitVerdictInput } from "./read-commit-verdict.type.js";
+
+/** The verdict of one commit's required checks: one list of runs (or the caller's), statuses only if the list names one. */
+export async function readCommitVerdict(input: ReadCommitVerdictInput): Promise<RequiredChecksVerdict> {
+	const { client, repo, sha, required } = input;
+	const runs = input.checkRuns ?? (await client.checks.listCheckRunsForRef(repo, sha));
+	const statuses = required.statuses.length > 0 ? await client.statuses.listCommitStatuses(repo, sha) : [];
+	return requiredChecksVerdict({
+		expected: required.expected,
+		statuses: required.statuses,
+		checkRuns: runs.map((run) => ({
+			id: run.id,
+			name: run.name,
+			status: run.status,
+			conclusion: run.conclusion,
+			startedAt: run.started_at ?? null,
+			url: run.details_url ?? run.html_url,
+			appSlug: run.app?.slug ?? null,
+		})),
+		commitStatuses: statuses.map((status) => ({
+			context: status.context,
+			state: status.state,
+			url: status.target_url,
+		})),
+	});
+}

@@ -27,8 +27,12 @@ const INLINED = /^@theholocron\/(?:astromech|datapad|cli)(?:\/|$)/;
  * Raised to 700KB (SPEC-0099, holocron#2426): the `ci` aggregate handler and the astromech `postAggregate()` it inlines
  * took the bundle from 582KB to 610KB, past 600KB, with nothing inlined by mistake. 700KB leaves about the same room
  * again, and a dependency inlined by mistake still adds far more than that.
+ *
+ * Raised to 750KB (holocron#2748): the board and the #prs feed now read a repository's required checks when it has no
+ * aggregate, which inlines the astromech verdict, the `required-checks` action and the CLI's list helpers, about 16KB of
+ * code after the doc comments were trimmed. The bundle was 690KB before, so 750KB leaves about the same room again.
  */
-const MAX_BUNDLE_BYTES = 700_000;
+const MAX_BUNDLE_BYTES = 750_000;
 
 export default library(
 	{

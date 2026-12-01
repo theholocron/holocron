@@ -7,6 +7,7 @@ import type {
 import { describe, expect, it, vi } from "vitest";
 
 import { readPullRequestState } from "./read-pull-request-state.js";
+import type { RequiredCiReader } from "./read-pull-request-state.type.js";
 
 const NOW = new Date("2026-11-06T12:00:00Z");
 
@@ -170,5 +171,35 @@ describe("readPullRequestState", () => {
 	it("returns the check runs it read", async () => {
 		const runs = [check({ id: 9, name: "lint" })];
 		expect((await read(client(PULL, [], runs))).checkRuns).toBe(runs);
+	});
+});
+
+describe("readPullRequestState with no aggregate run (holocron#2757)", () => {
+	const required = (result: Awaited<ReturnType<RequiredCiReader>>) => vi.fn<RequiredCiReader>(async () => result);
+	const readWith = (c: GitHubClient, requiredCi: RequiredCiReader) =>
+		readPullRequestState({ client: c, repo: "acme/widgets", number: 7, now: NOW, requiredCi });
+
+	it("asks the reader, with the base branch, the head commit and the runs it read, and uses its answer", async () => {
+		const runs = [check({ id: 4, name: "typecheck / Conclusion", conclusion: "failure" })];
+		const requiredCi = required("failing");
+		expect((await readWith(client(PULL, [], runs), requiredCi)).state.ci).toBe("failing");
+		expect(requiredCi).toHaveBeenCalledWith({ baseRef: "alpha", sha: "abc1234567", checkRuns: runs });
+	});
+
+	it("keeps the feed's own reading when the reader has no answer", async () => {
+		expect((await readWith(client(PULL), required(undefined))).state.ci).toBe("none");
+	});
+
+	it("never asks it when the aggregate has a run on the commit, so a repo that keeps one is read as before", async () => {
+		const requiredCi = required("failing");
+		expect((await readWith(client(PULL, [], [check({})]), requiredCi)).state.ci).toBe("passing");
+		expect(requiredCi).not.toHaveBeenCalled();
+	});
+
+	it("never asks it for a pull request that names no base branch", async () => {
+		const requiredCi = required("failing");
+		const noBase = { ...PULL, base: undefined } as unknown as GitHubPullRequest;
+		expect((await readWith(client(noBase), requiredCi)).state.ci).toBe("none");
+		expect(requiredCi).not.toHaveBeenCalled();
 	});
 });

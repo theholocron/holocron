@@ -31,19 +31,10 @@ function failure(name: string, url: string | null, required: boolean): RequiredC
 }
 
 /**
- * Decides whether the required checks of one commit are green, without the `ci / Required checks` aggregate.
- *
- * Pure: no clock, no network, no GitHub types. It is the one place the rule lives; callers pass it the runs and
- * statuses they read and the `{ expected, statuses }` list of the required checks. Matching and the newest-run rule
- * are {@link evaluateAggregate}'s and `newestCheckRuns()`'s, run with no deadline.
- *
- * - Only the newest run of each check name counts; `skipped` and `neutral` pass.
- * - `success` only when every required check is satisfied; one that has not posted is `pending`.
- * - `failure` as soon as a required check's newest run failed, even while a sibling run is still going.
- * - A re-run still going over an earlier failure is `pending`, and so is a `cancelled` newest run (which
- *   {@link evaluateAggregate} itself counts as a failure; its own behaviour is unchanged).
- * - An empty `expected` list or an `incomplete` read is `none` (unknown), never `success`.
- * - Only required checks decide. A failing optional check is listed in `failing` with `required: false`.
+ * Whether the required checks of one commit are green, with no aggregate; the one place the rule lives. Pure. The newest
+ * run of each name counts (`skipped`, `neutral` pass); `success` needs every required check, an unposted one or a
+ * `cancelled` newest run is `pending`, a failed required check is `failure` at once, an empty list or an `incomplete`
+ * read is `none`, and only required checks decide (optional failures are listed with `required: false`).
  */
 export function requiredChecksVerdict(input: RequiredChecksInput): RequiredChecksVerdict {
 	const newest = newestCheckRuns(input.checkRuns);

@@ -3,6 +3,7 @@ import type { GitHubClient } from "@theholocron/github-client";
 import type { RoleNotifications } from "../../role-sync/index.js";
 import type { PrFeedTrigger } from "../pr-feed.type.js";
 import type { PrFeedChannel } from "../pr-feed-channel/index.js";
+import type { RequiredCiReader } from "../read-pull-request-state/index.js";
 
 export interface SyncPullRequestInput {
 	client: GitHubClient;
@@ -13,6 +14,8 @@ export interface SyncPullRequestInput {
 	number: number;
 	trigger: PrFeedTrigger;
 	now: Date;
+	/** Reads "CI" for a pull request with no aggregate run on its head commit (holocron#2757). */
+	requiredCi?: RequiredCiReader;
 }
 
 /** What the feed did for one pull request. */
