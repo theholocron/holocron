@@ -26,6 +26,7 @@ import type {
 	Matrix,
 	MatrixPlace,
 	RunDoctorSecretsInput,
+	WorkspaceDeploy,
 } from "./doctor-secrets.type.js";
 import { environmentSkipRow } from "./environment-skip-row.js";
 import { buildMatrix } from "./matrix-build.js";
@@ -38,6 +39,7 @@ import { memoVault } from "./memo-vault.js";
 import { sharedRows } from "./shared-rows.js";
 import { variableRows } from "./variable-rows.js";
 import { verifyRows } from "./verify-rows.js";
+import { workspaceDeployEntries } from "./workspace-deploy-entries.js";
 
 export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<DoctorSecretsReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
@@ -110,7 +112,13 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 		if (!ci.declared && !variables.declared && deployRows.length === 0) {
 			rows.push({ id: "secrets", title: "secrets", status: "ok", detail: "none declared", problems: [] });
 		}
-		rows.push(...ci.rows, ...variables.rows, ...skipRow("test"), ...deployRows);
+		// Other packages' deploy lists feed names in `prod` and `preview`. They are read only when one of those is judged,
+		// so a run limited to `ci` (the scheduled check) reads nothing of the workspace.
+		const workspace: WorkspaceDeploy =
+			withSecrets && (wants("prod") || wants("preview"))
+				? await workspaceDeployEntries(input.context.repoRoot, input.workspaceConfigs)
+				: { entries: [], rows: [] };
+		rows.push(...ci.rows, ...variables.rows, ...skipRow("test"), ...deployRows, ...workspace.rows);
 		places.push(
 			...(await matrixPlaces({
 				config,
@@ -119,6 +127,7 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 				variables: variables.observations,
 				org,
 				wants,
+				workspaceDeploy: workspace.entries,
 			}))
 		);
 	} else {
