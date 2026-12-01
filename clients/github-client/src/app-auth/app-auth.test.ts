@@ -1,9 +1,15 @@
 import { createPublicKey, generateKeyPairSync, verify } from "node:crypto";
 
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REPO, stubFetch } from "../test-helpers.js";
-import { createAppJWT, createInstallationClient, getInstallationAccessToken } from "./app-auth.js";
+import {
+	clearInstallationTokenCache,
+	createAppJWT,
+	createInstallationClient,
+	forgetInstallationToken,
+	getInstallationAccessToken,
+} from "./app-auth.js";
 
 const { privateKey } = generateKeyPairSync("rsa", {
 	modulusLength: 2048,
@@ -12,6 +18,8 @@ const { privateKey } = generateKeyPairSync("rsa", {
 const CREDS = { appId: "123456", privateKey };
 const BASE = "https://gh.test";
 const INSTALLATION_ID = 987;
+
+beforeEach(() => clearInstallationTokenCache());
 
 function decodeJwt(jwt: string) {
 	const [headerB64, payloadB64, sigB64] = jwt.split(".");
@@ -124,5 +132,64 @@ describe("createInstallationClient", () => {
 
 		expect(calls[0]?.url).toBe(`${BASE}/app/installations/${INSTALLATION_ID}/access_tokens`);
 		expect(calls[1]?.headers.authorization).toBe("Bearer ghs_installation_token");
+	});
+});
+
+describe("installation token cache", () => {
+	const T0 = Date.parse("2026-01-01T00:00:00Z");
+	const mint = (token: string, expires = "2026-01-01T01:00:00Z") => ({
+		status: 201,
+		body: { token, expires_at: expires },
+	});
+
+	it("reuses a token until five minutes before it expires", async () => {
+		const { fetch, calls } = stubFetch([mint("a"), mint("b")]);
+		const get = (now: number) =>
+			getInstallationAccessToken(CREDS, INSTALLATION_ID, { baseUrl: BASE, fetch, now: () => now });
+
+		expect((await get(T0)).token).toBe("a");
+		expect((await get(T0 + 54 * 60_000)).token).toBe("a");
+		expect(calls).toHaveLength(1);
+		expect((await get(T0 + 56 * 60_000)).token).toBe("b");
+		expect(calls).toHaveLength(2);
+	});
+
+	it("mints once for concurrent callers", async () => {
+		const { fetch, calls } = stubFetch([mint("a")]);
+		const opts = { baseUrl: BASE, fetch, now: () => T0 };
+		const all = await Promise.all([
+			getInstallationAccessToken(CREDS, INSTALLATION_ID, opts),
+			getInstallationAccessToken(CREDS, INSTALLATION_ID, opts),
+			getInstallationAccessToken(CREDS, INSTALLATION_ID, opts),
+		]);
+		expect(all.map((t) => t.token)).toEqual(["a", "a", "a"]);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("does not share a token across installations, apps or hosts", async () => {
+		const { fetch, calls } = stubFetch([mint("a"), mint("b"), mint("c"), mint("d")]);
+		const opts = { baseUrl: BASE, fetch, now: () => T0 };
+		await getInstallationAccessToken(CREDS, 1, opts);
+		await getInstallationAccessToken(CREDS, 2, opts);
+		await getInstallationAccessToken({ ...CREDS, appId: "other" }, 1, opts);
+		await getInstallationAccessToken(CREDS, 1, { ...opts, baseUrl: "https://other.test" });
+		expect(calls).toHaveLength(4);
+	});
+
+	it("never caches a failure", async () => {
+		const { fetch, calls } = stubFetch([{ status: 500, text: "boom" }, mint("a")]);
+		const opts = { baseUrl: BASE, fetch, now: () => T0 };
+		await expect(getInstallationAccessToken(CREDS, INSTALLATION_ID, opts)).rejects.toThrow(/500/);
+		expect((await getInstallationAccessToken(CREDS, INSTALLATION_ID, opts)).token).toBe("a");
+		expect(calls).toHaveLength(2);
+	});
+
+	it("forgetInstallationToken drops one cached token", async () => {
+		const { fetch, calls } = stubFetch([mint("a"), mint("b")]);
+		const opts = { baseUrl: BASE, fetch, now: () => T0 };
+		await getInstallationAccessToken(CREDS, INSTALLATION_ID, opts);
+		forgetInstallationToken(CREDS, INSTALLATION_ID, opts);
+		expect((await getInstallationAccessToken(CREDS, INSTALLATION_ID, opts)).token).toBe("b");
+		expect(calls).toHaveLength(2);
 	});
 });

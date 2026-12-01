@@ -62,18 +62,46 @@ export async function createAppJWT(creds: GitHubAppCredentials, now: number = Da
 	return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
 }
 
-/**
- * Exchanges an App JWT for an installation access token — the credential
- * that actually authenticates REST calls, scoped to exactly one
- * installation (D10: never a hardcoded org — the caller supplies which
- * installation, from the webhook payload that triggered this).
- */
-export async function getInstallationAccessToken(
+/** Options for minting and caching an installation token. */
+export type InstallationTokenOptions = Pick<GitHubClientOptions, "baseUrl" | "fetch"> & {
+	/** Clock in ms since the epoch; injectable for tests. */
+	now?: () => number;
+};
+
+/** A cached token is dropped this long before GitHub says it expires. */
+const REFRESH_BEFORE_EXPIRY_MS = 5 * 60 * 1000;
+
+const tokenCache = new Map<string, InstallationAccessToken>();
+const inFlight = new Map<string, Promise<InstallationAccessToken>>();
+
+/** Key by app, API host and installation only — never the private key. */
+function cacheKey(creds: GitHubAppCredentials, installationId: number, opts: InstallationTokenOptions): string {
+	return `${creds.appId}|${opts.baseUrl ?? "https://api.github.com"}|${installationId}`;
+}
+
+/** Drops every cached installation token (tests, or a rotated App key). */
+export function clearInstallationTokenCache(): void {
+	tokenCache.clear();
+	inFlight.clear();
+}
+
+/** Drops one cached token — call it when GitHub answers 401 for a token that was still cached. */
+export function forgetInstallationToken(
 	creds: GitHubAppCredentials,
 	installationId: number,
-	opts: Pick<GitHubClientOptions, "baseUrl" | "fetch"> = {}
+	opts: InstallationTokenOptions = {}
+): void {
+	const key = cacheKey(creds, installationId, opts);
+	tokenCache.delete(key);
+	inFlight.delete(key);
+}
+
+async function mintInstallationAccessToken(
+	creds: GitHubAppCredentials,
+	installationId: number,
+	opts: InstallationTokenOptions
 ): Promise<InstallationAccessToken> {
-	const jwt = await createAppJWT(creds);
+	const jwt = await createAppJWT(creds, opts.now?.());
 	const baseUrl = opts.baseUrl ?? "https://api.github.com";
 	const fetchImpl = opts.fetch ?? globalThis.fetch;
 
@@ -97,11 +125,47 @@ export async function getInstallationAccessToken(
 	return { token: json.token, expiresAt: json.expires_at };
 }
 
+/**
+ * Exchanges an App JWT for an installation access token — the credential
+ * that actually authenticates REST calls, scoped to exactly one
+ * installation (D10: never a hardcoded org — the caller supplies which
+ * installation, from the webhook payload that triggered this).
+ *
+ * The token is cached in memory (per app, API host and installation) until
+ * five minutes before it expires; concurrent callers share one mint and a
+ * failure is never cached.
+ */
+export async function getInstallationAccessToken(
+	creds: GitHubAppCredentials,
+	installationId: number,
+	opts: InstallationTokenOptions = {}
+): Promise<InstallationAccessToken> {
+	const key = cacheKey(creds, installationId, opts);
+	const now = opts.now?.() ?? Date.now();
+
+	const cached = tokenCache.get(key);
+	if (cached && Date.parse(cached.expiresAt) - REFRESH_BEFORE_EXPIRY_MS > now) return cached;
+
+	const pending = inFlight.get(key);
+	if (pending) return pending;
+
+	const mint = mintInstallationAccessToken(creds, installationId, opts)
+		.then((token) => {
+			if (inFlight.get(key) === mint) tokenCache.set(key, token);
+			return token;
+		})
+		.finally(() => {
+			if (inFlight.get(key) === mint) inFlight.delete(key);
+		});
+	inFlight.set(key, mint);
+	return mint;
+}
+
 /** The whole flow in one call — an already-authenticated `GitHubClient` scoped to one installation. */
 export async function createInstallationClient(
 	creds: GitHubAppCredentials,
 	installationId: number,
-	opts: Pick<GitHubClientOptions, "baseUrl" | "fetch"> = {}
+	opts: InstallationTokenOptions = {}
 ): Promise<GitHubClient> {
 	const { token } = await getInstallationAccessToken(creds, installationId, opts);
 	return createGitHubClient({
