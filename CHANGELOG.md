@@ -1,3 +1,17 @@
+## [5.0.0-alpha.584](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.583...v5.0.0-alpha.584) (2026-12-01)
+
+### Features
+
+* **cli:** approve pending npm stages with publish approve ([#2806](https://github.com/theholocron/holocron/issues/2806)) ([01dde92](https://github.com/theholocron/holocron/commit/01dde927a41756c4d6709d6af6b67f55e18cbab7)), closes [#2803](https://github.com/theholocron/holocron/issues/2803)
+
+### Bug Fixes
+
+* **discord:** ignore thread bits on the bot overwrite when reading a channel access ([#2805](https://github.com/theholocron/holocron/issues/2805)) ([8b57ba4](https://github.com/theholocron/holocron/commit/8b57ba4b8d42b3071a8ee2f8f10c2433094e1995)), references [#2802](https://github.com/theholocron/holocron/issues/2802)
+
+### Documentation
+
+* **specs:** 📚️ 📝 the checks-without-aggregate spec is built and accepted ([#2801](https://github.com/theholocron/holocron/issues/2801)) ([22fe168](https://github.com/theholocron/holocron/commit/22fe168fcd99c8bafa11eb9ac5fc5b9d0adf8e58)), closes [#2748](https://github.com/theholocron/holocron/issues/2748)
+
 ## [5.0.0-alpha.583](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.582...v5.0.0-alpha.583) (2026-12-01)
 
 ### Features
