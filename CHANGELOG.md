@@ -1,3 +1,9 @@
+## [5.0.0-alpha.581](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.580...v5.0.0-alpha.581) (2026-12-01)
+
+### Features
+
+* **cli:** 🔍 doctor environments lists Environments nothing declares ([#2786](https://github.com/theholocron/holocron/issues/2786)) ([6087dd2](https://github.com/theholocron/holocron/commit/6087dd296b7b38f5a870435bb0d317378ca46ad3)), closes [#2785](https://github.com/theholocron/holocron/issues/2785), references [#2785](https://github.com/theholocron/holocron/issues/2785)
+
 ## [5.0.0-alpha.580](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.579...v5.0.0-alpha.580) (2026-12-01)
 
 ### Bug Fixes
