@@ -1,0 +1,44 @@
+# Release threads on Discord
+
+Issue #2777, spec `tech-npm-token-and-release-announcements` (SPEC-0119), Part 2. This is the Discord side: the
+`Notifications` methods and the client calls under them. The `sync releases` command and the `release.yml` job are
+separate.
+
+## The methods
+
+All five are optional on `Notifications` (`cli/cli/src/plugin/capabilities/capabilities.type.ts`); `send()` is unchanged.
+
+- `sendWithId(channel, message)` posts through the channel's webhook (`webhooks.executeAndWait`, `?wait=true`) and returns
+  `{ id, channelId }`. The channel resolves as `send` resolves it (alias, raw URL, `defaultChannel`). The bot token is
+  never involved, so it cannot reach a custom `baseUrl` through this call.
+- `findMessage(channel, marker)` reads the layout channel named `channel` as the bot (a webhook cannot read), a page of 100
+  messages at a time with the `before` cursor, up to 10 pages (1,000 messages), and returns the newest whose content
+  contains `marker`, plus `threadId` from the message's `thread` field. A message older than that is not found, so a
+  caller treats "not found" as "post again" only for a release that is recent.
+- `startThread(message, name)` is `POST /channels/{channel}/messages/{message}/threads` as the bot, name cut to 100
+  characters, auto-archive 7 days. A message has one thread; a second start is a 400, so callers read `threadId` first.
+- `postToThread(threadId, lines)` packs lines into messages of at most 2,000 characters (`chunkLines()`), never splitting
+  a line (a single line over the limit is cut), and posts each as the bot into the thread's id.
+- `readThread(threadId)` pages the thread's messages (100 at a time, guarded at 50 pages) and returns the texts oldest first.
+
+## The client
+
+`@theholocron/discord-client`: `webhooks.executeAndWait` now returns `{ id, channel_id }`; `channels.messages` takes a
+`before` id; `DiscordChannelMessage.thread`; `channels.startThread`; `threads.post`; `threads.messages`. A 403 on a thread
+call becomes a `ProviderApiError` (status kept) whose message names the missing permission: Create Public Threads to start,
+Send Messages in Threads to post. The plugin peers on the client through the `peers` catalog (`^1.50.0`); the new calls
+are additive, so the floor was not raised here (raise it by hand in the PR that releases a client version the plugin
+needs).
+
+## Doctor
+
+`doctor notifications` has one row, `release-threads` (`releaseThreadChecks()`, `commands/release-thread-checks/`), only
+when the layout has a `releases` channel. Discord's `inspect` fills `botThreads` for a text channel named `releases` the
+way it does for a feed forum (`botThreadsIn()`: View Channel, Create Public Threads and Send Messages in Threads after the
+channel's overwrites; the owner and an Administrator pass), and the row fails when `post` is false, the channel is missing,
+or the permissions could not be read.
+
+## Not verified live
+
+That a `wait=true` webhook post returns an id the bot can thread on, and the real permission responses, are covered by
+stubbed tests only.

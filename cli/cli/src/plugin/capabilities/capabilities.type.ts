@@ -3483,7 +3483,8 @@ export interface ServerInspection {
 		access?: Required<NotificationsAccess> | "custom";
 		/**
 		 * Whether the bot itself can start posts and reply in this forum (`post`) and manage its threads (`manage`: tag and
-		 * close them), after the channel's own overwrites. Only filled in for a forum the layout gives a `feeds.prs` or `feeds.incidents`.
+		 * close them), after the channel's own overwrites. Only filled in for a forum the layout gives a `feeds.prs` or `feeds.incidents`,
+		 * and for a text channel named `releases` (where `post` means the bot can create public threads and send in them).
 		 */
 		botThreads?: { post: boolean; manage: boolean };
 		/** Set when working out `botThreads` failed; it is then absent and means nothing. */

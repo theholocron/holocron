@@ -39,6 +39,7 @@ import { postDoctorReport } from "../post-doctor-report/index.js";
 import { prFeedChecks } from "../pr-feed-checks/index.js";
 import { relayChecks } from "../relay-checks/index.js";
 import { relaySourceChecks, resolveRelaySourceProvider } from "../relay-sources/index.js";
+import { releaseThreadChecks } from "../release-thread-checks/index.js";
 import { resolvePinnedFiles } from "../resolve-pinned-files/index.js";
 import { sentryRelayChecks } from "../sentry-relay-checks/index.js";
 import type {
@@ -863,6 +864,9 @@ export async function runDoctorNotifications(input: RunDoctorNotificationsInput)
 
 	// The forum the status page's incidents are mirrored into: same three rows, with the incident states' tags.
 	checks.push(...incidentFeedChecks({ layout, found }));
+
+	// `sync releases` starts a thread on each release's message in #releases: the bot can create public threads there.
+	checks.push(...releaseThreadChecks({ layout, found }));
 
 	// The workflow that posts failed runs and releases: it is on the default branch and uses the layout's webhooks. Read-only.
 	checks.push(
