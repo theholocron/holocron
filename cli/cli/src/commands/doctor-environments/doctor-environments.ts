@@ -81,7 +81,35 @@ async function checkEnvironments(
 	const names = [
 		...new Set([...declaredEnvironments(declared).map((env) => env.name), ...named].map((n) => n.toLowerCase())),
 	];
-	if (names.length === 0) return [make("ok", "none declared")];
+	const known = new Set([...names, ...manual.map((n) => n.toLowerCase())]);
+	const undeclaredRows = (have: readonly { name: string }[]): CheckRow[] => {
+		// An Environment that exists but nothing declares is information, never a failure: a workflow may make one
+		// through the deployments API, and `setup` never deletes one.
+		const undeclared = have.map((env) => env.name).filter((name) => !known.has(name.toLowerCase()));
+		return undeclared.length === 0
+			? []
+			: [
+					{
+						id: UNDECLARED_ID,
+						title: UNDECLARED_TITLE,
+						status: "skip",
+						detail: `${undeclared.length} not declared: ${undeclared.join(", ")}`,
+						problems: [],
+					},
+				];
+	};
+	if (names.length === 0) {
+		// Nothing to expect, so nothing can fail here, but the undeclared ones are still listed when the provider can be read.
+		if (!loader.has("environments")) return [make("ok", "none declared")];
+		try {
+			return [
+				make("ok", "none declared"),
+				...undeclaredRows(await loader.get("environments").listEnvironments()),
+			];
+		} catch {
+			return [make("ok", "none declared")];
+		}
+	}
 	if (!loader.has("environments")) {
 		return [make("skip", whyMissing(loader, "environments", "no `environments` provider to check them with"))];
 	}
@@ -99,22 +127,7 @@ async function checkEnvironments(
 			problems.length > 0
 				? make("fail", `${problems.length} problem(s)`, problems)
 				: make("ok", `${names.length} of ${names.length} exist`);
-		// An Environment that exists but nothing declares is information, never a failure: a workflow may make one
-		// through the deployments API, and `setup` never deletes one.
-		const known = new Set([...names, ...manual.map((n) => n.toLowerCase())]);
-		const undeclared = have.map((env) => env.name).filter((name) => !known.has(name.toLowerCase()));
-		return undeclared.length > 0
-			? [
-					main,
-					{
-						id: UNDECLARED_ID,
-						title: UNDECLARED_TITLE,
-						status: "skip",
-						detail: `${undeclared.length} not declared: ${undeclared.join(", ")}`,
-						problems: [],
-					},
-				]
-			: [main];
+		return [main, ...undeclaredRows(have)];
 	} catch (err) {
 		const noToken = missingTokenReason(err);
 		return [noToken !== undefined ? make("skip", noToken) : make("fail", errorMessage(err))];

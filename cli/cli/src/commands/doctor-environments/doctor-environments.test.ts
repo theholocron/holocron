@@ -44,14 +44,27 @@ async function run(loaded: LoadedConfig, environments: Record<string, unknown> |
 const listing = (...names: string[]) => ({ listEnvironments: async () => names.map((name) => ({ name })) });
 
 describe("doctor environments", () => {
-	it("expects nothing when nothing is declared, and never reads the provider", async () => {
-		const listEnvironments = vi.fn(async () => []);
+	it("expects nothing when nothing is declared, and lists what the provider holds as information", async () => {
+		const listEnvironments = vi.fn(async () => [{ name: "staging" }]);
 		const { report, lines } = await run(loadedWith(undefined, WITH_PROVIDER), { listEnvironments });
 		expect(report.status).toBe("ok");
 		expect(report.rows[0]).toMatchObject({ id: "environments", status: "ok", detail: "none declared" });
+		expect(report.rows[1]).toMatchObject({ id: "environments-undeclared", detail: "1 not declared: staging" });
 		expect(lines[0]).toContain("environments exist");
-		expect(lines.at(-1)).toBe("1 ok, 0 fail, 0 skipped");
-		expect(listEnvironments).not.toHaveBeenCalled();
+		expect(lines.at(-1)).toBe("1 ok, 0 fail, 1 skipped");
+	});
+
+	it("passes with nothing declared when the provider cannot be read, and with no provider at all", async () => {
+		const unreadable = await run(loadedWith(undefined, WITH_PROVIDER), {
+			listEnvironments: async () => {
+				throw new MissingTokenError("github");
+			},
+		});
+		expect(unreadable.report.status).toBe("ok");
+		expect(unreadable.report.rows).toHaveLength(1);
+		const none = await run(loadedWith(undefined, {}), null);
+		expect(none.report.rows).toHaveLength(1);
+		expect(none.report.rows[0]).toMatchObject({ status: "ok", detail: "none declared" });
 	});
 
 	it("expects the environments repo.secrets names, once each whatever their case, and never fails for an extra one", async () => {

@@ -22,7 +22,7 @@ jobs:
     # page.
     if: >-
       github.event.deployment_status.state == 'success' &&
-      github.event.deployment.environment == 'Preview' &&
+      (github.event.deployment.environment == 'Preview' || github.event.deployment.environment == 'sentinel-pr-preview') &&
       github.event.deployment_status.environment_url != ''
     uses: theholocron/.github/.github/workflows/check-preview.yml@main
     with:

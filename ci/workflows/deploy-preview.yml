@@ -416,10 +416,16 @@ jobs:
           # The PR's head branch: how the "report" job named the GitHub deployments it made.
           REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          deploy_ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment=sentinel-pr-preview --jq '.[].id') || {
-            echo "::error::could not list the GitHub deployments for ${REF}"
-            exit 1
-          }
+          # `Preview` is the environment's old name: a pull request opened before the rename still has deployments
+          # under it, and they are marked inactive too.
+          deploy_ids=""
+          for environment in sentinel-pr-preview Preview; do
+            ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment="$environment" --jq '.[].id') || {
+              echo "::error::could not list the GitHub deployments for ${REF} in ${environment}"
+              exit 1
+            }
+            deploy_ids="$deploy_ids $ids"
+          done
           failed=0
           for deploy_id in $deploy_ids; do
             gh api "repos/${GITHUB_REPOSITORY}/deployments/${deploy_id}/statuses" \
