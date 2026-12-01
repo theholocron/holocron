@@ -38,6 +38,7 @@ export * from "./area-labels/index.js";
 export type { EnvironmentLayer } from "./credentials-environments/index.js";
 // `tokenExpectations()` is the one reader of what a plugin's tokens declare (`PluginToken.expect`), for the token
 // probes, the doctor and the docs check (#2149).
+export * from "./commands/forbidden-token-layers/index.js";
 export * from "./commands/token-expectations/index.js";
 // How old or how near expiry a token is, as probe rows, for any provider's token probe (#2157).
 export * from "./commands/token-rotation/index.js";
