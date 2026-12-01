@@ -484,9 +484,11 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 
 		// And (#2167, #2168): the `coverage` provider (Codecov, from `docsPreset()` since #2248, so the config has no line
 		// of its own for it) and the `cache` provider (Turbo's remote cache), so `probe codecov token`,
-		// `probe turbo token` and `doctor tokens` find their plugins.
+		// `probe turbo token` and `doctor tokens` find their plugins, and the `registry` provider (npm, #2817), so
+		// `probe npm token` and `doctor tokens` check the stage-only npm token.
 		expect(expectedProviders.coverage).toBeUndefined();
 		expect(expectedProviders.cache).toBeUndefined();
+		expect(expectedProviders.registry).toBeUndefined();
 		expectedProviders.coverage = {
 			cardinality: "single",
 			tuple: { provider: "codecov", packageName: "@theholocron/holocron-plugin-codecov", options: {} },
@@ -494,6 +496,10 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		expectedProviders.cache = {
 			cardinality: "single",
 			tuple: { provider: "turbo", packageName: "@theholocron/holocron-plugin-turbo", options: {} },
+		};
+		expectedProviders.registry = {
+			cardinality: "single",
+			tuple: { provider: "npm", packageName: "@theholocron/holocron-plugin-npm", options: {} },
 		};
 
 		// And (#1851): the registered GitHub App instances `doctor github-app` checks.

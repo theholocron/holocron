@@ -161,6 +161,8 @@ export default defineConfig({
 		// Monitoring: Checkly (#2302), declared in .holocron/monitoring.ts.
 		monitoring: ["checkly", monitoring(description)],
 		cache: "turbo",
+		// Registry: npm (#2817). `doctor tokens` checks the stage-only `HOLOCRON_NPM_TOKEN` of the `agent` layer through it.
+		registry: "npm",
 		// Logs: Axiom aggregation — setup provisions the CLI's dataset (HOLOCRON_AXIOM_DATASET, `holocron`); every environment ships to it, split by the `env` tag
 		logs: "axiom",
 		// Projects: the org's planning board (GitHub Projects), declared as template -> name (SPEC-0020, #1744). The

@@ -100,6 +100,8 @@ coverage:
           - council
           - codecov-client
           - holocron-plugin-codecov
+          - npm-client
+          - holocron-plugin-npm
         target: auto
         if_not_found: success
         threshold: 2%
@@ -200,6 +202,8 @@ coverage:
           - ci
           - codecov-client
           - holocron-plugin-codecov
+          - npm-client
+          - holocron-plugin-npm
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -306,6 +310,8 @@ flag_management:
     - name: ci
     - name: codecov-client
     - name: holocron-plugin-codecov
+    - name: npm-client
+    - name: holocron-plugin-npm
 
 component_management:
   default_rules:
@@ -443,6 +449,11 @@ component_management:
       name: "netlify-client"
       paths:
         - clients/netlify-client/**
+
+    - component_id: npm-client
+      name: "npm-client"
+      paths:
+        - clients/npm-client/**
 
     - component_id: posthog-client
       name: "posthog-client"
@@ -652,6 +663,11 @@ component_management:
       name: "holocron-plugin-netlify"
       paths:
         - plugins/holocron-plugin-netlify/**
+
+    - component_id: holocron-plugin-npm
+      name: "holocron-plugin-npm"
+      paths:
+        - plugins/holocron-plugin-npm/**
 
     - component_id: holocron-plugin-obsidian
       name: "holocron-plugin-obsidian"

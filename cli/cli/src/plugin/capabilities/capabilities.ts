@@ -48,6 +48,8 @@ export const CARDINALITY = {
 	coverage: "single",
 	/** `cache` has exactly one provider. Optional: no repo has to declare it. */
 	cache: "single",
+	/** `registry` has exactly one provider. Optional: no repo has to declare it. */
+	registry: "single",
 	/** `credentials` can have several providers, tried in order. */
 	credentials: "many",
 } as const satisfies Record<CapabilityKey, Cardinality>;
