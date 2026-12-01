@@ -39,7 +39,8 @@
  */
 
 import { PRERELEASE_CHANNEL } from "@theholocron/astromech";
-import { createEnvLookup } from "@theholocron/env-utils/lookup";
+import { createEnvLookup, PREFIX } from "@theholocron/env-utils/lookup";
+import { resolveValue } from "@theholocron/kyber/secrets";
 import { pad, statusRow, style } from "@theholocron/kyber/ui";
 
 import { getLogger } from "../../../observability/logger/index.js";
@@ -47,14 +48,19 @@ import { defaultExec } from "../default-exec.js";
 import { defaultLogin } from "../default-login.js";
 import { discoverPublicPackageEntries } from "../discover-public-package-entries.js";
 import { filterNewPackages } from "../filter-new-packages.js";
+import { MIN_STAGE_NODE_VERSION, nodeVersionSupportsStage } from "../node-version-supports-stage.js";
+import { MIN_STAGE_NPM_VERSION, npmVersionSupportsStage } from "../npm-version-supports-stage.js";
+import { printApproveLines } from "../print-approve-lines.js";
 import { printNextSteps } from "../print-next-steps.js";
 import type { PublicPackageEntry } from "../public-package-entry.type.js";
 import type { PublishPrint, PublishReport } from "../publish.type.js";
 import { redactOtp } from "../redact-otp.js";
+import { redactToken } from "../redact-token.js";
 import { releaseWorkflowFile } from "../release-workflow-file.js";
 import { resolveRepoIdentity } from "../resolve-repo-identity.js";
 import type { RepoIdentity } from "../resolve-repo-identity.type.js";
 import { scopeOf } from "../scope-of.js";
+import { NPM_AUTH_ENV_KEY, stagePackages } from "../stage-packages/index.js";
 import { workspaceFilterArgs } from "../workspace-filter-args.js";
 import type { RunPublishInput } from "./run-publish.type.js";
 
@@ -93,13 +99,42 @@ export async function runPublish(input: RunPublishInput = {}): Promise<PublishRe
 	const env = createEnvLookup(input.env);
 	const exec = input.exec ?? defaultExec;
 	const login = input.login ?? defaultLogin;
+	// A stage-only npm token (SPEC-0119): with one, packages are staged, never published, and no login runs.
+	const npmToken = resolveValue(["NPM_TOKEN"], input.env, { prefix: PREFIX });
+	const tokenEnv = npmToken ? { [NPM_AUTH_ENV_KEY]: npmToken } : undefined;
 
-	logger.info({ tag, dryRun: dryRun || undefined }, "publish --initial: start");
+	logger.info({ tag, dryRun: dryRun || undefined, staged: npmToken ? true : undefined }, "publish --initial: start");
+	const names = () => (input.packages ?? discoverPublicPackageEntries(cwd, scopeOf(input))).map((e) => e.name);
 
 	// ── 1. Verify npm auth — log in automatically if not ────────────────
 	print("");
 	print(style.dim("  → verifying npm auth (`npm whoami`)…"));
-	let whoami = await exec("npm", ["whoami"], { cwd });
+	if (npmToken) {
+		const version = await exec("npm", ["--version"], { cwd });
+		if (version.exitCode !== 0 || !npmVersionSupportsStage(version.stdout)) {
+			const message = `staging needs npm ${MIN_STAGE_NPM_VERSION} or later (found ${version.stdout.trim() || "none"}). Update npm, then re-run.`;
+			print(`  ✗ ${message}`);
+			logger.warn({ reason: "npm too old for stage" }, "publish --initial: done");
+			return { status: "fail", message, packageNames: names() };
+		}
+		const node = await exec("node", ["--version"], { cwd });
+		if (node.exitCode !== 0 || !nodeVersionSupportsStage(node.stdout)) {
+			const message = `staging needs Node ${MIN_STAGE_NODE_VERSION} or later (found ${node.stdout.trim() || "none"}). Switch Node, then re-run.`;
+			print(`  ✗ ${message}`);
+			logger.warn({ reason: "node too old for stage" }, "publish --initial: done");
+			return { status: "fail", message, packageNames: names() };
+		}
+	}
+	let whoami = await exec("npm", ["whoami"], { cwd, ...(tokenEnv ? { env: tokenEnv } : {}) });
+	if (npmToken && whoami.exitCode !== 0) {
+		const detail = redactToken(`${whoami.stderr} ${whoami.stdout}`, npmToken);
+		const message = /E401/.test(detail)
+			? "npm rejected HOLOCRON_NPM_TOKEN (E401): it is expired or revoked. Make a new stage-only token at https://www.npmjs.com/settings/~/tokens."
+			: `npm whoami failed with HOLOCRON_NPM_TOKEN: ${detail.trim() || "no output"}`;
+		print(`  ✗ ${message}`);
+		logger.warn({ reason: "npm whoami failed with token" }, "publish --initial: done");
+		return { status: "fail", message, packageNames: names() };
+	}
 	if (whoami.exitCode !== 0) {
 		print("    not authenticated — running `npm login --auth-type=web`…");
 		logger.info({}, "publish --initial: npm login");
@@ -107,9 +142,7 @@ export async function runPublish(input: RunPublishInput = {}): Promise<PublishRe
 		if (loginResult.exitCode !== 0) {
 			const message = "npm login failed. Run `npm login --auth-type=web` (or `npm login`) manually, then re-run.";
 			print(`  ✗ ${message}`);
-			const packageNames = (input.packages ?? discoverPublicPackageEntries(cwd, scopeOf(input))).map(
-				(e) => e.name
-			);
+			const packageNames = names();
 			logger.warn({ reason: "npm login failed" }, "publish --initial: done");
 			return { status: "fail", message, packageNames };
 		}
@@ -117,9 +150,7 @@ export async function runPublish(input: RunPublishInput = {}): Promise<PublishRe
 		if (whoami.exitCode !== 0) {
 			const message = "npm login completed but `npm whoami` still fails — check your npm account.";
 			print(`  ✗ ${message}`);
-			const packageNames = (input.packages ?? discoverPublicPackageEntries(cwd, scopeOf(input))).map(
-				(e) => e.name
-			);
+			const packageNames = names();
 			logger.warn({ reason: "npm whoami still fails after login" }, "publish --initial: done");
 			return { status: "fail", message, packageNames };
 		}
@@ -206,15 +237,53 @@ export async function runPublish(input: RunPublishInput = {}): Promise<PublishRe
 		for (const entry of newEntries) {
 			print(
 				style.dim(
-					`  ${pad(entry.name, nameWidth)}  ${pad(entry.dir, dirWidth)}  would publish (v${entry.version})`
+					`  ${pad(entry.name, nameWidth)}  ${pad(entry.dir, dirWidth)}  would ${npmToken ? "stage" : "publish"} (v${entry.version})`
 				)
 			);
 		}
-		print(style.dim(`  would run: pnpm ${redactOtp(publishArgs, otp).join(" ")}`));
+		print(
+			style.dim(
+				npmToken
+					? `  would run, per package: pnpm pack, then npm stage publish <tarball> --access public --tag ${tag} (token from the environment, not shown)`
+					: `  would run: pnpm ${redactOtp(publishArgs, otp).join(" ")}`
+			)
+		);
 		printSummary(print, dryRun, packageNames.length, 0, skippedCount);
-		printNextSteps(print, env, packageNames, identity, releaseWorkflowFile(cwd));
+		printNextSteps(print, env, packageNames, identity, releaseWorkflowFile(cwd), Boolean(npmToken));
 		logger.info({ tag, status: "dry-run", packages: packageNames.length }, "publish --initial: done");
 		return { status: "dry-run", message: "dry-run — no publish executed", packageNames };
+	}
+
+	if (npmToken) {
+		print("");
+		print(
+			`  → staging ${packageNames.length} new package${packageNames.length === 1 ? "" : "s"} (nothing is published)…`
+		);
+		const result = await stagePackages({ entries: newEntries, cwd, tag, token: npmToken, exec, print });
+		if (!result.ok) {
+			// What was staged before the failure is pending and has to be approved or rejected: say how, then rerun.
+			if (result.staged.length > 0) {
+				print("");
+				print(
+					"→ these were staged before the failure and are still pending (a rerun reports them, it does not stage them twice):"
+				);
+				printApproveLines(print, result.staged);
+			}
+			printSummary(print, dryRun, 0, packageNames.length - result.staged.length, skippedCount);
+			logger.warn({ tag, reason: "stage failed" }, "publish --initial: done");
+			return { status: "fail", message: result.message, packageNames, staged: result.staged };
+		}
+		for (const s of result.staged) {
+			print(statusRow("ok", [pad(s.name, nameWidth), `staged (v${s.version})`]));
+		}
+		print("");
+		print(style.dim(`  ${result.staged.length} staged, 0 failed, ${skippedCount} skipped (nothing is public yet)`));
+		print("");
+		print("→ approve each staged package (asks for 2FA; add `--otp <code>` to give the code on the command line):");
+		printApproveLines(print, result.staged);
+		printNextSteps(print, env, packageNames, identity, releaseWorkflowFile(cwd), true);
+		logger.info({ tag, status: "ok", staged: result.staged.length }, "publish --initial: done");
+		return { status: "ok", packageNames, staged: result.staged };
 	}
 
 	print("");

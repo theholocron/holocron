@@ -39,7 +39,11 @@ export interface RunPublishInput {
 	 *
 	 * Returns exit code + captured stdout/stderr.
 	 */
-	exec?: (cmd: string, args: string[], opts: { cwd: string }) => Promise<PublishExecResult>;
+	exec?: (
+		cmd: string,
+		args: string[],
+		opts: { cwd: string; env?: Record<string, string> }
+	) => Promise<PublishExecResult>;
 	/**
 	 * Injectable `npm login --auth-type=web` runner, invoked when `npm
 	 * whoami` shows no authenticated session. Fully `stdio: 'inherit'` (not

@@ -8,7 +8,9 @@ export function printNextSteps(
 	env: EnvLookup,
 	packageNames: readonly string[],
 	identity: RepoIdentity,
-	workflowFile: string
+	workflowFile: string,
+	/** True when `HOLOCRON_NPM_TOKEN` (or `NPM_TOKEN`) was resolved from any source, not only the environment. */
+	npmTokenUsed = false
 ): void {
 	print("");
 	print("→ next: configure Trusted Publisher for each package on npm:");
@@ -25,9 +27,12 @@ export function printNextSteps(
 		print(`    https://www.npmjs.com/package/${name}/access`);
 	}
 
-	if (env.get("NPM_TOKEN")) {
+	if (npmTokenUsed || env.get("NPM_TOKEN") || env.get("HOLOCRON_NPM_TOKEN")) {
 		print("");
-		print("→ cleanup: $NPM_TOKEN was used. Revoke it now (no API for self-revoke; UI-only):");
+		print(
+			"→ cleanup: the npm token was used. It is short-lived (a short expiry); revoke it now if it has not run out"
+		);
+		print("  (no API for self-revoke; UI-only):");
 		print("    https://www.npmjs.com/settings/~/tokens");
 	}
 }
