@@ -1,3 +1,9 @@
+## [1.58.0-alpha.68](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.67...clients-v1.58.0-alpha.68) (2026-12-01)
+
+### Features
+
+* **cli:** 🔍 doctor environments lists Environments nothing declares ([#2786](https://github.com/theholocron/holocron/issues/2786)) ([6087dd2](https://github.com/theholocron/holocron/commit/6087dd296b7b38f5a870435bb0d317378ca46ad3)), closes [#2785](https://github.com/theholocron/holocron/issues/2785), references [#2785](https://github.com/theholocron/holocron/issues/2785)
+
 ## [1.58.0-alpha.67](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.66...clients-v1.58.0-alpha.67) (2026-11-30)
 
 ### Features
