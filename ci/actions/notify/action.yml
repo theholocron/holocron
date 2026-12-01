@@ -1,8 +1,9 @@
 name: Notify
 description: >
   Post a message to a chat channel through an incoming webhook. The request
-  body is Discord-compatible (`content`, `username`, `allowed_mentions`), so
-  the webhook must accept that shape. Does nothing (and never fails the
+  body is Discord-compatible (`content`, `username`, `flags`, `allowed_mentions`),
+  so the webhook must accept that shape. Links in the message show no preview card
+  (`flags` 4, suppress embeds). Does nothing (and never fails the
   calling job) when no webhook is provided, so repos that haven't set one up
   are unaffected. Set `strict` for a check whose only purpose is to prove the
   notification works: it then fails when the webhook is missing or rejects the post.
@@ -66,8 +67,9 @@ runs:
           content="<@&$MENTION> $MESSAGE"
           roles=$(jq -cn --arg r "$MENTION" '[$r]')
         fi
+        # flags 4 is Discord's SUPPRESS_EMBEDS: the links stay, but no preview card is drawn under the message.
         body=$(jq -n --arg content "${content:0:2000}" --arg username "$USERNAME" --argjson roles "$roles" \
-          '{content: $content, username: $username, allowed_mentions: {parse: [], roles: $roles}}')
+          '{content: $content, username: $username, flags: 4, allowed_mentions: {parse: [], roles: $roles}}')
         status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 \
           -H 'Content-Type: application/json' -d "$body" "$WEBHOOK" || true)
         case "${status:-000}" in

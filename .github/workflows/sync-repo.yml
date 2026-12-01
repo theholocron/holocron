@@ -211,7 +211,7 @@ jobs:
         if: steps.pr.outputs.url != '' && steps.pr.outputs.attention != 'true'
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_SYNC }}
-          message: "🔄 ${{ github.repository }}: sync PR ${{ steps.pr.outputs.url }} — ${{ steps.pr.outputs.result }}${{ steps.summary.outputs.counts != '' && format(' ({0})', steps.summary.outputs.counts) || '' }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
+          message: "🔄 ${{ github.repository }}: sync PR <${{ steps.pr.outputs.url }}> — ${{ steps.pr.outputs.result }}${{ steps.summary.outputs.counts != '' && format(' ({0})', steps.summary.outputs.counts) || '' }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
 
       # A run that changed nothing opens no PR, so without this post a successful sync is silent.
       - uses: theholocron/.github/.github/actions/notify@main
@@ -227,7 +227,7 @@ jobs:
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_ALERTS }}
           mention: ${{ secrets.HOLOCRON_NOTIFY_ALERT_ROLE }}
-          message: "⚠️ ${{ github.repository }}: sync PR ${{ steps.pr.outputs.url }} — ${{ steps.pr.outputs.result }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
+          message: "⚠️ ${{ github.repository }}: sync PR <${{ steps.pr.outputs.url }}> — ${{ steps.pr.outputs.result }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
 
       - name: Broadcast wiki sync if navbar changed
         if: >-
@@ -262,4 +262,4 @@ jobs:
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_ALERTS }}
           mention: ${{ secrets.HOLOCRON_NOTIFY_ALERT_ROLE }}
-          message: "❌ ${{ github.repository }}: sync ${{ needs.sync.result == 'cancelled' && 'timed out or was cancelled' || 'failed' }} — ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
+          message: "❌ ${{ github.repository }}: sync ${{ needs.sync.result == 'cancelled' && 'timed out or was cancelled' || 'failed' }} — <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}>${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"

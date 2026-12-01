@@ -1,5 +1,7 @@
 import { ProviderApiError } from "@theholocron/http-client";
 
+import { MessageFlag } from "../bot/bot.type.js";
+
 /** What fetching a webhook by id and token returns. */
 export interface DiscordWebhookInfo {
 	/** The webhook id. */
@@ -35,13 +37,14 @@ export function webhooks(base: string, f: typeof fetch) {
 			return res.json() as Promise<DiscordWebhookInfo>;
 		},
 
+		/** Posts plain text. A link in it draws no preview card (`SuppressEmbeds`); the links stay. */
 		execute: async (id: string, token: string, content: string): Promise<void> => {
 			let res: Response;
 			try {
 				res = await f(`${base}/webhooks/${id}/${token}`, {
 					method: "POST",
 					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ content }),
+					body: JSON.stringify({ content, flags: MessageFlag.SuppressEmbeds }),
 				});
 			} catch (err) {
 				const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -55,7 +58,8 @@ export function webhooks(base: string, f: typeof fetch) {
 
 		/**
 		 * Posts and waits (`?wait=true`) for Discord to answer with the message, so a check can read it back or
-		 * delete it, or a bot can start a thread on it. `channel_id` is the channel the webhook posts to.
+		 * delete it, or a bot can start a thread on it. `channel_id` is the channel the webhook posts to. Like
+		 * `execute`, it draws no preview card under a link.
 		 */
 		executeAndWait: async (
 			id: string,
@@ -67,7 +71,11 @@ export function webhooks(base: string, f: typeof fetch) {
 				res = await f(`${base}/webhooks/${id}/${token}?wait=true`, {
 					method: "POST",
 					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+					body: JSON.stringify({
+						content,
+						flags: MessageFlag.SuppressEmbeds,
+						allowed_mentions: { parse: [] },
+					}),
 				});
 			} catch (err) {
 				const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);

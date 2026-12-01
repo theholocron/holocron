@@ -106,4 +106,4 @@ jobs:
           webhook: ${{ secrets[matrix.channel.secret] }}
           # Only a channel marked `mention` pings, and strict mode rejects a malformed id.
           mention: ${{ matrix.channel.mention && secrets.HOLOCRON_NOTIFY_ALERT_ROLE || '' }}
-          message: "🧪 notify check — #${{ matrix.channel.name }} is wired up (${{ github.repository }}, ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          message: "🧪 notify check — #${{ matrix.channel.name }} is wired up (${{ github.repository }}, <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}>)"

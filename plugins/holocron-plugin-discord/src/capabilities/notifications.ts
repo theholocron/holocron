@@ -45,6 +45,7 @@ import {
 	type DiscordPermissionOverwrite,
 	findVerifiedConnection,
 	type ForumTagInput,
+	MessageFlag,
 	type ModifyApplicationInput,
 	type ModifyGuildInput,
 	type ModifyRoleInput,
@@ -1287,7 +1288,10 @@ export class DiscordNotifications implements Notifications {
 		const channelId = DiscordNotifications.pickChannelId(channels, channel, "a posted message");
 		// Each `#name` that is a channel of the server becomes a link; the cut comes after, so a link is never split.
 		const linked = DiscordNotifications.linkChannels(content, channels);
-		await this.bot().channels.createMessage(channelId, { content: linked.slice(0, 2000) });
+		await this.bot().channels.createMessage(channelId, {
+			content: linked.slice(0, 2000),
+			flags: MessageFlag.SuppressEmbeds,
+		});
 	}
 
 	async ensurePinned(pinned: NotificationsPinnedLayout[]): Promise<{ updated: string[] }> {

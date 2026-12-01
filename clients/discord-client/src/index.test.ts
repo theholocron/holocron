@@ -69,7 +69,8 @@ describe("webhooks.execute", () => {
 		await client.webhooks.execute("w1", "tok", "hello");
 		expect(calls[0]?.method).toBe("POST");
 		expect(calls[0]?.url).toBe(`${BASE}/webhooks/w1/tok`);
-		expect(calls[0]?.body).toEqual({ content: "hello" });
+		// flags 4 is SUPPRESS_EMBEDS: a link in the text draws no preview card.
+		expect(calls[0]?.body).toEqual({ content: "hello", flags: 4 });
 	});
 
 	it("throws ProviderApiError on a non-2xx response", async () => {
@@ -108,14 +109,14 @@ describe("parseWebhookUrl", () => {
 });
 
 describe("webhooks.executeAndWait and deleteMessage", () => {
-	it("posts with wait=true, no mentions, and returns the message id", async () => {
+	it("posts with wait=true, no mentions, no preview cards, and returns the message id", async () => {
 		const { fetch, calls } = stubFetch([{ body: { id: "88", channel_id: "5" } }]);
 		const client = createDiscordClient({ baseUrl: "https://d.test/api", fetch });
 		expect(await client.webhooks.executeAndWait("1", "tok", "hi")).toEqual({ id: "88", channel_id: "5" });
 		expect(calls[0]).toMatchObject({
 			url: "https://d.test/api/webhooks/1/tok?wait=true",
 			method: "POST",
-			body: { content: "hi", allowed_mentions: { parse: [] } },
+			body: { content: "hi", flags: 4, allowed_mentions: { parse: [] } },
 		});
 	});
 
