@@ -242,3 +242,23 @@ export interface SharedPair {
 	/** Names that hold the same value in both: `NAME`, or `LATER_NAME = EARLIER_NAME` when the names differ. */
 	names: string[];
 }
+
+/** One block of the matrix with its all-`n/a` rows and columns left out. */
+export interface TrimmedBlock {
+	/** The rows that have at least one cell that is not `n/a`. */
+	rows: MatrixRow[];
+	/** The columns that have at least one cell that is not `n/a`. */
+	columns: MatrixColumn[];
+	/** How many rows were left out. */
+	leftOutNames: number;
+	/** The columns that were left out. */
+	leftOutColumns: MatrixColumn[];
+}
+
+/** Shortened column headings and the legend lines that define them. */
+export interface MatrixHeadings {
+	/** One heading per column, in the columns' order, each naming exactly one place. */
+	headings: string[];
+	/** One line per abbreviation or bare name the headings use. */
+	legend: string[];
+}
