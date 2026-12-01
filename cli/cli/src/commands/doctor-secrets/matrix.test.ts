@@ -119,7 +119,7 @@ describe("renderMatrix", () => {
 	});
 
 	it("turns the block on its side when the table is wider than the terminal", () => {
-		const lines = renderMatrix(matrix, 20, "secrets");
+		const lines = renderMatrix(matrix, 15, "secrets");
 		expect(lines).toEqual(expect.arrayContaining(["A", "  1Password ci: ok", "  GitHub repo: MISSING"]));
 		expect(lines.some((l) => l.startsWith("name"))).toBe(false);
 	});
