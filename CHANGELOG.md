@@ -1,3 +1,11 @@
+## [5.0.0-alpha.576](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.575...v5.0.0-alpha.576) (2026-12-01)
+
+### Features
+
+* **cli:** ✨ close work reads the required checks when there is no aggregate ([#2760](https://github.com/theholocron/holocron/issues/2760)) ([0af212a](https://github.com/theholocron/holocron/commit/0af212a980c57f93eedf1d6e0755de4b3e7f1a70)), closes [#2755](https://github.com/theholocron/holocron/issues/2755), references [#2748](https://github.com/theholocron/holocron/issues/2748)
+* **cli:** ✨ offer the real run right after a person's own --dry-run ([#2765](https://github.com/theholocron/holocron/issues/2765)) ([25c2e84](https://github.com/theholocron/holocron/commit/25c2e848ec12d6896de335ec2fd1104f77abfb94)), closes [#2762](https://github.com/theholocron/holocron/issues/2762)
+* **cli:** the board reads the required checks when there is no aggregate ([#2764](https://github.com/theholocron/holocron/issues/2764)) ([57f1f36](https://github.com/theholocron/holocron/commit/57f1f36b14caef63e9f7878cb30d2aed77298138)), closes [#2755](https://github.com/theholocron/holocron/issues/2755) [#2756](https://github.com/theholocron/holocron/issues/2756), references [#2748](https://github.com/theholocron/holocron/issues/2748)
+
 ## [5.0.0-alpha.575](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.574...v5.0.0-alpha.575) (2026-12-01)
 
 ### Features
