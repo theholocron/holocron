@@ -124,13 +124,13 @@ Option A, built as a single shared function and a small input, with Option B's s
 3. Sentinel treats a `none` repo's required checks as the verdict, after reading the list at the base ref, and evaluates only when the completed check is one of the required ones and (in the board) only for pull requests that close an issue. The aggregate-name triggers stay as they are for repos that have one.
 4. `close work` rows and docs name "required checks" for a `none` repo and `ci / Required checks` otherwise.
 
-Why A over B first: the evaluation rules already exist and are tested, Sentinel cannot use `Source`, and a verdict for a list of names is the one thing every reader needs. Why not C: it gives up the agent flow that motivated the board rules. This is a recommendation, not a decision (see open questions 1 and 2).
+Why A over B first: the evaluation rules already exist and are tested, Sentinel cannot use `Source`, and a verdict for a list of names is the one thing every reader needs. Why not C: it gives up the agent flow that motivated the board rules. Decided: see Decisions 1 and 2.
 
 ## Effect on Sentinel
 
-- Sentinel reads the repo's config through the API (`validateConfig()` at a ref) and has no checkout. The list of required checks comes from `aggregateChecks(config)` at the pull request's **base** ref (already how the aggregate action reads `expected`), so a pull request cannot shrink its own gate. The poster (`none` or not) is read at the head ref, as `readAggregatePoster()` does; a head with no usable config counts as `actions`, which would make Sentinel wait for a name that never posts, so for these readers an unusable head config must fall back to "do nothing", not to a verdict. (Open question 4.)
+- Sentinel reads the repo's config through the API (`validateConfig()` at a ref) and has no checkout. The list of required checks comes from `aggregateChecks(config)` at the pull request's **base** ref (already how the aggregate action reads `expected`), so a pull request cannot shrink its own gate. The poster (`none` or not) is read at the head ref, as `readAggregatePoster()` does; a head with no usable config counts as `actions`, which would make Sentinel wait for a name that never posts, so for these readers an unusable head config must fall back to "do nothing", not to a verdict (Decision 4).
 - New work per delivery in a `none` repo: the base-ref config read (cached), plus one list of the commit's check runs and, if coverage statuses are required, its statuses. This must stay below the quota reserve rules (`QUOTA_RESERVE`, `dispatch()` already stops the board, feed and aggregate below it). Cost under a real burst is **not verified**.
-- The shadow `ci / Required checks (sentinel)` is not read by anyone. Whether it should still be posted for a `none` repo (it is not required, and costs calls) is open question 5.
+- The shadow `ci / Required checks (sentinel)` is not read by anyone. It is not posted for a `none` repo (Decision 5).
 - Sentinel's required-check list must match the ruleset. It does, as long as `requiredChecks()` and `aggregateChecks()` stay derived from the same manifest; `doctor repo` already compares the live ruleset with `requiredChecks()`.
 
 ## Effect on a repo that keeps the aggregate
@@ -139,9 +139,9 @@ None. `aggregatePoster()` is `actions` or `sentinel`, so every reader takes the 
 
 ## Failure modes
 
-- **A required check that never posts for a path-filtered change.** A thin caller with `paths:` posts nothing when no path matches, so `expected` names a check that does not exist for that commit. The aggregate's answer today is `missing`, then a failure at its deadline (30 minutes). Without an aggregate, a ruleset that requires that context blocks the merge too ("Expected, waiting for status"), so the repo has the same property; a reader must not report green over it. Recommendation: `missing` is `pending`, and `close work --wait` fails at its timeout naming the check, as the aggregate does. Whether a path-filtered task should be dropped from the required list is the ruleset's question and out of scope (open question 3). Not verified: how many required tasks in this repo have path filters.
+- **A required check that never posts for a path-filtered change.** A thin caller with `paths:` posts nothing when no path matches, so `expected` names a check that does not exist for that commit. The aggregate's answer today is `missing`, then a failure at its deadline (30 minutes). Without an aggregate, a ruleset that requires that context blocks the merge too ("Expected, waiting for status"), so the repo has the same property; a reader must not report green over it. Recommendation: `missing` is `pending`, and `close work --wait` fails at its timeout naming the check, as the aggregate does. Whether a path-filtered task should be dropped from the required list is the ruleset's question and out of scope (Decision 3). Not verified: how many required tasks in this repo have path filters.
 - **A check that is re-run.** The newest run of each name counts (latest `started_at`, then id), as in `newestCheckRuns()` and `readPullRequestChecks()`. A first run that failed and a re-run that is still going is `pending`, not `failure`; a re-run that went green is `success`.
-- **A cancelled run.** `cancelled` is `pending` in the plugin (a superseded run), and a `failure` in `evaluateAggregate()` unless it is not the newest. Option A has to pick one reading and test it (open question 6).
+- **A cancelled run.** `cancelled` is `pending` in the plugin (a superseded run), and a `failure` in `evaluateAggregate()` unless it is not the newest. Option A reads a cancelled newest run as `pending` and tests it (Decision 6).
 - **Skipped and neutral checks.** `skipped` and `neutral` pass in `evaluateAggregate()`. A required check that is skipped on purpose therefore counts as green, as it does for the aggregate (GitHub treating a skipped required check as passing is its documented behaviour but is not verified here). `readPullRequestChecks()` today maps a `skipped` aggregate to `none`; for individual checks the passing set is the aggregate's.
 - **A name that matches by prefix.** `expected` ids match a run named `<id> / ...`, so a sibling check with the same prefix is read as part of that task, as the aggregate already does.
 - **Checks posted by an app other than Actions** (Sentinel's own: `lint:commits`, `validate:specs`, `validate:dco`). They carry the same names and are matched the same way, so they count. If Sentinel is down they are `missing`, the same as for the ruleset.
@@ -153,18 +153,24 @@ None. `aggregatePoster()` is `actions` or `sentinel`, so every reader takes the 
 Small PRs, each with its own tests and docs, in order; each is safe to stop after.
 
 1. **The shared verdict function** in astromech: `PullRequestChecks`-shaped result from runs, statuses and `{ expected, statuses }`, over `evaluateAggregate()` and `newestCheckRuns()`. Unit tests for every failure mode above (re-run, cancelled, skipped, never posted, empty list). Docs: `cli/astromech/README.md`.
-2. **`close work` and the GitHub plugin**: `getPullRequestChecks()` takes an optional list; `close work` reads `aggregatePoster()` and the list from its config and passes them for `none`; rows and the failing line say "required checks". Tests for `none` and the unchanged aggregate path; docs `close-work.mdx`, `cli/cli/README.md`, `.holocron/org.md` step 3, `CLAUDE.md` and `AGENTS.md`.
+2. **`close work` and the GitHub plugin**: `getPullRequestChecks()` takes an optional list; `close work` reads `aggregatePoster()` and passes the live ruleset's required contexts for `none`, or the config's list when that read fails (Decision 2); rows and the failing line say "required checks". Tests for `none` and the unchanged aggregate path; docs `close-work.mdx`, `cli/cli/README.md`, `.holocron/org.md` step 3, `CLAUDE.md` and `AGENTS.md`.
 3. **The board in the CLI**: `project-pull-requests.ts` reads a pull request's last-commit check runs and the same function decides `BoardPullRequestChecks` for `none`; `reconcile project` passes the list. Tests; docs `reconcile-project.mdx`.
 4. **Sentinel's board and feed**: the base-ref list, a trigger for a required check's completion in a `none` repo, evaluation and the CI message. Tests for the trigger, quota and the unchanged aggregate path; docs `apps/sentinel/README.md`, `sentinel.mdx`.
-5. **Clean-up**: decide the shadow check for `none` repos, move the duplicated `AGGREGATE_CHECK` constants to one, and fix the leftover docs. The acceptance check for the issue: in this repo `close work --wait` marks a pull request ready and the board reaches In Review by itself (a live check by the maintainer; not verified here).
+5. **Clean-up**: stop posting the shadow check for `none` repos (Decision 5), move the duplicated `AGGREGATE_CHECK` constants to one, and fix the leftover docs. The acceptance check for the issue: in this repo `close work --wait` marks a pull request ready and the board reaches In Review by itself (a live check by the maintainer; not verified here).
+
+## Decisions
+
+The maintainer answered the questions one at a time. Each answer is recorded here with what it changes.
+
+1. **Option A.** When `ci.aggregate` is `none`, "green" is computed from the newest run of each required check. A later move to Option B is not decided and not planned.
+2. **The required list is the live ruleset's required contexts, read through the provider; when that read fails or the provider cannot give it, the config's list (`aggregateChecks()`) is used.** For Sentinel the same order applies: the ruleset when its App may read it (unverified), otherwise the config at the base ref. The doctor's ruleset comparison already reads the live contexts, which is where the provider read starts.
+3. **A required check that never posts stays `pending`**, and `close work --wait` fails at its timeout naming the check, as the aggregate does. The verdict never reports green over a missing required check.
+4. **When Sentinel cannot read the head config it does nothing and logs it.** It does not assume `actions`.
+5. **Sentinel does not post the shadow `ci / Required checks (sentinel)` for a `none` repo.**
+6. **A cancelled newest run is `pending`.** The verdict function treats it so and has a test for it.
+7. **Only required checks decide.** `close work` marks the pull request ready when every required check is green, whatever the optional checks are doing; their failures are still listed in the output.
+8. **The generated agent block and the docs say "the required checks are green" for every repo.** They do not name the aggregate and do not branch on the setting.
 
 ## Open questions
 
-1. Which option? The recommendation is A (a shared verdict over the required list, evaluated when `ci.aggregate` is `none`). Is a later move to B wanted, or is A the end state?
-2. For a `none` repo, should the verdict list be the manifest's `aggregateChecks()` (the checkout's or the base ref's config) or the live ruleset's required contexts read through the provider? The first is what Sentinel can do today; the second is the real gate but needs a provider read and, for Sentinel, an App permission (unverified).
-3. A required task with a `paths:` filter posts nothing for an unrelated change. Should the verdict ignore a required check that never posted once every other one is done, or keep reporting `pending` and time out (the aggregate's behaviour)? The first can say green when GitHub would still block the merge.
-4. When Sentinel cannot read the head config, should it do nothing (recommended) or assume `actions` as `readAggregatePoster()` does?
-5. Should Sentinel keep posting the shadow `ci / Required checks (sentinel)` for a `none` repo? Nothing reads it and it costs calls.
-6. Is a `cancelled` required check `pending` (the plugin's reading today) or a failure (`evaluateAggregate()`'s)?
-7. In a `none` repo, should `close work` accept a pull request whose required checks are green but whose optional checks are red or running (the failing list names them today)?
-8. Should the generated agent block in `AGENTS.md` (`.holocron/org.md`, step 3) say "wait for the required checks" for every repo, or branch on the repo's setting?
+None.
