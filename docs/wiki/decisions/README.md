@@ -48,3 +48,15 @@ in CI via `holocron probe specs check` (the `validate:specs` task).
 | [ADR-0017](0017-holocron-config-preset-system.md)                         | Holocron config preset system (superseded by ADR-0018)                                   | superseded |
 | [ADR-0018](0018-composable-preset-system.md)                              | Composable preset system                                                                 | accepted   |
 | [ADR-0019](0019-axiom-dataset-per-service-split-by-env.md)                | Axiom dataset per service, split by the env tag                                          | accepted   |
+| [ADR-0020](0020-capability-provider-plugin-model.md)                      | Capability and provider plugin model                                                     | accepted   |
+| [ADR-0021](0021-one-monorepo-with-per-folder-release-groups.md)           | One monorepo with per-folder release groups                                              | accepted   |
+| [ADR-0022](0022-secrets-by-layer-in-1password-environments.md)            | Secrets by layer in 1Password Environments, with an agent layer that is never synced     | accepted   |
+| [ADR-0023](0023-sentinel-and-actions-split-by-what-a-check-needs.md)      | Sentinel and GitHub Actions split by what a check needs                                  | accepted   |
+| [ADR-0024](0024-no-ci-aggregate-required-check.md)                        | No `ci / Required checks` aggregate in this repo; each check is required on its own      | accepted   |
+| [ADR-0025](0025-sentinel-answers-the-webhook-before-it-works.md)          | Sentinel answers the webhook before it works                                             | accepted   |
+| [ADR-0026](0026-sentinel-starts-scheduled-workflows.md)                   | Sentinel starts scheduled workflows                                                      | accepted   |
+| [ADR-0027](0027-secret-destinations-fail-closed.md)                       | Secret destinations fail closed: allow-lists for deployments and organization secrets    | accepted   |
+| [ADR-0028](0028-holocron-directory-for-big-declarations.md)               | A `.holocron/` directory of area files for the big declarations                          | accepted   |
+| [ADR-0029](0029-holocron-prefix-for-owned-variables.md)                   | A variable Holocron owns is `HOLOCRON_<NAME>`, with the bare name as a fallback          | accepted   |
+| [ADR-0030](0030-gitleaks-gates-betterleaks-advises.md)                    | Gitleaks gates secret scanning; betterleaks only advises                                 | accepted   |
+| [ADR-0031](0031-flat-verb-first-task-ids.md)                              | Flat, verb-first task ids                                                                | accepted   |
