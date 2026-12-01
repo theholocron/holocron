@@ -337,6 +337,9 @@ importers:
       '@theholocron/holocron-plugin-neon':
         specifier: link:./plugins/holocron-plugin-neon
         version: link:plugins/holocron-plugin-neon
+      '@theholocron/holocron-plugin-npm':
+        specifier: link:./plugins/holocron-plugin-npm
+        version: link:plugins/holocron-plugin-npm
       '@theholocron/holocron-plugin-obsidian':
         specifier: link:./plugins/holocron-plugin-obsidian
         version: link:plugins/holocron-plugin-obsidian
@@ -1830,6 +1833,55 @@ importers:
         version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(happy-dom@21.0.4)(jsdom@26.1.0)(msw@3.0.3(@types/node@26.6.6)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
 
   clients/netlify-client:
+    dependencies:
+      '@theholocron/http-client':
+        specifier: workspace:^
+        version: link:../http-client
+      '@theholocron/observability':
+        specifier: workspace:^
+        version: link:../../observability
+    devDependencies:
+      '@theholocron/eslint-config':
+        specifier: workspace:^
+        version: link:../../configs/eslint-config
+      '@theholocron/tsconfig':
+        specifier: workspace:^
+        version: link:../../configs/tsconfig
+      '@theholocron/tsdown-config':
+        specifier: workspace:^
+        version: link:../../configs/tsdown-config
+      '@theholocron/vitest-config':
+        specifier: workspace:^
+        version: link:../../configs/vitest-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.1(vitest@5.1.1)
+      '@vitest/eslint-plugin':
+        specifier: 'catalog:'
+        version: 1.6.28(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.1)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(jiti@2.7.0)
+      eslint-plugin-n:
+        specifier: 'catalog:'
+        version: 18.5.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+      globals:
+        specifier: 'catalog:'
+        version: 17.14.0
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(oxc-resolver@11.24.2)(tsx@4.23.15)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(happy-dom@21.0.4)(jsdom@26.1.0)(msw@3.0.3(@types/node@26.6.6)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  clients/npm-client:
     dependencies:
       '@theholocron/http-client':
         specifier: workspace:^
@@ -3732,6 +3784,64 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@opentelemetry/api@1.9.1)(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(happy-dom@21.0.4)(jsdom@26.1.0)(msw@3.0.3(@types/node@26.6.6)(typescript@6.0.3)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+
+  plugins/holocron-plugin-npm:
+    dependencies:
+      '@theholocron/env-utils':
+        specifier: workspace:^
+        version: link:../../utils/env-utils
+    devDependencies:
+      '@theholocron/cli':
+        specifier: workspace:*
+        version: link:../../cli/cli
+      '@theholocron/eslint-config':
+        specifier: workspace:^
+        version: link:../../configs/eslint-config
+      '@theholocron/http-client':
+        specifier: workspace:^
+        version: link:../../clients/http-client
+      '@theholocron/misc-utils':
+        specifier: workspace:^
+        version: link:../../utils/misc-utils
+      '@theholocron/npm-client':
+        specifier: workspace:^
+        version: link:../../clients/npm-client
+      '@theholocron/tsconfig':
+        specifier: workspace:^
+        version: link:../../configs/tsconfig
+      '@theholocron/tsdown-config':
+        specifier: workspace:^
+        version: link:../../configs/tsdown-config
+      '@theholocron/vitest-config':
+        specifier: workspace:^
+        version: link:../../configs/vitest-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.1(vitest@5.1.1)
+      '@vitest/eslint-plugin':
+        specifier: 'catalog:'
+        version: 1.6.28(@typescript-eslint/eslint-plugin@8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.1)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(jiti@2.7.0)
+      eslint-plugin-n:
+        specifier: 'catalog:'
+        version: 18.5.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3)
+      globals:
+        specifier: 'catalog:'
+        version: 17.14.0
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.7(oxc-resolver@11.24.2)(tsx@4.23.15)(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

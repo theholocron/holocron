@@ -28,6 +28,7 @@ updates:
       - dependency-name: "@theholocron/misc-utils"
       - dependency-name: "@theholocron/neon-client"
       - dependency-name: "@theholocron/netlify-client"
+      - dependency-name: "@theholocron/npm-client"
       - dependency-name: "@theholocron/postman-client"
       - dependency-name: "@theholocron/sentry-client"
       - dependency-name: "@theholocron/slack-client"

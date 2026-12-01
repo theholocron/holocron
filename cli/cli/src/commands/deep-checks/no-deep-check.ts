@@ -18,6 +18,7 @@ export const NO_DEEP_CHECK: NoDeepCheck = {
 	ideas: "files only; `holocron sync ideas --dry-run` reports each note's state",
 	coverage: "checked by the `probe codecov token` and `probe codecov repo` probes; there is no `doctor coverage` yet",
 	cache: "checked by the `probe turbo token` probe",
+	registry: "checked by the `probe npm token` probe; there is no `doctor registry`",
 	credentials:
 		"`doctor secrets` reads the credentials providers (`credentialsRows()`) and fills its `local` and `dev` columns",
 };

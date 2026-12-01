@@ -206,6 +206,15 @@ A remote build cache and the token that reaches it, in a vocabulary no cache ser
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `checkToken()` | Is the token valid for the configured team, and is the remote cache reachable with it? Returns `ok`, a `status` and a `reason`; never the token |
 
+### `registry`
+
+The package registry a repository publishes to, in a vocabulary no registry owns. Optional: a repo with no `registry` provider is not affected. Implemented by: [npm](./plugins/npm). `publish package` does not use it yet.
+
+| Method                | Description                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `whoami()`            | Who the configured token is: `{ username }`. Throws when the registry refuses the token                                         |
+| `latestVersion(name)` | The latest version of a package, or `undefined` when the registry does not have it. A refused token or a network failure throws |
+
 ### `ideas`
 
 The inbox in front of the issue: ideas that are not filed yet, in a shape no provider owns. Optional: a repo with no `ideas` provider is not affected. Implemented by: [Obsidian](./plugins/obsidian). `holocron sync ideas` reads through it and files through `issues`.

@@ -140,6 +140,7 @@ catalogs:
     "@theholocron/misc-utils": ^1.16.0
     "@theholocron/neon-client": ^1.58.0
     "@theholocron/netlify-client": ^1.43.0
+    "@theholocron/npm-client": ^1.58.0
     "@theholocron/postman-client": ^1.43.1
     "@theholocron/sentry-client": ^1.56.0
     "@theholocron/slack-client": ^1.43.1

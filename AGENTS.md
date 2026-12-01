@@ -23,7 +23,7 @@ Each entry below is a summary. Where it ends with `Details:`, the full text is t
 `docs/agents/architecture/`; read it before changing that area, and put new detail there, not here. Claude Code warns
 when this file passes 150k characters, so keep an entry here to a few sentences.
 
-- **Capability/provider model.** 24 capabilities defined in
+- **Capability/provider model.** 25 capabilities defined in
   `cli/cli/src/plugin/capabilities/capabilities.type.ts`. Vendors implement N
   capabilities; ESLint-style `holocron.config.{json,js,ts}` wires them
   up. Use `defineConfig` from `@theholocron/cli` in JS/TS configs for
@@ -34,7 +34,7 @@ when this file passes 150k characters, so keep an entry here to a few sentences.
 - **`.holocron/` area files** (epic #1747, SPEC-0069, `docs/wiki/specifications/tech-holocron-directory.spec.md`). The big declarations of `holocron.config` can sit in `.holocron/<area>.{ts,js,mjs,cjs,json}`, read by name from a closed list. Details: [holocron-area-files](docs/agents/architecture/holocron-area-files.md).
 - **Claude Code settings** (#374, spec `tech-claude-dcg-settings`). Opt-in with `agent: ["claude", { dcg: true }]` in `holocron.config.ts` (the form providers use: `agent` is a name or a name with options, `AgentName` and `AgentOptions`; `splitAgent()` in `config/split-agent/` keeps the name in `config.agent`, so everything that installs skills is unchanged, and puts the options in `config.agentOptions`, a `ConfigError` for an ... Details: [claude-code-settings](docs/agents/architecture/claude-code-settings.md).
 - **Private directory** (#2078, spec `tech-holocron-private-directory`). `.holocron/.private/` holds files that carry secrets: a tracked `.gitkeep` and a `.gitignore` managed block (`.holocron/.private/*`, `!.holocron/.private/.gitkeep`) written by `generatePrivateDirFiles()` (inside `generateRepoFiles()`, so `setup`, `sync private` and `probe generated check` share it). The path lives in the CLI (`cli/cli/src/private-dir/`: `PRIVATE_CREDENTIALS_FILE`, `resolveCredentialsFile()`, which makes the directory, and `ignoreAdvice()`), because kyber carries no Holocron names; `export tokens` and `new github-app` default to `.holocron/.private/.credentials` (`--file` wins) and keep every refusal.
-- **A stage-only npm token for `publish package --initial`** (#2777, SPEC-0119 part 1). With `HOLOCRON_NPM_TOKEN` (bare `NPM_TOKEN` as fallback, read by `resolveValue()`), `--initial` stages each new package with `npm stage publish` (npm 11.15 or later; the token only in the child's environment, no `.npmrc`, never printed) instead of the web login and prints `npm stage approve <id>` per package; it never approves or publishes (`holocron publish approve` approves with the maintainer's own npm session, #2803). With no token it is unchanged. `doctor tokens` has no npm row yet. Details: [npm-stage-token](docs/agents/architecture/npm-stage-token.md).
+- **A stage-only npm token for `publish package --initial`** (#2777, SPEC-0119 part 1). With `HOLOCRON_NPM_TOKEN` (bare `NPM_TOKEN` as fallback, read by `resolveValue()`), `--initial` stages each new package with `npm stage publish` (npm 11.15 or later; the token only in the child's environment, no `.npmrc`, never printed) instead of the web login and prints `npm stage approve <id>` per package; it never approves or publishes (`holocron publish approve` approves with the maintainer's own npm session, #2803). With no token it is unchanged. The `registry` capability and `@theholocron/holocron-plugin-npm` now check the token (`doctor tokens`, `probe npm token`, `provider npm whoami`): present and valid (`whoami`); npm exposes neither its lifetime nor its permissions, so the probe cannot tell a stage-only token from one that can publish, and `publish package` is not rewired to the capability. Details: [npm-stage-token](docs/agents/architecture/npm-stage-token.md).
 - **Probes** (`holocron probe <provider> <probe>`, epic #1166). A plugin may return `probes` from `createPlugin` next to `capabilities`: named, on-demand pokes at a live provider (inspect, or prove something end to end). Details: [probes](docs/agents/architecture/probes.md).
 - **Provider setup and doctor** (`holocron provider [name] [setup|doctor|whoami|token]`, SPEC-0071, #1859). Details: [provider-setup-and-doctor](docs/agents/architecture/provider-setup-and-doctor.md).
 - **The `ci` aggregate from Sentinel** (#2426, spec `process-sentinel-posts-ci`, SPEC-0099, built in phases; the polling job in `ci/workflows/ci.yml` stays the poster until phase 9). Details: [the-ci-aggregate-from-sentinel](docs/agents/architecture/the-ci-aggregate-from-sentinel.md).
@@ -391,7 +391,7 @@ check` (`pnpm exec holocron probe generated check`, the required check `validate
 <!-- prettier-ignore -->
 ```text
 cli/                              — core infrastructure (the CLI and its runtime)
-  cli/                            — @theholocron/cli                       (binary + runtime + 24 capability interfaces)
+  cli/                            — @theholocron/cli                       (binary + runtime + 25 capability interfaces)
   astromech/                      — @theholocron/astromech                 (task runner: holocron run / ci, thin callers, package scripts, linters, required checks, reusable workflows — ADR-0009, epic #581)
   datapad/                        — @theholocron/datapad                   (generic holocron.config loader — ADR-0010)
   dagobah/                        — @theholocron/dagobah                   (the local dev server behind `holocron dev serve` — env loading, a loopback handler server, request logging, and `superviseProcesses()`, the two-process foreground supervisor behind `holocron dev`, and the GitHub App manifest flow behind `holocron new github-app`; a published dependency of the CLI, #1714)
@@ -401,7 +401,7 @@ apps/                             — deployable applications (not published to 
   sentinel/                       — @theholocron/sentinel                  (minimal GitHub App — webhook receiver, scaffolding only, docs/wiki/specifications/tech-sentinel-v1.spec.md)
 observability/                    — @theholocron/observability             (logging, errors and analytics behind one interface; releases on its own version line, tags `observability-v*`)
 skills/                           — @theholocron/skills                    (shared agent skill registry; releases on its own version line, tags `skills-v*`)
-clients/                          — @theholocron/*-client                  (22 API clients: axiom, checkly, clerk, cloudflare, codecov, confluence, discord, doppler, github, google, http, infisical, jira, linear, neon, netlify, posthog, postman, sentry, slack, vercel and zendesk; release on their own version line, tags `clients-v*`)
+clients/                          — @theholocron/*-client                  (23 API clients: axiom, checkly, clerk, cloudflare, codecov, confluence, discord, doppler, github, google, http, infisical, jira, linear, neon, netlify, npm, posthog, postman, sentry, slack, vercel and zendesk; release on their own version line, tags `clients-v*`)
 utils/                            — @theholocron/*-utils                   (13 small libraries: array, date-time, env, fs, git, json, location, misc, object, pkg, storage, string and uri utils; release on their own version line, tags `utils-v*`)
 configs/                          — @theholocron/*-config                  (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...; release on their own version line, tags `configs-v*`)
 themes/                           — @theholocron/docs-theme                (the Starlight docs theme the templates and `astro-config` use; releases on its own version line, tags `themes-v*`)
@@ -411,6 +411,7 @@ plugins/                          — vendor capability providers, one package p
   holocron-plugin-vercel/         — deployment
   holocron-plugin-netlify/        — deployment
   holocron-plugin-neon/           — storage
+  holocron-plugin-npm/            — registry (REST; the stage-only npm token)
   holocron-plugin-clerk/          — auth (+ parseWebhook utility)
   holocron-plugin-cloudflare/     — dns
   holocron-plugin-codecov/        — coverage (REST)

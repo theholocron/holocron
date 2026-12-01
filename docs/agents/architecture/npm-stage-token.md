@@ -48,13 +48,33 @@ It reaches `npm` only as `npm_config_//registry.npmjs.org/:_authToken` in that c
 option, merged over the inherited environment by `defaultExec`). No `.npmrc` is written. The structured log never gets it,
 the dry run prints no token, and every failure message goes through `redactToken()`.
 
+## `doctor tokens`: the `registry` capability and the npm plugin (#2817, SPEC-0120)
+
+`doctor tokens` reads the tokens that provider plugins declare, so the token has a plugin: `@theholocron/holocron-plugin-npm`
+(`plugins/holocron-plugin-npm/`) implements the new single, optional `registry` capability (`Registry`:
+`whoami()` and `latestVersion(name)`, in `capabilities.type.ts`) on `@theholocron/npm-client` (`clients/npm-client/`:
+`GET /-/whoami`, and `GET /<name>` with a scoped name as `@scope%2Fname`, a 404 giving `undefined`). This repository
+names it with `registry: "npm"` in `holocron.config.ts`; the organization's `holocron_capabilities` property has to
+allow `registry` (`holocron apply properties`).
+
+- The token is declared by the plugin's `tokens` export: `HOLOCRON_NPM_TOKEN`, bare `NPM_TOKEN`, keyring `npm.stage`,
+  `page` the npm tokens page, `expect: { layers: ["agent"], rotation: { maxAgeDays: 30, warnDays: 7 } }`. It is held in
+  the `agent` layer only, so `doctor tokens` fails a copy anywhere else, and `doctor agent` expects it there.
+- `holocron probe npm token --environment agent` reports the token present and valid (`whoami`; a 401 or 403 is a
+  `fail`), the layer, and two `info` rows: the rotation (npm exposes neither a token's age nor its expiry to the token,
+  so `tokenRotationRows(undefined, ...)` says so and never passes) and the permissions. **It cannot tell a stage-only
+  token from one that can publish directly**: listing tokens or their scopes needs a logged-in session.
+  `holocron provider npm whoami` goes through the shared `whoamiAction()`.
+- `publish package` is **not** rewired to the capability: `runPublish()` still reads the token and asks `npm` itself
+  (`npm whoami`, `npm view`). `rotate tokens` has nothing to mint (npm has no API for it), so it names the tokens page.
+
 ## Not built, not verified
 
-- **`doctor tokens` / `rotate tokens`.** The token model (`PluginToken.expect`, `tokenExpectations()`, the per-provider
-  `token` probe) is declared by provider plugins and npm has none, so the npm token is not an expectation yet. The
-  remaining work is a way to declare a token with no plugin (or an `npm` plugin) with `rotation` and a `rotate tokens`
-  pointer to <https://www.npmjs.com/settings/~/tokens>. The `print-next-steps.ts` reminder (revoke the short-lived token)
-  stands in for it.
+- **`rotate tokens`.** npm has no `mintToken`, so the token is rotated by hand at
+  <https://www.npmjs.com/settings/~/tokens>. The `print-next-steps.ts` reminder (revoke the short-lived token) stands
+  in for the age check npm cannot answer.
+- The npm plugin and client were tested against stubbed responses only. `GET /-/whoami` with a stage-only token, and the
+  abbreviated package document's `dist-tags`, were not run against the real registry here.
 - Staging a packed tarball (`npm stage publish <tarball>`) and `npm stage approve --otp` were not run against npm here.
   The `0.0.0-stage` placeholder's effect on a real package name is not looked at, and neither is whether `npm view <name> version`
   returns it for a package with a pending stage (the filter treats it as not bootstrapped if it does). The `npm stage list`

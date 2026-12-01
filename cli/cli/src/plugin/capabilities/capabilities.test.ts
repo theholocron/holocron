@@ -24,6 +24,7 @@ describe("CARDINALITY", () => {
 			"ideas",
 			"coverage",
 			"cache",
+			"registry",
 		] as const;
 		for (const key of singles) {
 			expect(CARDINALITY[key]).toBe("single");
@@ -38,7 +39,7 @@ describe("CARDINALITY", () => {
 	});
 
 	it("covers every capability key", () => {
-		expect(Object.keys(CARDINALITY)).toHaveLength(24);
+		expect(Object.keys(CARDINALITY)).toHaveLength(25);
 	});
 });
 

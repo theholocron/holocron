@@ -66,6 +66,7 @@
     "@theholocron/holocron-plugin-infisical": "link:./plugins/holocron-plugin-infisical",
     "@theholocron/holocron-plugin-linear": "link:./plugins/holocron-plugin-linear",
     "@theholocron/holocron-plugin-neon": "link:./plugins/holocron-plugin-neon",
+    "@theholocron/holocron-plugin-npm": "link:./plugins/holocron-plugin-npm",
     "@theholocron/holocron-plugin-obsidian": "link:./plugins/holocron-plugin-obsidian",
     "@theholocron/holocron-plugin-posthog": "link:./plugins/holocron-plugin-posthog",
     "@theholocron/holocron-plugin-postman": "link:./plugins/holocron-plugin-postman",

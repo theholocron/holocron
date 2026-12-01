@@ -1063,7 +1063,7 @@ the local override exists to exempt.
 
 ## What's in here
 
-- `src/plugin/capabilities.ts` — the 24 capability interfaces that
+- `src/plugin/capabilities.ts` — the 25 capability interfaces that
   providers implement
 - `src/config.ts` — config schema, `defineConfig`, `resolveConfig`,
   `CapabilityConfigPackage`

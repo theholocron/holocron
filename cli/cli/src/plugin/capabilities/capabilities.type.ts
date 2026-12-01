@@ -37,7 +37,8 @@ export type CapabilityKey =
 	| "projects"
 	| "ideas"
 	| "coverage"
-	| "cache";
+	| "cache"
+	| "registry";
 
 /** How many providers a capability resolves to: one (`"single"`) or several at once (`"many"`). */
 export type Cardinality = "single" | "many";
@@ -2095,6 +2096,27 @@ export interface Cache extends ProviderIdentity {
 	 * a missing token throws.
 	 */
 	checkToken(): Promise<CacheTokenCheck>;
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// registry — the package registry a repository publishes to
+// ───────────────────────────────────────────────────────────────────────
+
+/**
+ * A package registry (npm): who a token is, and what a package's latest version is. A registry does not say what a
+ * token may do or when it was made, so the one token check this offers is that the registry accepts it. Optional: a
+ * repository that publishes nowhere has no `registry`.
+ */
+export interface Registry extends ProviderIdentity {
+	/** Identifies this provider as the `registry` capability. */
+	readonly key: "registry";
+	/** Who the configured token is (the registry's user name). Throws when the registry refuses the token or there is none. */
+	whoami(): Promise<{ username: string }>;
+	/**
+	 * The latest version of a package, or `undefined` when the registry does not have it. A failure that says nothing
+	 * about the package (a refused token, the network, a 5xx) throws.
+	 */
+	latestVersion(name: string): Promise<string | undefined>;
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -4683,6 +4705,8 @@ export interface CapabilityImpls {
 	coverage: Coverage;
 	/** The `cache` provider. */
 	cache: Cache;
+	/** The `registry` provider. */
+	registry: Registry;
 }
 
 /** The cardinality (`"single"` or `"many"`) of the capability `K`. */
