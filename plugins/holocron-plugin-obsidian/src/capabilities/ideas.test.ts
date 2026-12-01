@@ -41,6 +41,12 @@ const provider = (io: IdeasIo, options: ObsidianIdeasOptions = { dir: "/vault", 
 	new ObsidianIdeas({ env: {}, ...options }, io);
 
 describe("ObsidianIdeas", () => {
+	it("names its notes folder without reading it, or nothing when none is set", () => {
+		const { io } = memoryIo({});
+		expect(provider(io, { dir: "~/notes", env: {} }).notesDir()).toBe("/home/leia/notes");
+		expect(provider(io, { env: {} }).notesDir()).toBeUndefined();
+	});
+
 	it("is the ideas capability of the obsidian provider, and does not retire", () => {
 		const ideas = provider(memoryIo({}).io);
 		expect(ideas.key).toBe("ideas");

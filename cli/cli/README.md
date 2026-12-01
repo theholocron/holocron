@@ -780,6 +780,11 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
 
 ## Ideas
 
+- **`holocron setup council [--vault <folder>] [--dry-run] [--yes]`** — installs the Council Obsidian plugin: it copies
+  the built `apps/council/dist/main.js` and `apps/council/manifest.json` into `<vault>/.obsidian/plugins/holocron-council/`
+  (vault from `--vault`, else the folder of the `ideas` provider, through the optional `Ideas.notesDir()`), updates them on a
+  second run, changes nothing when they match, never deletes or writes through a link, and ends by naming the step it
+  cannot do, turning the plugin on in Obsidian. It does not build.
 - **`holocron sync ideas [--dry-run] [--yes]`** — files the ideas that are ready: it reads them through the `ideas`
   provider (`providers.ideas: ["obsidian", { dir }]`, an Obsidian vault; `HOLOCRON_IDEAS_DIR` overrides `dir`; the older
   `ideas.dir` is deprecated and read as that entry when `providers.ideas` is absent) and, for each one whose status is

@@ -77,8 +77,16 @@ export class ObsidianIdeas implements Ideas {
 		this.patch(key, "issue", issue);
 	}
 
+	/**
+	 * The folder of notes this provider reads, chosen by `HOLOCRON_IDEAS_DIR`, then `dir`, then `vault`; `undefined` when
+	 * none is set. It touches no file.
+	 */
+	notesDir(): string | undefined {
+		return resolveIdeasDir(this.options.dir, this.io.home(), this.options.env, this.options.vault);
+	}
+
 	private dir(): string {
-		const dir = resolveIdeasDir(this.options.dir, this.io.home(), this.options.env, this.options.vault);
+		const dir = this.notesDir();
 		if (!dir) {
 			throw new Error(
 				'no notes folder: set `vault` or `dir` on the `ideas` provider (`providers.ideas: ["obsidian", { vault }]`) or HOLOCRON_IDEAS_DIR'

@@ -28,7 +28,7 @@ A command that exits non-zero never trashes the note, even if the file has an `i
 
 ## Install
 
-Council is built from this repository and copied into the vault by hand. You need a Holocron checkout on the Mac that will do the filing.
+Council is built from this repository and copied into the vault with [`holocron setup council`](/holocron/commands/setup-council/); copying by hand is the fallback. You need a Holocron checkout on the Mac that will do the filing.
 
 ### 1. Build the CLI and the plugin
 
@@ -44,7 +44,15 @@ pnpm build
 
 ### 2. Copy the plugin into the vault
 
-Copy `main.js` and `manifest.json` from `apps/council/dist/` into `<vault>/.obsidian/plugins/holocron-council/`. For a vault in iCloud Drive:
+From the checkout, name the vault (or leave `--vault` out to use the configured ideas vault):
+
+```sh
+pnpm exec holocron setup council --vault "<path to the vault>"
+```
+
+Run it with `--dry-run` first to list what it would copy. It asks before it writes, and a second run updates the files, or says that nothing changed. [The command's page](/holocron/commands/setup-council/) has the details.
+
+To do the same by hand, copy `main.js` and `manifest.json` from `apps/council/dist/` into `<vault>/.obsidian/plugins/holocron-council/`. For a vault in iCloud Drive:
 
 ```sh
 dest="$HOME/Library/Mobile Documents/iCloud~md~obsidian/Documents/<vault name>/.obsidian/plugins/holocron-council"
