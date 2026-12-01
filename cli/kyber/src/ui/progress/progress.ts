@@ -1,6 +1,7 @@
 import { isCI } from "@theholocron/env-utils/lookup";
 import ora, { type Ora } from "ora";
 
+import type { CommandProgress } from "./command-progress.type.js";
 import type { Progress, ProgressListener } from "./progress.type.js";
 
 /**
@@ -11,6 +12,7 @@ export async function withSpinner<T>(label: string, fn: () => Promise<T>): Promi
 	if (!process.stdout.isTTY) {
 		return fn();
 	}
+	const resume = pauseCommandSpinner();
 	const spinner = ora(label).start();
 	try {
 		const result = await fn();
@@ -19,10 +21,36 @@ export async function withSpinner<T>(label: string, fn: () => Promise<T>): Promi
 	} catch (err) {
 		spinner.fail();
 		throw err;
+	} finally {
+		resume();
 	}
 }
 
 let allowed = true;
+let commandSpinner: CommandProgress | undefined;
+
+/**
+ * Registers the command-wide spinner ({@link startCommandProgress}) so a step that draws its own, {@link createProgress}
+ * or {@link withSpinner}, can pause it and the two never draw at once. Pass `undefined` to forget it.
+ *
+ * @param handle - The command spinner, or `undefined` when it has ended.
+ */
+export function setCommandSpinner(handle: CommandProgress | undefined): void {
+	commandSpinner = handle;
+}
+
+/** Ends the command-wide spinner if one is running. */
+export function stopCommandSpinner(): void {
+	commandSpinner?.stop();
+}
+
+/**
+ * Hides the command-wide spinner, if one is running, while a step draws its own, and returns what draws it again. With
+ * none running it returns a function that does nothing.
+ */
+export function pauseCommandSpinner(): () => void {
+	return commandSpinner?.pause() ?? (() => {});
+}
 let defaultListener: ProgressListener | undefined;
 
 /** Turn progress off for the run (`--quiet`, `--log`), so nothing extra shares the terminal with what those print. */
@@ -64,6 +92,7 @@ export function createProgress(
 	return {
 		async run(label, fn) {
 			if (!enabled()) return fn(() => {});
+			const resume = pauseCommandSpinner();
 			const spinner = ora({ text: label, stream: process.stderr, discardStdin: false }).start();
 			active = spinner;
 			const update = (text: string) => {
@@ -76,6 +105,7 @@ export function createProgress(
 				stopListening?.();
 				spinner.stop();
 				active = undefined;
+				resume();
 			}
 		},
 		print(line) {

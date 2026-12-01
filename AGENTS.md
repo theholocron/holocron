@@ -333,7 +333,19 @@ coverage`, `measure:bundle / Upload bundle stats to Codecov`). The hyphen ids `m
     `@theholocron/kyber/prompts`, which has no knowledge of commands, and `NonInteractiveError` (with the rest of the
     terminal output helpers and the cleaning of error text) in `@theholocron/kyber/ui`; code imports both from kyber
     directly, the CLI has no `ui/` directory of its own, and the retry notice on the spinner is kyber's
-    `createRetryNotice(onRetry)`, registered once in `cli.ts` with `setProgressListener`;
+    `createRetryNotice(onRetry)`, registered once in `cli.ts` with `setProgressListener`.
+    **Every command shows a spinner while it works** (#2763): the `cli.ts` middleware, which already sees each
+    command's path, starts kyber's `startCommandProgress("<command>…")` (`commandProgressLabel()`,
+    `cli/command-progress/`), so a new command is covered with no wiring. It is drawn after 250 ms, on stderr, only when
+    `progressEnabled()` (stdout and stderr are terminals, not CI, not `--quiet`/`--log`), stays through the command's own
+    output (ora draws around it) and steps aside while something else owns the terminal: a prompt or `waitForEnter`
+    (the spinner watches `process.stdin.setRawMode`, which every prompt toggles) and a step with a spinner of its own
+    (`createProgress().run` and `withSpinner` pause it through `pauseCommandSpinner()` and resume it). The label is the
+    command's words only (`argv._`), never a positional, which can be a secret. A command that runs a child process
+    with the terminal inherited (`run`, `deploy`, `publish`, `dev`, `new tunnel`, `new repo`, `new plugin`, `clone`,
+    `install skills`, `update skills`, `open requests`, `start agent`, `upgrade`) is in `PROGRESS_EXEMPT` with a
+    reason, because the child's output is invisible to the spinner; a test fails for an entry that is not a real
+    command. A command with a slow step of its own still uses `withProgress` for a better label.
     `interactive-menu/` holds the rest, one folder per piece:
     `command-catalog` (kyber's `createCommandRegistry` over the Holocron entries), `run-menu-entries` and `probe-menu-entries`, plus `menu.ts`
     (kyber's `createMenu` bound to the `holocron` bin).

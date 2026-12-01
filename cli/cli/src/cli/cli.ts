@@ -7,7 +7,13 @@ import { onRetry } from "@theholocron/http-client";
 import { addGlobalOptions } from "@theholocron/kyber/flags";
 import { dryRunPreviewEnvVar, spawnChild } from "@theholocron/kyber/menu";
 import { checkForUpdates } from "@theholocron/kyber/notifier";
-import { commandFailureMessage, createRetryNotice, setProgressListener } from "@theholocron/kyber/ui";
+import {
+	commandFailureMessage,
+	createRetryNotice,
+	setProgressListener,
+	startCommandProgress,
+	stopCommandSpinner,
+} from "@theholocron/kyber/ui";
 import { LOG_LEVELS } from "@theholocron/observability/core";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
@@ -19,6 +25,7 @@ import { COMMAND_REGISTRY } from "../interactive-menu/index.js";
 import { buildCliLogger, getRunId, reportError } from "../observability/logger/index.js";
 import { captureException, endSession, flush, init, startCommand } from "../observability/telemetry/index.js";
 import { COMMAND_MODULES } from "./command-modules/index.js";
+import { commandProgressLabel } from "./command-progress/index.js";
 import { ownPackageJson } from "./own-package-json.js";
 
 const env = createEnvLookup();
@@ -125,6 +132,11 @@ try {
 			// the lowest-priority level + Axiom-dataset sources.
 			buildCliLogger(argv, { command: name, org: argv.org });
 			finishCommand = startCommand(name);
+			// A spinner for the silent start (config, credentials, plugins, the first vendor call): it stops at the command's
+			// first line of output or when a step draws its own, and does nothing off a terminal, in CI or with --quiet/--log
+			// (`buildCliLogger` above has just set that). Commands that hand the terminal to a child process are exempt.
+			const label = commandProgressLabel(argv._);
+			if (label) startCommandProgress(label);
 		})
 		// ── commands ────────────────────────────────────────────────────────
 		.command(COMMAND_MODULES)
@@ -165,6 +177,9 @@ try {
 	// not exit 1 in silence. No stack trace either way; telemetry has it.
 	if (!errorReported) reportError(commandFailureMessage(err));
 	if (!process.exitCode) process.exitCode = 1;
+} finally {
+	// A command that ended without printing anything (or threw first) must not leave the spinner drawn.
+	stopCommandSpinner();
 }
 
 finishCommand(!process.exitCode);
