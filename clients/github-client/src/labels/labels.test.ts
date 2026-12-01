@@ -18,6 +18,15 @@ describe("labels", () => {
 		expect(result).toEqual(RAW_LABELS);
 	});
 
+	it("reads every page of labels", async () => {
+		const page = (n: number) =>
+			Array.from({ length: n }, (_, i) => ({ name: `l${i}`, color: "fff", description: null }));
+		const { fetch, calls } = stubFetch([{ body: page(100) }, { body: page(20) }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		expect(await client.labels.listLabels(REPO)).toHaveLength(120);
+		expect(calls[1]?.url).toContain("per_page=100&page=2");
+	});
+
 	it("POST /repos/{owner}/{name}/labels", async () => {
 		const body = {
 			name: "chore",

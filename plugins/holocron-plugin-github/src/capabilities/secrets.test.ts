@@ -31,7 +31,7 @@ describe("GitHubSecrets — repo scope", () => {
 			{ status: 200, body: { total_count: 2, secrets: [{ name: "A" }, { name: "B" }] } },
 		]);
 		expect(await secrets.listSecrets({ kind: "repo" })).toEqual(["A", "B"]);
-		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/actions/secrets`);
+		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/actions/secrets?per_page=100&page=1`);
 	});
 
 	it("setSecret fetches public key, encrypts, then PUTs the encrypted value", async () => {
@@ -69,7 +69,9 @@ describe("GitHubSecrets — environment scope", () => {
 			{ status: 200, body: { total_count: 1, secrets: [{ name: "PROD_X" }] } },
 		]);
 		expect(await secrets.listSecrets({ kind: "environment", name: "production" })).toEqual(["PROD_X"]);
-		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/environments/production/secrets`);
+		expect(calls[0]?.url).toBe(
+			`https://api.github.com/repos/${REPO}/environments/production/secrets?per_page=100&page=1`
+		);
 	});
 
 	it("setSecret hits the environment-scoped public key + secret PUT", async () => {
@@ -96,7 +98,7 @@ describe("GitHubSecrets — organization scope", () => {
 	it("listSecrets → /orgs/{org}/actions/secrets", async () => {
 		const { secrets, calls } = makeSecrets([{ status: 200, body: { total_count: 0, secrets: [] } }]);
 		await secrets.listSecrets({ kind: "organization", name: "theholocron" });
-		expect(calls[0]?.url).toBe("https://api.github.com/orgs/theholocron/actions/secrets");
+		expect(calls[0]?.url).toBe("https://api.github.com/orgs/theholocron/actions/secrets?per_page=100&page=1");
 	});
 
 	it("setSecret keeps visibility=all when the scope names no readers (an older caller; the CLI always names them)", async () => {

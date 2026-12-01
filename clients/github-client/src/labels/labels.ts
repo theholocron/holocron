@@ -1,3 +1,4 @@
+import { readAllPages } from "../paginate/paginate.js";
 import type { RestClient } from "../utils.js";
 import { repoBase } from "../utils.js";
 
@@ -13,8 +14,11 @@ export interface GitHubLabel {
 
 export function labels(rest: RestClient) {
 	return {
+		/** Every label, all pages. */
 		listLabels: (repo: string): Promise<GitHubLabel[]> =>
-			rest.request<GitHubLabel[]>(`${repoBase(repo)}/labels?per_page=100`),
+			readAllPages<GitHubLabel>(async (query) => ({
+				items: await rest.request<GitHubLabel[]>(`${repoBase(repo)}/labels?${query}`),
+			})),
 
 		createLabel: (repo: string, body: { name: string; color: string; description: string }): Promise<GitHubLabel> =>
 			rest.request<GitHubLabel>(`${repoBase(repo)}/labels`, {
