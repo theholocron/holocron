@@ -4403,6 +4403,12 @@ export interface Ideas extends ProviderIdentity {
 	markFiled(key: string, issue: string): Promise<void>;
 	/** Takes a filed idea out of the inbox. Optional: the CLI never deletes, so a provider may leave it to an app. */
 	retire?(key: string): Promise<void>;
+	/**
+	 * The folder on this machine that holds the ideas (an Obsidian vault), or `undefined` when none is named. Optional:
+	 * a store that is not a folder has none. Read only, and it touches no file, so a command that needs the place (such
+	 * as `setup council`) asks the provider instead of repeating how the folder is chosen.
+	 */
+	notesDir?(): string | undefined;
 }
 
 /** Code coverage reporting: what the coverage service says about the repository and the token that uploads to it. */

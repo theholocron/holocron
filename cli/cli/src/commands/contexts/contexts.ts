@@ -79,6 +79,8 @@ export const COMMAND_CONTEXTS = {
 	"dev serve": "repo-aware",
 	"new channel": "workspace",
 	"setup notifications": "workspace",
+	// Reads the `ideas` provider for the default vault folder, so its package must be resolvable.
+	"setup council": "workspace",
 	"link account": "workspace",
 	"new server": "workspace",
 	"sync roles": "workspace",

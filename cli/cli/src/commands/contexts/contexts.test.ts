@@ -58,6 +58,7 @@ const EVERY_COMMAND = [
 	"sync secrets",
 	"new channel",
 	"setup notifications",
+	"setup council",
 	"link account",
 	"new server",
 	"sync roles",

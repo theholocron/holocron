@@ -130,7 +130,7 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 	});
 
 	it("nests as deep as the names go, and gives a runnable group a leading `(run it)` item", () => {
-		expect(names(["setup"])).toEqual(["setup (run it)", "notifications", "project"]);
+		expect(names(["setup"])).toEqual(["setup (run it)", "notifications", "council", "project"]);
 		expect(names(["cleanup"])).toEqual(["posts", "branches"]);
 		expect(names(["upgrade"])).toEqual(["node", "deps"]);
 		expect(menuItems(COMMAND_REGISTRY, ["sync"])[0]).toMatchObject({

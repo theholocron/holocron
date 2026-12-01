@@ -11,6 +11,7 @@ import { cloneEntry } from "../../commands/clone/clone.entry.js";
 import { closeIncidentEntry } from "../../commands/close-incident/close-incident.entry.js";
 import { closeWorkEntry } from "../../commands/close-work/close-work.entry.js";
 import { configShowEntry } from "../../commands/config-show/config-show.entry.js";
+import { councilSetupEntry } from "../../commands/council-setup/council-setup.entry.js";
 import { deployEntry } from "../../commands/deploy/deploy.entry.js";
 import { deployOnReleaseEntry } from "../../commands/deploy/deploy-on-release.entry.js";
 import { doctorEntry } from "../../commands/doctor/doctor.entry.js";
@@ -142,6 +143,7 @@ const registry = createCommandRegistry(
 		doctorCiEntry,
 		doctorReleasesEntry,
 		notificationsSetupEntry,
+		councilSetupEntry,
 		notificationsCreateServerEntry,
 		notificationsLinkEntry,
 		notificationsSyncRolesEntry,
