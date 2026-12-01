@@ -1,4 +1,5 @@
 ---
+id: SPEC-0118
 status: draft
 issue: theholocron/holocron#2748
 blocked-by: []
@@ -7,6 +8,8 @@ related:
   - theholocron/holocron#2426
   - theholocron/holocron#2388
   - theholocron/holocron#2429
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1577103470023020635
 ---
 
 # Reading "the checks are green" without the aggregate
