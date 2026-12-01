@@ -23,6 +23,7 @@ import {
 	resolveUserSyncToken,
 } from "./auth.js";
 import { GitHubCi } from "./capabilities/ci.js";
+import { commitChecksReader } from "./capabilities/commit-checks.js";
 import { GitHubEnvironments } from "./capabilities/environments.js";
 import { GitHubIssues, type IssuesOptions } from "./capabilities/issues.js";
 import { GitHubProjects } from "./capabilities/projects.js";
@@ -115,7 +116,7 @@ export function issues(ctx: PluginContext, orgClient?: () => GitHubClient | unde
 
 /** Builds the `projects` capability: GitHub Projects v2 over GraphQL, with items keyed relative to the configured repo. */
 export function projects(ctx: PluginContext): Projects {
-	return new GitHubProjects(ctx.client.graphql, { repo: ctx.repo });
+	return new GitHubProjects(ctx.client.graphql, { repo: ctx.repo }, commitChecksReader(ctx.client));
 }
 
 // ── Plugin barrel for the core loader ─────────────────────────────────

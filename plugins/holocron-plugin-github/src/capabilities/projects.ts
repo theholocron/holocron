@@ -28,9 +28,11 @@ import type {
 	LifecycleResult,
 	MoveReport,
 	Projects,
+	SourceRequiredChecks,
 } from "@theholocron/cli";
 import type { GraphQLClient } from "@theholocron/github-client";
 
+import type { CommitChecksReader } from "./commit-checks.js";
 import { readClosingPullRequests } from "./project-pull-requests.js";
 
 /** Options of the GitHub `projects` capability. */
@@ -181,7 +183,8 @@ export class GitHubProjects implements Projects {
 
 	constructor(
 		private readonly graphql: GraphQLClient,
-		opts: ProjectsOptions
+		opts: ProjectsOptions,
+		private readonly readCommitChecks?: CommitChecksReader
 	) {
 		this.repo = opts.repo;
 	}
@@ -466,8 +469,20 @@ export class GitHubProjects implements Projects {
 	 * then reads, one small query per issue, the pull requests that close each open issue a rule could still move (it has a
 	 * status that is not `done` or `blocked` and no open blocker), each with the aggregate `ci / Required checks` state of
 	 * its head commit. An issue whose read fails keeps no `pullRequests` and carries `pullRequestsProblem` instead.
+	 *
+	 * With `required` (a repo with no aggregate) each open pull request's `checks` is the verdict of those required
+	 * checks on its head commit, read with one check-runs list per pull request (and its statuses only when a required
+	 * context may be one); without it the read is the aggregate's, exactly as before.
 	 */
-	async items(_owner: string, board: BoardSummary, template: BoardTemplate): Promise<BoardItem[]> {
+	async items(
+		_owner: string,
+		board: BoardSummary,
+		template: BoardTemplate,
+		required?: SourceRequiredChecks
+	): Promise<BoardItem[]> {
+		if (required && !this.readCommitChecks) {
+			throw new Error("this GitHub projects provider was built without a way to read a commit's checks");
+		}
 		const categories = new Map<string, BoardStatusCategory>(template.statuses.map((s) => [s.name, s.category]));
 		const raw = await this.fetchItems(board.id);
 		const wanted = raw.filter((i) => {
@@ -485,7 +500,8 @@ export class GitHubProjects implements Projects {
 		const closing = await readClosingPullRequests(
 			this.graphql,
 			wanted.map((i) => i.contentId),
-			(r, n) => this.keyOf(r, n)
+			(r, n) => this.keyOf(r, n),
+			required && this.readCommitChecks ? { required, read: this.readCommitChecks } : undefined
 		);
 		return raw.map((i) => {
 			const read = closing.get(i.contentId);

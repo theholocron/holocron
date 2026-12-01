@@ -59,6 +59,10 @@ function setup(
 		bare?: boolean;
 		/** The config's own org, for the case where the run context has none. */
 		configOrg?: string | null;
+		/** A repo with no aggregate (`ci.aggregate: "none"`). */
+		noAggregate?: boolean;
+		/** The `source` provider, with only the methods a test needs. */
+		source?: Record<string, unknown>;
 	} = {}
 ) {
 	const options = opts.options ?? { boards: [{ template: "roadmap", name: "v5" }] };
@@ -66,14 +70,25 @@ function setup(
 		resolved: resolveConfig({
 			name: "demo",
 			org: opts.configOrg === null ? undefined : (opts.configOrg ?? "theholocron"),
-			providers: opts.noProvider ? {} : { projects: ["github", options] },
+			...(opts.noAggregate ? { ci: { aggregate: "none" } } : {}),
+			providers: opts.noProvider
+				? {}
+				: { projects: ["github", options], ...(opts.source ? { source: "github" } : {}) },
 		} as Parameters<typeof resolveConfig>[0]),
 		filepath: "/tmp/test/holocron.config.json",
 	};
 	const importer = vi.fn(async (pkg: string) => {
 		if (pkg !== "@theholocron/holocron-plugin-github" || !projects) throw new Error(`MODULE_NOT_FOUND: ${pkg}`);
 		return {
-			createPlugin: () => ({ name: "gh", capabilities: { projects: () => projects } }),
+			createPlugin: () => ({
+				name: "gh",
+				capabilities: {
+					projects: () => projects,
+					...(opts.source
+						? { source: () => ({ key: "source", providerName: "github", ...opts.source }) }
+						: {}),
+				},
+			}),
 		} as unknown as Awaited<ReturnType<PluginImporter>>;
 	});
 	const loader = new PluginLoader(loaded.resolved, { repoRoot: "/tmp/test" }, importer as unknown as PluginImporter);
@@ -366,6 +381,60 @@ describe("runProjectReconcile", () => {
 		const report = await run();
 		expect(report.status).toBe("fail");
 		expect(lines.join("\n")).toContain("refused: still Todo (workflow forbids it)");
+	});
+
+	describe("a repo with no aggregate", () => {
+		const open = [{ key: "#100", state: "open" as const, draft: false, checks: "success" as const }];
+		const ruleset = {
+			listRulesets: vi.fn(async () => [{ id: 1, name: "holocron-default-branch", enforcement: "active" }]),
+			getRulesetDetail: vi.fn(async () => ({ requiredChecks: ["test:unit / Conclusion", "DCO"] })),
+		};
+
+		it("passes the ruleset's required checks to items() and says where the list came from", async () => {
+			const projects = fakeProjects({
+				items: vi.fn(async () => [item({ key: "#2", status: "In Progress", pullRequests: open })]),
+			});
+			const { run, lines } = setup(projects, { noAggregate: true, source: ruleset });
+			const report = await run();
+			expect(projects.items).toHaveBeenCalledWith(
+				"theholocron",
+				BOARD,
+				expect.objectContaining({ name: "roadmap" }),
+				expect.objectContaining({ expected: expect.arrayContaining(["test:unit"]) })
+			);
+			expect(lines.join("\n")).toContain("required checks, from the live ruleset: test:unit");
+			expect(projects.setStatus).toHaveBeenCalledWith("theholocron", BOARD, "#2", "In Review");
+			expect(report.status).toBe("ok");
+		});
+
+		it("falls back to the config's list, naming why, when the ruleset cannot be read", async () => {
+			const projects = fakeProjects();
+			const source = { ...ruleset, listRulesets: vi.fn(async () => Promise.reject(new Error("403"))) };
+			const { run, lines } = setup(projects, { noAggregate: true, source });
+			await run();
+			expect(lines.join("\n")).toContain("required checks, from the config (could not read the ruleset: 403)");
+			expect(vi.mocked(projects.items!).mock.calls[0]).toHaveLength(4);
+		});
+
+		it("falls back to the config's list with no source provider at all", async () => {
+			const projects = fakeProjects();
+			const { run, lines } = setup(projects, { noAggregate: true });
+			await run();
+			expect(lines.join("\n")).toContain(
+				"required checks, from the config (the source provider cannot read rulesets)"
+			);
+			expect(vi.mocked(projects.items!).mock.calls[0]).toHaveLength(4);
+		});
+
+		it("makes no ruleset read and passes nothing for a repo that keeps its aggregate", async () => {
+			const projects = fakeProjects();
+			const source = { listRulesets: vi.fn(async () => []), getRulesetDetail: vi.fn() };
+			const { run, lines } = setup(projects, { source });
+			await run();
+			expect(source.listRulesets).not.toHaveBeenCalled();
+			expect(vi.mocked(projects.items!).mock.calls[0]).toHaveLength(3);
+			expect(lines.join("\n")).not.toContain("required checks");
+		});
 	});
 
 	describe("pull-request rules", () => {
