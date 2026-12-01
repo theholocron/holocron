@@ -32,6 +32,36 @@ describe("secrets", () => {
 		expect(calls[0]?.url).toContain("/orgs/theholocron/actions/secrets");
 	});
 
+	it("reads every page, so a secret past the first hundred is listed too", async () => {
+		const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ name: `S_${from + i}` }));
+		const { fetch, calls } = stubFetch([
+			{ body: { total_count: 130, secrets: page(0, 100) } },
+			{ body: { total_count: 130, secrets: page(100, 30) } },
+		]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const result = await client.secrets.listSecrets(REPO, { kind: "repo" });
+		expect(result).toHaveLength(130);
+		expect(result.at(-1)).toBe("S_129");
+		expect(calls).toHaveLength(2);
+		expect(calls[0]?.url).toContain("/actions/secrets?per_page=100&page=1");
+		expect(calls[1]?.url).toContain("per_page=100&page=2");
+	});
+
+	it("reads every page of organization secrets and of a secret's repositories", async () => {
+		const orgs = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `O_${i}`, visibility: "all" }));
+		const repos = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `r${i}` }));
+		const { fetch, calls } = stubFetch([
+			{ body: { total_count: 101, secrets: orgs(100) } },
+			{ body: { total_count: 101, secrets: orgs(1) } },
+			{ body: { total_count: 101, repositories: repos(100) } },
+			{ body: { total_count: 101, repositories: repos(1) } },
+		]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		expect(await client.secrets.listOrgSecretInfo("theholocron")).toHaveLength(101);
+		expect(await client.secrets.listSelectedRepositories("theholocron", "A")).toHaveLength(101);
+		expect(calls.map((c) => c.url.includes("page="))).toEqual([true, true, true, true]);
+	});
+
 	it("GET public key", async () => {
 		const { fetch, calls } = stubFetch([{ body: { key_id: "1", key: "abc" } }]);
 		const client = createGitHubClient({ token: TOKEN, fetch });

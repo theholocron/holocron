@@ -1,3 +1,4 @@
+import { readAllPages } from "../paginate/paginate.js";
 import type { RestClient } from "../utils.js";
 import { repoBase, segment } from "../utils.js";
 
@@ -52,7 +53,9 @@ export function teams(rest: RestClient) {
 		},
 		/** The teams that have access to a repository, with each team's permission there (read-only). */
 		listForRepo: (repo: string): Promise<RepoTeam[]> =>
-			rest.request<RepoTeam[]>(`${repoBase(repo)}/teams`, { query: { per_page: String(PAGE) } }),
+			readAllPages<RepoTeam>(async (query) => ({
+				items: await rest.request<RepoTeam[]>(`${repoBase(repo)}/teams?${query}`),
+			})),
 		addRepo: (
 			org: string,
 			teamSlug: string,

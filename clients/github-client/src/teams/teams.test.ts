@@ -69,4 +69,12 @@ describe("teams", () => {
 		await expect(client.teams.listForRepo("theholocron/test-repo")).resolves.toEqual(teams);
 		expect(calls[0]?.url).toContain("/repos/theholocron/test-repo/teams");
 	});
+
+	it("listForRepo reads every page", async () => {
+		const page = (n: number) => Array.from({ length: n }, (_, i) => ({ slug: `t${i}`, permission: "push" }));
+		const { fetch, calls } = stubFetch([{ body: page(100) }, { body: page(5) }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await expect(client.teams.listForRepo("theholocron/test-repo")).resolves.toHaveLength(105);
+		expect(calls[1]?.url).toContain("page=2");
+	});
 });

@@ -1,3 +1,4 @@
+import { readAllPages } from "../paginate/paginate.js";
 import type { RestClient } from "../utils.js";
 import { repoBase } from "../utils.js";
 
@@ -52,24 +53,28 @@ function scopeBase(repo: string, scope: SecretScope): string {
 
 export function secrets(rest: RestClient) {
 	return {
+		/** Every secret name in the scope, all pages: GitHub lists 30 by default and at most 100 a page. */
 		listSecrets: (repo: string, scope: SecretScope): Promise<string[]> =>
-			rest
-				.request<SecretsListResponse>(`${scopeBase(repo, scope)}/secrets`)
-				.then((r: SecretsListResponse) => r.secrets.map((s: { name: string }) => s.name)),
+			readAllPages<{ name: string }>(async (query) => {
+				const r = await rest.request<SecretsListResponse>(`${scopeBase(repo, scope)}/secrets?${query}`);
+				return { items: r.secrets, total: r.total_count };
+			}).then((all) => all.map((s) => s.name)),
 
-		/** The organization's secrets with their visibility, names only (first 100). */
+		/** The organization's secrets with their visibility, names only, all pages. */
 		listOrgSecretInfo: (org: string): Promise<OrgSecretInfo[]> =>
-			rest
-				.request<OrgSecretsListResponse>(`/orgs/${org}/actions/secrets?per_page=100`)
-				.then((r: OrgSecretsListResponse) =>
-					r.secrets.map((s: OrgSecretInfo) => ({ name: s.name, visibility: s.visibility }))
-				),
+			readAllPages<OrgSecretInfo>(async (query) => {
+				const r = await rest.request<OrgSecretsListResponse>(`/orgs/${org}/actions/secrets?${query}`);
+				return { items: r.secrets, total: r.total_count };
+			}).then((all) => all.map((s) => ({ name: s.name, visibility: s.visibility }))),
 
-		/** The names of the repositories that can read one organization secret of visibility `selected` (first 100). */
+		/** The names of the repositories that can read one organization secret of visibility `selected`, all pages. */
 		listSelectedRepositories: (org: string, name: string): Promise<string[]> =>
-			rest
-				.request<SelectedReposResponse>(`/orgs/${org}/actions/secrets/${name}/repositories?per_page=100`)
-				.then((r: SelectedReposResponse) => r.repositories.map((repo: { name: string }) => repo.name)),
+			readAllPages<{ name: string }>(async (query) => {
+				const r = await rest.request<SelectedReposResponse>(
+					`/orgs/${org}/actions/secrets/${name}/repositories?${query}`
+				);
+				return { items: r.repositories, total: r.total_count };
+			}).then((all) => all.map((repo) => repo.name)),
 
 		getPublicKey: (repo: string, scope: SecretScope): Promise<GitHubPublicKey> =>
 			rest.request<GitHubPublicKey>(`${scopeBase(repo, scope)}/secrets/public-key`),
