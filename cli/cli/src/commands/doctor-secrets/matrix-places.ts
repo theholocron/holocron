@@ -1,6 +1,6 @@
 import { describeError } from "@theholocron/kyber/ui";
 
-import { resolvedEnvironment, type ResolvedHolocronConfig } from "../../config/index.js";
+import { type RepoSecretsDeploy, resolvedEnvironment, type ResolvedHolocronConfig } from "../../config/index.js";
 import type { SecretScope, Vault } from "../../plugin/index.js";
 import { missingTokenReason } from "../missing-token/index.js";
 import { deployFilter } from "../secrets-sync/deploy-filter/index.js";
@@ -29,6 +29,8 @@ export interface MatrixPlacesInput {
 	org: string | undefined;
 	/** Whether an environment is being checked. */
 	wants: (env: DoctorEnvironment) => boolean;
+	/** The workspace packages' `repo.secrets.deploy` entries: they feed names too, but add no Deploy column. */
+	workspaceDeploy?: RepoSecretsDeploy[];
 }
 
 function vaultGroup(vault: Vault | { why: string }): string {
@@ -77,9 +79,12 @@ export async function matrixPlaces(input: MatrixPlacesInput): Promise<MatrixPlac
 	const deployEntries = config.repo?.secrets?.deploy ?? [];
 	const variableEntries = config.repo?.variables?.sync ?? [];
 
+	// What feeds a name: the root's deploy entries and the workspace packages', by the one rule the sync uses.
+	const feeders = [...deployEntries, ...(input.workspaceDeploy ?? [])];
+
 	// The names a deployment or Worker would receive from one Environment: the listed keys, and what the prefixes match.
 	const sentTo = (environment: string, present: string[]): string[] => {
-		const filter = deployFilter(deployEntries, environment);
+		const filter = deployFilter(feeders, environment);
 		return filter ? splitDeployKeys(present, filter).send : [];
 	};
 
@@ -185,7 +190,7 @@ export async function matrixPlaces(input: MatrixPlacesInput): Promise<MatrixPlac
 		const environment = resolvedEnvironment(entry);
 		envs.set(`variable:${environment}`, { kind: "variable", env: layerOf(environment, "ci"), environment });
 	}
-	for (const entry of deployEntries) {
+	for (const entry of feeders) {
 		const environment = resolvedEnvironment(entry);
 		envs.set(`secret:${environment}`, { kind: "secret", env: layerOf(environment, "prod"), environment });
 	}

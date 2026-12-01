@@ -2,10 +2,11 @@ import type { GitExec } from "@theholocron/git-utils";
 import type { CheckRow, CheckStatus, CheckSummary } from "@theholocron/kyber/ui";
 import type { Logger } from "@theholocron/observability/core";
 
-import type { LoadedConfig } from "../../config/index.js";
+import type { LoadedConfig, RepoSecretsDeploy } from "../../config/index.js";
 import type { EnvironmentLayer } from "../../credentials-environments/index.js";
 import type { EnvironmentEntry, PluginLoader, RuntimeContext, SecretScope, Source } from "../../plugin/index.js";
 import type { AuthImporter } from "../auth/index.js";
+import type { WorkspaceConfig } from "../workspace-configs/index.js";
 
 /** An environment `doctor secrets --env` can be asked about. */
 export type DoctorEnvironment = "local" | "dev" | "ci" | "test" | "prod" | "preview" | "agent";
@@ -50,10 +51,20 @@ export interface RunDoctorSecretsInput {
 	name?: string;
 	/** The terminal's width in columns, for laying the matrix out. Defaults to the real terminal's, else 100. */
 	width?: number;
+	/** Reads the workspace packages' configs for the deploy lists that feed `prod` and `preview`. Tests pass a fake. */
+	workspaceConfigs?: (repoRoot: string) => Promise<WorkspaceConfig[]>;
 	/** Where the rows and the closing count go. Defaults to the console. */
 	print?: (line: string) => void;
 	/** Structured-logging sink. Defaults to the command-bound root. */
 	logger?: Logger;
+}
+
+/** The deploy lists of the workspace packages, and a skipped row for each package whose config could not be read. */
+export interface WorkspaceDeploy {
+	/** Every `repo.secrets.deploy` entry of the packages that were read. */
+	entries: RepoSecretsDeploy[];
+	/** One skipped row per package that could not be read. */
+	rows: CheckRow[];
 }
 
 export interface DoctorSecretsReport {
