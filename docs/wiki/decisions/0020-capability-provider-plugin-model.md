@@ -7,7 +7,7 @@ owners: []
 specs:
   - docs/wiki/specifications/tech-architecture.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577144959759556759
 supersedes: []
 superseded-by: []
 tags: [architecture, plugins, capabilities]

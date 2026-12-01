@@ -8,7 +8,7 @@ specs:
   - docs/wiki/specifications/tech-holocron-directory.spec.md
   - docs/wiki/specifications/tech-holocron-private-directory.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145045222555741
 supersedes: []
 superseded-by: []
 tags: [config, holocron-directory]

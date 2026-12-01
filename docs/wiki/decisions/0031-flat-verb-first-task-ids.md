@@ -7,7 +7,7 @@ owners: []
 specs:
   - .notes/ci-flat-task-vocabulary.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145079427244103
 supersedes: []
 superseded-by: []
 tags: [ci, tasks, naming, astromech]

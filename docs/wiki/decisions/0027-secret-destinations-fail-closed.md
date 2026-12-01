@@ -8,7 +8,7 @@ specs:
   - docs/wiki/specifications/tech-deployment-key-allowlist.spec.md
   - docs/wiki/specifications/tech-org-secret-visibility.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145035751690355
 supersedes: []
 superseded-by: []
 tags: [secrets, sync, deployments, security]

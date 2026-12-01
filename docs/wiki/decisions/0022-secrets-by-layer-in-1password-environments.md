@@ -8,7 +8,7 @@ specs:
   - docs/wiki/specifications/tech-environment-layers.spec.md
   - docs/wiki/specifications/tech-agent-secrets.spec.md
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577144983364964483
 supersedes: []
 superseded-by: []
 tags: [secrets, 1password, environments, agents]

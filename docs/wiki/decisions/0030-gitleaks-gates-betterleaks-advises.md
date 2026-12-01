@@ -6,7 +6,7 @@ date: 2026-11-30
 owners: []
 specs: []
 discussion:
-  url:
+  url: https://discord.com/channels/1303969001822486568/1577145065359286315
 supersedes: []
 superseded-by: []
 tags: [security, ci, secret-scanning]
