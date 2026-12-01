@@ -1,3 +1,13 @@
+## [5.0.0-alpha.582](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.581...v5.0.0-alpha.582) (2026-12-01)
+
+### Features
+
+* **cli:** ✨ doctor repo and doctor dns list what exists but nothing declares ([#2799](https://github.com/theholocron/holocron/issues/2799)) ([00a05e6](https://github.com/theholocron/holocron/commit/00a05e6841bc1c07e817f148b13194aac7cfc56b)), closes [#2798](https://github.com/theholocron/holocron/issues/2798)
+
+### Bug Fixes
+
+* **github-client:** 🐛 read every page of listSecrets and the other single-page lists ([#2797](https://github.com/theholocron/holocron/issues/2797)) ([e14f1cb](https://github.com/theholocron/holocron/commit/e14f1cb917f209629e322cafe6537b57fc2a3393)), closes [#2796](https://github.com/theholocron/holocron/issues/2796)
+
 ## [5.0.0-alpha.581](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.580...v5.0.0-alpha.581) (2026-12-01)
 
 ### Features
