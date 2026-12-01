@@ -10,3 +10,4 @@ export * from "./menu-items/index.js";
 export * from "./numeric/index.js";
 export * from "./secret-env/index.js";
 export * from "./should-preview-dry-run/index.js";
+export * from "./spawn-child/index.js";
