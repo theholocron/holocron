@@ -7,6 +7,7 @@ import { instanceTokenGuide } from "../instance-token-guide/instance-token-guide
 import { tokenProblem } from "../new-instance/token-problem/token-problem.js";
 import { agentTokenPath, readAgentToken } from "../start-agent/agent-token-file/agent-token-file.js";
 import { tokenExpectations } from "../token-expectations/index.js";
+import { agentTokenAgeRow } from "./agent-token-age/index.js";
 import type { DoctorAgentReport, RunDoctorAgentInput } from "./doctor-agent.type.js";
 import { createDoctorAgentPorts } from "./doctor-agent-ports/doctor-agent-ports.js";
 
@@ -70,6 +71,8 @@ export async function runDoctorAgent(input: RunDoctorAgentInput): Promise<Doctor
 	rows.push(
 		row("agent-token-file", "the Service Account's token file", "ok", `${path} (mode 600, in a private directory)`)
 	);
+
+	rows.push(agentTokenAgeRow(file.modifiedAt, (input.now ?? (() => new Date()))()));
 
 	if (!ports.opInstalled()) {
 		rows.push(row("agent-op", "the 1Password CLI", "fail", "`op` is not installed: brew install 1password-cli"));

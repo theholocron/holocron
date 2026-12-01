@@ -67,5 +67,5 @@ export function readAgentToken(path: string, fs: TokenFileFs): AgentTokenResult 
 	}
 	const token = fs.readFile(path).trim();
 	if (token === "") return fail("it is empty");
-	return { status: "ok", path, token };
+	return { status: "ok", path, token, ...(file.mtimeMs === undefined ? {} : { modifiedAt: new Date(file.mtimeMs) }) };
 }

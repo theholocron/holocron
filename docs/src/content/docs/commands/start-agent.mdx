@@ -73,7 +73,9 @@ A token has a lifetime, like every token in this repository. The default policy 
 
 1. When you make a Service Account, give it an expiry if 1Password's creation page offers one (90 days matches the policy),
    and put the date it was made in its name, such as `holocron-agent 2026-11-30`. The token file holds only the token, no
-   date, so `holocron doctor agent` cannot tell you its age: the name and a calendar entry are the reminder.
+   date, so `holocron doctor agent` reads its age from the file's modified time (the `agent-token-age` row, which fails from
+   day 77 and past day 90). That is a proxy: copying or restoring the file starts the count again, so the date in the
+   account's name is the record.
 2. About 14 days before it is due, make a new Service Account with read access to the `agent` Environment and nothing else.
 3. Replace the file. `setup.sh` never overwrites a token that is there, so remove the old one first:
    `rm ~/.config/holocron/agent.token`, then run `./.humans/setup.sh` and give it the new token (or the by-hand commands above).
