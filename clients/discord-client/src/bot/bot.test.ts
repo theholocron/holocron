@@ -958,3 +958,58 @@ describe("forum posts and threads", () => {
 		await expect(client.threads.inChannel("111", "222")).rejects.toThrow(/more than 5000 archived threads/);
 	});
 });
+
+describe("release threads", () => {
+	it("channels.messages: reads a page before a message id", async () => {
+		const { client, calls } = makeClient([{ body: [] }]);
+		await client.channels.messages("5", 100, "77");
+		expect(calls[0]?.url).toBe(`${BASE}/channels/5/messages?limit=100&before=77`);
+	});
+
+	it("channels.startThread: posts the name with a 7 day archive by default", async () => {
+		const { client, calls } = makeClient([{ body: { id: "900", name: "v1", parent_id: "5" } }]);
+		expect(await client.channels.startThread("5", "77", { name: "v1" })).toMatchObject({ id: "900" });
+		expect(calls[0]).toMatchObject({
+			url: `${BASE}/channels/5/messages/77/threads`,
+			method: "POST",
+			body: { name: "v1", auto_archive_duration: 10080 },
+		});
+	});
+
+	it("channels.startThread: a 403 names Create Public Threads, other errors pass through", async () => {
+		const { client } = makeClient([{ status: 403, body: { code: 50013 } }, { status: 400 }]);
+		const denied = await client.channels.startThread("5", "77", { name: "v1" }).catch((e: unknown) => e);
+		expect(denied).toMatchObject({ status: 403 });
+		expect((denied as Error).message).toMatch(/Create Public Threads/);
+		await expect(client.channels.startThread("5", "77", { name: "v1" })).rejects.toMatchObject({ status: 400 });
+	});
+
+	it("threads.post: posts to the thread id with mentions off; a 403 names Send Messages in Threads", async () => {
+		const { client, calls } = makeClient([{ body: { id: "1", channel_id: "900", content: "x" } }, { status: 403 }]);
+		await client.threads.post("900", { content: "x" });
+		expect(calls[0]).toMatchObject({
+			url: `${BASE}/channels/900/messages`,
+			method: "POST",
+			body: { content: "x", allowed_mentions: { parse: [] } },
+		});
+		const denied = await client.threads.post("900", { content: "x" }).catch((e: unknown) => e);
+		expect((denied as Error).message).toMatch(/Send Messages in Threads/);
+	});
+
+	it("threads.messages: pages back through the thread and returns oldest first", async () => {
+		const page = (from: number, n: number) =>
+			Array.from({ length: n }, (_, i) => ({ id: String(from - i), channel_id: "900", content: `m${from - i}` }));
+		const { client, calls } = makeClient([{ body: page(300, 100) }, { body: page(200, 5) }]);
+		const all = await client.threads.messages("900");
+		expect(all).toHaveLength(105);
+		expect(all[0]?.id).toBe("196");
+		expect(all[104]?.id).toBe("300");
+		expect(calls[1]?.url).toBe(`${BASE}/channels/900/messages?limit=100&before=201`);
+	});
+
+	it("threads.messages: refuses a runaway thread", async () => {
+		const full = Array.from({ length: 100 }, (_, i) => ({ id: String(1000 - i), channel_id: "9", content: "" }));
+		const { client } = makeClient(Array.from({ length: 50 }, () => ({ body: full })));
+		await expect(client.threads.messages("900")).rejects.toThrow(/refusing/);
+	});
+});

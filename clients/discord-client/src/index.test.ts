@@ -109,9 +109,9 @@ describe("parseWebhookUrl", () => {
 
 describe("webhooks.executeAndWait and deleteMessage", () => {
 	it("posts with wait=true, no mentions, and returns the message id", async () => {
-		const { fetch, calls } = stubFetch([{ body: { id: "88" } }]);
+		const { fetch, calls } = stubFetch([{ body: { id: "88", channel_id: "5" } }]);
 		const client = createDiscordClient({ baseUrl: "https://d.test/api", fetch });
-		expect(await client.webhooks.executeAndWait("1", "tok", "hi")).toEqual({ id: "88" });
+		expect(await client.webhooks.executeAndWait("1", "tok", "hi")).toEqual({ id: "88", channel_id: "5" });
 		expect(calls[0]).toMatchObject({
 			url: "https://d.test/api/webhooks/1/tok?wait=true",
 			method: "POST",

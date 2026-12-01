@@ -38,6 +38,7 @@ import type {
 	ModifyThreadInput,
 	ModifyWebhookInput,
 	ModifyWelcomeScreenInput,
+	StartThreadInput,
 } from "./bot.type.js";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -118,6 +119,18 @@ function guardedFetch(
 			await sleep(wait);
 		}
 	};
+}
+
+/** A 403 on a thread call becomes an error that names the permission the bot lacks; anything else passes through. */
+function threadPermissionError(err: unknown, doing: string, permission: string): unknown {
+	if (err instanceof ProviderApiError && err.status === 403) {
+		return new ProviderApiError(
+			`Discord refused to ${doing} (403): the bot needs ${permission} (and View Channel) in that channel`,
+			403,
+			err.details
+		);
+	}
+	return err;
 }
 
 /** Discord includes `url` on webhooks this application created; derive it from id + token if it is ever absent. */
@@ -321,11 +334,30 @@ export function createDiscordBotClient(opts: DiscordBotClientOptions) {
 			/** `POST /channels/:id/invites` — a join link for the server, e.g. to hand over a newly created one. */
 			createInvite: (channelId: string, body: CreateInviteInput = {}) =>
 				rest.request<DiscordInvite>(`/channels/${id(channelId)}/invites`, { method: "POST", body }),
-			/** `GET /channels/:id/messages` — the newest messages first, to read a post back. */
-			messages: (channelId: string, limit = 50) =>
+			/** `GET /channels/:id/messages` — the newest messages first, to read a post back. `before` is a message id: read the page older than it. */
+			messages: (channelId: string, limit = 50, before?: string) =>
 				rest.request<DiscordChannelMessage[]>(`/channels/${id(channelId)}/messages`, {
-					query: { limit: String(limit) },
+					query: { limit: String(limit), ...(before === undefined ? {} : { before: id(before) }) },
 				}),
+			/**
+			 * `POST /channels/:id/messages/:id/threads` — starts a public thread on a message of a text channel, as the bot.
+			 * Not idempotent (a message has one thread; a second try is a 400): read the message's `thread` first. A 403
+			 * says the bot needs Create Public Threads (and Send Messages in Threads to post in it).
+			 */
+			startThread: async (
+				channelId: string,
+				messageId: string,
+				body: StartThreadInput
+			): Promise<DiscordThread> => {
+				try {
+					return await rest.request<DiscordThread>(
+						`/channels/${id(channelId)}/messages/${id(messageId)}/threads`,
+						{ method: "POST", body: { auto_archive_duration: 10080, ...body } }
+					);
+				} catch (err) {
+					throw threadPermissionError(err, "start a thread", "Create Public Threads");
+				}
+			},
 			/** `PUT /channels/:id/pins/:id` — pins a message; one already pinned is a no-op. */
 			pin: (channelId: string, messageId: string): Promise<void> =>
 				rest.request<void>(`/channels/${id(channelId)}/pins/${id(messageId)}`, {
@@ -376,6 +408,35 @@ export function createDiscordBotClient(opts: DiscordBotClientOptions) {
 					if (err instanceof ProviderApiError && err.status === 404) return;
 					throw err;
 				}
+			},
+			/**
+			 * Posts a message in a thread (the thread's id is the channel id its messages go to), as the bot. Mentions are
+			 * off unless asked for. A 403 says the bot needs Send Messages in Threads.
+			 */
+			post: async (threadId: string, body: CreateMessageInput): Promise<DiscordMessage> => {
+				try {
+					return await rest.request<DiscordMessage>(`/channels/${id(threadId)}/messages`, {
+						method: "POST",
+						body: withMentionsOff(body),
+					});
+				} catch (err) {
+					throw threadPermissionError(err, "post in a thread", "Send Messages in Threads");
+				}
+			},
+			/** Every message of a thread, oldest first, read in pages of 100 (at most `MAX_THREAD_PAGES` pages). */
+			messages: async (threadId: string): Promise<DiscordChannelMessage[]> => {
+				const all: DiscordChannelMessage[] = [];
+				let before: string | undefined;
+				for (let page = 0; page < MAX_THREAD_PAGES; page++) {
+					const batch = await rest.request<DiscordChannelMessage[]>(`/channels/${id(threadId)}/messages`, {
+						query: { limit: "100", ...(before === undefined ? {} : { before: id(before) }) },
+					});
+					all.push(...batch);
+					const last = batch[batch.length - 1];
+					if (batch.length < 100 || last === undefined) return all.reverse();
+					before = last.id;
+				}
+				throw new Error(`more than ${MAX_THREAD_PAGES * 100} messages in a thread; refusing to read them all`);
 			},
 			/** `GET /guilds/:id/threads/active` — every active thread in the server, across channels. */
 			active: async (guildId: string): Promise<DiscordThread[]> =>
