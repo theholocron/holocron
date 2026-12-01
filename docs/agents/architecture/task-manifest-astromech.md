@@ -1,0 +1,69 @@
+# Task manifest → @theholocron/astromech
+
+**Task manifest → `@theholocron/astromech`** (ADR-0009, epic #581). One
+`tasks` array in `holocron.config` drives every workflow surface:
+`holocron run` / `holocron run ci`, each repo's `.github/workflows/*.yml`
+thin callers (`astromech.thinCallers()`, consumed by `holocron sync` /
+`holocron setup`), `package.json` scripts, the linter set, the
+branch-protection required checks (in holocron: `ci / Required checks` and `DCO`, #1613), and the reusable `workflow_call`
+implementations pushed to `theholocron/.github`
+(`astromech.reusableTemplates()`, consumed by `holocron sync github`; their
+source files are in `ci/`, the `@theholocron/ci` package).
+The sources are grouped by suite: `ci/workflows/<suite>/<leaf>.yml`, or `ci/workflows/<id>.yml` for a leaf in no suite.
+`idFromSource()` (path to task id: `test/unit.yml` is `test:unit`) and `workflowFile()` (id to the flat generated
+file: `test-unit.yml`) are the only place that mapping lives, exported from `@theholocron/ci` and `@theholocron/astromech`
+(spec `ci-flat-task-vocabulary`, #1619). The reusables a repo contains are written to `.github/workflows` under the flat
+names; the frozen copies in `theholocron/.github` keep the old ones, so a caller of another repo is written with
+`legacyFile()` (and `localize` goes back with `flatFile()`) until `CI_HOME` moves to `ci-v1`. The caller files, workflow
+names and check names did not change.
+This repo's own copy of a reusable runs the `codecov-upload` composite action from its checkout (`./ci/actions/codecov-upload`, `localizeActions()` in `hostedReusableFile()`), because the action in `theholocron/.github` is a frozen copy that `holocron sync github` no longer updates: a change to the action takes effect on the PR that makes it. The Codecov test-results uploads (`report_type: test_results`, test analytics no required status reads) use `fail_ci_if_error: false`, so a Codecov outage there is logged and does not fail `test:unit`; the coverage uploads still fail the job. The other actions are still the frozen copies until `CI_HOME` moves to `ci-v1`.
+Root `package.json` scripts and `turbo.json` come from one function, `scriptsFor()` (spec `ci-flat-task-vocabulary`,
+#1616): in a pnpm workspace each script calls turbo directly (`"test": "turbo run test"`, because the `holocron` bin is
+built from this repo and does not exist on a fresh clone), a repo-scoped leaf holds its tool's own command, a suite
+(`test`, `lint`, `scan`) is a script-less aggregator task in `turbo.json`, and a repo-scoped suite leaf is a `//#<id>`
+root task; a single package uses `holocron run <words> --`. A package's leaf script holds the real tool command and never
+calls turbo or `holocron run`, and no package has a script named like a suite or an npm lifecycle word.
+`holocron sync` writes the scripts (`syncScripts` is on here) and `holocron probe generated check` fails on a root
+script that differs and on a package script that breaks those rules. That includes a script named by a task id's hyphen spelling (`deploy-preview`, where the script spelling is
+`deploy:preview`): `holocron run` looks the script up by the script spelling, so it would skip the task as "enforced in
+CI" (#1929). Unit tests always run with coverage (the `test:unit`
+command carries `--coverage`; there is no flag). Until a repo rewrites `tasks:` to flat ids, its turbo keys and package
+scripts keep the old dotted names the entries are spelled with (`taskKey()`).
+A thin caller's workflow `name:`, job `name:` and file are the task id (#1620): `test:unit` is `name: test:unit`, the job `test-unit` and, in holocron, the file `ci.test-unit.yml` (the `ci.` prefix keeps it from clashing with the reusable `test-unit.yml` beside it), so its check is `test:unit / Conclusion` and the `ci` aggregate waits for it by the prefix `test:unit /`. Only the run's title differs: every thin caller carries a `run-name:` (`withRunName()`, `workflowTitle()`, `generators/github-action-thin-callers/`) that titles a run `Deploy Sentinel (manual)`, `Check Tokens (scheduled)`, `Lint Code: <pull request title>`, or the title alone (a push run never carries the commit message: a squash message with its trailers would be the whole title), with a branch only for the events the caller has; the name, job names and checks are untouched, and runs made before the change keep their old titles. Another repo's callers keep the names they had (`verification.unitTests.yml`, `name: Verification`, job `test`) while `CI_HOME` points at the frozen reusables in `theholocron/.github` (`legacyGate()` in astromech, `legacyCaller()` over the `LEGACY_CALLERS` table): its ruleset still lists those checks. Moving `CI_HOME` to `ci-v1` opens the gate and drops the table.
+The loop closes both ways: the reusable workflows (`typecheck`, `test-unit`, `lint-code`, …) run
+their core step through the `holocron` composite action
+(`holocron run <task> [job]`), so CI executes the same command a
+contributor runs locally.
+A `deploy` task with `with: { on: "release" }` in a workspace
+package's `holocron.config` is a release-time deploy (#930): the shared
+`release` workflow's separate `deploy` job runs `holocron
+deploy-on-release` (`deployOnRelease()` in astromech) after the release job,
+and it generates no workflow of its own. Each package diffs from the commit it
+was last deployed at, recorded as a `deployed/<package>` tag (#2330), so a
+deploy a release missed (Sentinel's wait for npm timing out) is made up by the
+next release even when that one does not touch the app; a package with no tag
+yet, or one that is not an ancestor of the release, falls back to the previous
+release's range. Writing the tag is its own step: the deploy step
+(`deploy on-release --record-file <f>`) writes no tag and lists the packages
+whose deploy succeeded in `<f>`, and the next step (`deploy on-release --record
+--record-file <f>`, `recordDeploys()` in astromech, `if: !cancelled()`) tags and
+pushes them. Only that step gets `GITHUB_TOKEN` (`github.token`), in its own
+environment, passed to `git push` as an `Authorization` header through
+`GIT_CONFIG_*` (never argv, never `.git/config`, scrubbed from messages), so the
+checkout keeps `persist-credentials: false` and the app's deploy script, which
+holds `VERCEL_TOKEN`, never sees a write credential. A failed deploy is not
+listed, so it writes no tag; a tag that cannot be pushed fails the record step,
+naming the package; `--dry-run` writes nothing. The job's `contents: write` is
+what lets that token push. The marker is a git tag, not read
+from the provider: `DeploymentRecord` carries no commit, and Sentinel deploys by
+file upload (`deployFunction`), so a provider cannot be asked what is live.
+`holocron deploy --files` redeploys a deployment that ends `error` on its package install (`isInstallFailure()`: the provider's `errorMessage` names `npm`/`pnpm`/`yarn install`) up to three tries in all, after 60 s then 120 s (`DeployRetryOptions`, #2406: the registry can lag a version published seconds before the release's deploy), reporting each retry; when all fail it exits non-zero with the deployment URL, the install error and the manual `pnpm --filter @theholocron/sentinel run deploy`, so the red `Deploy` job says what to do. Any other failure is never retried.
+The workflows read a few organization Actions variables (`vars.HOLOCRON_TURBO_TEAM`, `vars.HOLOCRON_CLOUDFLARE_ACCOUNT_ID`, …; each is read as `vars.HOLOCRON_X || vars.X` and mapped onto the bare name a tool such as turbo or wrangler reads, #1864). They
+are declared under `repo.variables` and written by `holocron setup`, or, for this repo, filled from the `ci` layer's 1Password Environment by `holocron sync secrets --env ci` (`repo.variables.sync`), never set by hand. A
+missing one fails quietly, so the templates warn and say where it is declared: the shared `setup` composite action
+when `TURBO_TOKEN` (mapped from `secrets.HOLOCRON_TURBO_TOKEN || secrets.TURBO_TOKEN`, as `SENTRY_AUTH_TOKEN` is from `HOLOCRON_SENTRY_RELEASE_TOKEN`, #1711) is set without `TURBO_TEAM`, and `preview.yml` (deploy and cleanup) when a Pages project is
+configured without `CLOUDFLARE_ACCOUNT_ID`. Account-specific values deliberately have no default in the templates.
+**`theholocron/.github` and `.github-private` are pure sync targets** —
+their `.github/workflows/*`, `.github/actions/*` and `workflow-templates/*`
+are generated from `cli/astromech/src/templates/` and pushed by
+`holocron sync github`; edit the source here, never those repos directly.
