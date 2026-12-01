@@ -1,11 +1,14 @@
+import { confirm } from "@inquirer/prompts";
 import { NonInteractiveError } from "@theholocron/kyber/ui";
 import { fakeLogger } from "@theholocron/observability/testing";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { type LoadedConfig, resolveConfig } from "../../config/index.js";
 import type { HideLinkPreviewsInput, HideLinkPreviewsResult, Notifications } from "../../plugin/index.js";
 import { type PluginImporter, PluginLoader } from "../../plugin/index.js";
 import { pickPreviewHider, runCleanupEmbeds } from "./cleanup-embeds.js";
+
+vi.mock("@inquirer/prompts", () => ({ confirm: vi.fn(async () => true) }));
 
 function loadedFrom(raw: Parameters<typeof resolveConfig>[0]): LoadedConfig {
 	return { resolved: resolveConfig(raw), filepath: "/tmp/test/holocron.config.json" };
@@ -51,6 +54,7 @@ function setup(
 		interactive?: boolean;
 		confirm?: (message: string) => Promise<boolean>;
 		providers?: Notifications[];
+		bare?: boolean;
 	} = {}
 ) {
 	const loaded = loadedFrom({ name: "demo", providers: { notifications: ["discord"] } });
@@ -69,8 +73,7 @@ function setup(
 				loaded,
 				context: { repoRoot: "/tmp/test", ...(opts.dryRun ? { dryRun: true } : {}) },
 				loader,
-				print: (l) => lines.push(l),
-				logger: fakeLogger(),
+				...(opts.bare ? {} : { print: (l: string) => lines.push(l), logger: fakeLogger() }),
 				...(opts.yes ? { yes: true } : {}),
 				...(opts.channels ? { channels: opts.channels } : {}),
 				...(opts.limit !== undefined ? { limit: opts.limit } : {}),
@@ -211,6 +214,65 @@ describe("runCleanupEmbeds", () => {
 		const report = await run();
 		expect(report).toMatchObject({ status: "fail", hidden: 1 });
 		expect(lines.join("\n")).toContain("2 messages left; run the command again");
+	});
+
+	it("counts an edit that failed with no problem text and none left as a failing row", async () => {
+		const fn = hider((input) => (input.dryRun ? undefined : result({ hidden: 2, failed: 1 })));
+		const { run, lines } = setup(fakeNotifications(fn), { yes: true, channels: ["alerts"] });
+		const report = await run();
+		expect(report).toMatchObject({ status: "fail", hidden: 2 });
+		const text = lines.join("\n");
+		expect(text).toContain("1 message could not be edited");
+		expect(text).not.toContain("left; run the command again");
+	});
+
+	it("lists the channels it could read on a dry run even when another could not be read", async () => {
+		const fn = hider((input) => {
+			if (input.channel === "nope") throw new Error("no such channel");
+			return undefined;
+		});
+		const { run, lines } = setup(fakeNotifications(fn), { dryRun: true, channels: ["nope", "alerts"] });
+		const report = await run();
+		expect(report).toMatchObject({ status: "dry-run" });
+		expect(report.channels).toEqual([
+			{ channel: "nope", message: "no such channel" },
+			{ channel: "alerts", result: result() },
+		]);
+		expect(lines.join("\n")).toContain("could not read: no such channel");
+	});
+
+	it("prints to the console and logs through the command logger when none is passed in", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => {});
+		try {
+			await setup(fakeNotifications(), { dryRun: true, channels: ["alerts"], bare: true }).run();
+			expect(log).toHaveBeenCalled();
+		} finally {
+			log.mockRestore();
+		}
+	});
+
+	describe("with no terminal setting passed in, it reads the real one", () => {
+		const setTty = (value: boolean) =>
+			Object.defineProperty(process.stdin, "isTTY", { value, configurable: true, writable: true });
+		const before = process.stdin.isTTY;
+		afterEach(() => setTty(before as boolean));
+
+		it("refuses without a terminal", async () => {
+			setTty(false);
+			await expect(setup(fakeNotifications(), { channels: ["alerts"] }).run()).rejects.toBeInstanceOf(
+				NonInteractiveError
+			);
+		});
+
+		it("asks with the prompt library on a terminal, and edits on a yes", async () => {
+			setTty(true);
+			vi.mocked(confirm).mockResolvedValueOnce(true);
+			const report = await setup(fakeNotifications(), { channels: ["alerts"] }).run();
+			expect(confirm).toHaveBeenLastCalledWith(
+				expect.objectContaining({ default: false, message: expect.stringContaining("#alerts") })
+			);
+			expect(report).toMatchObject({ status: "ok", hidden: 3 });
+		});
 	});
 
 	it("reports an edit pass that throws and still does the other channels", async () => {

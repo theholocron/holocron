@@ -10,9 +10,8 @@ vi.mock("../../interactive-menu/index.js", async (importActual) => ({
 vi.mock("../repo-cleanup-branches/index.js", () => ({ runCleanupBranches }));
 vi.mock("../cleanup-embeds/index.js", () => ({ runCleanupEmbeds }));
 vi.mock("../../config/index.js", () => ({ loadConfig: vi.fn(async () => ({ resolved: {}, filepath: "/x" })) }));
-vi.mock("../token-context/index.js", () => ({
-	tokenContext: () => ({ cliToken: "t" }),
-}));
+const tokenContext = vi.hoisted(() => vi.fn((): { cliToken: string } | undefined => ({ cliToken: "t" })));
+vi.mock("../token-context/index.js", () => ({ tokenContext }));
 vi.mock("../apply-resolved-config/index.js", () => ({
 	applyResolvedConfig: vi.fn(),
 }));
@@ -55,6 +54,20 @@ describe("cleanup", () => {
 		expect(input.limit).toBe(200);
 		expect(process.exitCode).toBe(1);
 		process.exitCode = before;
+	});
+
+	it("passes --provider on when one is named, and nothing when it is not", async () => {
+		await runCommand(cleanupCommand, ["cleanup", "embeds", "--provider", "discord"]);
+		expect(runCleanupEmbeds.mock.calls.at(-1)![0]).toMatchObject({ provider: "discord" });
+		await runCommand(cleanupCommand, ["cleanup", "embeds"]);
+		expect(runCleanupEmbeds.mock.calls.at(-1)![0]).not.toHaveProperty("provider");
+	});
+
+	it("does nothing for `embeds` when the tokens cannot be read", async () => {
+		runCleanupEmbeds.mockClear();
+		tokenContext.mockReturnValueOnce(undefined);
+		await runCommand(cleanupCommand, ["cleanup", "embeds"]);
+		expect(runCleanupEmbeds).not.toHaveBeenCalled();
 	});
 
 	it("opens the menu at the group when it is bare", async () => {

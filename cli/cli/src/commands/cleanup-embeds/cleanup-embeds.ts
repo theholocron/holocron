@@ -106,8 +106,10 @@ export async function runCleanupEmbeds(input: RunCleanupEmbedsInput): Promise<Cl
 			readRows.push({ ...row, status: "fail", detail: `could not read: ${message}` });
 		}
 	}
-	const todo = reads.filter((r) => r.result && r.result.toHide > 0);
-	const total = todo.reduce((sum, r) => sum + (r.result?.toHide ?? 0), 0);
+	const todo = reads.flatMap((r) =>
+		r.result && r.result.toHide > 0 ? [{ channel: r.channel, result: r.result }] : []
+	);
+	const total = todo.reduce((sum, r) => sum + r.result.toHide, 0);
 	const unreadable = readRows.some((r) => r.status === "fail");
 
 	if (dryRun) {
@@ -184,7 +186,9 @@ export async function runCleanupEmbeds(input: RunCleanupEmbedsInput): Promise<Cl
 		.filter((row) => !todo.some((t) => `embeds:${t.channel}` === row.id))
 		.map((row) => (row.status === "skip" ? { ...row, status: "ok" as const } : row));
 	for (const r of reads) {
-		if (r.result && !todo.includes(r)) report.channels.push({ channel: r.channel, result: r.result });
+		if (r.result && !todo.some((t) => t.channel === r.channel)) {
+			report.channels.push({ channel: r.channel, result: r.result });
+		}
 	}
 	const rows = [...untouched, ...doneRows];
 	printCheckRows(rows, print);
