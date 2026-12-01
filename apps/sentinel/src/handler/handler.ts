@@ -210,6 +210,7 @@ import {
 	postMarkdownLintCheck,
 	postPrConfigValidationCheck,
 	type PrFeedTrigger,
+	type RequiredChecksTrigger,
 	runAreaLabels,
 	type RunAreaLabelsResult,
 	runBoardStatus,
@@ -673,15 +674,26 @@ async function runRequiredChecksFor(
 	if (!trigger || !env.SENTINEL_REPO) return undefined;
 	let requiredChecks: RequiredChecksOutcome;
 	let thrown: unknown;
+	// A push makes over a hundred finished check runs (Codecov alone posts one per component), and each one wakes this
+	// function. The verdict is of the commit, so one run per burst is enough: a delivery that arrives while it runs
+	// shares it, a trailing run reads what changed, and nothing (no installation token, no read) is spent before that.
+	// Deliveries of one installation share a run; the run judges every pull request any of them named, and not the one
+	// check that happened to start it, so a codecov component finishing first never hides a required check's verdict.
+	const key = `required-checks:${event.installationId}:${repo}@${trigger.sha}`;
+	const pulls = pendingPullRequests.get(key) ?? new Map<number, RequiredChecksTrigger["pullRequests"][number]>();
+	pendingPullRequests.set(key, pulls);
+	for (const pr of trigger.pullRequests) pulls.set(pr.number, { ...pulls.get(pr.number), ...pr });
 	try {
-		// A push makes over a hundred finished check runs (Codecov alone posts one per component), and each one wakes this
-		// function. The verdict is of the commit, so one run per burst is enough: a delivery that arrives while it runs
-		// shares it and a trailing run reads what changed, and nothing (no installation token, no read) is spent before that.
-		requiredChecks = await coalesce(`required-checks:${repo}@${trigger.sha}`, async () => {
+		requiredChecks = await coalesce(key, async () => {
 			const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
 				fetch: githubFetch,
 			});
-			let result: RequiredChecksOutcome = await runRequiredChecks({ client, env, repo, trigger });
+			let result: RequiredChecksOutcome = await runRequiredChecks({
+				client,
+				env,
+				repo,
+				trigger: { sha: trigger.sha, pullRequests: [...pulls.values()] },
+			});
 			if (result.status === "ok") {
 				const followUps: NonNullable<RequiredChecksOutcome["followUps"]> = [];
 				for (const { number, sha, state } of result.pulls) {
@@ -700,8 +712,14 @@ async function runRequiredChecksFor(
 						},
 						raw: {},
 					};
-					const prFeed = await runFeed(completed, repo, toPrFeedTrigger(completed) as PrFeedTrigger, env);
-					const boardStatus = await runBoard(completed, repo, env, new Map([[number, state]]));
+					const prFeed = await runFeed(
+						completed,
+						repo,
+						toPrFeedTrigger(completed) as PrFeedTrigger,
+						env,
+						client
+					);
+					const boardStatus = await runBoard(completed, repo, env, new Map([[number, state]]), client);
 					followUps.push({ number, prFeed, boardStatus });
 				}
 				if (followUps.length > 0) result = { ...result, followUps };
@@ -711,6 +729,8 @@ async function runRequiredChecksFor(
 	} catch (err) {
 		thrown = err;
 		requiredChecks = { status: "fail", reason: failureReason(err) };
+	} finally {
+		pendingPullRequests.delete(key);
 	}
 	if (requiredChecks.status === "fail") {
 		errors.capture(thrown ?? new Error(`required checks failed: ${requiredChecks.reason}`));
@@ -722,6 +742,9 @@ async function runRequiredChecksFor(
 	}
 	return requiredChecks.status === "skipped" ? undefined : requiredChecks;
 }
+
+/** The pull requests the deliveries of a coalesced burst named, by flight key, so a trailing run judges all of them. */
+const pendingPullRequests = new Map<string, Map<number, RequiredChecksTrigger["pullRequests"][number]>>();
 
 /** What {@link runCiAggregateFor} answers: the result, and for each real check just finished what the feed and board did. */
 type CiAggregateOutcome = RunCiAggregateResult & {
@@ -776,13 +799,21 @@ const FEED_ONLY_EVENTS: ReadonlySet<SentinelEvent["type"]> = new Set([
  * Runs the feed for a delivery and logs its result (an error line for a failure, like role sync). Never throws: it
  * must not change what the other actions do, so even a failure to get an installation token is a `fail` result.
  */
-async function runFeed(event: SentinelEvent, repo: string, trigger: PrFeedTrigger, env: Env): Promise<RunPrFeedResult> {
+async function runFeed(
+	event: SentinelEvent,
+	repo: string,
+	trigger: PrFeedTrigger,
+	env: Env,
+	given?: GitHubClient
+): Promise<RunPrFeedResult> {
 	let prFeed: RunPrFeedResult;
 	let thrown: unknown;
 	try {
-		const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
-			fetch: githubFetch,
-		});
+		const client =
+			given ??
+			(await createInstallationClient(githubAppCredentials(env), event.installationId, {
+				fetch: githubFetch,
+			}));
 		prFeed = await runPrFeed({ client, env, repo, trigger });
 	} catch (err) {
 		thrown = err;
@@ -804,16 +835,19 @@ async function runBoard(
 	event: SentinelEvent,
 	repo: string,
 	env: Env,
-	pullRequestChecks?: ReadonlyMap<number, BoardPullRequestChecks>
+	pullRequestChecks?: ReadonlyMap<number, BoardPullRequestChecks>,
+	given?: GitHubClient
 ): Promise<RunBoardStatusResult | undefined> {
 	const trigger = toBoardStatusTrigger(event);
 	if (!trigger) return undefined;
 	let boardStatus: RunBoardStatusResult;
 	let thrown: unknown;
 	try {
-		const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
-			fetch: githubFetch,
-		});
+		const client =
+			given ??
+			(await createInstallationClient(githubAppCredentials(env), event.installationId, {
+				fetch: githubFetch,
+			}));
 		boardStatus = await runBoardStatus({
 			client,
 			env,
