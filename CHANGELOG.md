@@ -1,3 +1,17 @@
+## [5.0.0-alpha.577](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.576...v5.0.0-alpha.577) (2026-12-01)
+
+### Features
+
+* **cli:** ✨ show a spinner on every command that takes a moment ([#2769](https://github.com/theholocron/holocron/issues/2769)) ([12c2ba7](https://github.com/theholocron/holocron/commit/12c2ba7f9e40495896137ddcb749e04a89d9ae85)), references [#2763](https://github.com/theholocron/holocron/issues/2763)
+
+### Documentation
+
+* **decisions:** 📝 record twelve architectural decisions as ADR-0020 to ADR-0031 ([#2767](https://github.com/theholocron/holocron/issues/2767)) ([40ffc93](https://github.com/theholocron/holocron/commit/40ffc9392f9dc5661c6408aa3c817e0f38cafad0)), closes [#2766](https://github.com/theholocron/holocron/issues/2766)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2770](https://github.com/theholocron/holocron/issues/2770)) ([5618ef3](https://github.com/theholocron/holocron/commit/5618ef3f59b9a45b89d05a4ecac6485db2b16b67))
+
 ## [5.0.0-alpha.576](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.575...v5.0.0-alpha.576) (2026-12-01)
 
 ### Features
