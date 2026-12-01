@@ -1,0 +1,39 @@
+---
+title: sync releases
+description: Announce a release in the releases channel, with a thread of the packages it published.
+---
+
+```bash
+holocron sync releases --from <sha> --to <sha> [--tag <tag>] [--channel releases] [--provider <name>] [--yes] [--dry-run]
+```
+
+npm sends one email per package, so a release of forty packages is forty emails. This posts the release once, where the people who follow it will see it (#2777, spec `tech-npm-token-and-release-announcements`, part 2).
+
+- **What was published.** The public packages whose `version` differs between `--from` and `--to`, read from each commit's `package.json` with git. Private packages and apps are left out. In the release workflow the two are the release job's `previous` and `commit` outputs; with no `--from` every public package counts.
+- **The post.** One message in `#releases` (the release's tag or the two commits, the number of packages and the dist-tags, a link to the GitHub release when `--tag` is given), ending with a small marker line, `-# release [<id>]`.
+- **The thread.** The bot starts a thread on the message, named after the release, with one line per package (`@theholocron/cli 5.0.0-alpha.577`), in chunks the provider keeps under its message limit.
+- **Idempotent.** A rerun finds the message by its marker, starts a thread only if it has none, reads the thread and posts only the lines it lacks. It never posts a second message, so a run that died between the message and the thread is finished by running it again.
+- **Nothing published** is a success that posts nothing.
+
+| Flag         | Meaning                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `--from`     | the commit the release started from; empty or absent counts every public package                    |
+| `--to`       | the release commit (default `HEAD`)                                                                 |
+| `--tag`      | the release's tag; names the release and links its GitHub release                                   |
+| `--channel`  | the channel to post in (default `releases`)                                                         |
+| `--provider` | the `notifications` provider to post through, when several are configured                           |
+| `--yes`      | do not ask first (the workflow needs it; without a terminal the command refuses instead of hanging) |
+| `--dry-run`  | print the message and the thread lines; read and post nothing                                       |
+
+It needs a `notifications` provider that implements `sendWithId`, `findMessage`, `startThread`, `postToThread` and `readThread` (Discord does). A provider without them is a failing row, "the notifications provider cannot start a thread", not a crash. The bot needs Create Public Threads in `#releases`.
+
+## In the release workflow
+
+The reusable `release.yml` has an `announce` job after `release`. It runs only when the release published and the run is not a dry run, and its failure fails only that job: the release is already on npm. It reads two secrets and warns, doing nothing, when either is missing:
+
+| Secret                             | Use                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `HOLOCRON_DISCORD_BOT_TOKEN`       | the Holonet bot: finds the earlier post and starts the thread                                  |
+| `HOLOCRON_NOTIFY_WEBHOOK_RELEASES` | the `releases` channel's webhook, passed to the Discord provider as `HOLOCRON_DISCORD_WEBHOOK` |
+
+Not verified live: that a webhook post made this way returns an id the bot can thread on.

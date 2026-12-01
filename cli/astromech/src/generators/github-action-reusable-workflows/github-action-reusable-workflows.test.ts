@@ -978,7 +978,9 @@ describe("delivery.publish.yml version groups", () => {
 	});
 
 	it("scopes every tag lookup to the group's `<group>-v*` tags, not just the release step's", () => {
-		expect(wf).not.toMatch(/git describe --tags --abbrev=0(?! "\$\{MATCH\[@\]\}")/);
+		// A lookup is scoped by `"${MATCH[@]}"` (the release and Sentry steps) or by `--match "$MATCH"` (the announce job).
+		expect(wf).not.toMatch(/git describe --tags --abbrev=0(?! "\$\{MATCH\[@\]\}"| --match "\$MATCH")/);
+		expect(wf).toContain('git describe --tags --abbrev=0 --match "$MATCH" HEAD');
 		expect(wf.match(/MATCH=\(--match "\$\{RELEASE_GROUP\}-v\*"\)/g)).toHaveLength(2);
 	});
 

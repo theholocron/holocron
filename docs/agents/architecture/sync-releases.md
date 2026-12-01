@@ -1,0 +1,24 @@
+# Announcing a release (`sync releases`)
+
+`holocron sync releases` (`commands/sync-releases/`, #2777, SPEC-0119 part 2) is a step of `sync`, like `sync incidents`.
+
+- **Modules.** `released-packages/` (`releasedPackages(cwd, from, to)`: the public packages from `discoverPublicPackageEntries()`
+  whose `version` differs between the two commits, read with `git show <rev>:<dir>/package.json`; `apps/` and `private` are
+  left out; the dist-tag is the prerelease identifier or `latest`), `release-marker/` (`releaseMarker(id)`, the one
+  definition of the marker, `-# release [<id>]`; the closing bracket stops `alpha.1` matching `alpha.10`), `render-release/`
+  (message, thread name and one line per package) and `run-sync-releases/` (the orchestration).
+- **Idempotence.** `findMessage(channel, marker)` first; the message is reused, a thread is started only when it has no
+  `threadId`, `readThread()` is split into lines and only the lines not already there are passed to `postToThread()`.
+  Never a second message. A half-done earlier run is finished by running it again. Chunking to the provider's limit is the
+  provider's job.
+- **Provider.** Built only against the optional `Notifications` methods `sendWithId`, `findMessage`, `startThread`,
+  `postToThread` and `readThread`; a provider without them is a failing row ("the notifications provider cannot start a
+  thread"). `--dry-run` loads no provider and posts nothing; no changed package is a success row that posts nothing.
+- **Workflow.** The reusable `ci/workflows/release.yml` has an `announce` job after `release` (not a dry run, `commit` not
+  empty; its failure fails only itself). It needs the secrets `HOLOCRON_DISCORD_BOT_TOKEN` and
+  `HOLOCRON_NOTIFY_WEBHOOK_RELEASES` (passed to the Discord provider as `HOLOCRON_DISCORD_WEBHOOK`, its default webhook) and
+  warns and does nothing without them. Both are declared under `workflow_call.secrets`, because a reusable sees only declared
+  secrets even under `secrets: inherit`. It runs for every release, each group announcing its own packages.
+- **Not verified live.** That the webhook post resolves to the `releases` channel through `HOLOCRON_DISCORD_WEBHOOK`, that the
+  bot can create threads there, and the job in a real release. `.github/workflows/release.yml` is the reusable's generated
+  copy and was written by copying the source under the generated header; `holocron sync workflows` does not write it.

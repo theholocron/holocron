@@ -121,6 +121,7 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 			"github",
 			"issues",
 			"incidents",
+			"releases",
 			"ideas",
 			"tooling",
 			"requests",
