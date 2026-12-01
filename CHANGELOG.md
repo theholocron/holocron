@@ -1,3 +1,14 @@
+## [5.0.0-alpha.587](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.586...v5.0.0-alpha.587) (2026-12-01)
+
+### Bug Fixes
+
+* **github:** 🐛 doctor tokens warns before a GitHub token expires; ADR-0032 ([#2815](https://github.com/theholocron/holocron/issues/2815)) ([c0e533d](https://github.com/theholocron/holocron/commit/c0e533d89c1f6fd650d10f67dd01f4ca2834e3cc)), closes [#2814](https://github.com/theholocron/holocron/issues/2814), references [#2814](https://github.com/theholocron/holocron/issues/2814)
+* **notifications:** 🐛 🔇 no GitHub preview cards under channel posts ([#2820](https://github.com/theholocron/holocron/issues/2820)) ([b03408f](https://github.com/theholocron/holocron/commit/b03408fa569c80d7ef62532014115678ba378203)), closes [#2816](https://github.com/theholocron/holocron/issues/2816)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2822](https://github.com/theholocron/holocron/issues/2822)) ([aca0653](https://github.com/theholocron/holocron/commit/aca0653f0d52162f0be5a937d6e7ad79366967a6))
+
 ## [5.0.0-alpha.586](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.585...v5.0.0-alpha.586) (2026-12-01)
 
 ### Features
