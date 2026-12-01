@@ -11,7 +11,7 @@ npm sends one email per package, so a release of forty packages is forty emails.
 
 - **What was published.** The public packages whose `version` differs between `--from` and `--to`, read from each commit's `package.json` with git. Private packages and apps are left out. In the release workflow the two are the release job's `previous` and `commit` outputs; with no `--from` every public package counts.
 - **The post.** One message in `#releases` (the release's tag or the two commits, the number of packages and the dist-tags, a link to the GitHub release when `--tag` is given), ending with a small marker line, `-# release [<id>]`.
-- **The thread.** The bot starts a thread on the message, named after the release, with one line per package (`@theholocron/cli 5.0.0-alpha.577`), in chunks the provider keeps under its message limit.
+- **The thread.** The bot starts a thread on the message, named after the release, with one list item per package that links to that version on npm (`- [@theholocron/cli 5.0.0-alpha.577](https://www.npmjs.com/package/@theholocron/cli/v/5.0.0-alpha.577)`), in chunks the provider keeps under its message limit. Discord shows the items as a list, and the thread's messages carry no link previews.
 - **Idempotent.** A rerun finds the message by its marker, starts a thread only if it has none, reads the thread and posts only the lines it lacks. It never posts a second message, so a run that died between the message and the thread is finished by running it again.
 - **Nothing published** is a success that posts nothing.
 

@@ -9,13 +9,16 @@ const packages = [
 ];
 
 describe("renderRelease", () => {
-	it("ends the message with the marker, links the release and lists a line per package", () => {
+	it("ends the message with the marker, links the release and lists a linked list item per package", () => {
 		const r = renderRelease({ id: "v5.0.0-alpha.577", tag: "v5.0.0-alpha.577", repo: "o/r", packages });
 		expect(r.message.split("\n").at(-1)).toBe(releaseMarker("v5.0.0-alpha.577"));
 		expect(r.message).toContain("https://github.com/o/r/releases/tag/v5.0.0-alpha.577");
 		expect(r.message).toContain("2 packages on alpha, latest");
 		expect(r.threadName).toBe("v5.0.0-alpha.577");
-		expect(r.lines).toEqual(["@theholocron/cli 5.0.0-alpha.577", "@theholocron/kyber 1.2.0"]);
+		expect(r.lines).toEqual([
+			"- [@theholocron/cli 5.0.0-alpha.577](https://www.npmjs.com/package/@theholocron/cli/v/5.0.0-alpha.577)",
+			"- [@theholocron/kyber 1.2.0](https://www.npmjs.com/package/@theholocron/kyber/v/1.2.0)",
+		]);
 	});
 
 	it("has no link without a tag", () => {

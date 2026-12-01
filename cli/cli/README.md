@@ -848,7 +848,7 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
 
 - **`holocron sync releases --from <sha> --to <sha> [--tag <tag>] [--channel releases] [--yes]`** — posts one message
   in `#releases` for the public packages whose `version` differs between the two commits (private packages and apps left
-  out), ending with a `-# release [<id>]` marker, and a thread on it with a line per package. Idempotent: a rerun finds
+  out), ending with a `-# release [<id>]` marker, and a thread on it with a list item per package, each linking to its version on npm. Idempotent: a rerun finds
   the message by its marker, starts a thread only if it has none and posts only the missing lines. `--dry-run` prints
   the post. Needs a `notifications` provider with `sendWithId`, `findMessage`, `startThread`, `postToThread` and
   `readThread` (Discord); the release workflow's `announce` job runs it. See the

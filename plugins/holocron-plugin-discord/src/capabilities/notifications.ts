@@ -390,9 +390,15 @@ export class DiscordNotifications implements Notifications {
 		return { id: thread.id };
 	}
 
-	/** Posts `lines` in a thread as the bot, packed into messages under 2,000 characters without splitting a line. */
+	/**
+	 * Posts `lines` in a thread as the bot, packed into messages under 2,000 characters without splitting a line. Embeds
+	 * are suppressed: a thread of links (a release's packages, each linking to npm) would otherwise unfurl every one of
+	 * them into a preview card.
+	 */
 	async postToThread(threadId: string, lines: string[]): Promise<void> {
-		for (const content of chunkLines(lines)) await this.bot().threads.post(threadId, { content });
+		for (const content of chunkLines(lines)) {
+			await this.bot().threads.post(threadId, { content, flags: MessageFlag.SuppressEmbeds });
+		}
 	}
 
 	/** The text of every message in a thread, oldest first. */
