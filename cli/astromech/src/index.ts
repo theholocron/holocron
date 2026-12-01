@@ -32,6 +32,10 @@ export type {
 	EvaluateAggregateInput,
 	PostAggregateInput,
 	PostAggregateResult,
+	RequiredChecksFailure,
+	RequiredChecksInput,
+	RequiredChecksState,
+	RequiredChecksVerdict,
 } from "./aggregate/index.js";
 export {
 	AGGREGATE_CHECK_NAME,
@@ -39,6 +43,7 @@ export {
 	AGGREGATE_TIMEOUT_MS,
 	evaluateAggregate,
 	postAggregate,
+	requiredChecksVerdict,
 } from "./aggregate/index.js";
 export { createAstromech } from "./astromech.js";
 export type { Astromech, AstromechOptions, RunOptions } from "./astromech.type.js";
