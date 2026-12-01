@@ -4320,8 +4320,19 @@ export interface Projects extends ProviderIdentity {
 	 * only list and close.
 	 */
 	ensure?(owner: string, board: BoardSummary, template: BoardTemplate): Promise<EnsureReport>;
-	/** The board's items with their status, whether their issue is open and their open blockers. Optional. */
-	items?(owner: string, board: BoardSummary, template: BoardTemplate): Promise<BoardItem[]>;
+	/**
+	 * The board's items with their status, whether their issue is open and their open blockers. Optional.
+	 *
+	 * `required` is for a repo with no `ci / Required checks` aggregate: when it is passed, each open linked pull
+	 * request's `checks` is the verdict of those required checks on its head commit; without it the aggregate's state
+	 * is read, as it always was.
+	 */
+	items?(
+		owner: string,
+		board: BoardSummary,
+		template: BoardTemplate,
+		required?: SourceRequiredChecks
+	): Promise<BoardItem[]>;
 	/**
 	 * Put an item in a status. Idempotent: `transitioned` is false when it is already there. A provider that works
 	 * through a workflow (Jira) can refuse, and says why in `via`. Optional.

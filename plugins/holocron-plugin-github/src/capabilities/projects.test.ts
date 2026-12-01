@@ -2,6 +2,7 @@ import type { BoardSummary, BoardTemplate } from "@theholocron/cli";
 import { describe, expect, it, vi } from "vitest";
 
 import { createGitHubClient } from "../rest.js";
+import type { CommitChecksReader } from "./commit-checks.js";
 import { readClosingPullRequests } from "./project-pull-requests.js";
 import { GitHubProjects } from "./projects.js";
 
@@ -17,7 +18,7 @@ interface Call {
 type Reply = Record<string, unknown> | ((variables: Record<string, unknown>, call: number) => unknown);
 
 /** A GraphQL endpoint answering by a substring of the query; every call is recorded. */
-function endpoint(routes: Array<[string, Reply]>) {
+function endpoint(routes: Array<[string, Reply]>, reader?: CommitChecksReader) {
 	const calls: Call[] = [];
 	const counts = new Map<string, number>();
 	const fetch = vi.fn(async (_url: string | URL, init?: RequestInit) => {
@@ -31,7 +32,7 @@ function endpoint(routes: Array<[string, Reply]>) {
 		return new Response(JSON.stringify({ data: reply }));
 	});
 	const client = createGitHubClient({ token: "t", fetch: fetch as unknown as typeof globalThis.fetch });
-	return { projects: new GitHubProjects(client.graphql, { repo: REPO }), calls };
+	return { projects: new GitHubProjects(client.graphql, { repo: REPO }, reader), calls };
 }
 
 const opt = (id: string, name: string, color = "GRAY", description = "") => ({ id, name, color, description });
@@ -676,6 +677,139 @@ describe("GitHubProjects items and setStatus", () => {
 			expect(items[1]!.pullRequestsProblem).toBe("GitHub returned no pull request list");
 			expect(items[2]).toMatchObject({ pullRequests: [{ key: "#10", checks: "none" }] });
 			expect(items[2]).not.toHaveProperty("pullRequestsProblem");
+		});
+
+		describe("with the required checks (a repo with no aggregate)", () => {
+			const required = { expected: ["test:unit", "lint:code"], statuses: [] as string[] };
+			const head = (number: number, state: string, sha = `sha${number}`) => ({
+				number,
+				state,
+				isDraft: false,
+				headRefOid: sha,
+				repository: { nameWithOwner: REPO },
+			});
+			const run = (id: number, name: string, status: string, conclusion: string | null, startedAt = "a") => ({
+				id,
+				name,
+				status,
+				conclusion,
+				startedAt,
+				url: null,
+				appSlug: null,
+			});
+			const green = [
+				run(1, "test:unit / Conclusion", "completed", "success"),
+				run(2, "lint:code / Conclusion", "completed", "success"),
+			];
+			const board = () =>
+				page([
+					item("A", 1, "OPEN", { Status: "In Progress" }, issue),
+					item("B", 2, "OPEN", { Status: "Done" }, issue),
+				]);
+			const withReader = (nodes: unknown[], read: CommitChecksReader) =>
+				endpoint(
+					[
+						["closedByPullRequestsReferences", answer(nodes)],
+						["query($id: ID!, $after", board],
+					],
+					read
+				);
+
+			it("reads the head commit's runs through the reader, not the aggregate's name, and is success when all are green", async () => {
+				const read = vi.fn(async () => ({ checkRuns: green, commitStatuses: [] }));
+				const { projects, calls } = withReader([head(10, "OPEN")], read as never);
+				const items = await projects.items("org", BOARD, TEMPLATE, required);
+				expect(items[0]!.pullRequests).toEqual([
+					{ key: "#10", state: "open", draft: false, checks: "success" },
+				]);
+				const reads = calls.filter((c) => c.query.includes("closedByPullRequestsReferences"));
+				expect(reads).toHaveLength(1);
+				expect(reads[0]!.query).toContain("headRefOid");
+				expect(reads[0]!.query).not.toContain("Required checks");
+				expect(read).toHaveBeenCalledTimes(1);
+				expect(read).toHaveBeenCalledWith(REPO, "sha10", false);
+			});
+
+			it("maps a failing, pending, never-posted and cancelled newest required check", async () => {
+				const cases: Array<[string, unknown[], string]> = [
+					["failure", [run(1, "test:unit / Conclusion", "completed", "failure"), green[1]], "failure"],
+					["pending", [run(1, "test:unit / Conclusion", "in_progress", null), green[1]], "pending"],
+					["never posted", [green[0]], "pending"],
+					[
+						"cancelled",
+						[
+							green[0],
+							run(3, "lint:code / Conclusion", "completed", "success", "a"),
+							run(4, "lint:code / Conclusion", "completed", "cancelled", "b"),
+						],
+						"pending",
+					],
+				];
+				for (const [, checkRuns, expected] of cases) {
+					const read = vi.fn(async () => ({ checkRuns, commitStatuses: [] }));
+					const { projects } = withReader([head(10, "OPEN")], read as never);
+					const items = await projects.items("org", BOARD, TEMPLATE, required);
+					expect(items[0]!.pullRequests![0]!.checks).toBe(expected);
+				}
+			});
+
+			it("asks for statuses only when a required context may be one", async () => {
+				const read = vi.fn(async () => ({
+					checkRuns: green,
+					commitStatuses: [{ context: "codecov/patch", state: "success", url: null }],
+				}));
+				const { projects } = withReader([head(10, "OPEN")], read as never);
+				const items = await projects.items("org", BOARD, TEMPLATE, {
+					...required,
+					statuses: ["codecov/patch"],
+				});
+				expect(read).toHaveBeenCalledWith(REPO, "sha10", true);
+				expect(items[0]!.pullRequests![0]!.checks).toBe("success");
+			});
+
+			it("is none, with no read, for an empty list, and reads nothing of a merged pull request", async () => {
+				const read = vi.fn(async () => ({ checkRuns: green, commitStatuses: [] }));
+				const { projects } = withReader(
+					[head(10, "OPEN"), head(11, "MERGED"), head(12, "CLOSED")],
+					read as never
+				);
+				const items = await projects.items("org", BOARD, TEMPLATE, { expected: [], statuses: [] });
+				expect(items[0]!.pullRequests!.map((p) => p.checks)).toEqual(["none", "none", "none"]);
+				expect(items[0]!.pullRequests!.map((p) => p.state)).toEqual(["open", "merged", "closed"]);
+				const merged = await withReader([head(11, "MERGED")], read as never).projects.items(
+					"org",
+					BOARD,
+					TEMPLATE,
+					required
+				);
+				expect(merged[0]!.pullRequests![0]!.checks).toBe("none");
+				expect(read).not.toHaveBeenCalled();
+			});
+
+			it("turns a failed read of the checks into that issue's problem", async () => {
+				const read = vi.fn(async () => Promise.reject(new Error("rate limited")));
+				const { projects } = withReader([head(10, "OPEN")], read as never);
+				const items = await projects.items("org", BOARD, TEMPLATE, required);
+				expect(items[0]).not.toHaveProperty("pullRequests");
+				expect(items[0]!.pullRequestsProblem).toContain("rate limited");
+			});
+
+			it("refuses a list of required checks when the provider cannot read a commit's checks", async () => {
+				const { projects } = endpoint([["query($id: ID!, $after", board]]);
+				await expect(projects.items("org", BOARD, TEMPLATE, required)).rejects.toThrow(
+					/without a way to read a commit's checks/
+				);
+			});
+
+			it("does not use the reader or the new query when no list is passed", async () => {
+				const read = vi.fn();
+				const { projects, calls } = withReader([], read as never);
+				await projects.items("org", BOARD, TEMPLATE);
+				expect(read).not.toHaveBeenCalled();
+				const reads = calls.filter((c) => c.query.includes("closedByPullRequestsReferences"));
+				expect(reads[0]!.query).toContain('checkName: "ci / Required checks"');
+				expect(reads[0]!.query).not.toContain("headRefOid");
+			});
 		});
 
 		it("reads a thrown value that is not an Error as text", async () => {

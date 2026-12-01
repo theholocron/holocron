@@ -1,5 +1,8 @@
-import type { BoardPullRequest, BoardPullRequestChecks } from "@theholocron/cli";
+import type { BoardPullRequest, BoardPullRequestChecks, SourceRequiredChecks } from "@theholocron/cli";
 import type { GraphQLClient } from "@theholocron/github-client";
+
+import type { CommitChecksReader } from "./commit-checks.js";
+import { requiredBoardChecks } from "./required-board-checks.js";
 
 /** The check run the aggregate `ci` workflow posts on a pull request's head commit. */
 export const AGGREGATE_CHECK = "ci / Required checks";
@@ -14,6 +17,16 @@ export const CLOSING_QUERY = `query($id: ID!) { node(id: $id) { ... on Issue {
 		commits(last: 1) { nodes { commit { checkSuites(first: 30) { nodes {
 			checkRuns(first: 5, filterBy: { checkName: "${AGGREGATE_CHECK}" }) { nodes { databaseId status conclusion startedAt } }
 		} } } } }
+	} }
+} } }`;
+
+/**
+ * The same read for a repo with no aggregate: the pull requests and their head commit, whose check runs and statuses
+ * are then read through REST (a commit's check suites are too many to nest here).
+ */
+export const CLOSING_REQUIRED_QUERY = `query($id: ID!) { node(id: $id) { ... on Issue {
+	closedByPullRequestsReferences(first: 5, includeClosedPrs: true) { nodes {
+		number state isDraft headRefOid repository { nameWithOwner }
 	} }
 } } }`;
 
@@ -37,6 +50,21 @@ export interface RawClosingPullRequest {
 	commits?: {
 		nodes: Array<{ commit: { checkSuites: { nodes: Array<{ checkRuns: { nodes: RawCheckRun[] } }> } } }>;
 	};
+}
+
+/** One closing pull request as the no-aggregate query returns it. */
+export interface RawHeadPullRequest {
+	number: number;
+	state: string;
+	isDraft: boolean;
+	headRefOid: string;
+	repository: { nameWithOwner: string };
+}
+
+/** The required checks of a repo with no aggregate, and how to read a commit's checks. */
+export interface RequiredBoardInput {
+	required: SourceRequiredChecks;
+	read: CommitChecksReader;
 }
 
 const FAILED = new Set(["FAILURE", "TIMED_OUT", "STARTUP_FAILURE", "ACTION_REQUIRED", "STALE"]);
@@ -77,22 +105,54 @@ export function toBoardPullRequests(
 	});
 }
 
+/**
+ * Like {@link toBoardPullRequests} for a repo with no aggregate: an open pull request's `checks` is the verdict of the
+ * required checks on its head commit (one read each); a merged or closed one is `none` and is not read.
+ */
+export function toRequiredBoardPullRequests(
+	nodes: readonly RawHeadPullRequest[],
+	keyOf: (repo: string, number: number) => string,
+	input: RequiredBoardInput
+): Promise<BoardPullRequest[]> {
+	return Promise.all(
+		nodes.map(async (pr): Promise<BoardPullRequest> => {
+			const state = pr.state === "OPEN" ? "open" : pr.state === "MERGED" ? "merged" : "closed";
+			return {
+				key: keyOf(pr.repository.nameWithOwner, pr.number),
+				state,
+				draft: pr.isDraft,
+				checks:
+					state === "open"
+						? await requiredBoardChecks(
+								input.read,
+								pr.repository.nameWithOwner,
+								pr.headRefOid,
+								input.required
+							)
+						: "none",
+			};
+		})
+	);
+}
+
 /** What reading one issue's pull requests gave: the pull requests, or the reason they could not be read. */
 export type ClosingResult = { pullRequests: BoardPullRequest[] } | { problem: string };
 
 interface ClosingData {
-	node: { closedByPullRequestsReferences?: { nodes: RawClosingPullRequest[] } } | null;
+	node: { closedByPullRequestsReferences?: { nodes: Array<RawClosingPullRequest & RawHeadPullRequest> } } | null;
 }
 
 /**
  * Reads the closing pull requests of each issue (by node id) with one small query per issue, a few at a time. A query
  * that fails is that issue's `problem` and nothing else: the others are read, and the caller leaves the failed one's
- * pull-request rules unapplied.
+ * pull-request rules unapplied. With `requiredInput` (a repo with no aggregate) each open pull request's `checks` is
+ * the verdict of the required checks on its head commit instead of the aggregate's state.
  */
 export async function readClosingPullRequests(
 	graphql: GraphQLClient,
 	contentIds: readonly string[],
-	keyOf: (repo: string, number: number) => string
+	keyOf: (repo: string, number: number) => string,
+	requiredInput?: RequiredBoardInput
 ): Promise<Map<string, ClosingResult>> {
 	const results = new Map<string, ClosingResult>();
 	let next = 0;
@@ -100,12 +160,18 @@ export async function readClosingPullRequests(
 		for (let i = next++; i < contentIds.length; i = next++) {
 			const id = contentIds[i];
 			try {
-				const data = await graphql.query<ClosingData>(CLOSING_QUERY, { id });
+				const data = await graphql.query<ClosingData>(requiredInput ? CLOSING_REQUIRED_QUERY : CLOSING_QUERY, {
+					id,
+				});
 				const nodes = data.node?.closedByPullRequestsReferences?.nodes;
 				results.set(
 					id,
 					nodes
-						? { pullRequests: toBoardPullRequests(nodes, keyOf) }
+						? {
+								pullRequests: requiredInput
+									? await toRequiredBoardPullRequests(nodes, keyOf, requiredInput)
+									: toBoardPullRequests(nodes, keyOf),
+							}
 						: { problem: "GitHub returned no pull request list" }
 				);
 			} catch (err) {

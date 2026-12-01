@@ -2,7 +2,7 @@
  * `holocron reconcile project [board]` — set the status of board items where a rule says so (spec `command-project`,
  * "Keeping a board true"): an open item with an open blocker goes to the `blocked` status, an open blocked one with no
  * blocker returns to `planned`, a closed or merged one goes to `done`; then `planPullRequestStatus()` puts an open item with
- * an open linked pull request in `active` and one whose aggregate check is green in `review` (#2388). Status only, never
+ * an open linked pull request in `active` and one whose required checks are green in `review` (#2388, #2756: with no `ci / Required checks` aggregate the list is the ruleset's, else the config's). Status only, never
  * priority or any other field.
  *
  * The rules are `planReconcile()`, pure; this reads the items through the `projects` capability, applies each change
@@ -13,11 +13,18 @@
 
 import { join } from "node:path";
 
+import { aggregatePoster } from "@theholocron/astromech";
 import { style } from "@theholocron/kyber/ui";
 import { describeError, logReason } from "@theholocron/kyber/ui";
 
 import { getLogger } from "../../../observability/logger/index.js";
-import { assertPluginsResolvable, type BoardSummary, PluginLoader } from "../../../plugin/index.js";
+import {
+	assertPluginsResolvable,
+	type BoardSummary,
+	PluginLoader,
+	type SourceRequiredChecks,
+} from "../../../plugin/index.js";
+import { resolveRequiredChecks } from "../../../required-checks/index.js";
 import { createFsTemplatesIo } from "../fs-templates-io/index.js";
 import { loadTemplates } from "../load-templates/index.js";
 import { planPullRequestStatus } from "../plan-pull-request-status/index.js";
@@ -89,6 +96,26 @@ export async function runProjectReconcile(input: RunProjectReconcileInput): Prom
 		);
 	}
 
+	// With no aggregate (`ci.aggregate: "none"`) nothing posts `ci / Required checks`, so the board reads the required
+	// checks instead: the live ruleset's list, else the config's. A repo with an aggregate reads no ruleset and passes
+	// nothing, so its calls are exactly what they were.
+	let required: SourceRequiredChecks | undefined;
+	if (aggregatePoster({ ci: input.loaded.resolved.ci }) === "none") {
+		const resolvedChecks = await resolveRequiredChecks({
+			source: loader.has("source") ? loader.get("source") : {},
+			config: input.loaded.resolved,
+		});
+		required = resolvedChecks.required;
+		const list = [...required.expected, ...required.statuses].join(", ");
+		print(
+			`  ${style.skip(
+				resolvedChecks.from === "ruleset"
+					? `required checks, from the live ruleset: ${list}`
+					: `required checks, from the config (${resolvedChecks.why}): ${list}`
+			)}`
+		);
+	}
+
 	const loadedTemplates = await loadTemplates(
 		join(input.context.repoRoot, templatesDir),
 		input.templatesIo ?? createFsTemplatesIo(input.context.repoRoot)
@@ -114,7 +141,9 @@ export async function runProjectReconcile(input: RunProjectReconcileInput): Prom
 				failStep(declared.name, "the board does not exist or is closed; run `holocron setup project`");
 				continue;
 			}
-			const items = await projects.items(owner, board, template);
+			const items = required
+				? await projects.items(owner, board, template, required)
+				: await projects.items(owner, board, template);
 			plan = planReconcile(items, template);
 			for (const item of items) {
 				if (item.pullRequestsProblem === undefined) continue;
