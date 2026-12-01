@@ -15,7 +15,8 @@ deletes the old one. Nothing joins them to the check that says a token is due.
 ## Problem
 
 `holocron doctor tokens` fails a layer's token that is past its declared rotation (`TokenExpectation.rotation`, 90 days by
-default, a 14 day warning), near its expiry or expired. To act on it a person reads the rows, works out which providers
+default, a 14 day warning), near its expiry or expired. (A GitHub token has an expiry and no creation date, and every one is made with a 366-day
+life, so it is rotated by its expiry alone and never by the 90-day age; ADR-0032.) To act on it a person reads the rows, works out which providers
 can make a token, runs the mint for each, imports the value, syncs it and finds the old token's id.
 
 ## Decision

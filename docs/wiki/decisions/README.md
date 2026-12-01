@@ -60,3 +60,4 @@ in CI via `holocron probe specs check` (the `validate:specs` task).
 | [ADR-0029](0029-holocron-prefix-for-owned-variables.md)                   | A variable Holocron owns is `HOLOCRON_<NAME>`, with the bare name as a fallback          | accepted   |
 | [ADR-0030](0030-gitleaks-gates-betterleaks-advises.md)                    | Gitleaks gates secret scanning; betterleaks only advises                                 | accepted   |
 | [ADR-0031](0031-flat-verb-first-task-ids.md)                              | Flat, verb-first task ids                                                                | accepted   |
+| [ADR-0032](0032-github-tokens-rotate-by-expiry.md)                        | GitHub tokens rotate by their 366-day expiry                                             | accepted   |

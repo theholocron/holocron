@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { tokenProbe } from "./token.js";
 import type { TokenProbeContext } from "./token.type.js";
 
-type Reply = number | Error | { status: number; scopes?: string };
+type Reply = number | Error | { status: number; scopes?: string; expires?: string };
 
 const NAMES = ["HOLOCRON_READ_TOKEN", "HOLOCRON_ADMIN_TOKEN", "HOLOCRON_ORG_TOKEN", "HOLOCRON_OTHER_TOKEN"];
 const named = (name: string, ...more: string[]) => ["--token-name", name, ...more];
@@ -19,8 +19,12 @@ function fetcher(replies: Record<string, Reply>) {
 		const path = url.replace("https://gh.test", "");
 		const reply = replies[path] ?? replies[path.split("?")[0]!] ?? 200;
 		if (reply instanceof Error) throw reply;
-		const { status, scopes } = typeof reply === "number" ? { status: reply, scopes: undefined } : reply;
-		return new Response("{}", { status, headers: scopes === undefined ? {} : { "x-oauth-scopes": scopes } });
+		const { status, scopes, expires } =
+			typeof reply === "number" ? { status: reply, scopes: undefined, expires: undefined } : reply;
+		const responseHeaders: Record<string, string> = {};
+		if (scopes !== undefined) responseHeaders["x-oauth-scopes"] = scopes;
+		if (expires !== undefined) responseHeaders["github-authentication-token-expiration"] = expires;
+		return new Response("{}", { status, headers: responseHeaders });
 	}) as typeof fetch;
 	return { fn, calls };
 }
@@ -168,6 +172,52 @@ describe("token probe", () => {
 		expect(row(rows, "Secrets")).toEqual({ status: "fail", label: "Secrets", detail: "no access (403)" });
 		// Absent and rightly missing is a bare ok.
 		expect(row(rows, "Organization: Secrets")).toEqual({ status: "ok", label: "Organization: Secrets" });
+	});
+
+	describe("rotation, read from GitHub's expiry header under a layer", () => {
+		const NOW = new Date("2026-12-01T00:00:00Z");
+		const at = (days: number) =>
+			`${new Date(NOW.getTime() + days * 86_400_000).toISOString().slice(0, 19).replace("T", " ")} UTC`;
+		const rotation = async (expires: string | undefined) => {
+			const reply = expires === undefined ? 200 : { status: 200, expires };
+			const { rows } = await check({ "/user": reply }, ["--layer", "ci", ...named("HOLOCRON_ADMIN_TOKEN")], {
+				now: () => NOW,
+			});
+			return { rows, row: rows.find((r) => r.label === "expiry") };
+		};
+
+		it("passes a token with more than 14 days left", async () => {
+			const { rows, row: expiry } = await rotation(at(30));
+			expect(rows.map((r) => r.label)).toContain("Rotation");
+			expect(expiry).toMatchObject({ status: "ok" });
+			expect(expiry?.detail).toContain("30 days left");
+		});
+
+		it("fails a token with fewer than 14 days left", async () => {
+			const { row: expiry } = await rotation(at(10));
+			expect(expiry).toMatchObject({ status: "fail" });
+			expect(expiry?.detail).toContain("warns under 14");
+		});
+
+		it("fails an expired token", async () => {
+			expect((await rotation(at(-1))).row).toMatchObject({
+				status: "fail",
+				detail: expect.stringContaining("expired"),
+			});
+		});
+
+		it("says a token with no expiry has none, and reads the age as unknown", async () => {
+			const { rows, row: expiry } = await rotation(undefined);
+			expect(expiry).toMatchObject({ status: "info", detail: "the token has no expiry" });
+			expect(rows.find((r) => r.label === "age")?.status).toBe("info");
+		});
+
+		it("adds no rotation rows when no layer is given", async () => {
+			const { rows } = await check({ "/user": { status: 200, expires: at(5) } }, named("HOLOCRON_ADMIN_TOKEN"), {
+				now: () => NOW,
+			});
+			expect(rows.map((r) => r.label)).not.toContain("Rotation");
+		});
 	});
 
 	it("fails a permission the layer must not have when the token has it", async () => {

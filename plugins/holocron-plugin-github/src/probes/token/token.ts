@@ -1,5 +1,6 @@
 import type { PermissionRule, Probe, ProbeRow } from "@theholocron/cli";
-import { tokenExpectations } from "@theholocron/cli";
+import { tokenExpectations, tokenRotationRows } from "@theholocron/cli";
+import { parseTokenExpiration } from "@theholocron/github-client";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { tokens } from "../../tokens.js";
@@ -87,7 +88,8 @@ function rowFor({ label, permission, outcome }: Tried, rule: PermissionRule | un
  * With no layer the token is only described. When the CLI passes `--layer` (because `--environment` named `ci`, `dev` or
  * `local`), the results are judged against what that token is meant to carry in that layer (the plugin's `tokens`
  * declaration, read with `tokenExpectations()`) and shown in two groups, what it should have and what it should not,
- * where a missing or extra permission fails.
+ * where a missing or extra permission fails. A judged token also gets a `Rotation` group: its expiry (GitHub's
+ * `github-authentication-token-expiration` header) against the layer's rotation, failing under 14 days left.
  */
 export function tokenProbe(ctx: TokenProbeContext): Probe {
 	return {
@@ -126,6 +128,8 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				return;
 			}
 			const scopes = identity.headers.get("x-oauth-scopes");
+			// A fine-grained token's expiry comes on the same response; GitHub never says when a token was made.
+			const expiresAt = parseTokenExpiration(identity.headers.get("github-authentication-token-expiration"));
 			probe.say({
 				status: "ok",
 				label: "token",
@@ -168,6 +172,16 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				if (inGroup.length === 0) continue;
 				probe.say({ status: "heading", label: heading });
 				for (const t of inGroup) probe.say(rowFor(t, rule));
+			}
+
+			// Judged by the layer's rotation: a token with fewer than `warnDays` left, or past its expiry, fails.
+			probe.say({ status: "heading", label: "Rotation" });
+			for (const r of tokenRotationRows(
+				expiresAt ? { expiresAt } : {},
+				declared.rotation,
+				(ctx.now ?? (() => new Date()))()
+			)) {
+				probe.say(r);
 			}
 		},
 	};

@@ -8,7 +8,7 @@ vi.mock("../../tokens.js", () => ({
 const { tokenProbe } = await import("./token.js");
 
 describe("token probe, for a token a layer holds with no permission rules", () => {
-	it("tries nothing and prints no group", async () => {
+	it("tries no permission, prints no group and only judges the rotation", async () => {
 		const rows: ProbeRow[] = [];
 		const calls: string[] = [];
 		const probe = tokenProbe({
@@ -29,7 +29,7 @@ describe("token probe, for a token a layer holds with no permission rules", () =
 			write: async () => undefined,
 			cleanup: () => {},
 		});
-		expect(rows.map((r) => r.label)).toEqual(["token"]);
+		expect(rows.map((r) => r.label)).toEqual(["token", "Rotation", "expiry", "age"]);
 		expect(calls).toEqual(["https://gh.test/user"]);
 	});
 });
