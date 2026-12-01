@@ -28,6 +28,20 @@ Compares the environments the config relies on with the ones the `environments` 
 
 An environment that exists but is not expected is never a problem. Names are compared without regard to case.
 
+**Environments nothing declares.** When the provider holds an environment that is neither declared nor named, the run adds an information row (shown as skipped, never a failure) that lists them, so one that is no longer used gets noticed:
+
+```text
+  - environments nothing declares  2 not declared: staging, github-pages
+```
+
+`setup` never deletes an environment, so deleting one is by hand (`gh api -X DELETE repos/<owner>/<repo>/environments/<name>`, which also removes its secrets and variables). An environment that exists on purpose with no declaration (a job posts its deployments to it through the deployments API, or GitHub makes it, like `github-pages`) goes in `doctor.manualEnvironments` (names only, beside `doctor.manualSecrets`) and is left out of the list:
+
+```ts
+doctor: { manualEnvironments: ["github-pages", "wiki (Preview)"] },
+```
+
+A repository that declares no environment and names none still reads nothing, so it gets no list.
+
 **Declared protection** (`repo.environments`, #2674). For an Environment the config declares, the row also compares what the declaration writes: the required reviewers (a missing one is a problem, and so is one the config does not declare), the wait timer and "prevent self-review". A setting the declaration leaves out is not compared. A job that names the Environment waits for its reviewers, so a gate someone removed in the settings page shows up here:
 
 ```text

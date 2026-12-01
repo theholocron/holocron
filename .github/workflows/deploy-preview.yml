@@ -284,7 +284,7 @@ jobs:
           # ref/environment (a previous, unrelated run) is never
           # mistaken for this one.
           find_recent_deployment() {
-            gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET -f ref="$REF" -f environment=Preview --jq '
+            gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET -f ref="$REF" -f environment=sentinel-pr-preview --jq '
               [.[] | select((now - (.created_at | fromdateiso8601)) < 120)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null
           }
 
@@ -295,7 +295,7 @@ jobs:
           # gh api can't send.
           payload=$(jq -n --arg ref "$REF" '{
             ref: $ref,
-            environment: "Preview",
+            environment: "sentinel-pr-preview",
             description: "Vercel Preview (file deploy)",
             production_environment: false,
             auto_merge: false,
@@ -422,7 +422,7 @@ jobs:
           # The PR's head branch: how the "report" job named the GitHub deployments it made.
           REF: ${{ github.event.pull_request.head.ref }}
         run: |
-          deploy_ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment=Preview --jq '.[].id') || {
+          deploy_ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment=sentinel-pr-preview --jq '.[].id') || {
             echo "::error::could not list the GitHub deployments for ${REF}"
             exit 1
           }

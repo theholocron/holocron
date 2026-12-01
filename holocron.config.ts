@@ -58,6 +58,9 @@ export default defineConfig({
 			"SENTINEL_VERCEL_PROJECT",
 			"SENTINEL_WEBHOOK_SECRET",
 		],
+		// Environments that exist with no `repo.environments` entry: a deploy step posts to each through the deployments
+		// API (`sentinel-pr-preview`, the `<project> (Preview)` ones) or GitHub makes it (`github-pages`).
+		manualEnvironments: ["github-pages", "sentinel-pr-preview", "theholocron-preview (Preview)", "wiki (Preview)"],
 		sharedVariables: [
 			// One bot identity for one server, and no dev or preview bot at this time (#2059).
 			"HOLOCRON_DISCORD_BOT_TOKEN",

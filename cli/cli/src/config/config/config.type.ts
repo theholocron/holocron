@@ -504,6 +504,13 @@ export interface DoctorConfig {
 	 * at repository scope). `holocron doctor secrets` never reports one as `extra`. Names only, beside `sharedVariables`.
 	 */
 	manualSecrets?: string[];
+	/**
+	 * GitHub Environments that exist on purpose with no `repo.environments` entry (a workflow posts its deployments to
+	 * `github-pages`, or a preview step names one `<project> (Preview)`). `holocron doctor environments` lists every
+	 * other Environment it finds as information; a name here is left out of that list. Names only, compared without
+	 * regard to case.
+	 */
+	manualEnvironments?: string[];
 }
 
 /** The `credentials` block: which environment the `credentials` providers read this machine's tokens from. */

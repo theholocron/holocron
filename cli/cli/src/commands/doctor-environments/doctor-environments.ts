@@ -3,7 +3,8 @@
  *
  * Read-only. The environments that must exist are the ones `setup` creates (when an `environments`
  * provider is configured) and every environment `repo.secrets.environments` names, since a secret can only be
- * set on one that exists. An environment that exists but is not expected is never a problem. With no provider and
+ * set on one that exists. An environment that exists but is not expected is never a problem; it is listed as an
+ * information row (`environments-undeclared`) unless `doctor.manualEnvironments` names it. With no provider and
  * nothing named, nothing is declared; with no provider but some named, the row is a skip with the reason.
  */
 
@@ -27,6 +28,8 @@ import { environmentProblems } from "./environment-problems/index.js";
 
 const ID = "environments";
 const TITLE = "environments exist";
+const UNDECLARED_ID = "environments-undeclared";
+const UNDECLARED_TITLE = "environments nothing declares";
 
 export async function runDoctorEnvironments(input: RunDoctorEnvironmentsInput): Promise<DoctorEnvironmentsReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
@@ -36,16 +39,22 @@ export async function runDoctorEnvironments(input: RunDoctorEnvironmentsInput): 
 	assertPluginsResolvable(loader, "doctor environments");
 
 	const named = Object.keys(input.loaded.resolved.repo?.secrets?.environments ?? {});
-	const row = await checkEnvironments(loader, named, input.loaded.resolved.repo?.environments ?? []);
+	const rows = await checkEnvironments(
+		loader,
+		named,
+		input.loaded.resolved.repo?.environments ?? [],
+		input.loaded.resolved.doctor?.manualEnvironments ?? []
+	);
+	const row = rows[0];
 
-	printCheckRows([row], print);
-	const summary = summariseChecks([row]);
+	printCheckRows(rows, print);
+	const summary = summariseChecks(rows);
 	printCheckSummary(summary, print);
 
 	logger.info({ ...summary, status: row.status }, "doctor environments");
 	return {
 		status: row.status,
-		rows: [row],
+		rows,
 		summary,
 		...(row.status === "skip" ? { reason: row.detail } : {}),
 	};
@@ -56,8 +65,9 @@ export async function runDoctorEnvironments(input: RunDoctorEnvironmentsInput): 
 async function checkEnvironments(
 	loader: PluginLoader,
 	named: string[],
-	declared: readonly RepoEnvironment[]
-): Promise<CheckRow> {
+	declared: readonly RepoEnvironment[],
+	manual: readonly string[]
+): Promise<CheckRow[]> {
 	const make = (status: CheckRow["status"], detail: string, problems: string[] = []): CheckRow => ({
 		id: ID,
 		title: TITLE,
@@ -71,9 +81,9 @@ async function checkEnvironments(
 	const names = [
 		...new Set([...declaredEnvironments(declared).map((env) => env.name), ...named].map((n) => n.toLowerCase())),
 	];
-	if (names.length === 0) return make("ok", "none declared");
+	if (names.length === 0) return [make("ok", "none declared")];
 	if (!loader.has("environments")) {
-		return make("skip", whyMissing(loader, "environments", "no `environments` provider to check them with"));
+		return [make("skip", whyMissing(loader, "environments", "no `environments` provider to check them with"))];
 	}
 	try {
 		const have = await loader.get("environments").listEnvironments();
@@ -85,11 +95,28 @@ async function checkEnvironments(
 			),
 			...environmentProblems(declared, have),
 		];
-		return problems.length > 0
-			? make("fail", `${problems.length} problem(s)`, problems)
-			: make("ok", `${names.length} of ${names.length} exist`);
+		const main =
+			problems.length > 0
+				? make("fail", `${problems.length} problem(s)`, problems)
+				: make("ok", `${names.length} of ${names.length} exist`);
+		// An Environment that exists but nothing declares is information, never a failure: a workflow may make one
+		// through the deployments API, and `setup` never deletes one.
+		const known = new Set([...names, ...manual.map((n) => n.toLowerCase())]);
+		const undeclared = have.map((env) => env.name).filter((name) => !known.has(name.toLowerCase()));
+		return undeclared.length > 0
+			? [
+					main,
+					{
+						id: UNDECLARED_ID,
+						title: UNDECLARED_TITLE,
+						status: "skip",
+						detail: `${undeclared.length} not declared: ${undeclared.join(", ")}`,
+						problems: [],
+					},
+				]
+			: [main];
 	} catch (err) {
 		const noToken = missingTokenReason(err);
-		return noToken !== undefined ? make("skip", noToken) : make("fail", errorMessage(err));
+		return [noToken !== undefined ? make("skip", noToken) : make("fail", errorMessage(err))];
 	}
 }
