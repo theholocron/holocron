@@ -206,8 +206,9 @@ export function parseWebhookEvent(input: ParseWebhookEventInput): ParseWebhookRe
 			};
 		}
 		case "check_run": {
-			// Only the `ci` aggregate's completion is a verdict; a push makes dozens of other check runs, dropped here
-			// so they cost no installation token, config read or fetch.
+			// Only the `ci` aggregate's completion is a verdict itself. A push makes dozens of other check runs (Codecov's
+			// one per component); they are `check_run.leaf` below, and the handler coalesces them per commit before it
+			// mints an installation token or reads anything.
 			const p = payload as unknown as GitHubCheckRunWebhookPayload;
 			const run = p.check_run;
 			const isAggregate = run.name === SENTINEL_PR_FEED_CHECK_NAME;

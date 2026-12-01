@@ -230,6 +230,7 @@ import {
 	validateAdrs,
 	validateDocsPresence,
 } from "../actions/index.js";
+import { coalesce } from "../utils/coalesce/index.js";
 import { failureReason } from "../utils/failure-reason/index.js";
 import { loggedFetch } from "../utils/github-call-log/index.js";
 import { describeGitHubDelivery, logGitHubDelivery, runWithGitHubCalls } from "../utils/github-delivery-calls/index.js";
@@ -673,34 +674,40 @@ async function runRequiredChecksFor(
 	let requiredChecks: RequiredChecksOutcome;
 	let thrown: unknown;
 	try {
-		const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
-			fetch: githubFetch,
-		});
-		requiredChecks = await runRequiredChecks({ client, env, repo, trigger });
-		if (requiredChecks.status === "ok") {
-			const followUps: NonNullable<RequiredChecksOutcome["followUps"]> = [];
-			for (const { number, sha, state } of requiredChecks.pulls) {
-				if (state !== "success" && state !== "failure") continue;
-				const completed: SentinelEvent = {
-					type: "check_run.completed",
-					repo,
-					installationId: event.installationId,
-					action: "completed",
-					pullNumbers: [number],
-					checkRun: {
-						name: SENTINEL_PR_FEED_CHECK_NAME,
-						headSha: sha,
-						conclusion: state,
-						url: `https://github.com/${repo}/commit/${sha}/checks`,
-					},
-					raw: {},
-				};
-				const prFeed = await runFeed(completed, repo, toPrFeedTrigger(completed) as PrFeedTrigger, env);
-				const boardStatus = await runBoard(completed, repo, env, new Map([[number, state]]));
-				followUps.push({ number, prFeed, boardStatus });
+		// A push makes over a hundred finished check runs (Codecov alone posts one per component), and each one wakes this
+		// function. The verdict is of the commit, so one run per burst is enough: a delivery that arrives while it runs
+		// shares it and a trailing run reads what changed, and nothing (no installation token, no read) is spent before that.
+		requiredChecks = await coalesce(`required-checks:${repo}@${trigger.sha}`, async () => {
+			const client = await createInstallationClient(githubAppCredentials(env), event.installationId, {
+				fetch: githubFetch,
+			});
+			let result: RequiredChecksOutcome = await runRequiredChecks({ client, env, repo, trigger });
+			if (result.status === "ok") {
+				const followUps: NonNullable<RequiredChecksOutcome["followUps"]> = [];
+				for (const { number, sha, state } of result.pulls) {
+					if (state !== "success" && state !== "failure") continue;
+					const completed: SentinelEvent = {
+						type: "check_run.completed",
+						repo,
+						installationId: event.installationId,
+						action: "completed",
+						pullNumbers: [number],
+						checkRun: {
+							name: SENTINEL_PR_FEED_CHECK_NAME,
+							headSha: sha,
+							conclusion: state,
+							url: `https://github.com/${repo}/commit/${sha}/checks`,
+						},
+						raw: {},
+					};
+					const prFeed = await runFeed(completed, repo, toPrFeedTrigger(completed) as PrFeedTrigger, env);
+					const boardStatus = await runBoard(completed, repo, env, new Map([[number, state]]));
+					followUps.push({ number, prFeed, boardStatus });
+				}
+				if (followUps.length > 0) result = { ...result, followUps };
 			}
-			if (followUps.length > 0) requiredChecks = { ...requiredChecks, followUps };
-		}
+			return result;
+		});
 	} catch (err) {
 		thrown = err;
 		requiredChecks = { status: "fail", reason: failureReason(err) };

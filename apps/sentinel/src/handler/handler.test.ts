@@ -2846,6 +2846,32 @@ describe("handler — the required checks of a repo with no aggregate (holocron#
 		vi.mocked(parseWebhookEvent).mockReturnValue(leaf);
 	});
 
+	it("makes one client and one verdict for a burst of finished check runs on one commit, not one each", async () => {
+		let release!: () => void;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		vi.mocked(runRequiredChecks).mockImplementation(async () => {
+			await held;
+			return ok(pull("pending"));
+		});
+		const burst = Array.from({ length: 100 }, () => handleWebhookRequest(req(), REPO_ENV));
+		release();
+		const answers = await Promise.all(burst);
+		expect(answers.every((res) => res.status === 200)).toBe(true);
+		// One run in flight, and at most the two trailing runs the burst can ask for: never one per delivery.
+		expect(vi.mocked(createInstallationClient).mock.calls.length).toBeLessThanOrEqual(3);
+		expect(vi.mocked(runRequiredChecks).mock.calls.length).toBeLessThanOrEqual(3);
+	});
+
+	it("keeps two commits apart: each gets its own verdict", async () => {
+		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("pending")));
+		await handleWebhookRequest(req(), REPO_ENV);
+		vi.mocked(parseWebhookEvent).mockReturnValue({ ...leaf, event: { ...leaf.event, headSha: "def" } });
+		await handleWebhookRequest(req(), REPO_ENV);
+		expect(runRequiredChecks).toHaveBeenCalledTimes(2);
+	});
+
 	it("hands a success to the feed and the board as a completed check, with the verdict for the board", async () => {
 		vi.mocked(runRequiredChecks).mockResolvedValue(ok(pull("success")));
 		const res = await handleWebhookRequest(req(), REPO_ENV);
