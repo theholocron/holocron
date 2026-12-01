@@ -3,6 +3,8 @@ id: SPEC-0120
 status: draft
 issue: theholocron/holocron#2817
 blocked-by: []
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1577456545283707053
 ---
 
 # An npm provider so `doctor tokens` checks the npm token
