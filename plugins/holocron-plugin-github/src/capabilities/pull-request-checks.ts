@@ -72,5 +72,5 @@ export async function readRequiredPullRequestChecks(
 		...(f.url === undefined ? {} : { url: f.url }),
 		required: f.required,
 	}));
-	return { state: verdict.state, sha, failing };
+	return { state: verdict.state, sha, failing, ...(verdict.pending ? { pending: verdict.pending } : {}) };
 }

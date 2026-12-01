@@ -34,7 +34,7 @@ function failure(name: string, url: string | null, required: boolean): RequiredC
  * Whether the required checks of one commit are green, with no aggregate; the one place the rule lives. Pure. The newest
  * run of each name counts (`skipped`, `neutral` pass); `success` needs every required check, an unposted one or a
  * `cancelled` newest run is `pending`, a failed required check is `failure` at once, an empty list or an `incomplete`
- * read is `none`, and only required checks decide (optional failures are listed with `required: false`).
+ * read is `none` (no `pending`), `pending` names the required checks not yet green and not failed (absent when none), and only required checks decide (optional failures are listed with `required: false`).
  */
 export function requiredChecksVerdict(input: RequiredChecksInput): RequiredChecksVerdict {
 	const newest = newestCheckRuns(input.checkRuns);
@@ -54,7 +54,12 @@ export function requiredChecksVerdict(input: RequiredChecksInput): RequiredCheck
 		settled.filter((run) => run.status === "completed")
 	).filter((row) => row.state === "failure");
 	const failing = [...failed.map((row) => failure(row.id, row.url, true)), ...optional];
-	if (failed.length > 0) return { state: "failure", failing };
-	const green = rowsFor(input, settled).every((row) => row.state === "success");
-	return { state: green ? "success" : "pending", failing };
+	const failedIds = new Set(failed.map((row) => row.id));
+	// Required rows not yet green and not failed, in the order of `expected` then `statuses`.
+	const pending = rowsFor(input, settled)
+		.filter((row) => row.state !== "success" && !failedIds.has(row.id))
+		.map((row) => row.id);
+	const names = pending.length > 0 ? { pending } : {};
+	if (failed.length > 0) return { state: "failure", failing, ...names };
+	return { state: pending.length === 0 ? "success" : "pending", failing, ...names };
 }

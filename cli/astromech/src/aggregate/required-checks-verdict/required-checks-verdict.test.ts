@@ -44,12 +44,16 @@ describe("requiredChecksVerdict", () => {
 
 	it("is pending while a required check is still running", () => {
 		const result = verdict([run("typecheck / Conclusion", null, T1, 1), green[1] as AggregateCheckRun]);
-		expect(result).toEqual({ state: "pending", failing: [] });
+		expect(result).toEqual({ state: "pending", failing: [], pending: ["typecheck"] });
 	});
 
 	it("is pending, never success, while a required check has not posted", () => {
-		expect(verdict([green[0] as AggregateCheckRun])).toEqual({ state: "pending", failing: [] });
-		expect(verdict([])).toEqual({ state: "pending", failing: [] });
+		expect(verdict([green[0] as AggregateCheckRun])).toEqual({
+			state: "pending",
+			failing: [],
+			pending: ["test:unit"],
+		});
+		expect(verdict([])).toEqual({ state: "pending", failing: [], pending: ["typecheck", "test:unit"] });
 	});
 
 	it("is failure at once, without waiting for the check that has not posted", () => {
@@ -71,7 +75,7 @@ describe("requiredChecksVerdict", () => {
 			run("typecheck / Conclusion", null, T2, 3),
 			green[1] as AggregateCheckRun,
 		]);
-		expect(result).toEqual({ state: "pending", failing: [] });
+		expect(result).toEqual({ state: "pending", failing: [], pending: ["typecheck"] });
 	});
 
 	it("is failure when a re-run failed over an earlier success", () => {
@@ -85,7 +89,7 @@ describe("requiredChecksVerdict", () => {
 
 	it("is pending when the newest run is cancelled, where evaluateAggregate says failure", () => {
 		const result = verdict([run("typecheck / Conclusion", "cancelled", T1, 1), green[1] as AggregateCheckRun]);
-		expect(result).toEqual({ state: "pending", failing: [] });
+		expect(result).toEqual({ state: "pending", failing: [], pending: ["typecheck"] });
 	});
 
 	it("is success when a cancelled run was followed by a green one", () => {
@@ -186,6 +190,35 @@ describe("requiredChecksVerdict", () => {
 		]);
 	});
 
+	describe("the pending list", () => {
+		it("is absent when every required check is green", () => {
+			expect(verdict(green)).not.toHaveProperty("pending");
+		});
+
+		it("follows the order of expected, then statuses", () => {
+			const result = verdict([], { statuses: ["codecov/patch"] });
+			expect(result.pending).toEqual(["typecheck", "test:unit", "codecov/patch"]);
+		});
+
+		it("still lists the unfinished checks beside a failed one, never the failed one", () => {
+			const result = verdict([run("typecheck / Conclusion", "failure", T1, 1)]);
+			expect(result.state).toBe("failure");
+			expect(result.pending).toEqual(["test:unit"]);
+		});
+
+		it("is absent for a verdict of none", () => {
+			expect(verdict([], { expected: [] })).not.toHaveProperty("pending");
+			expect(verdict([], { incomplete: "truncated" })).not.toHaveProperty("pending");
+		});
+
+		it("never lists an optional check, running or failed", () => {
+			const result = verdict([...green, run("lint:language / Run alex", null, T1, 9)]);
+			expect(result).not.toHaveProperty("pending");
+			const other = verdict([green[0] as AggregateCheckRun, run("lint:language / Run alex", "failure", T1, 9)]);
+			expect(other.pending).toEqual(["test:unit"]);
+		});
+	});
+
 	describe("a required status context (Codecov style)", () => {
 		const options = { statuses: ["codecov/patch"] };
 
@@ -195,8 +228,8 @@ describe("requiredChecksVerdict", () => {
 					...options,
 					commitStatuses: [{ context: "codecov/patch", state: "pending", url: null }],
 				})
-			).toEqual({ state: "pending", failing: [] });
-			expect(verdict(green, options).state).toBe("pending");
+			).toEqual({ state: "pending", failing: [], pending: ["codecov/patch"] });
+			expect(verdict(green, options).pending).toEqual(["codecov/patch"]);
 		});
 
 		it("is success when the commit status succeeded", () => {
