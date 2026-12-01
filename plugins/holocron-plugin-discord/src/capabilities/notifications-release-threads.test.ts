@@ -1,7 +1,8 @@
 import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
-import { ChannelType, createDiscordBotClient, createDiscordClient } from "../rest.js";
+import { AuthError } from "../auth.js";
+import { ChannelType, createDiscordBotClient, createDiscordClient, MessageFlag } from "../rest.js";
 import { DiscordNotifications, type DiscordNotificationsOptions } from "./notifications.js";
 
 const BASE = "https://discord.test/api/v10";
@@ -18,6 +19,23 @@ function make(responses: Parameters<typeof stubFetch>[0], opts: DiscordNotificat
 			() => WEBHOOK,
 			() => bot
 		),
+		calls,
+	};
+}
+
+/** Like `make`, but the default webhook is missing, as on a machine that holds none: resolving it throws. */
+function makeWithoutWebhook(
+	responses: Parameters<typeof stubFetch>[0],
+	opts: DiscordNotificationsOptions = { guildId: "5000" },
+	missing: () => never = () => {
+		throw new AuthError("no Discord webhook URL found");
+	}
+) {
+	const { fetch, calls } = stubFetch(responses);
+	const bot = createDiscordBotClient({ botToken: "bot-tok", baseUrl: BASE, fetch });
+	const client = createDiscordClient({ baseUrl: BASE, fetch });
+	return {
+		notifs: new DiscordNotifications(client, opts, missing, () => bot),
 		calls,
 	};
 }
@@ -71,6 +89,55 @@ describe("DiscordNotifications release threads", () => {
 		expect(await one.notifs.findMessage("releases", "marker")).toEqual({ id: "8", channelId: "2001" });
 		const none = make([channels, { body: [msg("9", "x")] }]);
 		expect(await none.notifs.findMessage("releases", "marker")).toBeUndefined();
+	});
+
+	it("sendWithId posts as the bot in the layout's channel when no webhook can be found for it", async () => {
+		const { notifs, calls } = makeWithoutWebhook([channels, { body: { id: "77", channel_id: "2001" } }]);
+		expect(await notifs.sendWithId("releases", "Release v1\n-# release [v1]")).toEqual({
+			id: "77",
+			channelId: "2001",
+		});
+		expect(calls[1]).toMatchObject({ url: `${BASE}/channels/2001/messages`, method: "POST" });
+		expect(calls[1]?.body).toMatchObject({
+			content: "Release v1\n-# release [v1]",
+			flags: MessageFlag.SuppressEmbeds,
+		});
+		expect(calls.some((c) => c.url.includes("/webhooks/"))).toBe(false);
+	});
+
+	it("sendWithId still uses a configured alias webhook when the default webhook is missing", async () => {
+		const { notifs, calls } = makeWithoutWebhook([{ body: { id: "88", channel_id: "2001" } }], {
+			guildId: "5000",
+			webhooks: { releases: WEBHOOK },
+		});
+		expect(await notifs.sendWithId("releases", "Release v1")).toEqual({ id: "88", channelId: "2001" });
+		expect(calls[0]?.url).toBe(`${BASE}/webhooks/111/abc123?wait=true`);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("sendWithId does not swallow an error that is not a missing webhook", async () => {
+		const { notifs, calls } = makeWithoutWebhook([], undefined, () => {
+			throw new Error("the credentials provider is down");
+		});
+		await expect(notifs.sendWithId("releases", "x")).rejects.toThrow("the credentials provider is down");
+		expect(calls).toEqual([]);
+	});
+
+	it("sendWithId with no channel at all and no webhook says the webhook is missing", async () => {
+		const { notifs, calls } = makeWithoutWebhook([]);
+		await expect(notifs.sendWithId("", "x")).rejects.toBeInstanceOf(AuthError);
+		expect(calls).toEqual([]);
+	});
+
+	it("sendWithId refuses a message Discord would reject, instead of cutting its marker line off", async () => {
+		const { notifs, calls } = makeWithoutWebhook([]);
+		await expect(notifs.sendWithId("releases", "x".repeat(2001))).rejects.toThrow(/2001 characters/);
+		expect(calls).toEqual([]);
+	});
+
+	it("sendWithId names a channel the server lacks when it has to post as the bot", async () => {
+		const { notifs } = makeWithoutWebhook([channels]);
+		await expect(notifs.sendWithId("nope", "x")).rejects.toThrow(/`nope`/);
 	});
 
 	it("findMessage pages back through the channel until it finds the marker", async () => {

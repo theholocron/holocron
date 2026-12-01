@@ -9,8 +9,12 @@ separate.
 All five are optional on `Notifications` (`cli/cli/src/plugin/capabilities/capabilities.type.ts`); `send()` is unchanged.
 
 - `sendWithId(channel, message)` posts through the channel's webhook (`webhooks.executeAndWait`, `?wait=true`) and returns
-  `{ id, channelId }`. The channel resolves as `send` resolves it (alias, raw URL, `defaultChannel`). The bot token is
-  never involved, so it cannot reach a custom `baseUrl` through this call.
+  `{ id, channelId }`. The channel resolves as `send` resolves it (alias, raw URL, `defaultChannel`, the default webhook).
+  The bot token is never involved on that path, so it cannot reach a custom `baseUrl` through this call. When no webhook
+  can be found at all (the `AuthError` the default webhook throws, and a channel was named), it posts as the bot in the
+  server's channel of that name (`channels.createMessage`, embeds suppressed; a message over 2,000 characters is refused,
+  not cut, because the marker line is last). That is the path a machine takes: the channel webhooks are GitHub secrets,
+  which cannot be read back (#2827). Any other error from the lookup is not caught.
 - `findMessage(channel, marker)` reads the layout channel named `channel` as the bot (a webhook cannot read), a page of 100
   messages at a time with the `before` cursor, up to 10 pages (1,000 messages), and returns the newest whose content
   contains `marker`, plus `threadId` from the message's `thread` field. A message older than that is not found, so a

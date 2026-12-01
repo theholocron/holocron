@@ -19,6 +19,8 @@
   `HOLOCRON_NOTIFY_WEBHOOK_RELEASES` (passed to the Discord provider as `HOLOCRON_DISCORD_WEBHOOK`, its default webhook) and
   warns and does nothing without them. Both are declared under `workflow_call.secrets`, because a reusable sees only declared
   secrets even under `secrets: inherit`. It runs for every release, each group announcing its own packages.
+- **By hand.** With no webhook for the channel, `sendWithId()` posts as the bot in the layout's channel of that name
+  (release-threads-on-discord.md, #2827), so a machine needs only the bot token.
 - **Not verified live.** That the webhook post resolves to the `releases` channel through `HOLOCRON_DISCORD_WEBHOOK`, that the
   bot can create threads there, and the job in a real release. `.github/workflows/release.yml` is the reusable's generated
   copy and was written by copying the source under the generated header; `holocron sync workflows` does not write it.
