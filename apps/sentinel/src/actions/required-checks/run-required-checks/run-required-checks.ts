@@ -5,20 +5,7 @@ import type { RequiredChecksPull, RequiredChecksSkip, RunRequiredChecksResult } 
 import { requiredChecksFor } from "../required-checks-for/index.js";
 import type { RunRequiredChecksInput } from "./run-required-checks.type.js";
 
-/**
- * Judges the pull requests a finished check run belongs to, in a repository with no `ci / Required checks` aggregate
- * (holocron#2757, spec `tech-checks-without-aggregate`, step 4). Everything is read from the API, never the payload.
- * Per pull request, cheapest first: the config at the base branch says the repo has no aggregate and the list of required
- * checks (the live ruleset's, else the config's), and a check that is not on it ends the read there (a cached config read,
- * no call of its own); the config at the head commit must agree (one that cannot be read means Sentinel does nothing, and
- * says so); the pull request must still be open with this commit as its head; then one list of the commit's check runs
- * (and its statuses only when the list names one) gives `requiredChecksVerdict()`.
- *
- * It decides and reports; it changes nothing. The handler hands a `success` or `failure` to the board and the #prs feed
- * as if the aggregate had finished, and a `pending` or `none` changes nothing. Quietly `skipped` when `SENTINEL_REPO` is not
- * set (the board and the feed are off then), for a repo that has an aggregate and for a check that is not required. Never
- * throws: a read that fails is the result's `fail`.
- */
+/** Judges the pull requests of a finished check run in a repo with no aggregate (#2757); reads only, never throws. */
 export async function runRequiredChecks(input: RunRequiredChecksInput): Promise<RunRequiredChecksResult> {
 	const { client, env, repo, trigger } = input;
 	if (!env.SENTINEL_REPO) return { status: "skipped", reason: "SENTINEL_REPO is not set" };

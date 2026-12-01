@@ -15,7 +15,7 @@ import type {
 /** The conclusions of the `ci` aggregate that are a verdict; the others (neutral, skipped, …) change nothing. */
 const VERDICTS = new Set(["success", "failure", "timed_out", "cancelled"]);
 
-/** The item with the verdict of the required checks laid over each open pull request that has one; the item itself when none does. */
+/** The item with the verdicts laid over its open pull requests. */
 function withVerdicts(item: BoardItem, verdicts: ReadonlyMap<string, BoardPullRequestChecks>): BoardItem {
 	if (verdicts.size === 0 || !item.pullRequests) return item;
 	return {
@@ -71,7 +71,6 @@ export async function runBoardStatus(input: RunBoardStatusInput): Promise<RunBoa
 		}
 		if (keys.size === 0) return { status: "skipped", reason: "the pull request closes no issue" };
 
-		// A repo with no aggregate: the verdicts are keyed as the provider keys the pull requests of the delivery's repository.
 		const verdicts = new Map(
 			[...(input.pullRequestChecks ?? [])].map(([number, checks]) => [issueKey(repo, number, repo), checks])
 		);

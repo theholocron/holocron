@@ -41,8 +41,6 @@ export async function runPrFeed(input: RunPrFeedInput): Promise<RunPrFeedResult>
 		if ((await client.repos.getRepo(repo)).archived) return { status: "skipped", reason: `${repo} is archived` };
 
 		const now = input.now ?? new Date();
-		// A pull request with no aggregate run on its commit is read through the required checks, in a repo that has no
-		// aggregate (holocron#2757); a repo that has one never reaches the reader.
 		const requiredCi = input.requiredCi ?? createRequiredCiReader({ client, repo });
 		const pulls: PrFeedPullResult[] = [];
 		const errors: string[] = [];

@@ -2,12 +2,7 @@ import { type RequiredChecksVerdict, requiredChecksVerdict } from "@theholocron/
 
 import type { ReadCommitVerdictInput } from "./read-commit-verdict.type.js";
 
-/**
- * Whether the required checks of one commit are green, from the API and never from a webhook payload: the commit's check
- * runs (one list, unless the caller passes the ones it has) and, only when the list names a commit status, its statuses
- * (a second list). The rule is astromech's `requiredChecksVerdict()`, the one `close work` and the board use: the newest
- * run of each name, a required check that has not posted or was cancelled is `pending`, and only required checks decide.
- */
+/** The verdict of one commit's required checks: one list of runs (or the caller's), statuses only if the list names one. */
 export async function readCommitVerdict(input: ReadCommitVerdictInput): Promise<RequiredChecksVerdict> {
 	const { client, repo, sha, required } = input;
 	const runs = input.checkRuns ?? (await client.checks.listCheckRunsForRef(repo, sha));

@@ -36,7 +36,6 @@ export async function readPullRequestState(input: ReadPullRequestStateInput): Pr
 	const aggregate = checkRuns
 		.filter((c) => c.name === SENTINEL_PR_FEED_CHECK_NAME)
 		.reduce<(typeof checkRuns)[number] | undefined>((a, c) => (a && a.id > c.id ? a : c), undefined);
-	// No aggregate run on the commit: in a repo that has none, the required checks are the verdict (holocron#2757).
 	const baseRef = pull.base?.ref;
 	const required =
 		aggregate || !input.requiredCi || !baseRef

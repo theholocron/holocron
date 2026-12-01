@@ -5,21 +5,7 @@ import { readRulesetRequired } from "../read-ruleset-required/index.js";
 import type { RequiredChecksFor } from "../required-checks.type.js";
 import type { RequiredChecksForInput } from "./required-checks-for.type.js";
 
-/**
- * Whether a pull request's commit is gated by required checks with no `ci / Required checks` aggregate, and by which
- * ones (spec `tech-checks-without-aggregate`, decisions 2 and 4). In order, cheapest first:
- *
- * 1. The config at the **base** branch (cached 30 minutes): unreadable is `skipped` and `unreadable`; a poster other than
- *    `none` is `skipped`, so a repo that keeps its aggregate goes no further.
- * 2. The list: the live ruleset's required checks when the App may read it (cached 5 minutes), else the config's list at
- *    the base. An empty list is `skipped` (unknown is never green). With a `name`, a check that is not on the list ends
- *    here.
- * 3. The config at the **head** commit (cached 5 minutes) must say `none` too. One that cannot be read is `skipped` and
- *    `unreadable`: Sentinel does nothing and says so, it does not assume `actions` (decision 4).
- *
- * The head is never read for the list, so a pull request cannot shrink its own gate. Never throws for a refusal; a thrown
- * read is the caller's `fail`.
- */
+/** The required checks gating a commit with no aggregate (#2757), or why Sentinel does nothing: base config, list, head config. */
 export async function requiredChecksFor(input: RequiredChecksForInput): Promise<RequiredChecksFor> {
 	const { client, repo, baseRef, sha, now } = input;
 	const base = await (input.readBase ?? readBaseRequirements)({ client, repo, baseRef, now });
