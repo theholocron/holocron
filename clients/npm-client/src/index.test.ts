@@ -1,6 +1,6 @@
 import { ProviderApiError } from "@theholocron/http-client";
 import { stubFetch } from "@theholocron/http-client/testing";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createNpmClient } from "./index.js";
 
@@ -34,6 +34,40 @@ describe("createNpmClient whoami", () => {
 	});
 });
 
+describe("createNpmClient timeout", () => {
+	/** A fetch whose connection stays open and says nothing until the request's signal aborts it. */
+	const stalled: typeof fetch = (_input, init) =>
+		new Promise((_resolve, reject) => {
+			init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+		});
+
+	it("gives up on a registry that never answers, for whoami and for a package lookup", async () => {
+		const client = createNpmClient({ token: TOKEN, fetch: stalled, timeoutMs: 20 });
+		await expect(client.whoami()).rejects.toBeDefined();
+		await expect(client.packages.latestVersion("left-pad")).rejects.toBeDefined();
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+
+	it("uses the global fetch when none is given", async () => {
+		const { fetch, calls } = stubFetch([{ body: { username: "global" } }]);
+		vi.stubGlobal("fetch", fetch);
+		expect(await createNpmClient({ token: TOKEN }).whoami()).toEqual({ username: "global" });
+		expect(calls[0]?.url).toBe("https://registry.npmjs.org/-/whoami");
+	});
+
+	it("gives every request a signal, with the default timeout when none is set", async () => {
+		const seen: Array<AbortSignal | null | undefined> = [];
+		const spy: typeof fetch = async (_input, init) => {
+			seen.push(init?.signal);
+			return new Response(JSON.stringify({ username: "a" }), { headers: { "content-type": "application/json" } });
+		};
+		await createNpmClient({ token: TOKEN, fetch: spy }).whoami();
+		expect(seen[0]).toBeInstanceOf(AbortSignal);
+		expect(seen[0]?.aborted).toBe(false);
+	});
+});
+
 describe("createNpmClient packages.latestVersion", () => {
 	it("reads dist-tags.latest and asks for the abbreviated document", async () => {
 		const { fetch, calls } = stubFetch([
@@ -42,6 +76,7 @@ describe("createNpmClient packages.latestVersion", () => {
 		const version = await createNpmClient({ token: TOKEN, fetch }).packages.latestVersion("left-pad");
 		expect(version).toBe("1.3.0");
 		expect(calls[0]?.url).toBe("https://registry.npmjs.org/left-pad");
+		expect(calls[0]?.method).toBe("GET");
 		expect(calls[0]?.headers.accept).toBe("application/vnd.npm.install-v1+json");
 		expect(calls[0]?.headers.authorization).toBe(`Bearer ${TOKEN}`);
 	});
@@ -51,6 +86,7 @@ describe("createNpmClient packages.latestVersion", () => {
 		const version = await createNpmClient({ token: TOKEN, fetch }).packages.latestVersion("@theholocron/cli");
 		expect(version).toBe("5.0.0-alpha.1");
 		expect(calls[0]?.url).toBe("https://registry.npmjs.org/@theholocron%2Fcli");
+		expect(calls[0]?.method).toBe("GET");
 	});
 
 	it("is undefined when the registry does not have the package (404)", async () => {

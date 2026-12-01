@@ -50,7 +50,7 @@ declares it (`holocron apply properties`), and `doctor` has no deep check for it
 `createPlugin()` returns `capabilities.registry`, `probes.token` and `whoami`; the module exports `tokens`,
 `verifyToken` and `AUTH_HINT`, like the other plugins.
 
-The token: `envName: "HOLOCRON_NPM_TOKEN"`, `vendorEnvName: "NPM_TOKEN"`, `keyringKey: "npm.stage"`,
+The token: `envName: "HOLOCRON_NPM_TOKEN"`, `vendorEnvName: "NPM_TOKEN"`, `keyringKey: "npm"`,
 `page: "https://www.npmjs.com/settings/~/tokens"` and
 
 ```ts

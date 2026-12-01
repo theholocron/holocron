@@ -57,7 +57,7 @@ the dry run prints no token, and every failure message goes through `redactToken
 names it with `registry: "npm"` in `holocron.config.ts`; the organization's `holocron_capabilities` property has to
 allow `registry` (`holocron apply properties`).
 
-- The token is declared by the plugin's `tokens` export: `HOLOCRON_NPM_TOKEN`, bare `NPM_TOKEN`, keyring `npm.stage`,
+- The token is declared by the plugin's `tokens` export: `HOLOCRON_NPM_TOKEN`, bare `NPM_TOKEN`, keyring `npm`,
   `page` the npm tokens page, `expect: { layers: ["agent"], rotation: { maxAgeDays: 30, warnDays: 7 } }`. It is held in
   the `agent` layer only, so `doctor tokens` fails a copy anywhere else, and `doctor agent` expects it there.
 - `holocron probe npm token --environment agent` reports the token present and valid (`whoami`; a 401 or 403 is a

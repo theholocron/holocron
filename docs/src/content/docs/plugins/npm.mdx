@@ -10,7 +10,7 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <Installation package={getPlugins()["holocron-plugin-npm"].package} dev />
 
-<CapabilitiesTable rows={[{ capability: "registry", token: "HOLOCRON_NPM_TOKEN (npm.stage)" }]} />
+<CapabilitiesTable rows={[{ capability: "registry", token: "HOLOCRON_NPM_TOKEN (npm)" }]} />
 
 The token is the stage-only granular token that `holocron publish package --initial` stages new packages with ([npm stage token](https://github.com/theholocron/holocron/blob/alpha/docs/agents/architecture/npm-stage-token.md)). It is held in the `agent` layer only.
 
@@ -28,7 +28,7 @@ The organization's `holocron_capabilities` property must allow `registry` (`holo
 
 ```bash
 # Store in keyring
-holocron new token npm.stage <TOKEN>
+holocron new token npm <TOKEN>
 
 # Or via env var
 export HOLOCRON_NPM_TOKEN=<TOKEN>

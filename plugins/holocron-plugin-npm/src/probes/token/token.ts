@@ -10,6 +10,7 @@ import type { TokenProbeContext } from "./token.type.js";
  * The `token` probe for npm. It asks the registry who the token is (`GET /-/whoami`), which proves the token is present
  * and still accepted, and reports what npm cannot tell it:
  *
+ * - **token**: a token that cannot be resolved is a `fail` row, and the rows that need no token still follow.
  * - **valid**: `whoami` answered with a user name (a refused token, 401 or 403, is a `fail`, and so is the network).
  * - **rotation**: npm does not expose a token's creation date or expiry to the token (listing tokens needs a logged-in
  *   session), so `tokenRotationRows(undefined, ...)` says so as an `info` row, never a pass. The policy is the
@@ -27,8 +28,16 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 		writes: false,
 		acceptsToken: true,
 		async run(probe) {
-			probe.secret(ctx.token());
-			probe.say({ status: "ok", label: "token", detail: "set" });
+			// A token that cannot be resolved is the first finding, not the end of the probe: the rows that need no
+			// token (the layer, the rotation policy, the permissions note) still say what they can.
+			let resolved = false;
+			try {
+				probe.secret(ctx.token());
+				resolved = true;
+				probe.say({ status: "ok", label: "token", detail: "set" });
+			} catch (err) {
+				probe.say({ status: "fail", label: "token", detail: errorMessage(err) });
+			}
 
 			const { layer, tokenName } = parseTokenArgs(probe.args ?? []);
 			const filter = { ...(layer ? { layer } : {}), ...(tokenName ? { envName: tokenName } : {}) };
@@ -45,19 +54,27 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				);
 			}
 
-			try {
-				const { username } = await ctx.registry().whoami();
-				probe.say({ status: "ok", label: "valid", detail: `the registry accepts it: user ${username}` });
-			} catch (err) {
-				const status = err instanceof ProviderApiError ? err.status : undefined;
+			if (!resolved) {
 				probe.say({
-					status: "fail",
+					status: "info",
 					label: "valid",
-					detail:
-						status === 401 || status === 403
-							? `the registry refused the token (${status}): it is expired, revoked or wrong`
-							: errorMessage(err),
+					detail: "not checked: there is no token to ask the registry about",
 				});
+			} else {
+				try {
+					const { username } = await ctx.registry().whoami();
+					probe.say({ status: "ok", label: "valid", detail: `the registry accepts it: user ${username}` });
+				} catch (err) {
+					const status = err instanceof ProviderApiError ? err.status : undefined;
+					probe.say({
+						status: "fail",
+						label: "valid",
+						detail:
+							status === 401 || status === 403
+								? `the registry refused the token (${status}): it is expired, revoked or wrong`
+								: errorMessage(err),
+					});
+				}
 			}
 
 			probe.say({ status: "heading", label: "Rotation" });

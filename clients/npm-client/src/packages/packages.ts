@@ -19,6 +19,10 @@ export function packages(rest: RestClient) {
 		/**
 		 * The latest version of a package: `GET /<name>`, read from `dist-tags.latest`. `undefined` when the registry has no
 		 * such package (404) or the package has no `latest` tag. Any other failure rejects with a `ProviderApiError`.
+		 *
+		 * A 404 is also what npm answers for a private package the token cannot read, on purpose, so that a package's
+		 * existence is not revealed: the two cannot be told apart from here. Every package this repository publishes is
+		 * public, where a 404 does mean it is not on the registry.
 		 */
 		async latestVersion(name: string): Promise<string | undefined> {
 			try {

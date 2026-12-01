@@ -19,7 +19,7 @@ write, the `@theholocron` scope, 2FA bypass off, a short expiry). Resolution ord
 2. `HOLOCRON_NPM_TOKEN` env var
 3. `NPM_TOKEN` env var
 4. The `credentials` providers' variables (a 1Password Environment)
-5. Keyring `npm.stage`, set via `holocron new token npm.stage <token>`
+5. Keyring `npm`, set via `holocron new token npm <token>`
 
 It is held in the `agent` layer only.
 
@@ -30,6 +30,10 @@ providers: {
   registry: "npm",
 }
 ```
+
+The token only ever goes to `https://registry.npmjs.org`. A `baseUrl` option (for a test server) is refused unless
+`unsafeBaseUrl: true` is also set, so a changed config cannot send the token to another host. Each registry request is
+abandoned after 15 seconds.
 
 ## Checking the token
 

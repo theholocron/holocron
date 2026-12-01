@@ -9,11 +9,12 @@ import { tokenProbe } from "./token.js";
 
 type Response = Parameters<typeof stubFetch>[0][number];
 
-async function check(response: Response, over: { args?: string[]; throws?: boolean } = {}) {
+async function check(response: Response, over: { args?: string[]; throws?: boolean; noToken?: boolean } = {}) {
 	const { fetch, calls } = stubFetch([response]);
 	const client = createNpmClient({ token: "npm-tok", fetch });
 	const rows: ProbeRow[] = [];
 	const secrets: Array<string | undefined> = [];
+	const writes: unknown[][] = [];
 	const probe = tokenProbe({
 		registry: () =>
 			over.throws
@@ -26,7 +27,10 @@ async function check(response: Response, over: { args?: string[]; throws?: boole
 						latestVersion: async () => undefined,
 					} as never)
 				: new NpmRegistry(() => client),
-		token: () => "npm-tok",
+		token: () => {
+			if (over.noToken) throw new Error("no npm token found");
+			return "npm-tok";
+		},
 		now: () => new Date("2026-12-01T00:00:00Z"),
 	});
 	await probe.run({
@@ -34,22 +38,38 @@ async function check(response: Response, over: { args?: string[]; throws?: boole
 		dryRun: false,
 		say: (r) => void rows.push(r),
 		secret: (v) => void secrets.push(v),
-		write: async () => undefined,
+		write: async (...args: unknown[]) => {
+			writes.push(args);
+			return undefined;
+		},
 		cleanup: () => {},
 	});
-	return { rows, secrets, probe, calls };
+	return { rows, secrets, probe, calls, writes };
 }
 
 const row = (rows: ProbeRow[], label: string) => rows.find((r) => r.label === label);
 
 describe("token probe", () => {
 	it("only reads, accepts another token, and never prints the token", async () => {
-		const { probe, secrets, rows, calls } = await check({ body: { username: "holocron-bot" } });
+		const { probe, secrets, rows, calls, writes } = await check({ body: { username: "holocron-bot" } });
 		expect(probe.writes).toBe(false);
 		expect(probe.acceptsToken).toBe(true);
 		expect(secrets).toEqual(["npm-tok"]);
 		expect(JSON.stringify(rows)).not.toContain("npm-tok");
 		expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/-/whoami"]);
+		expect(calls.every((c) => c.method === "GET")).toBe(true);
+		expect(writes).toEqual([]);
+	});
+
+	it("fails the token row for a missing token and still reports what needs no token", async () => {
+		const { rows, calls, secrets } = await check({ body: {} }, { noToken: true, args: ["--layer", "agent"] });
+		expect(row(rows, "token")).toMatchObject({ status: "fail", detail: "no npm token found" });
+		expect(row(rows, "valid")).toMatchObject({ status: "info" });
+		expect(row(rows, "agent")).toMatchObject({ status: "ok" });
+		expect(row(rows, "rotation")).toMatchObject({ status: "info" });
+		expect(row(rows, "permissions")).toMatchObject({ status: "info" });
+		expect(calls).toEqual([]);
+		expect(secrets).toEqual([]);
 	});
 
 	it("reports the token as set and valid, naming the user", async () => {

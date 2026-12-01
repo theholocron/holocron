@@ -10,15 +10,14 @@ import type { Registry } from "@theholocron/cli";
 import { whoamiAction } from "@theholocron/cli";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
+import { type BaseUrlOptions, registryBaseUrl } from "./base-url.js";
 import { NpmRegistry } from "./capabilities/registry.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { createNpmClient, type NpmClient } from "./rest.js";
 import { verifyToken } from "./verify-token.js";
 
 /** Options for the npm plugin: token resolution and test overrides. */
-export interface NpmPluginOptions extends ResolveTokenInput {
-	/** Override base URL for tests. */
-	baseUrl?: string;
+export interface NpmPluginOptions extends ResolveTokenInput, BaseUrlOptions {
 	/** Override `fetch` for tests. */
 	fetch?: typeof fetch;
 }
@@ -40,7 +39,8 @@ export function createContext(options: NpmPluginOptions = {}): PluginContext {
 	return {
 		options,
 		token,
-		client: () => (client ??= createNpmClient({ token: token(), baseUrl: options.baseUrl, fetch: options.fetch })),
+		client: () =>
+			(client ??= createNpmClient({ token: token(), baseUrl: registryBaseUrl(options), fetch: options.fetch })),
 	};
 }
 
@@ -60,7 +60,7 @@ export function createPlugin(options: NpmPluginOptions = {}) {
 		whoami: whoamiAction({
 			provider: "npm",
 			token: ctx.token,
-			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			verify: (token) => verifyToken(token, { baseUrl: registryBaseUrl(options), fetch: options.fetch }),
 			tokens,
 			proveWith: "holocron probe npm token --environment agent",
 		}),
@@ -71,11 +71,11 @@ export function createPlugin(options: NpmPluginOptions = {}) {
 }
 
 /**
- * One-line hint printed by `holocron new token npm.stage` when no token is supplied or the supplied token is rejected.
+ * One-line hint printed by `holocron new token npm` when no token is supplied or the supplied token is rejected.
  */
 export const AUTH_HINT =
 	"make a stage-only granular access token at https://www.npmjs.com/settings/~/tokens " +
-	"(Read and write, the @theholocron scope, 2FA bypass off, a short expiry), then run: holocron new token npm.stage <TOKEN>";
+	"(Read and write, the @theholocron scope, 2FA bypass off, a short expiry), then run: holocron new token npm <TOKEN>";
 
 // ── Public re-exports ────────────────────────────────────────────────
 

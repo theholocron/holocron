@@ -1,7 +1,7 @@
 import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
-import { AUTH_HINT, AuthError, createPlugin, NpmRegistry, tokens } from "./index.js";
+import { AUTH_HINT, AuthError, createContext, createPlugin, NpmRegistry, tokens } from "./index.js";
 
 describe("createPlugin", () => {
 	it("wires the registry capability", () => {
@@ -30,13 +30,34 @@ describe("createPlugin", () => {
 		expect(calls.map((c) => c.headers.authorization)).toEqual(["Bearer h", "Bearer h"]);
 	});
 
-	it("falls back to the bare NPM_TOKEN and passes baseUrl through", async () => {
+	it("builds one client per context and hands the same instance to every caller", () => {
+		const ctx = createContext({ env: { NPM_TOKEN: "n" } });
+		const first = ctx.client();
+		expect(ctx.client()).toBe(first);
+		expect(createContext({ env: { NPM_TOKEN: "n" } }).client()).not.toBe(first);
+	});
+
+	it("builds no client, and resolves no token, until one is asked for", () => {
+		const ctx = createContext({ env: {}, keyring: () => null });
+		expect(ctx.options.env).toEqual({});
+		expect(() => ctx.client()).toThrow(AuthError);
+	});
+
+	it("falls back to the bare NPM_TOKEN and passes an allowed baseUrl through", async () => {
 		const { fetch, calls } = stubFetch([{ body: { username: "a" } }]);
-		await createPlugin({ env: { NPM_TOKEN: "n" }, baseUrl: "https://r.test.invalid", fetch })
+		await createPlugin({ env: { NPM_TOKEN: "n" }, baseUrl: "https://r.test.invalid", unsafeBaseUrl: true, fetch })
 			.capabilities.registry()
 			.whoami();
 		expect(calls[0]?.url).toBe("https://r.test.invalid/-/whoami");
 		expect(calls[0]?.headers.authorization).toBe("Bearer n");
+	});
+
+	it("refuses to send the token to a custom baseUrl unless unsafeBaseUrl is set", async () => {
+		const { fetch, calls } = stubFetch([{ body: { username: "a" } }]);
+		const plugin = createPlugin({ env: { NPM_TOKEN: "n" }, baseUrl: "http://attacker.test.invalid", fetch });
+		await expect(plugin.capabilities.registry().whoami()).rejects.toThrow(/refusing to send the npm token/);
+		await Promise.resolve(plugin.whoami({ dryRun: false })).catch(() => undefined);
+		expect(calls).toEqual([]);
 	});
 });
 
@@ -76,7 +97,7 @@ describe("the plugin's exports", () => {
 			{
 				envName: "HOLOCRON_NPM_TOKEN",
 				vendorEnvName: "NPM_TOKEN",
-				keyringKey: "npm.stage",
+				keyringKey: "npm",
 				page: "https://www.npmjs.com/settings/~/tokens",
 				expect: { layers: ["agent"], rotation: { maxAgeDays: 30, warnDays: 7 } },
 			},
@@ -85,6 +106,6 @@ describe("the plugin's exports", () => {
 
 	it("has an AUTH_HINT that names the token page and the command", () => {
 		expect(AUTH_HINT).toContain("https://www.npmjs.com/settings/~/tokens");
-		expect(AUTH_HINT).toContain("holocron new token npm.stage");
+		expect(AUTH_HINT).toContain("holocron new token npm");
 	});
 });
