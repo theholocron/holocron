@@ -1,3 +1,14 @@
+## [5.0.0-alpha.579](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.578...v5.0.0-alpha.579) (2026-12-01)
+
+### Features
+
+* **cli:** ✨ doctor secrets prints a table that fits ([#2784](https://github.com/theholocron/holocron/issues/2784)) ([98c53f4](https://github.com/theholocron/holocron/commit/98c53f45eacfa603084bd9be910abc6d4e24b72c)), closes [#2782](https://github.com/theholocron/holocron/issues/2782), references [#2745](https://github.com/theholocron/holocron/issues/2745)
+* **cli:** file ideas with a conventional title and an Obsidian footer ([#2779](https://github.com/theholocron/holocron/issues/2779)) ([507242a](https://github.com/theholocron/holocron/commit/507242a52bc5eb331dbd0bd55e995cf4ef44f4d8)), closes [#2774](https://github.com/theholocron/holocron/issues/2774), references [#2774](https://github.com/theholocron/holocron/issues/2774) [#2774](https://github.com/theholocron/holocron/issues/2774)
+
+### Bug Fixes
+
+* **cli:** 🐛 doctor secrets counts the names a workspace deploy list feeds ([#2783](https://github.com/theholocron/holocron/issues/2783)) ([5dba632](https://github.com/theholocron/holocron/commit/5dba632823d781a089f710de7524573d7df592ef)), closes [#2781](https://github.com/theholocron/holocron/issues/2781), references [#2745](https://github.com/theholocron/holocron/issues/2745)
+
 ## [5.0.0-alpha.578](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.577...v5.0.0-alpha.578) (2026-12-01)
 
 ### Features
