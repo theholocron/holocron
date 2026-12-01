@@ -33,6 +33,8 @@ function isWaitedOn(
  * person sets it. In `shadow` it posts `ci / Required checks (sentinel)`. In `on` it posts the real `ci / Required
  * checks` for a pull request whose **head** says `ci.aggregate: sentinel` and the shadow for every other, so a commit
  * has exactly one poster of the real check; a commit where the Actions job already posts it is left alone (`foreign`).
+ * A pull request whose head says `ci.aggregate: none` gets nothing in either mode (#2758): such a repo has no aggregate,
+ * so there is nothing to shadow.
  */
 export async function runCiAggregate(input: RunCiAggregateInput): Promise<RunCiAggregateResult> {
 	const mode = ciAggregateMode(input.env);
@@ -114,14 +116,15 @@ export async function runCiAggregate(input: RunCiAggregateInput): Promise<RunCiA
 				// afterwards, so a check that finished meanwhile is counted, instead of once for every delivery of a burst.
 				const outcome = await coalesce(`${repo}#${number}@${pr.head.sha}`, async () => {
 					// One poster per commit: the real check where the head's own config says Sentinel posts it (and only in `on`
-					// mode), the shadow everywhere else.
-					const poster =
-						mode === "on"
-							? (await readAggregatePoster({ client, repo, sha: pr.head.sha, now })).poster
-							: "actions";
+					// mode), the shadow everywhere else, and nothing where it says `none` (a repo with no aggregate has nothing
+					// to shadow). The setting is read in both modes for that; a head that cannot be read answers `actions`.
+					const { poster } = await readAggregatePoster({ client, repo, sha: pr.head.sha, now });
+					if (poster === "none") return undefined;
 					const name =
 						input.name ??
-						(poster === "sentinel" ? SENTINEL_PR_FEED_CHECK_NAME : SENTINEL_CI_AGGREGATE_SHADOW_NAME);
+						(mode === "on" && poster === "sentinel"
+							? SENTINEL_PR_FEED_CHECK_NAME
+							: SENTINEL_CI_AGGREGATE_SHADOW_NAME);
 					const out = await postAggregate({
 						api: githubAggregateApi(client, repo),
 						sha: pr.head.sha,
@@ -133,6 +136,13 @@ export async function runCiAggregate(input: RunCiAggregateInput): Promise<RunCiA
 					});
 					return { name, out };
 				});
+				if (outcome === undefined) {
+					skipped.push({
+						number,
+						reason: "ci.aggregate is none for this commit, so there is no aggregate to post",
+					});
+					continue;
+				}
 				if (outcome.out.action === "foreign") {
 					skipped.push({ number, reason: "another app already posts this check on the commit" });
 					continue;

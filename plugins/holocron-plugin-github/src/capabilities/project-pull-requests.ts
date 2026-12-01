@@ -1,11 +1,9 @@
 import type { BoardPullRequest, BoardPullRequestChecks, SourceRequiredChecks } from "@theholocron/cli";
+import { AGGREGATE_CHECK_NAME as AGGREGATE_CHECK } from "@theholocron/cli";
 import type { GraphQLClient } from "@theholocron/github-client";
 
 import type { CommitChecksReader } from "./commit-checks.js";
 import { requiredBoardChecks } from "./required-board-checks.js";
-
-/** The check run the aggregate `ci` workflow posts on a pull request's head commit. */
-export const AGGREGATE_CHECK = "ci / Required checks";
 
 /**
  * One issue's closing pull requests and the aggregate check on each one's newest commit. It is its own small query,

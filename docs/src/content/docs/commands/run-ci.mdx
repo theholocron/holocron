@@ -46,8 +46,8 @@ holocron run ci — required checks (3)
   a single always-run job, so the context names that job directly
   (`typecheck / Run tsc --noEmit`); the `… / Conclusion` fan-in is only used
   where a task genuinely has several conditionally-run jobs feeding one check
-  (`test:unit`). CI itself gates a merge on the single `ci / Required checks`
-  check, which waits for these.
+  (`test:unit`). CI itself gates a merge on the required checks (each its own ruleset
+  entry, or the single `ci / Required checks` in a repo with `ci.aggregate: actions|sentinel`, which waits for these).
 - Order comes from `CI_ORDER` in `@theholocron/astromech` — cheapest signal
   first (`typecheck → lint:code → … → test:unit → …`).
 

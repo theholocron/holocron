@@ -1,11 +1,11 @@
-import { AGGREGATE_CHECK_NAME } from "@theholocron/astromech";
+import { AGGREGATE_CHECK_NAME, AGGREGATE_SHADOW_CHECK_NAME } from "@theholocron/astromech";
 
 import type { PullRequest, Source } from "../../plugin/index.js";
 import { SHADOW_DEFAULT_LIMIT, type ShadowSample } from "./shadow.type.js";
 import { shadowVerdict } from "./shadow-verdict.js";
 
-/** The name Sentinel's shadow posts under; the same string as Sentinel's `SENTINEL_CI_AGGREGATE_SHADOW_NAME`. */
-export const SHADOW_CHECK_NAME = `${AGGREGATE_CHECK_NAME} (sentinel)`;
+/** The name Sentinel's shadow posts under: astromech's {@link AGGREGATE_SHADOW_CHECK_NAME}, which Sentinel's `SENTINEL_CI_AGGREGATE_SHADOW_NAME` also is. */
+export const SHADOW_CHECK_NAME = AGGREGATE_SHADOW_CHECK_NAME;
 
 /**
  * The two aggregate verdicts of the newest pull requests, newest first: the open ones and the merged ones (a pull

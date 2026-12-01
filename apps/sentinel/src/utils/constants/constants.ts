@@ -1,3 +1,4 @@
+import { AGGREGATE_CHECK_NAME, AGGREGATE_SHADOW_CHECK_NAME } from "@theholocron/astromech";
 import { createEnvLookup, type EnvLookup, PREFIX, withEnvPrefix } from "@theholocron/env-utils/lookup";
 
 import { sentinelAxiomDataset } from "../sentinel-axiom-dataset/index.js";
@@ -74,9 +75,9 @@ export const SENTINEL_BOARD_STATUS_LOG_MSG = "runBoardStatus: finished";
 /** Logged once per area-labels delivery, whatever its result (spec `tech-github-area-labels`, #2430) — never hand-copy this string elsewhere. */
 export const SENTINEL_AREA_LABELS_LOG_MSG = "runAreaLabels: finished";
 /** The one check run whose completion tells the #prs feed how CI went: the `ci` aggregate (holocron#1613). Other check runs are dropped before anything is fetched. */
-export const SENTINEL_PR_FEED_CHECK_NAME = "ci / Required checks";
+export const SENTINEL_PR_FEED_CHECK_NAME = AGGREGATE_CHECK_NAME;
 /** The name Sentinel posts the `ci` aggregate under while it runs beside the Actions poller (shadow): not required, never read by the feed or the board (spec `process-sentinel-posts-ci`, SPEC-0099). */
-export const SENTINEL_CI_AGGREGATE_SHADOW_NAME = "ci / Required checks (sentinel)";
+export const SENTINEL_CI_AGGREGATE_SHADOW_NAME = AGGREGATE_SHADOW_CHECK_NAME;
 /** Logged once per `ci` aggregate delivery, whatever its result (SPEC-0099) — never hand-copy this string elsewhere. */
 export const SENTINEL_CI_AGGREGATE_LOG_MSG = "runCiAggregate: finished";
 /** Logged once per finished check run of a repo with no aggregate that was judged, or that Sentinel left alone because it could not read a config (holocron#2757) — never hand-copy this string elsewhere. */

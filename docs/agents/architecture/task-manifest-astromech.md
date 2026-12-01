@@ -5,7 +5,7 @@
 `holocron run` / `holocron run ci`, each repo's `.github/workflows/*.yml`
 thin callers (`astromech.thinCallers()`, consumed by `holocron sync` /
 `holocron setup`), `package.json` scripts, the linter set, the
-branch-protection required checks (in holocron: `ci / Required checks` and `DCO`, #1613), and the reusable `workflow_call`
+branch-protection required checks (the aggregate and `DCO` in a repo with `ci.aggregate: actions|sentinel`, each required check as its own entry with `ci.aggregate: none`, as in holocron; #1613, #2748), and the reusable `workflow_call`
 implementations pushed to `theholocron/.github`
 (`astromech.reusableTemplates()`, consumed by `holocron sync github`; their
 source files are in `ci/`, the `@theholocron/ci` package).

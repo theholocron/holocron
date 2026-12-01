@@ -11,14 +11,15 @@
  * recognises them as statuses. `@theholocron/cli`'s `holocron setup` calls this. Policy-free — it only knows the manifest.
  */
 
+import { AGGREGATE_CHECK_NAME } from "../../aggregate/post-aggregate/post-aggregate.type.js";
 import type { TasksConfig } from "../../config/schema/index.js";
 import { type StatusContext, taskCheckContexts } from "../task-check-contexts/index.js";
 
 /**
  * The context of the aggregate check: the caller's job (`ci`) and the called job (`Required checks`), as GitHub joins
- * them for a reusable workflow.
+ * them for a reusable workflow. The same value as {@link AGGREGATE_CHECK_NAME}, which holds the one definition.
  */
-export const AGGREGATE_CHECK = "ci / Required checks";
+export const AGGREGATE_CHECK = AGGREGATE_CHECK_NAME;
 
 /**
  * The context of the DCO check: Sentinel's `validate:dco / Run Developer Certificate of Origin`. It replaced the probot DCO

@@ -27,7 +27,7 @@ export type {
 	RequiredChecksState,
 	RequiredChecksVerdict,
 } from "@theholocron/astromech";
-export { requiredChecksVerdict } from "@theholocron/astromech";
+export { AGGREGATE_CHECK_NAME, AGGREGATE_SHADOW_CHECK_NAME, requiredChecksVerdict } from "@theholocron/astromech";
 // The list of required checks a repo's ruleset or config gives, and the ruleset's name, for Sentinel's board and feed
 // in a repo with no aggregate (#2757); the CLI's `resolveRequiredChecks()` reads the same two.
 export { RULESET_NAME } from "./commands/setup/branch-protection.js";
