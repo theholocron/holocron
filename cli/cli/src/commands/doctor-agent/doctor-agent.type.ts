@@ -31,6 +31,8 @@ export interface RunDoctorAgentInput {
 	print?: (line: string) => void;
 	/** Structured-logging sink. Defaults to the command-bound root. */
 	logger?: Logger;
+	/** The current time, for the token file's age. Defaults to the clock; tests pass a fixed one. */
+	now?: () => Date;
 }
 
 export interface DoctorAgentReport {

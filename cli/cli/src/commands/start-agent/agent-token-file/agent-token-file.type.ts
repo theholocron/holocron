@@ -7,6 +7,8 @@ export interface TokenFileStat {
 	mode: number;
 	/** The owner's user id. */
 	uid: number;
+	/** When the file was last changed, in milliseconds since the epoch; the token's age is read from it. */
+	mtimeMs?: number;
 }
 
 /** The file system and the person, as {@link readAgentToken} sees them. Every one is replaced by a fake in a test. */
@@ -26,4 +28,5 @@ export interface TokenFileFs {
  * simply not there (a machine with no agent set up), as against one that is there and unsafe.
  */
 export type AgentTokenResult =
-	{ status: "ok"; path: string; token: string } | { status: "fail"; path: string; reason: string; missing?: true };
+	| { status: "ok"; path: string; token: string; modifiedAt?: Date }
+	| { status: "fail"; path: string; reason: string; missing?: true };

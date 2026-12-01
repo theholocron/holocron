@@ -14,6 +14,8 @@ const SECRET = "ops_the-service-account-token";
 const FILE = "/home/me/.config/holocron/agent.token";
 const DIR = "/home/me/.config/holocron";
 const AGENT = "acme/demo - agent";
+const NOW = new Date("2026-12-01T00:00:00Z");
+const MODIFIED = Date.parse("2026-11-20T00:00:00Z");
 
 const stat = (kind: "file" | "dir", mode: number): TokenFileStat => ({
 	isFile: () => kind === "file",
@@ -21,6 +23,7 @@ const stat = (kind: "file" | "dir", mode: number): TokenFileStat => ({
 	isSymbolicLink: () => false,
 	mode,
 	uid: 501,
+	mtimeMs: MODIFIED,
 });
 const goodFs = (over: Partial<TokenFileFs> = {}): TokenFileFs => ({
 	platform: "darwin",
@@ -82,6 +85,7 @@ async function run(over: Parameters<typeof setup>[0] = {}) {
 		context: { repoRoot: "/repo" },
 		ports: value,
 		print: (line) => lines.push(line),
+		now: () => NOW,
 	});
 	return { report, text: lines.join("\n"), readEntries, rows: new Map(report.rows.map((r) => [r.id, r])) };
 }
@@ -92,15 +96,44 @@ describe("runDoctorAgent", () => {
 		expect(report.status).toBe("ok");
 		expect([...rows.keys()]).toEqual([
 			"agent-token-file",
+			"agent-token-age",
 			"agent-op",
 			"agent-environment",
 			"agent-narrow",
 			"agent-tokens",
 		]);
+		expect(rows.get("agent-token-age")?.status).toBe("ok");
+		expect(rows.get("agent-token-age")?.detail).toContain("11 days old");
 		expect(rows.get("agent-environment")?.detail).toBe('"acme/demo - agent" is readable: 2 variable(s)');
 		expect(rows.get("agent-narrow")?.detail).toContain("cannot read local, dev, ci, prod, preview");
 		expect(rows.get("agent-tokens")?.detail).toBe("all 2 declared agent token(s) are there");
 		expect(text).not.toContain(SECRET);
+	});
+
+	it("fails a token file past its rotation age, and still goes on to the other checks", async () => {
+		const old = (path: string) => ({
+			...(path === FILE ? stat("file", 0o100600) : stat("dir", 0o040700)),
+			mtimeMs: Date.parse("2026-08-01T00:00:00Z"),
+		});
+		const { report, rows } = await run({
+			fs: goodFs({ lstat: (path) => (path === FILE || path === DIR ? old(path) : undefined) }),
+		});
+		expect(report.status).toBe("fail");
+		expect(rows.get("agent-token-age")?.status).toBe("fail");
+		expect(rows.get("agent-token-age")?.detail).toContain("over the 90 days allowed");
+		expect(rows.has("agent-tokens")).toBe(true);
+	});
+
+	it("skips the age when the file system gives no modified time", async () => {
+		const bare = (path: string): TokenFileStat => {
+			const { mtimeMs: _omitted, ...rest } = path === FILE ? stat("file", 0o100600) : stat("dir", 0o040700);
+			return rest;
+		};
+		const { report, rows } = await run({
+			fs: goodFs({ lstat: (path) => (path === FILE || path === DIR ? bare(path) : undefined) }),
+		});
+		expect(rows.get("agent-token-age")?.status).toBe("skip");
+		expect(report.status).toBe("ok");
 	});
 
 	it("tries every other layer's Environment with the token, and only those", async () => {
