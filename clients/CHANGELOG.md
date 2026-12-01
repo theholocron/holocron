@@ -1,3 +1,9 @@
+## [1.58.0-alpha.71](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.70...clients-v1.58.0-alpha.71) (2026-12-01)
+
+### Bug Fixes
+
+* **notifications:** 🐛 🔇 no GitHub preview cards under channel posts ([#2820](https://github.com/theholocron/holocron/issues/2820)) ([b03408f](https://github.com/theholocron/holocron/commit/b03408fa569c80d7ef62532014115678ba378203)), closes [#2816](https://github.com/theholocron/holocron/issues/2816)
+
 ## [1.58.0-alpha.70](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.69...clients-v1.58.0-alpha.70) (2026-12-01)
 
 ### Features
