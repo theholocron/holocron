@@ -511,6 +511,19 @@ export interface DoctorConfig {
 	 * regard to case.
 	 */
 	manualEnvironments?: string[];
+	/**
+	 * Team slugs that have access to the repository on purpose with no `repo.teams` entry (an organization-wide team
+	 * GitHub or an admin added). `holocron doctor repo` notes every other team with access as information on the
+	 * `repo-teams` row; a slug here is left out. Names only, compared without regard to case.
+	 */
+	manualTeams?: string[];
+	/**
+	 * DNS records that exist in a zone on purpose with nothing in the config listing them (a vendor's verification
+	 * `TXT`, a mail `MX`). `holocron doctor dns` lists every other record it finds as information; an entry here is
+	 * left out. `"<TYPE> <name>"` (`"TXT _vercel.example.com"`) names one type, a bare name (`"mail.example.com"`)
+	 * every record of that name. Names only, compared without regard to case or a final dot.
+	 */
+	manualDnsRecords?: string[];
 }
 
 /** The `credentials` block: which environment the `credentials` providers read this machine's tokens from. */

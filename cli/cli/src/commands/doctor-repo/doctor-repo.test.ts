@@ -497,6 +497,45 @@ describe("doctor repo — labels and teams", () => {
 			"missing team ghosts",
 		]);
 	});
+
+	describe("teams nothing declares", () => {
+		const access = async () => [
+			{ slug: "maintainers", permission: "push" },
+			{ slug: "Org-Wide", permission: "pull" },
+			{ slug: "extra", permission: "pull" },
+		];
+		const source = { listTeamAccess: access, listLabels: async () => labels(), getSecurity: async () => ALL_ON };
+
+		it("notes a team with access that repo.teams does not list, and never fails for it", async () => {
+			const { report } = await run(loadedWith({ repo: { teams: ["maintainers"] } }), source);
+			expect(byId(report.rows, "repo-teams")).toMatchObject({
+				status: "ok",
+				detail: "1 of 1 match; info: 2 team(s) with access not in `repo.teams`: Org-Wide, extra",
+				problems: [],
+			});
+		});
+
+		it("leaves out a slug doctor.manualTeams names, ignoring case", async () => {
+			const { report } = await run(
+				loadedWith({ repo: { teams: ["maintainers"] }, doctor: { manualTeams: ["org-wide"] } }),
+				source
+			);
+			expect(byId(report.rows, "repo-teams").detail).toBe(
+				"1 of 1 match; info: 1 team(s) with access not in `repo.teams`: extra"
+			);
+		});
+
+		it("adds no note when every team with access is declared or allowed", async () => {
+			const { report } = await run(
+				loadedWith({
+					repo: { teams: ["maintainers"] },
+					doctor: { manualTeams: ["Org-Wide", "extra"] },
+				}),
+				source
+			);
+			expect(byId(report.rows, "repo-teams").detail).toBe("1 of 1 match");
+		});
+	});
 });
 
 describe("doctor repo — the ci pin", () => {

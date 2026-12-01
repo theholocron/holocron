@@ -3,7 +3,8 @@
  *
  * Read-only. One row per zone, each record looked up by type and name (case-insensitively) in what the `dns`
  * provider lists for the zone. A record that is missing, points elsewhere, or is not proxied where it must be is a
- * problem; a record in the zone that is not expected never is. With no `dns` provider and records expected, the
+ * problem; a record in the zone that is not expected never is, and is listed in an information row
+ * (`dns-undeclared-<zone>`, a skip) unless `doctor.manualDnsRecords` names it. With no `dns` provider and records expected, the
  * rows are skips with the reason; a provider with no token for the read skips its zone.
  *
  * A custom domain on the `deployment` provider (Sentinel's `sentinel.theholocron.dev` on Vercel) gets a row of its
@@ -36,6 +37,7 @@ import { whyMissing } from "../notifications-channel-add/index.js";
 import { previewConfigOf } from "../setup/preview-config-of.js";
 import type { DoctorDnsReport, ExpectedDnsRecord, RunDoctorDnsInput } from "./doctor-dns.type.js";
 import { expectedDnsRecords } from "./expected-dns-records.js";
+import { undeclaredDnsRow } from "./undeclared-dns-row.js";
 
 type Wanted = ExpectedDnsRecord["record"];
 
@@ -114,16 +116,30 @@ export async function runDoctorDns(input: RunDoctorDnsInput): Promise<DoctorDnsR
 		for (const { hostname } of domains) rows.push(domainRow(hostname, "skip", why));
 	} else {
 		const dns = loader.get("dns");
+		const manual = input.loaded.resolved.doctor?.manualDnsRecords ?? [];
+		// Read the deployment domains first: their records are declared too, so the zone rows must not list them.
+		const domainChecks = [];
+		for (const { project, hostname } of domains)
+			domainChecks.push(await checkDomain(dns, deploy!, project, hostname));
+		// Every declared record counts in every zone: the provider finds the zone that holds a name, so
+		// `docs.example.dev` and `example.dev` can be one zone.
+		const declared = new Set([
+			...expected.map((e) => keyOf(e.record)),
+			...domainChecks.flatMap((c) => (c.wanted ? [keyOf(c.wanted)] : [])),
+		]);
+		const listedLeftovers = new Set<string>();
 		for (const zone of zones) {
-			rows.push(
-				await checkZone(
-					dns,
-					zone,
-					expected.filter((e) => e.zone === zone).map((e) => e.record)
-				)
-			);
+			const wanted = expected.filter((e) => e.zone === zone).map((e) => e.record);
+			for (const r of await checkZone(dns, zone, wanted, { declared, manual })) {
+				// Two names that resolve to one zone list its leftovers once.
+				if (r.id.startsWith("dns-undeclared-")) {
+					if (listedLeftovers.has(r.detail)) continue;
+					listedLeftovers.add(r.detail);
+				}
+				rows.push(r);
+			}
 		}
-		for (const { project, hostname } of domains) rows.push(await checkDomain(dns, deploy!, project, hostname));
+		rows.push(...domainChecks.map((c) => c.row));
 	}
 
 	printCheckRows(rows, print);
@@ -157,16 +173,31 @@ function domainRow(hostname: string, status: CheckRow["status"], detail: string,
 }
 
 /** A custom domain: the target the deployment provider recommends, read without writing, against the zone's record. */
-async function checkDomain(dns: Dns, deploy: Deployment, project: string, hostname: string): Promise<CheckRow> {
+async function checkDomain(
+	dns: Dns,
+	deploy: Deployment,
+	project: string,
+	hostname: string
+): Promise<{ row: CheckRow; wanted?: Wanted }> {
 	try {
 		const request = await deploy.expectedDomainRecord!(project, hostname);
-		if (!request) return domainRow(hostname, "skip", `${deploy.providerName} recommends no record for it`);
-		return await checkZone(dns, request.zone, [request.record], domainRow.bind(undefined, hostname));
+		if (!request) return { row: domainRow(hostname, "skip", `${deploy.providerName} recommends no record for it`) };
+		const [row] = await checkZone(
+			dns,
+			request.zone,
+			[request.record],
+			undefined,
+			domainRow.bind(undefined, hostname)
+		);
+		return { row: row, wanted: request.record };
 	} catch (err) {
 		const noToken = missingTokenReason(err);
-		return noToken !== undefined
-			? domainRow(hostname, "skip", noToken)
-			: domainRow(hostname, "fail", errorMessage(err));
+		return {
+			row:
+				noToken !== undefined
+					? domainRow(hostname, "skip", noToken)
+					: domainRow(hostname, "fail", errorMessage(err)),
+		};
 	}
 }
 
@@ -174,9 +205,11 @@ async function checkZone(
 	dns: Dns,
 	zone: string,
 	wanted: Wanted[],
+	/** With it, the records nothing declares are listed in a row of their own, never a failure. */
+	undeclared: { declared: ReadonlySet<string>; manual: readonly string[] } | undefined,
 	rowOf: (status: CheckRow["status"], detail: string, problems?: string[]) => CheckRow = (...args) =>
 		row(zone, ...args)
-): Promise<CheckRow> {
+): Promise<CheckRow[]> {
 	try {
 		const have = await dns.listRecords(zone);
 		const problems = declaredVsActual(
@@ -191,11 +224,18 @@ async function checkZone(
 				show: (r) => `${r.content}${r.proxied ? " (proxied)" : ""}`,
 			}
 		);
-		return problems.length > 0
-			? rowOf("fail", `${problems.length} problem(s)`, problems)
-			: rowOf("ok", `${wanted.length} of ${wanted.length} exist`);
+		const main =
+			problems.length > 0
+				? rowOf("fail", `${problems.length} problem(s)`, problems)
+				: rowOf("ok", `${wanted.length} of ${wanted.length} exist`);
+		return [
+			main,
+			...(undeclared
+				? undeclaredDnsRow(zone, have, (r) => undeclared.declared.has(keyOf(r)), undeclared.manual)
+				: []),
+		];
 	} catch (err) {
 		const noToken = missingTokenReason(err);
-		return noToken !== undefined ? rowOf("skip", noToken) : rowOf("fail", errorMessage(err));
+		return [noToken !== undefined ? rowOf("skip", noToken) : rowOf("fail", errorMessage(err))];
 	}
 }
