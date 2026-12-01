@@ -73,13 +73,16 @@ describe.each([
 });
 
 describe("the plugin's tokens export", () => {
-	it("lists the nine GitHub tokens, each with its own environment variable and keyring key", async () => {
+	it("lists the ten GitHub tokens, each with its own environment variable and keyring key", async () => {
 		const { tokens } = await import("./index.js");
-		expect(tokens).toHaveLength(9);
-		expect(new Set(tokens.map((t) => t.envName)).size).toBe(9);
-		expect(new Set(tokens.map((t) => t.keyringKey)).size).toBe(9);
+		expect(tokens).toHaveLength(10);
+		expect(new Set(tokens.map((t) => t.envName)).size).toBe(10);
+		expect(new Set(tokens.map((t) => t.keyringKey)).size).toBe(10);
 		expect(tokens).toContainEqual(
 			expect.objectContaining({ envName: "HOLOCRON_ADMIN_TOKEN", keyringKey: "github.admin" })
+		);
+		expect(tokens).toContainEqual(
+			expect.objectContaining({ envName: "HOLOCRON_PULLS_TOKEN", keyringKey: "github.pulls" })
 		);
 		expect(tokens).toContainEqual(
 			expect.objectContaining({ envName: "HOLOCRON_USER_SYNC_TOKEN", keyringKey: "github.user-sync" })

@@ -3,6 +3,7 @@ import {
 	resolveDeployToken,
 	resolveIssuesToken,
 	resolveOrgToken,
+	resolvePullsToken,
 	resolveReadToken,
 	resolveReleaseToken,
 	resolveSecretsToken,
@@ -15,6 +16,7 @@ import {
 export const TOKEN_RESOLVERS: Readonly<Record<string, (input: ResolveTokenInput) => string>> = {
 	HOLOCRON_READ_TOKEN: resolveReadToken,
 	HOLOCRON_ISSUES_TOKEN: resolveIssuesToken,
+	HOLOCRON_PULLS_TOKEN: resolvePullsToken,
 	HOLOCRON_SYNC_TOKEN: resolveSyncToken,
 	HOLOCRON_RELEASE_TOKEN: resolveReleaseToken,
 	HOLOCRON_ADMIN_TOKEN: resolveAdminToken,

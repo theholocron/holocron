@@ -51,6 +51,20 @@ export const EXPECTED: Readonly<Record<string, TokenExpectation>> = {
 		},
 		{ agent: true }
 	),
+	// Held by the `agent` layer only (a person's `source` falls back to the admin token): open, change and read pull
+	// requests, with no administration, secrets, environments or workflow control.
+	HOLOCRON_PULLS_TOKEN: {
+		permissions: {
+			agent: {
+				"pull-requests": "required",
+				contents: "required",
+				administration: "absent",
+				secrets: "absent",
+				environments: "absent",
+				actions: "absent",
+			},
+		},
+	},
 	HOLOCRON_SYNC_TOKEN: everywhere({
 		actions: "required",
 		contents: "required",

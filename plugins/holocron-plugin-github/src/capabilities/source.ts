@@ -59,6 +59,11 @@ export interface SourceOptions {
 	orgClient?: GitHubClient;
 	/** Client for the files that link GitHub accounts to other services (HOLOCRON_USER_SYNC_TOKEN); falls back to the org client. */
 	userSyncClient?: GitHubClient;
+	/**
+	 * Client for the pull request methods (`HOLOCRON_PULLS_TOKEN`, no administration); falls back to the repository
+	 * client, so a setup without that token keeps using the admin token.
+	 */
+	pullsClient?: GitHubClient;
 	/** Forwarded to a secondary client created for Pages calls (HOLOCRON_DEPLOY_TOKEN). */
 	baseUrl?: string;
 	fetch?: typeof fetch;
@@ -81,6 +86,7 @@ export class GitHubSource implements Source {
 	private readonly workflowDir: string;
 	private readonly orgClient?: GitHubClient;
 	private readonly userSyncClient?: GitHubClient;
+	private readonly pullsClient?: GitHubClient;
 	private readonly baseUrl?: string;
 	private readonly fetchImpl?: typeof fetch;
 
@@ -105,6 +111,7 @@ export class GitHubSource implements Source {
 		this.workflowDir = join(this.repoRoot, ".github", "workflows");
 		this.orgClient = opts.orgClient;
 		this.userSyncClient = opts.userSyncClient;
+		this.pullsClient = opts.pullsClient;
 		this.baseUrl = opts.baseUrl;
 		this.fetchImpl = opts.fetch;
 	}
@@ -382,12 +389,17 @@ export class GitHubSource implements Source {
 		return "homepage updated";
 	}
 
+	/** The client for pull request calls: the pull requests token's, else the repository client. */
+	private get pullClient(): GitHubClient {
+		return this.pullsClient ?? this.client;
+	}
+
 	async getPullRequest(number: number, repo?: string): Promise<PullRequest> {
-		return toPullRequest(await this.client.pulls.getPullRequest(repo ?? this.repo, number));
+		return toPullRequest(await this.pullClient.pulls.getPullRequest(repo ?? this.repo, number));
 	}
 
 	async listPullRequests(state: "open" | "closed", repo?: string): Promise<PullRequest[]> {
-		return (await this.client.pulls.listPullRequests(repo ?? this.repo, state)).map(toPullRequest);
+		return (await this.pullClient.pulls.listPullRequests(repo ?? this.repo, state)).map(toPullRequest);
 	}
 
 	async listBranches(repo?: string): Promise<SourceBranch[]> {
@@ -409,26 +421,26 @@ export class GitHubSource implements Source {
 	}
 
 	async listPullRequestCommits(number: number, repo?: string): Promise<string[]> {
-		return (await this.client.pulls.listCommits(repo ?? this.repo, number)).map((commit) => commit.sha);
+		return (await this.pullClient.pulls.listCommits(repo ?? this.repo, number)).map((commit) => commit.sha);
 	}
 
 	async listPullRequestFiles(number: number, repo?: string): Promise<string[]> {
-		const files = await this.client.pulls.listFiles(repo ?? this.repo, number);
+		const files = await this.pullClient.pulls.listFiles(repo ?? this.repo, number);
 		return [
 			...new Set(files.flatMap((f) => (f.previous_filename ? [f.filename, f.previous_filename] : [f.filename]))),
 		];
 	}
 
 	async createPullRequest(input: PullRequestInput, repo?: string): Promise<PullRequestResult> {
-		return createPullRequest(this.client, repo ?? this.repo, input);
+		return createPullRequest(this.pullClient, repo ?? this.repo, input, this.orgClient ?? this.pullClient);
 	}
 
 	async updatePullRequest(number: number, patch: PullRequestPatch, repo?: string): Promise<PullRequestResult> {
-		return updatePullRequest(this.client, repo ?? this.repo, number, patch);
+		return updatePullRequest(this.pullClient, repo ?? this.repo, number, patch, this.orgClient ?? this.pullClient);
 	}
 
 	async markReady(number: number, repo?: string): Promise<boolean> {
-		return markReady(this.client, repo ?? this.repo, number);
+		return markReady(this.pullClient, repo ?? this.repo, number);
 	}
 
 	async getPullRequestChecks(
@@ -436,8 +448,8 @@ export class GitHubSource implements Source {
 		repo?: string,
 		required?: SourceRequiredChecks
 	): Promise<PullRequestChecks> {
-		if (required) return readRequiredPullRequestChecks(this.client, repo ?? this.repo, number, required);
-		return readPullRequestChecks(this.client, repo ?? this.repo, number);
+		if (required) return readRequiredPullRequestChecks(this.pullClient, repo ?? this.repo, number, required);
+		return readPullRequestChecks(this.pullClient, repo ?? this.repo, number);
 	}
 
 	async listCheckRuns(ref: string, repo?: string): Promise<SourceCheckRun[]> {

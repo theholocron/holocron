@@ -115,6 +115,25 @@ describe("createPullRequest", () => {
 		expect(result.dropped).toEqual([]);
 	});
 
+	it("puts the pull request on boards with the boards client, and everything else with the pull request client", async () => {
+		const pulls = setup([{ body: [] }, { status: 201, body: RAW }]);
+		const boards = setup([
+			{
+				body: {
+					data: { organization: { projectsV2: { nodes: [{ id: "P1", title: "Roadmap", closed: false }] } } },
+				},
+			},
+			{ body: { data: { addProjectV2ItemById: { item: { id: "I1" } } } } },
+		]);
+		const result = await createPullRequest(pulls.client, REPO, { ...INPUT, projects: ["Roadmap"] }, boards.client);
+		expect(result.dropped).toEqual([]);
+		expect(pulls.calls.map((c) => c.method)).toEqual(["GET", "POST"]);
+		expect(boards.calls.map((c) => c.url)).toEqual([
+			"https://api.github.com/graphql",
+			"https://api.github.com/graphql",
+		]);
+	});
+
 	it("reports a missing milestone and board, and a board that refuses, by name and never creates them", async () => {
 		const { client, calls } = setup([
 			{ body: [] },
@@ -155,6 +174,22 @@ describe("createPullRequest", () => {
 });
 
 describe("updatePullRequest", () => {
+	it("puts the pull request on boards with the boards client", async () => {
+		const pulls = setup([{ body: RAW }]);
+		const boards = setup([
+			{
+				body: {
+					data: { organization: { projectsV2: { nodes: [{ id: "P1", title: "Roadmap", closed: false }] } } },
+				},
+			},
+			{ body: { data: { addProjectV2ItemById: { item: { id: "I1" } } } } },
+		]);
+		const result = await updatePullRequest(pulls.client, REPO, 7, { projects: ["Roadmap"] }, boards.client);
+		expect(result.dropped).toEqual([]);
+		expect(pulls.calls).toHaveLength(1);
+		expect(boards.calls).toHaveLength(2);
+	});
+
 	it("PATCHes only the pull request's own fields that the patch names", async () => {
 		const { client, calls } = setup([{ body: { ...RAW, title: "fix: y" } }]);
 		const result = await updatePullRequest(client, REPO, 7, {

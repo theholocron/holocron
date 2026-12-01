@@ -82,13 +82,15 @@ async function addToBoards(client: GitHubClient, repo: string, nodeId: string, t
 /**
  * Puts the fields an issue and its pull request share on the pull request (GitHub serves a pull request through
  * the issues API for these): labels and assignees are added to what is there, a milestone is found by title and
- * boards by title. What cannot be applied comes back by name; nothing is created or cleared.
+ * boards by title. What cannot be applied comes back by name; nothing is created or cleared. Boards are the
+ * organization's, so they go through `boardsClient` (the organization token), not the pull request token.
  */
 async function applyFields(
 	client: GitHubClient,
 	repo: string,
 	pr: GitHubPullRequest,
-	fields: PullRequestFields & { removeLabels?: string[] }
+	fields: PullRequestFields & { removeLabels?: string[] },
+	boardsClient: GitHubClient
 ): Promise<string[]> {
 	const dropped: string[] = [];
 	const { number } = pr;
@@ -117,17 +119,21 @@ async function applyFields(
 	}
 	if (Object.keys(patch).length) await client.issues.updateIssue(repo, number, patch);
 	if (fields.projects?.length) {
-		if (pr.node_id) dropped.push(...(await addToBoards(client, repo, pr.node_id, fields.projects)));
+		if (pr.node_id) dropped.push(...(await addToBoards(boardsClient, repo, pr.node_id, fields.projects)));
 		else dropped.push(...fields.projects.map((t) => `project ${t}`));
 	}
 	return dropped;
 }
 
-/** Opens a draft pull request, or returns the open one for the same head, and applies the mirrored fields. */
+/**
+ * Opens a draft pull request, or returns the open one for the same head, and applies the mirrored fields.
+ * `boardsClient` puts it on boards (the organization token); it defaults to `client`.
+ */
 export async function createPullRequest(
 	client: GitHubClient,
 	repo: string,
-	input: PullRequestInput
+	input: PullRequestInput,
+	boardsClient: GitHubClient = client
 ): Promise<PullRequestResult> {
 	const existing = (await client.pulls.listOpenByHead(repo, input.head))[0];
 	const created = !existing;
@@ -140,16 +146,20 @@ export async function createPullRequest(
 			body: withLink(input.body, input.link),
 			draft: input.draft ?? true,
 		}));
-	const dropped = await applyFields(client, repo, raw, input);
+	const dropped = await applyFields(client, repo, raw, input, boardsClient);
 	return { pullRequest: toPullRequest(raw), created, draft: raw.draft ?? false, dropped };
 }
 
-/** Changes a pull request's own fields, then the mirrored ones. A patch that names none of the own fields makes no PATCH. */
+/**
+ * Changes a pull request's own fields, then the mirrored ones. A patch that names none of the own fields makes no PATCH.
+ * `boardsClient` puts it on boards (the organization token); it defaults to `client`.
+ */
 export async function updatePullRequest(
 	client: GitHubClient,
 	repo: string,
 	number: number,
-	patch: PullRequestPatch
+	patch: PullRequestPatch,
+	boardsClient: GitHubClient = client
 ): Promise<PullRequestResult> {
 	const own: Record<string, string> = {};
 	if (patch.title !== undefined) own.title = patch.title;
@@ -159,7 +169,7 @@ export async function updatePullRequest(
 	const raw = Object.keys(own).length
 		? await client.pulls.updatePullRequest(repo, number, own)
 		: await client.pulls.getPullRequest(repo, number);
-	const dropped = await applyFields(client, repo, raw, patch);
+	const dropped = await applyFields(client, repo, raw, patch, boardsClient);
 	return { pullRequest: toPullRequest(raw), created: false, draft: raw.draft ?? false, dropped };
 }
 
