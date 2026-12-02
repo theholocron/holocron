@@ -11,7 +11,8 @@ let recording = false;
 /**
  * Record one command run (spec `tech-discord-notifications-v2`, step 6). Every run is one `command_run` event through
  * the CLI's logger, which ships to Axiom when a dataset and token are set. An agent's run (or any run, with
- * `notifications.commandLog: "all"`) is also posted as one line to the `agent-log` channel. The whole path (the
+ * `notifications.commandLog: "all"`) is also posted as one line to the `agent-log` channel, or, when the run has a command thread open (step 7), as that
+ * thread's last post. The whole path (the
  * logger's flush, the config read, the plugin load and the post) waits at most {@link COMMAND_LOG_POST_TIMEOUT_MS}.
  *
  * It never throws and never touches the exit code or the command's output: a missing provider or webhook, a refusal, a
@@ -50,8 +51,13 @@ async function record(input: CommandRunInput, deps: CommandRunDeps): Promise<voi
 	);
 	// The logger's transport sends in a worker thread: without this the process can exit before the line leaves.
 	const flushed = deps.logger.flush().catch(() => undefined);
-	const mode = await deps.mode();
-	if (mode !== "off" && (mode === "all" || input.actor.actor === "agent")) await deps.post(commandRunLine(input));
+	const line = commandRunLine(input);
+	// Step 7: when the run has a thread open, the line is its last post and is not posted a second time.
+	const threaded = deps.thread ? await deps.thread.finish(line) : false;
+	if (!threaded) {
+		const mode = await deps.mode();
+		if (mode !== "off" && (mode === "all" || input.actor.actor === "agent")) await deps.post(line);
+	}
 	await flushed;
 }
 

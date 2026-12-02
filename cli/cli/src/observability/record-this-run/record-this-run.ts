@@ -1,21 +1,51 @@
 import { repoSlug } from "../../credentials-environments/index.js";
+import { commandPath } from "../command-path/index.js";
+import type { CommandRunDepsInput } from "../command-run-deps/index.js";
 import { createCommandRunDeps } from "../command-run-deps/index.js";
 import { detectActor } from "../detect-actor/index.js";
+import { isInfoRun } from "../is-info-run/index.js";
+import { setLogTap } from "../log-tap/index.js";
 import { getLogger } from "../logger/index.js";
 import { recordCliRun } from "../record-cli-run/index.js";
-import type { ThisRunInput } from "./record-this-run.type.js";
+import type { ThisRun, ThisRunInput, ThisRunStart } from "./record-this-run.type.js";
+
+/** The CLI's logger as it is when a line is written: a handler may rebuild the root logger after the command starts. */
+const currentLogger: CommandRunDepsInput["logger"] = {
+	info: (objOrMsg: Record<string, unknown> | string, msg?: string) =>
+		(getLogger().info as (a: Record<string, unknown> | string, b?: string) => void)(objOrMsg, msg),
+	flush: () => getLogger().flush(),
+};
 
 /**
- * Record the command that just ended with the real logger, environment, clock, git remote and plugin loader. This is
- * the one call `cli.ts` makes; the parts are tested apart (`recordCliRun()` and `recordCommandRun()`).
+ * Start recording the command that is about to run, with the real logger, environment, clock, git remote and plugin
+ * loader. Besides keeping what `recordThisRun()` needs, this is where the run's Discord thread opens (step 7, spec
+ * `tech-discord-notifications-v2`), in the background, so the command's own log lines can stream into it. A `--help` or
+ * `--version` run starts nothing.
  *
- * @param input - The finished command.
+ * @param start - The command as it starts.
+ * @returns What `cli.ts` calls once the command has ended.
  */
-export function recordThisRun(input: ThisRunInput): Promise<void> {
-	return recordCliRun(input, {
-		record: createCommandRunDeps({ cwd: input.cwd, org: input.org, logger: getLogger() }),
-		actor: detectActor(),
-		now: Date.now,
-		repo: (cwd) => repoSlug(cwd).catch(() => undefined),
-	});
+export function startThisRun(start: ThisRunStart): ThisRun {
+	const actor = detectActor();
+	const record = isInfoRun(start.args)
+		? undefined
+		: createCommandRunDeps({
+				cwd: start.cwd,
+				org: start.org,
+				command: commandPath(start.words),
+				actor,
+				logger: currentLogger,
+			});
+	return {
+		async record(input: ThisRunInput): Promise<void> {
+			if (!record) return;
+			await recordCliRun(input, {
+				record,
+				actor,
+				now: Date.now,
+				repo: (cwd) => repoSlug(cwd).catch(() => undefined),
+			});
+			setLogTap(undefined);
+		},
+	};
 }

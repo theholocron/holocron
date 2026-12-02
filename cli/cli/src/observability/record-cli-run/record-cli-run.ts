@@ -1,11 +1,9 @@
 import { commandFlagNames } from "../command-flag-names/index.js";
 import { isCommandLogSkipped } from "../command-log-skipped/index.js";
 import { commandPath } from "../command-path/index.js";
+import { isInfoRun } from "../is-info-run/index.js";
 import { recordCommandRun } from "../record-command-run/index.js";
 import type { CliRunDeps, CliRunInput } from "./record-cli-run.type.js";
-
-/** Arguments that print help or the version instead of running a command. */
-const INFO_FLAGS = new Set(["--help", "-h", "--version", "-v"]);
 
 /**
  * Record the command that just ended (spec `tech-discord-notifications-v2`, step 6): the one call `cli.ts` makes after
@@ -19,8 +17,7 @@ const INFO_FLAGS = new Set(["--help", "-h", "--version", "-v"]);
 export async function recordCliRun(input: CliRunInput, deps: CliRunDeps): Promise<void> {
 	try {
 		const command = commandPath(input.words);
-		if (input.args.some((arg) => INFO_FLAGS.has(arg)) || deps.record.disabled || isCommandLogSkipped(command))
-			return;
+		if (isInfoRun(input.args) || deps.record.disabled || isCommandLogSkipped(command)) return;
 		await recordCommandRun(
 			{
 				command,
