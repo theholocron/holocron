@@ -32,12 +32,15 @@ It reads each channel first and counts, then asks, then edits one message at a t
 - A message is edited only when it has at least one embed and every embed is a link preview Discord drew (type `link`, `article`, `image`, `video` or `gifv`), and it does not hide its embeds already.
 - A message with an embed that someone built on purpose (type `rich`, such as the relay's Cloudflare, Vercel and Dependabot posts), or with an embed of a type it does not know, is never touched, even beside a link preview: the flag hides every embed of a message, so it would destroy the intended one. These are counted as "left alone".
 - A message with no embed is not touched.
+- A message written by a webhook of a different app (GitHub's own Discord integration, for one) is never touched either; these are counted as "left alone (a webhook this app did not make)".
 
 Running it again finds nothing to do. It prints channel names, counts and message ids, never a message's text, a link or a token.
 
 ## Permissions and limits
 
-The bot can set the flag on a message it did not write only with **Manage Messages**. `setup`'s invite link does not ask for it, since cleaning up is a choice of one run; when Discord refuses (403) the channel's row fails, names the permission and gives an invite link that carries it, and the run goes on to the next channel. Re-invite the bot with the link (it updates the role in place) and run the command again.
+Who may edit a message depends on who wrote it. The posts in `#alerts`, `#releases`, `#deploys` and `#sync` were written by webhooks, and Discord does not let a bot edit a message another user or webhook wrote, whatever permissions the bot holds (error `50005`, "Cannot edit a message authored by another user"). So a webhook's message is edited **through the webhook that wrote it** (`PATCH /webhooks/{id}/{token}/messages/{message}` with only the flags), using the webhooks this application made, which the bot reads once per channel with Manage Webhooks, a permission it already keeps. A message from a webhook another app made cannot be edited this way and is left alone. A message that has gone since it was read is counted as "already gone".
+
+**Manage Messages** matters only for a message a person wrote (the bot's own needs nothing). `setup`'s invite link does not ask for it, since cleaning up is a choice of one run. When Discord refuses that edit with a missing-permission error (`50013`) the channel's row fails, names the permission and gives an invite link that carries it; re-invite the bot with it (the role updates in place) and run the command again. Any other refusal is reported in Discord's own words, with its code, and is not guessed to be a permission. If the channel's webhooks cannot be listed, the webhook messages are counted as not edited and the row fails saying so.
 
 When Discord asks the bot to slow down (429) the client waits out a short limit itself; a long one stops that channel with the count of messages left, and the next run continues where this one stopped. A channel that cannot be read (a name that is not a text channel of the server, such as a forum) is a failing row and the rest are still cleaned. The command exits 1 when any row failed.
 
@@ -53,4 +56,4 @@ When Discord asks the bot to slow down (429) the client waits out a short limit 
 
 It asks once, after the counts, naming the channels and the number of messages. Without a terminal and without `--yes` it stops with a message instead.
 
-A provider that can do this has the optional `Notifications` method `hideLinkPreviews({ channel, limit, dryRun })`, which returns counts (`read`, `toHide`, `hidden`, `skipped`, `failed`, `left`), the first message ids and, when it stopped early, why; Discord has it.
+A provider that can do this has the optional `Notifications` method `hideLinkPreviews({ channel, limit, dryRun })`, which returns counts (`read`, `toHide`, `hidden`, `skipped`, `failed`, `left`, and `foreign` and `gone` when there are any), the first message ids and, when it stopped early, why; Discord has it.

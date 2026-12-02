@@ -206,6 +206,42 @@ describe("runCleanupEmbeds", () => {
 		expect(lines.at(-1)).toBe("0 ok, 1 fail, 0 skipped");
 	});
 
+	it("says a webhook this app did not make is left alone, apart from an embed built on purpose", async () => {
+		const fn = hider((input) =>
+			input.dryRun
+				? result({ toHide: 3, skipped: 2, foreign: 4, gone: 0 })
+				: result({ toHide: 3, hidden: 2, gone: 1, skipped: 2, foreign: 4, ids: ["1", "2"] })
+		);
+		const { run, lines } = setup(fakeNotifications(fn), { dryRun: true, channels: ["alerts"] });
+		await run();
+		const text = lines.join("\n");
+		expect(text).toContain("2 left alone (an embed built on purpose)");
+		expect(text).toContain("4 left alone (a webhook this app did not make)");
+		expect(text).not.toContain("already gone");
+		const real = setup(fakeNotifications(fn), { yes: true, channels: ["alerts"] });
+		await real.run();
+		expect(real.lines.join("\n")).toContain("4 left alone (a webhook this app did not make)");
+	});
+
+	it("counts a message that was already gone", async () => {
+		const fn = hider(() => result({ toHide: 3, gone: 2 }));
+		const { run, lines } = setup(fakeNotifications(fn), { dryRun: true, channels: ["alerts"] });
+		await run();
+		expect(lines.join("\n")).toContain("2 already gone");
+	});
+
+	it("fails the reading row, before any question, for messages the provider cannot edit", async () => {
+		const problem =
+			"could not read the webhooks of #alerts (403), so 2 messages written by a webhook were not edited";
+		const fn = hider(() => result({ toHide: 0, failed: 2, problem }));
+		const { run, lines } = setup(fakeNotifications(fn), { yes: true, channels: ["alerts"] });
+		const report = await run();
+		expect(report.status).toBe("fail");
+		expect(lines.join("\n")).toContain(problem);
+		const bare = hider(() => result({ toHide: 0, failed: 1 }));
+		expect((await setup(fakeNotifications(bare), { yes: true, channels: ["alerts"] }).run()).status).toBe("fail");
+	});
+
 	it("reports a rate limit as a failing row with the count left, without a crash", async () => {
 		const fn = hider((input) =>
 			input.dryRun ? undefined : result({ hidden: 1, left: 2, stopped: "rate-limited", problem: "slow down" })

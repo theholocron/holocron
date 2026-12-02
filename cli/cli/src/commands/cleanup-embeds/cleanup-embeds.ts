@@ -51,6 +51,8 @@ function describe(result: HideLinkPreviewsResult, verb: string): string {
 		result.toHide === 0 ? "nothing to hide" : `${verb} ${plural(result.toHide, "message")}`,
 	];
 	if (result.skipped > 0) parts.push(`${result.skipped} left alone (an embed built on purpose)`);
+	if (result.foreign) parts.push(`${result.foreign} left alone (a webhook this app did not make)`);
+	if (result.gone) parts.push(`${result.gone} already gone`);
 	return parts.join(", ");
 }
 
@@ -98,7 +100,13 @@ export async function runCleanupEmbeds(input: RunCleanupEmbedsInput): Promise<Cl
 		try {
 			const result = await hide({ channel, limit, dryRun: true });
 			reads.push({ channel, result });
-			readRows.push({ ...row, status: "skip", detail: describe(result, "would hide previews of") });
+			const detail = describe(result, "would hide previews of");
+			// A message the provider already knows it cannot edit (its webhooks could not be read) is a failure now, not after the question.
+			readRows.push(
+				result.failed > 0
+					? { ...row, status: "fail", detail, problems: result.problem ? [result.problem] : [] }
+					: { ...row, status: "skip", detail }
+			);
 		} catch (err) {
 			const message = errorMessage(err);
 			reads.push({ channel });

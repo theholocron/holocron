@@ -95,6 +95,42 @@ describe("webhooks.execute", () => {
 	});
 });
 
+describe("webhooks.editMessage", () => {
+	it("PATCH /webhooks/:id/:token/messages/:id with only the flags", async () => {
+		const { client, calls } = makeClient([{ body: { id: "m1", flags: 4 } }]);
+		await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
+		expect(calls[0]).toMatchObject({
+			method: "PATCH",
+			url: `${BASE}/webhooks/w1/tok/messages/m1`,
+			body: { flags: 4 },
+		});
+		expect(calls[0]?.headers.authorization).toBeUndefined();
+	});
+
+	it("throws ProviderApiError with the status on a non-2xx answer, and never names the token", async () => {
+		const { client } = makeClient([{ status: 404, body: { message: "Unknown Message", code: 10008 } }]);
+		const err = await client.webhooks.editMessage("w1", "secret-tok", "m1", { flags: 4 }).catch((e: unknown) => e);
+		expect((err as Error).name).toBe("ProviderApiError");
+		expect((err as { status: number }).status).toBe(404);
+		expect((err as Error).message).not.toMatch(/secret-tok/);
+	});
+
+	it("wraps a transport failure as ProviderApiError with status 0", async () => {
+		const fetch = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+		const client = createDiscordClient({ baseUrl: BASE, fetch: fetch as unknown as typeof globalThis.fetch });
+		const err = await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 }).catch((e: unknown) => e);
+		expect((err as { status: number }).status).toBe(0);
+		expect((err as Error).message).toMatch(/PATCH \/webhooks failed/);
+	});
+
+	it("stringifies a non-Error throw in the transport-failure message", async () => {
+		const fetch = vi.fn().mockRejectedValue("plain string boom");
+		const client = createDiscordClient({ baseUrl: BASE, fetch: fetch as unknown as typeof globalThis.fetch });
+		const err = await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 }).catch((e: unknown) => e);
+		expect((err as Error).message).toMatch(/plain string boom/);
+	});
+});
+
 describe("parseWebhookUrl", () => {
 	it("parses id and token out of a real Discord webhook URL", () => {
 		expect(parseWebhookUrl("https://discord.com/api/webhooks/123456789/abcDEF-token")).toEqual({
