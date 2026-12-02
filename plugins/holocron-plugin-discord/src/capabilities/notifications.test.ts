@@ -3744,6 +3744,54 @@ describe("DiscordNotifications.ensureApplication", () => {
 		expect(already.calls).toHaveLength(1);
 	});
 
+	it("switches the Message Content Intent on through bit 19, keeping the members bit and the others", async () => {
+		const { notifs, calls } = makeProvisioner([app({ flags: 64 | 32768 }), app({ flags: 64 | 32768 | 524288 })]);
+		expect(await notifs.ensureApplication({ intents: { messageContent: true } })).toEqual({
+			updated: ["message content intent"],
+		});
+		expect(calls[1]).toMatchObject({ method: "PATCH", body: { flags: 64 | 32768 | 524288 } });
+	});
+
+	it("leaves the Message Content Intent alone when it is on, bit 19 or the plain bit 18", async () => {
+		const limited = makeProvisioner([app({ flags: 524288 })]);
+		expect(await limited.notifs.ensureApplication({ intents: { messageContent: true } })).toEqual({ updated: [] });
+		const plain = makeProvisioner([app({ flags: 262144 })]);
+		expect(await plain.notifs.ensureApplication({ intents: { messageContent: true } })).toEqual({ updated: [] });
+		expect(limited.calls).toHaveLength(1);
+	});
+
+	it("switches the Message Content Intent off by clearing bit 19 only", async () => {
+		const { notifs, calls } = makeProvisioner([app({ flags: 64 | 32768 | 524288 }), app({ flags: 64 | 32768 })]);
+		expect((await notifs.ensureApplication({ intents: { messageContent: false } })).updated).toEqual([
+			"message content intent",
+		]);
+		expect(calls[1]).toMatchObject({ body: { flags: 64 | 32768 } });
+	});
+
+	it("sets both intents in one request", async () => {
+		const { notifs, calls } = makeProvisioner([app({ flags: 64 }), app({ flags: 64 | 32768 | 524288 })]);
+		expect(await notifs.ensureApplication({ intents: { members: true, messageContent: true } })).toEqual({
+			updated: ["intents", "message content intent"],
+		});
+		expect(calls.filter((c) => c.method === "PATCH")).toHaveLength(1);
+		expect(calls[1]).toMatchObject({ body: { flags: 64 | 32768 | 524288 } });
+	});
+
+	it("changes one intent without disturbing the other when only one differs", async () => {
+		const { notifs, calls } = makeProvisioner([app({ flags: 524288 }), app({ flags: 524288 | 32768 })]);
+		expect(await notifs.ensureApplication({ intents: { members: true, messageContent: true } })).toEqual({
+			updated: ["intents"],
+		});
+		expect(calls[1]).toMatchObject({ body: { flags: 524288 | 32768 } });
+	});
+
+	it("says so when Discord does not keep the Message Content Intent", async () => {
+		const { notifs } = makeProvisioner([app({ flags: 0 }), app({ flags: 0 })]);
+		await expect(notifs.ensureApplication({ intents: { messageContent: true } })).rejects.toThrow(
+			/message content intent but Discord did not keep it/
+		);
+	});
+
 	it("says so when Discord does not keep the intent", async () => {
 		const { notifs } = makeProvisioner([app({ flags: 0 }), app({ flags: 0 })]);
 		await expect(notifs.ensureApplication({ intents: { members: true } })).rejects.toThrow(/did not keep it/);
@@ -3752,6 +3800,13 @@ describe("DiscordNotifications.ensureApplication", () => {
 	it("treats an answer with no flags at all as not having kept the intent", async () => {
 		const { notifs } = makeProvisioner([app({ flags: 0 }), app({ flags: undefined })]);
 		await expect(notifs.ensureApplication({ intents: { members: true } })).rejects.toThrow(/did not keep it/);
+	});
+
+	it("treats an answer with no flags at all as not having kept the Message Content Intent", async () => {
+		const { notifs } = makeProvisioner([app({ flags: 0 }), app({ flags: undefined })]);
+		await expect(notifs.ensureApplication({ intents: { messageContent: true } })).rejects.toThrow(
+			/message content intent but Discord did not keep it/
+		);
 	});
 
 	it("reports redirect URIs that are not registered as things to do by hand, and writes nothing for them", async () => {
@@ -3915,7 +3970,7 @@ describe("DiscordNotifications — reading the application and @everyone back", 
 			termsUrl: "https://x.test/terms",
 			privacyUrl: "https://x.test/privacy",
 			roleConnectionsUrl: "https://x.test/roles",
-			intents: { members: false },
+			intents: { members: false, messageContent: false },
 			redirectUris: [],
 		});
 	});
@@ -3923,7 +3978,11 @@ describe("DiscordNotifications — reading the application and @everyone back", 
 	it("leaves out what the application does not have", async () => {
 		const { notifs } = makeProvisioner([{ body: [] }, { body: { id: "9", name: "holonet" } }]);
 		const found = await notifs.inspect({ application: { tags: ["a"] } });
-		expect(found.application).toEqual({ tags: [], intents: { members: false }, redirectUris: [] });
+		expect(found.application).toEqual({
+			tags: [],
+			intents: { members: false, messageContent: false },
+			redirectUris: [],
+		});
 	});
 
 	it("reports a failed read of the application on its own", async () => {
@@ -4075,6 +4134,28 @@ describe("application intents and redirect URIs in inspect and validateLayout", 
 			intents: { members: true },
 			redirectUris: ["http://localhost:53682/callback"],
 		});
+	});
+
+	it("inspect reports the Message Content Intent from bit 19 or the plain bit", async () => {
+		for (const [flags, on] of [
+			[524288, true],
+			[262144, true],
+			[32768, false],
+		] as const) {
+			const { notifs } = makeProvisioner([{ body: [] }, { body: { id: "9", name: "h", flags } }]);
+			const found = await notifs.inspect({ application: { intents: { messageContent: true } } });
+			expect(found.application?.intents?.messageContent).toBe(on);
+		}
+	});
+
+	it("validateLayout refuses an intent that is not true or false", () => {
+		const { notifs } = makeProvisioner([]);
+		expect(notifs.validateLayout({ application: { intents: { messageContent: "yes" as never } } })).toMatch(
+			/intents.messageContent` must be true or false/
+		);
+		expect(
+			notifs.validateLayout({ application: { intents: { members: true, messageContent: false } } })
+		).toBeUndefined();
 	});
 
 	it("inspect reports the intent off and no redirects when the application has none", async () => {

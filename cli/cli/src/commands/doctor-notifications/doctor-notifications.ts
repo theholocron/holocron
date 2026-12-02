@@ -700,6 +700,14 @@ export async function runDoctorNotifications(input: RunDoctorNotificationsInput)
 						`the Server Members Intent is ${have.intents?.members ? "on" : "off"} but the layout says ${wantApp.intents.members ? "on" : "off"} (\`holocron setup notifications\` changes it)`
 					);
 				}
+				if (
+					wantApp.intents?.messageContent !== undefined &&
+					(have.intents?.messageContent ?? false) !== wantApp.intents.messageContent
+				) {
+					appProblems.push(
+						`the Message Content Intent is ${have.intents?.messageContent ? "on" : "off"} but the layout says ${wantApp.intents.messageContent ? "on" : "off"} (\`holocron setup notifications\` changes it)`
+					);
+				}
 				// Sign-in needs a registered redirect: what the layout names, else where the link flow would come back to now.
 				const needsLink = (layout.roles ?? []).some((r) => r.team);
 				const wantRedirects =

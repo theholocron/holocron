@@ -3297,11 +3297,16 @@ export interface NotificationsApplicationLayout {
 	roleConnectionsUrl?: string;
 	/**
 	 * Privileged intents the bot needs. `members` lets it list who is in the server, which `sync roles` needs to
-	 * find who holds a role. `true` switches it on from code; `false` switches it off.
+	 * find who holds a role; `messageContent` lets it read message text. `true` switches one on from code; `false` switches it off.
 	 */
 	intents?: {
 		/** The server members intent: lets the bot list who is in the server. */
 		members?: boolean;
+		/**
+		 * The message content intent: lets the bot read the text, embeds and attachments of messages in the server,
+		 * which `sync releases` (it looks for its marker in a post) and `cleanup embeds` need.
+		 */
+		messageContent?: boolean;
 	};
 	/**
 	 * OAuth2 redirect URIs that must be registered, for `link account`. The provider's API does not allow

@@ -69,8 +69,10 @@ export default {
 		tags: ["automation", "notifications", "devops", "developer tools", "github"],
 		termsUrl: "https://docs.theholocron.dev/holocron/legal/terms/",
 		privacyUrl: "https://docs.theholocron.dev/holocron/legal/privacy/",
-		// Lists who is in the server, which `sync-roles` needs to find who holds a role.
-		intents: { members: true },
+		// Members lists who is in the server, which `sync-roles` needs to find who holds a role. Message content
+		// lets the bot read message text and embeds, which `sync releases` (it looks for its marker in a post)
+		// and `cleanup embeds` need.
+		intents: { members: true, messageContent: true },
 	},
 	// Where `link account` signs members in: Sentinel when it answers, otherwise this machine.
 	links: { hostedUrl: `https://sentinel.${domain}` },
