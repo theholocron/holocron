@@ -41,7 +41,12 @@ export class OpCredentials implements Credentials {
 	 * any other failure (not signed in, a prompt that timed out) is thrown at once.
 	 */
 	async read(environment: string): Promise<Record<string, string>> {
-		return parseDotenv((await this.list(environment, ["--reveal"])).stdout);
+		return this.readSync(environment);
+	}
+
+	/** {@link read} without waiting: `op` is run synchronously, so the CLI can read the Environment on the first lookup that needs it. */
+	readSync(environment: string): Record<string, string> {
+		return parseDotenv(this.list(environment, ["--reveal"]).stdout);
 	}
 
 	/**
@@ -50,7 +55,7 @@ export class OpCredentials implements Credentials {
 	 * `concealed` flag that says secret from variable. Tries the same spellings as `read`.
 	 */
 	async inspect(environment: string): Promise<CredentialsInspection> {
-		const { name, stdout } = await this.list(environment, [], "json");
+		const { name, stdout } = this.list(environment, [], "json");
 		const entries = parseEnvironmentJson(stdout);
 		return {
 			environment: name,
@@ -59,11 +64,11 @@ export class OpCredentials implements Credentials {
 		};
 	}
 
-	private async list(
+	private list(
 		environment: string,
 		flags: string[],
 		format: "dotenv" | "json" = "dotenv"
-	): Promise<{ name: string; stdout: string }> {
+	): { name: string; stdout: string } {
 		const tried = spellings(environment);
 		for (const name of tried) {
 			const result = this.shell.run(["environment", "secret", "list", name, ...flags, `--format=${format}`], {

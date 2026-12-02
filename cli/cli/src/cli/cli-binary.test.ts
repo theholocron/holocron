@@ -1,3 +1,5 @@
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -170,6 +172,28 @@ describe.concurrent("holocron (the built CLI)", () => {
 			expect(run.code).toBe(1);
 			expect(run.stderr).toMatch(/changes things on comlink/);
 			expect(run.stderr).toContain("--yes");
+		});
+	});
+
+	describe("credentials are read lazily (#2864)", () => {
+		it("a probe that needs no token never asks `op` for a value", async () => {
+			const dir = mkdtempSync(join(tmpdir(), "holocron-fake-op-"));
+			const log = join(dir, "calls.log");
+			writeFileSync(join(dir, "op"), `#!/bin/sh\necho "$@" >> "${log}"\nexit 1\n`);
+			chmodSync(join(dir, "op"), 0o755);
+			const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+			const run = await runCli(["probe", "specs", "check", "--cwd", repoRoot], {
+				env: { PATH: `${dir}:${process.env.PATH ?? ""}` },
+			});
+			expect(run.code).toBe(0);
+			const calls = (() => {
+				try {
+					return readFileSync(log, "utf8");
+				} catch {
+					return "";
+				}
+			})();
+			expect(calls).not.toMatch(/--reveal|environment/);
 		});
 	});
 });

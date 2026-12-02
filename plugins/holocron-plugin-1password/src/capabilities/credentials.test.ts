@@ -116,3 +116,11 @@ describe("OpCredentials.inspect", () => {
 		await expect(credentials.inspect("holocron")).rejects.toThrow('"holocron", "Holocron", "HOLOCRON"');
 	});
 });
+
+describe("OpCredentials.readSync", () => {
+	it("reads the same variables as `read`, without waiting", () => {
+		const { credentials, calls } = makeCredentials([{ status: 0, stdout: "A=1" }]);
+		expect(credentials.readSync("Holocron")).toEqual({ A: "1" });
+		expect(calls[0]?.args).toContain("--reveal");
+	});
+});
