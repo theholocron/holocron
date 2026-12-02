@@ -61,7 +61,11 @@ describe("readFailedJobs", () => {
 			},
 			{ id: 3, name: "build", conclusion: "failure", html_url: "https://github.com/o/r/actions/runs/500/job/3" },
 		]);
-		const result = await readFailedJobs({ client: c, repo: "o/r", runs: [run(1), run(2), run(3), run(4)] });
+		const result = await readFailedJobs({
+			client: c,
+			repo: "o/r",
+			runs: [run(1), run(2), run(3), run(4), run(5, { details_url: undefined })],
+		});
 		expect(listJobs).toHaveBeenCalledTimes(1);
 		expect(listJobs).toHaveBeenCalledWith("o/r", "500");
 		expect(result.runId).toBe("500");
@@ -70,6 +74,7 @@ describe("readFailedJobs", () => {
 			{ name: "check-2", url: "https://github.com/o/r/actions/runs/500/job/2" },
 			{ name: "check-3", url: "https://github.com/o/r/actions/runs/500/job/3" },
 			{ name: "check-4", url: "https://github.com/o/r/actions/runs/500/job/4" },
+			{ name: "check-5", url: "https://github.com/check/5" },
 		]);
 	});
 
