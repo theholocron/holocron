@@ -152,17 +152,21 @@ jobs:
           where="on $BRANCH"
           if [ "$EVENT" = "pull_request" ]; then where="for a pull request ($BRANCH)"; fi
           text="✅ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) succeeded $where — <$URL>"
-          # What was deployed: the environment URL of the newest successful status of the newest deployment of this
-          # commit. The URL is text someone else set, so it is read through jq into a variable, never into the script, and
-          # used only if it is one https URL with no space, control character or angle bracket. Anything else, or any
+          # What was deployed: the environment URL of the newest status of the newest deployment of this commit that is
+          # a success with a URL (the run does not name its deployment, so a commit deployed to two environments gets one). The URL is text someone else set, so it is read through jq into a variable, never into the
+          # script, and used only if it is one https URL with no space, control character or angle bracket. Anything else, or any
           # failure, leaves the line above and a notice: a notification problem never fails the run it reports on.
           deployed=""
-          id=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${SHA}&per_page=20" 2>/dev/null |
-            jq -r 'max_by(.created_at) | .id // empty' 2>/dev/null) || id=""
-          if [[ "$id" =~ ^[0-9]+$ ]]; then
+          ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${SHA}&per_page=20" 2>/dev/null |
+            jq -r 'sort_by(.created_at) | reverse | .[:5][] | .id' 2>/dev/null) || ids=""
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]] || continue
+            # Only the newest status of a deployment says what it is now: a newer failure or `inactive` (a replaced or
+            # deleted preview) means this deployment has no link, and the next older deployment is tried.
             deployed=$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses?per_page=30" 2>/dev/null |
-              jq -r '[.[] | select(.state == "success" and ((.environment_url // "") != ""))] | max_by(.created_at) | .environment_url // empty' 2>/dev/null) || deployed=""
-          fi
+              jq -r 'max_by(.created_at) | select(.state == "success") | .environment_url // empty' 2>/dev/null) || deployed=""
+            [ -n "$deployed" ] && break
+          done
           link='^https://[^[:space:][:cntrl:]<>]+$'
           if [ -z "$deployed" ]; then
             echo "::notice::No deployment URL found for $SHA, so the post has no link."

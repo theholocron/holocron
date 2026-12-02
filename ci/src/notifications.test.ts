@@ -161,7 +161,7 @@ function deployedScript(): string {
 type Reply = string | null;
 
 /** Run the deployed job's script with a fake `gh` that answers the deployments and the statuses calls separately. */
-function runDeployed(deployments: Reply, statuses: Reply, event = "push") {
+function runDeployed(deployments: Reply, statuses: Reply, event = "push", byId: Record<number, string> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "notifications-"));
 	dirs.push(dir);
 	const out = join(dir, "output");
@@ -169,10 +169,11 @@ function runDeployed(deployments: Reply, statuses: Reply, event = "push") {
 	const canary = join(dir, "canary");
 	writeFileSync(join(dir, "deployments.json"), deployments ?? "");
 	writeFileSync(join(dir, "statuses.json"), statuses ?? "");
+	for (const [id, list] of Object.entries(byId)) writeFileSync(join(dir, `statuses-${id}.json`), list);
 	const answer = (reply: Reply, file: string) => (reply === null ? "exit 1" : `cat "${join(dir, file)}"`);
 	writeFileSync(
 		join(dir, "gh"),
-		`#!/bin/bash\nprintf '%s\\n' "$2" >> "${asked}"\ncase "$2" in\n*/statuses*) ${answer(statuses, "statuses.json")} ;;\n*) ${answer(deployments, "deployments.json")} ;;\nesac\n`
+		`#!/bin/bash\nprintf '%s\\n' "$2" >> "${asked}"\ncase "$2" in\n*/deployments/*/statuses*) f="${dir}/statuses-$(echo "$2" | cut -d/ -f5).json"; if [ -f "$f" ]; then cat "$f"; else ${answer(statuses, "statuses.json")}; fi ;;\n*) ${answer(deployments, "deployments.json")} ;;\nesac\n`
 	);
 	chmodSync(join(dir, "gh"), 0o755);
 	writeFileSync(out, "");
@@ -223,15 +224,12 @@ describe("platform.notifications.yml deployed job", () => {
 });
 
 describe.skipIf(!hasJq)("deploy message link", () => {
-	it("adds the newest successful status's URL in angle brackets, from the newest deployment of the commit", () => {
+	it("adds the newest status's URL in angle brackets, from the newest deployment of the commit", () => {
 		const r = runDeployed(
 			deployments,
 			statuses(
 				status("success", "https://old.example.com", "2026-01-02T00:00:00Z"),
-				status("success", "https://pr-1.example.com/app", "2026-01-02T00:05:00Z"),
-				status("failure", "https://failed.example.com", "2026-01-02T00:09:00Z"),
-				status("success", null, "2026-01-02T00:10:00Z"),
-				status("success", "", "2026-01-02T00:11:00Z")
+				status("success", "https://pr-1.example.com/app", "2026-01-02T00:05:00Z")
 			)
 		);
 		expect(r.code).toBe(0);
@@ -239,6 +237,41 @@ describe.skipIf(!hasJq)("deploy message link", () => {
 		expect(r.asked).toBe(
 			"repos/o/r/deployments?sha=abc123&per_page=20\nrepos/o/r/deployments/2/statuses?per_page=30\n"
 		);
+	});
+
+	it("does not use an older URL when the newest status is a failure, inactive or has no URL", () => {
+		for (const newest of [
+			status("failure", "https://failed.example.com", "2026-01-02T00:09:00Z"),
+			status("inactive", "https://gone.example.com", "2026-01-02T00:09:00Z"),
+			status("success", null, "2026-01-02T00:10:00Z"),
+			status("success", "", "2026-01-02T00:11:00Z"),
+		]) {
+			const r = runDeployed(
+				deployments,
+				statuses(status("success", "https://old.example.com", "2026-01-02T00:00:00Z"), newest)
+			);
+			expect(r.text).toBe(base);
+			expect(r.stdout).toContain("::notice::No deployment URL");
+		}
+	});
+
+	it("tries an older deployment when the newest has no link", () => {
+		const r = runDeployed(deployments, null, "push", {
+			2: statuses(status("failure", null, "2026-01-02T00:00:00Z")),
+			1: statuses(status("success", "https://one.example.com", "2026-01-01T00:00:00Z")),
+		});
+		expect(r.text).toBe(`${base} · deployed to <https://one.example.com>`);
+		expect(r.asked).toBe(
+			"repos/o/r/deployments?sha=abc123&per_page=20\nrepos/o/r/deployments/2/statuses?per_page=30\nrepos/o/r/deployments/1/statuses?per_page=30\n"
+		);
+	});
+
+	it("looks at no more than five deployments", () => {
+		const many = JSON.stringify(
+			Array.from({ length: 8 }, (_, i) => ({ id: i + 1, created_at: `2026-01-0${i + 1}T00:00:00Z` }))
+		);
+		const r = runDeployed(many, statuses(status("failure", null, "2026-01-02T00:00:00Z")));
+		expect(r.asked.trim().split("\n")).toHaveLength(6);
 	});
 
 	it("says it is for a pull request when the run was one", () => {
