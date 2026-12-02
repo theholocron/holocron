@@ -2,7 +2,7 @@ import { isCommandLogSkipped } from "../command-log-skipped/index.js";
 import { commandRunLine } from "../command-run-line/index.js";
 import type { CommandRunDeps, CommandRunInput } from "./record-command-run.type.js";
 
-/** How long a post may take before the CLI stops waiting for it (spec `tech-discord-notifications-v2`, step 6). */
+/** How long recording may take before the CLI stops waiting for it (spec `tech-discord-notifications-v2`, step 6). */
 export const COMMAND_LOG_POST_TIMEOUT_MS = 2000;
 
 /** True while a record is being made, so a post that somehow runs a command cannot record itself again. */
@@ -11,8 +11,8 @@ let recording = false;
 /**
  * Record one command run (spec `tech-discord-notifications-v2`, step 6). Every run is one `command_run` event through
  * the CLI's logger, which ships to Axiom when a dataset and token are set. An agent's run (or any run, with
- * `notifications.commandLog: "all"`) is also posted as one line to the `agent-log` channel, waiting at most
- * {@link COMMAND_LOG_POST_TIMEOUT_MS}.
+ * `notifications.commandLog: "all"`) is also posted as one line to the `agent-log` channel. The whole path (the
+ * logger's flush, the config read, the plugin load and the post) waits at most {@link COMMAND_LOG_POST_TIMEOUT_MS}.
  *
  * It never throws and never touches the exit code or the command's output: a missing provider or webhook, a refusal, a
  * timeout and a thrown error all end quietly. Nothing is recorded in CI or under test, for the commands in
@@ -25,22 +25,7 @@ export async function recordCommandRun(input: CommandRunInput, deps: CommandRunD
 	if (recording || deps.disabled || isCommandLogSkipped(input.command)) return;
 	recording = true;
 	try {
-		deps.logger.info(
-			{
-				event: "command_run",
-				command: input.command,
-				flags: [...input.flags],
-				repo: input.repo,
-				exit_code: input.exitCode,
-				duration_ms: input.durationMs,
-				actor: input.actor.actor,
-				agent: input.actor.agent,
-			},
-			"command run"
-		);
-		const mode = await deps.mode();
-		if (mode === "off" || (mode === "agents" && input.actor.actor !== "agent")) return;
-		await postWithin(deps.post(commandRunLine(input)), COMMAND_LOG_POST_TIMEOUT_MS);
+		await within(record(input, deps), COMMAND_LOG_POST_TIMEOUT_MS);
 	} catch {
 		// Recording is best effort: it must not change a command's result.
 	} finally {
@@ -48,8 +33,30 @@ export async function recordCommandRun(input: CommandRunInput, deps: CommandRunD
 	}
 }
 
+/** The work of one record: log the event, start flushing the logger, read the setting and post when it says to. */
+async function record(input: CommandRunInput, deps: CommandRunDeps): Promise<void> {
+	deps.logger.info(
+		{
+			event: "command_run",
+			command: input.command,
+			flags: [...input.flags],
+			repo: input.repo,
+			exit_code: input.exitCode,
+			duration_ms: input.durationMs,
+			actor: input.actor.actor,
+			agent: input.actor.agent,
+		},
+		"command run"
+	);
+	// The logger's transport sends in a worker thread: without this the process can exit before the line leaves.
+	const flushed = deps.logger.flush().catch(() => undefined);
+	const mode = await deps.mode();
+	if (mode !== "off" && (mode === "all" || input.actor.actor === "agent")) await deps.post(commandRunLine(input));
+	await flushed;
+}
+
 /** Wait for `work` for at most `ms`; a rejection is thrown to the caller, a late finish is ignored. */
-async function postWithin(work: Promise<void>, ms: number): Promise<void> {
+async function within(work: Promise<void>, ms: number): Promise<void> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<void>((resolve) => {
 		timer = setTimeout(resolve, ms);

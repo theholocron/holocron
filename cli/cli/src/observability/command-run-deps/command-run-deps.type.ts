@@ -7,5 +7,5 @@ export interface CommandRunDepsInput {
 	/** `--org`, when given. */
 	org?: string;
 	/** The CLI's logger. */
-	logger: Pick<Logger, "info">;
+	logger: Pick<Logger, "info" | "flush">;
 }

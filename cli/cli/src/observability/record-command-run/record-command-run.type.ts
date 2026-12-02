@@ -21,8 +21,8 @@ export interface CommandRunInput {
 
 /** The parts of the real world the recorder uses, so a test passes fakes. */
 export interface CommandRunDeps {
-	/** The CLI's logger: where the `command_run` event goes, and so to Axiom when a dataset and token are set. */
-	logger: Pick<Logger, "info">;
+	/** The CLI's logger: where the `command_run` event goes, and so to Axiom when a dataset and token are set; `flush` waits for it to leave. */
+	logger: Pick<Logger, "info" | "flush">;
 	/** True in CI and under test: nothing is logged or posted. */
 	disabled: boolean;
 	/** The `notifications.commandLog` setting, read only once a run is not left out for another reason. */

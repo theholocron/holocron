@@ -16,9 +16,10 @@ const humanRun: CommandRunInput = { ...agentRun, actor: { actor: "human" } };
 
 function fakes(mode: CommandLogMode, over: Partial<CommandRunDeps> = {}) {
 	const info = vi.fn();
+	const flush = vi.fn(async () => {});
 	const post = vi.fn(async (_line: string) => {});
-	const deps: CommandRunDeps = { logger: { info }, disabled: false, mode: async () => mode, post, ...over };
-	return { deps, info, post };
+	const deps: CommandRunDeps = { logger: { info, flush }, disabled: false, mode: async () => mode, post, ...over };
+	return { deps, info, post, flush };
 }
 
 describe("recordCommandRun", () => {
@@ -101,6 +102,32 @@ describe("recordCommandRun", () => {
 		await vi.advanceTimersByTimeAsync(1);
 		await run;
 		expect(done).toBe(true);
+		expect(post).toHaveBeenCalledTimes(1);
+	});
+
+	it("flushes the logger, also for a run that posts nothing", async () => {
+		const { deps, flush } = fakes("agents");
+		await recordCommandRun(humanRun, deps);
+		expect(flush).toHaveBeenCalledTimes(1);
+	});
+
+	it("stops waiting for a setting that never arrives, and for a flush that never ends", async () => {
+		const hangingMode = fakes("agents", { mode: () => new Promise<never>(() => {}) });
+		const run = recordCommandRun(agentRun, hangingMode.deps);
+		await vi.advanceTimersByTimeAsync(COMMAND_LOG_POST_TIMEOUT_MS);
+		await expect(run).resolves.toBeUndefined();
+		expect(hangingMode.post).not.toHaveBeenCalled();
+		const hangingFlush = fakes("agents", { logger: { info: vi.fn(), flush: () => new Promise<never>(() => {}) } });
+		const second = recordCommandRun(agentRun, hangingFlush.deps);
+		await vi.advanceTimersByTimeAsync(COMMAND_LOG_POST_TIMEOUT_MS);
+		await expect(second).resolves.toBeUndefined();
+	});
+
+	it("goes on when the flush fails", async () => {
+		const { deps, post } = fakes("agents", {
+			logger: { info: vi.fn(), flush: () => Promise.reject(new Error("x")) },
+		});
+		await recordCommandRun(agentRun, deps);
 		expect(post).toHaveBeenCalledTimes(1);
 	});
 

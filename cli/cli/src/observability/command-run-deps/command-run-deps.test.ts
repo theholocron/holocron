@@ -22,7 +22,7 @@ vi.mock("../../plugin/index.js", () => ({
 
 import { AGENT_LOG_CHANNEL, createCommandRunDeps } from "./command-run-deps.js";
 
-const logger = { info: vi.fn() };
+const logger = { info: vi.fn(), flush: vi.fn(async () => {}) };
 
 describe("createCommandRunDeps", () => {
 	beforeEach(() => {

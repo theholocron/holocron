@@ -8,14 +8,20 @@ const CANARY = "ghp_CANARYsecret123";
 
 function fakes(over: { disabled?: boolean; mode?: CommandLogMode } = {}) {
 	const info = vi.fn();
+	const flush = vi.fn(async () => {});
 	const post = vi.fn(async (_line: string) => {});
 	const deps: CliRunDeps = {
-		record: { logger: { info }, disabled: over.disabled ?? false, mode: async () => over.mode ?? "agents", post },
+		record: {
+			logger: { info, flush },
+			disabled: over.disabled ?? false,
+			mode: async () => over.mode ?? "agents",
+			post,
+		},
 		actor: { actor: "agent", agent: "claude" },
 		now: () => 5_000,
 		repo: async () => "theholocron/holocron",
 	};
-	return { deps, info, post };
+	return { deps, info, post, flush };
 }
 
 const input = {
