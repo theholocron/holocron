@@ -36,4 +36,8 @@ The reusable `release.yml` has an `announce` job after `release`. It runs only w
 | `HOLOCRON_DISCORD_BOT_TOKEN`       | the Holonet bot: finds the earlier post and starts the thread                                  |
 | `HOLOCRON_NOTIFY_WEBHOOK_RELEASES` | the `releases` channel's webhook, passed to the Discord provider as `HOLOCRON_DISCORD_WEBHOOK` |
 
+## Run by hand
+
+On a machine, `sync releases` needs only the bot token (`HOLOCRON_DISCORD_BOT_TOKEN`, from your `local` or `dev` Environment) and the server id from the config. The `releases` webhook is a GitHub secret and cannot be read back, so when no webhook is configured for the channel the first post is made as the bot, in the server's channel of that name. A webhook that is configured (an alias, `HOLOCRON_DISCORD_WEBHOOK`) is used as before.
+
 Not verified live: that a webhook post made this way returns an id the bot can thread on.

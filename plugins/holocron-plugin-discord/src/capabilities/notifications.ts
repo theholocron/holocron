@@ -1,4 +1,5 @@
 import {
+	AuthError,
 	type DiscussionPatch,
 	type DiscussionPost,
 	type DuplicateDiscussion,
@@ -325,12 +326,33 @@ export class DiscordNotifications implements Notifications {
 
 	/**
 	 * Like `send`, but waits for Discord (`?wait=true`) and returns the message, so a thread can be started on it.
-	 * It posts through the channel's webhook, resolved as `send` does; the bot token is not used here.
+	 * It posts through the channel's webhook, resolved as `send` does. When no webhook can be found for it (no alias, no
+	 * URL, no `defaultChannel` and no default webhook: the `AuthError` the default webhook throws), it posts as the bot in
+	 * the server's channel of that name instead, which is what a machine without the channel's webhook (a GitHub secret
+	 * cannot be read back) has. Any other failure is not caught.
 	 */
 	async sendWithId(channel: string, message: string): Promise<NotificationsPostedMessage> {
-		const webhookUrl = this.resolve(channel || this.opts.defaultChannel || "");
-		const { id, token } = parseWebhookUrl(webhookUrl);
-		const posted = await this.client.webhooks.executeAndWait(id, token, message);
+		const target = channel || this.opts.defaultChannel || "";
+		let webhookUrl: string | undefined;
+		try {
+			webhookUrl = this.resolve(target);
+		} catch (err) {
+			if (!(err instanceof AuthError) || !target) throw err;
+		}
+		if (webhookUrl) {
+			const { id, token } = parseWebhookUrl(webhookUrl);
+			const posted = await this.client.webhooks.executeAndWait(id, token, message);
+			return { id: posted.id, channelId: posted.channel_id };
+		}
+		// Discord refuses a longer message, and cutting it would drop the marker line a rerun finds it by.
+		if (message.length > 2000) {
+			throw new Error(`the message is ${message.length} characters; Discord allows up to 2000`);
+		}
+		const channelId = DiscordNotifications.pickChannelId(await this.channelList(), target, "a posted message");
+		const posted = await this.bot().channels.createMessage(channelId, {
+			content: message,
+			flags: MessageFlag.SuppressEmbeds,
+		});
 		return { id: posted.id, channelId: posted.channel_id };
 	}
 
