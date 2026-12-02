@@ -188,6 +188,9 @@ describe("installation token cache", () => {
 		const { fetch, calls } = stubFetch([mint("old"), mint("new")]);
 		const opts = { baseUrl: BASE, fetch, now: () => T0 };
 		const first = getInstallationAccessToken(CREDS, INSTALLATION_ID, opts);
+		// Signing the JWT takes a variable time, so wait for the first mint to reach fetch: the stub hands out
+		// "old" to whichever call gets there first.
+		await vi.waitFor(() => expect(calls).toHaveLength(1));
 		// Forgotten before the first mint settles, e.g. after a 401 on a token that was already being replaced.
 		forgetInstallationToken(CREDS, INSTALLATION_ID, opts);
 		const second = getInstallationAccessToken(CREDS, INSTALLATION_ID, opts);
