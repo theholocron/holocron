@@ -1,4 +1,5 @@
 import type { StackName } from "../../commands/setup/derived-properties/index.js";
+import type { PullRequestState } from "../../pull-request-post/index.js";
 import type { CARDINALITY } from "./capabilities.js";
 /**
  * Capability interfaces — the contracts that providers implement.
@@ -454,6 +455,18 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	 * apart). Optional — providers without a PR concept omit this.
 	 */
 	listPullRequests?(state: "open" | "closed", repo?: string): Promise<PullRequest[]>;
+
+	/**
+	 * One pull request as the PR forum's post is rendered from it (`holocron sync prs`): the pull request, its reviews and
+	 * the checks of its head commit, read now. `undefined` when the repository has no such pull request. With `required`
+	 * (a repo whose `ci.aggregate` is `none`) the "CI" of the state is those required checks' verdict, else the aggregate's.
+	 * Optional — providers without a PR concept omit this.
+	 */
+	readPullRequestState?(
+		number: number,
+		repo?: string,
+		required?: SourceRequiredChecks
+	): Promise<PullRequestState | undefined>;
 
 	/**
 	 * The commit SHAs of one pull request, in commit order. A squash-merged branch is not an ancestor of the
@@ -2891,6 +2904,8 @@ export interface DiscussionPost {
 	idLine?: string;
 	/** Whether the post is closed: finished with, and locked so that only people who manage it can reply or reopen it. Absent when it is open. */
 	closed?: boolean;
+	/** How many newer posts carry the same key, which {@link Notifications.dedupeDiscussion} would delete; absent when there are none. */
+	duplicates?: number;
 }
 
 /** What {@link Notifications.ensureDiscussion} takes. */
@@ -3196,8 +3211,8 @@ export interface NotificationsPrsFeed {
 	};
 	/**
 	 * How many days after a pull request closes its post is deleted (a positive whole number). Left out, a closed post
-	 * is kept, archived and locked. Declared and checked here only; `holocron sync prs` acts on it (spec
-	 * `tech-discord-notifications-v2`, step 3), so nothing deletes a post yet. Deleting loses the thread.
+	 * is kept, archived and locked. `holocron sync prs` acts on it (spec `tech-discord-notifications-v2`, step 3): it
+	 * deletes the post of a closed pull request past the window, and never one a person has replied in. Deleting loses the thread.
 	 */
 	retainDays?: number;
 }
@@ -3843,6 +3858,17 @@ export interface Notifications extends ProviderIdentity {
 	 * can say what it would delete before it deletes.
 	 */
 	duplicateDiscussions?(channel: string): Promise<DuplicateDiscussion[]>;
+	/**
+	 * Every discussion post of a forum channel that records a key (the oldest when several do, with `duplicates` set),
+	 * active and archived, in key order. Reads only; `holocron sync prs` finds the posts of a repository's pull requests
+	 * with it.
+	 */
+	listDiscussions?(channel: string): Promise<DiscussionPost[]>;
+	/**
+	 * Delete the discussion post for `key`, unless a person has written in it: a post whose thread holds a message
+	 * that is not a bot's is kept. Returns whether it was deleted (`false` for a kept post, or when there is none).
+	 */
+	deleteDiscussion?(channel: string, key: string): Promise<boolean>;
 
 	/**
 	 * Hide the link-preview cards ("embeds") under the newest messages of a text channel, keeping the links: the message

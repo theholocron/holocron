@@ -1,11 +1,11 @@
+import { prKey, renderPullRequest } from "@theholocron/cli";
+
 import { SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
 import { ciMessageMarker } from "../ci-message-marker/index.js";
 import { lastLifecycleKind, type LifecycleKind, renderLifecycleLine } from "../lifecycle-line/index.js";
 import type { CiVerdict } from "../pr-feed.type.js";
-import { prKey } from "../pr-key/index.js";
 import { readPullRequestState } from "../read-pull-request-state/index.js";
 import { renderCiMessage } from "../render-ci-message/index.js";
-import { renderPullRequest } from "../render-pull-request/index.js";
 import type { PrFeedPullResult, SyncPullRequestInput } from "./sync-pull-request.type.js";
 
 /** The conclusions of a check that count as not succeeding. */

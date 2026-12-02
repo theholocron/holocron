@@ -845,6 +845,16 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
   provider, a throwing provider is a failing row and the others still run, `--dry-run` calls none, and there is no
   confirmation (like `setup`). Run it with `--cwd <app>` for an app's own config.
 
+## Keeping pull request posts in step
+
+- **`holocron sync prs [--provider <name>] [--yes]`** — reads the repository's open pull requests (`source`
+  `readPullRequestState`) and the forum with `feeds.prs`, and puts each post's tag, title and first message right with the
+  same `renderPullRequest()` Sentinel's feed uses, archiving the posts of closed or merged pull requests. A tag changed by
+  hand is set back (Discord does not set a pull request's state). Reports a post whose pull request is gone and a key with
+  several posts; deletes a closed pull request's post only past `feeds.prs.retainDays` and never one a person wrote in.
+  Idempotent; `--dry-run` prints the changes; a rate limit stops it with a `left` count. See the
+  [command page](../../docs/src/content/docs/commands/sync-prs.mdx).
+
 ## Announcing releases
 
 - **`holocron sync releases --from <sha> --to <sha> [--tag <tag>] [--channel releases] [--yes]`** — posts one message

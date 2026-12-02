@@ -688,6 +688,22 @@ describe("DiscordNotifications discussions", () => {
 		expect(await notifs.duplicateDiscussions("ideas")).toEqual([{ key, extra: 1 }]);
 		expect(calls.some((c) => c.method === "DELETE")).toBe(false);
 	});
+
+	it("lists a forum's posts and deletes one only the bot wrote in, through the provider", async () => {
+		const key = "o/r#1";
+		const content = `Title\n\n-# sync: ${key} | proposed`;
+		const { notifs, calls } = makeProvisioner([
+			{ body: [FORUM] },
+			{ body: { threads: [post], members: [] } },
+			{ body: { threads: [], has_more: false } },
+			{ body: { id: "5", channel_id: "5", content } },
+			{ body: [{ id: "5", channel_id: "5", content, author: { id: "1", bot: true } }] },
+			{ status: 204, body: undefined },
+		]);
+		expect((await notifs.listDiscussions("ideas")).map((p) => p.key)).toEqual([key]);
+		expect(await notifs.deleteDiscussion("ideas", key)).toBe(true);
+		expect(calls.at(-1)).toMatchObject({ method: "DELETE" });
+	});
 });
 
 describe("DiscordNotifications discussions: starter reactions", () => {

@@ -122,6 +122,7 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"sync-secrets": ["sync-secrets / Sync 1Password to Vercel"],
 	"sync-issues": ["sync-issues / Sync issues between trackers"],
 	"sync-incidents": ["sync-incidents / Sync status page incidents"],
+	"sync-prs": ["sync-prs / Sync pull request posts"],
 	"open-incident": ["open-incident / Open a status page incident"],
 	"sync-specs": ["sync-specs / Sync spec discussions"],
 	"preview-specs": ["preview-specs / Sync spec discussions for the pull request"],

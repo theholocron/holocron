@@ -90,6 +90,7 @@ import { syncEntry } from "../../commands/sync/sync.entry.js";
 import { syncGithubEntry } from "../../commands/sync-github/sync-github.entry.js";
 import { syncIncidentsEntry } from "../../commands/sync-incidents/sync-incidents.entry.js";
 import { syncIssuesEntry } from "../../commands/sync-issues/sync-issues.entry.js";
+import { syncPrsEntry } from "../../commands/sync-prs/sync-prs.entry.js";
 import { syncReadmeEntry } from "../../commands/sync-readme/sync-readme.entry.js";
 import { syncReleasesEntry } from "../../commands/sync-releases/sync-releases.entry.js";
 import { syncRequestsEntry } from "../../commands/sync-requests/sync-requests.entry.js";
@@ -167,6 +168,7 @@ const registry = createCommandRegistry(
 		syncGithubEntry,
 		syncIssuesEntry,
 		syncIncidentsEntry,
+		syncPrsEntry,
 		syncReleasesEntry,
 		ideasSyncEntry,
 		syncToolingEntry,

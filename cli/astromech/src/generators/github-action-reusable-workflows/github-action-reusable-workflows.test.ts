@@ -1214,6 +1214,34 @@ describe("REUSABLE_WORKFLOWS['sync-incidents'] — the status page incident mirr
 	});
 });
 
+describe("REUSABLE_WORKFLOWS['sync-prs'] — the pull request post sync (#2853)", () => {
+	const wf = REUSABLE_WORKFLOWS["sync-prs"]!;
+
+	it("is a reusable workflow that takes a dry-run input and the bot and pull request tokens, both optional", () => {
+		expect(wf).toContain("workflow_call:");
+		expect(wf).toMatch(/dry-run:\n\s+description: .+\n\s+type: boolean/);
+		for (const name of ["HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_PULLS_TOKEN"]) {
+			expect(wf).toMatch(new RegExp(`${name}:\\n\\s+description: .+\\n\\s+required: false`));
+		}
+	});
+
+	it("does nothing but warn without the bot token, reads GitHub with the run's own token as a fallback, never on the command line", () => {
+		expect(wf).toContain("HOLOCRON_DISCORD_BOT_TOKEN: ${{ secrets.HOLOCRON_DISCORD_BOT_TOKEN }}");
+		expect(wf).toContain("HOLOCRON_PULLS_TOKEN: ${{ secrets.HOLOCRON_PULLS_TOKEN || github.token }}");
+		expect(wf).toContain("Warn that the Discord token is missing");
+		expect(wf).not.toMatch(/--token/);
+	});
+
+	it("syncs with --yes, only a dry run on request, one run at a time, with read-only repository access", () => {
+		expect(wf).toContain("sync prs --yes");
+		expect(wf).toContain("sync prs --dry-run");
+		expect(wf).toContain("group: sync-prs");
+		expect(wf).toContain("cancel-in-progress: false");
+		expect(wf).toContain("contents: read");
+		expect(wf).not.toContain("contents: write");
+	});
+});
+
 describe("REUSABLE_WORKFLOWS['open-incident'] — the manual status page incident (#2591)", () => {
 	const wf = REUSABLE_WORKFLOWS["open-incident"]!;
 
