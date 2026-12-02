@@ -147,7 +147,8 @@ describe("webhooks.editMessage", () => {
 		});
 
 		it("waits a second when Discord gives no delay at all", async () => {
-			const { client, sleep } = clientOf([limited({}, "not json")]);
+			// Not JSON at all (a proxy's HTML page, say), so reading the body fails and the default applies.
+			const { client, sleep } = clientOf([new Response("<html>slow down</html>", { status: 429 })]);
 			await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
 			expect(sleep).toHaveBeenCalledWith(1000);
 		});
