@@ -1,3 +1,10 @@
+## [1.58.0-alpha.75](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.74...clients-v1.58.0-alpha.75) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** 🐛 make the 1.58.0 client peer floors satisfiable by the alphas ([#2840](https://github.com/theholocron/holocron/issues/2840)) ([56bfc78](https://github.com/theholocron/holocron/commit/56bfc78aa4b0d7b4ad63994ef270c9ef3ec766fd)), closes [#2839](https://github.com/theholocron/holocron/issues/2839), references [#2839](https://github.com/theholocron/holocron/issues/2839)
+* **discord-client:** 🐛 wait out a 429 on a webhook message edit ([#2846](https://github.com/theholocron/holocron/issues/2846)) ([45f4582](https://github.com/theholocron/holocron/commit/45f458252a215a4e64d65ec1a6beccd13516eca9)), closes [#2845](https://github.com/theholocron/holocron/issues/2845), references [#2845](https://github.com/theholocron/holocron/issues/2845)
+
 ## [1.58.0-alpha.74](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.73...clients-v1.58.0-alpha.74) (2026-12-02)
 
 ### Bug Fixes
