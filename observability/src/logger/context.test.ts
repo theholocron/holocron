@@ -7,6 +7,7 @@ import {
 	generateRunId,
 	isCI,
 	isTelemetryDisabled,
+	logBase,
 	parseLogLevel,
 	resolveAxiomFromEnv,
 	resolveLevel,
@@ -146,3 +147,21 @@ describe("resolveAxiomFromEnv", () => {
 
 /** True when `A` and `B` are the same type. */
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+
+describe("logBase", () => {
+	it("carries github_run_id in CI when the run is named", () => {
+		expect(logBase("r1", "ci", { CI: "true", GITHUB_RUN_ID: "123" })).toEqual({
+			runId: "r1",
+			env: "ci",
+			github_run_id: "123",
+		});
+	});
+
+	it("leaves it out outside CI, whatever the variable holds", () => {
+		expect(logBase("r1", "local", { GITHUB_RUN_ID: "123" })).toEqual({ runId: "r1", env: "local" });
+	});
+
+	it("leaves it out in CI with no run id", () => {
+		expect(logBase("r1", "ci", { CI: "true" })).toEqual({ runId: "r1", env: "ci" });
+	});
+});

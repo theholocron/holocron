@@ -49,6 +49,16 @@ describe("workflows", () => {
 		expect(result).toEqual(RAW_RUN);
 	});
 
+	it("GET /repos/{owner}/{name}/actions/runs/{id}/jobs", async () => {
+		const job = { id: 7, name: "lint", conclusion: "failure", html_url: "https://x/job/7", steps: [] };
+		const { fetch, calls } = stubFetch([{ body: { total_count: 1, jobs: [job] } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const result = await client.workflows.listJobs(REPO, 5);
+		expect(calls[0]?.method).toBe("GET");
+		expect(calls[0]?.url).toContain("/actions/runs/5/jobs?per_page=100");
+		expect(result).toEqual([job]);
+	});
+
 	it("POST /repos/{owner}/{name}/actions/workflows/{file}/dispatches", async () => {
 		const { fetch, calls } = stubFetch([{ status: 204 }]);
 		const client = createGitHubClient({ token: TOKEN, fetch });

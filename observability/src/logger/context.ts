@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { createEnvLookup } from "@theholocron/env-utils/lookup";
+import { createEnvLookup, isCI } from "@theholocron/env-utils/lookup";
 
 import { LOG_LEVELS, type LogLevel } from "../core/logger.js";
 import type { AxiomTransportConfig } from "./transports.js";
@@ -19,6 +19,20 @@ export function generateRunId(): string {
  * `@theholocron/env-utils` owns both, so the logger's `env` field and every other reader agree.
  */
 export { detectEnvironment as detectEnv, isCI } from "@theholocron/env-utils/lookup";
+
+/**
+ * The bindings written on every log line: `runId` and `env`, plus `github_run_id` inside CI when GitHub Actions
+ * names the run (`GITHUB_RUN_ID`), so a run's lines can be found from the run's own page or a PR post's logs link.
+ * Outside CI the field is left out, whatever the variable holds.
+ *
+ * @param runId - The correlation id of this invocation.
+ * @param env - The detected environment name.
+ * @param source - The environment to read; tests pass a fake.
+ */
+export function logBase(runId: string, env: string, source?: NodeJS.ProcessEnv): Record<string, unknown> {
+	const githubRunId = createEnvLookup(source).get("GITHUB_RUN_ID");
+	return isCI(source) && githubRunId ? { runId, env, github_run_id: githubRunId } : { runId, env };
+}
 
 /** Narrow an arbitrary string to a {@link LogLevel}, or `undefined`. */
 export function parseLogLevel(value: string | undefined): LogLevel | undefined {

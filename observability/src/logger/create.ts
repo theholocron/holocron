@@ -1,5 +1,13 @@
 import type { Logger, LogLevel } from "../core/logger.js";
-import { detectEnv, generateRunId, isCI, isTelemetryDisabled, resolveAxiomFromEnv, resolveLevel } from "./context.js";
+import {
+	detectEnv,
+	generateRunId,
+	isCI,
+	isTelemetryDisabled,
+	logBase,
+	resolveAxiomFromEnv,
+	resolveLevel,
+} from "./context.js";
 import { createPinoInstance, PinoLogger } from "./pino.js";
 import type { AxiomTransportConfig } from "./transports.js";
 
@@ -69,7 +77,7 @@ export function createLogger(config: LoggerConfig = {}): CreateLoggerResult {
 		ci: isCI(),
 		tty: Boolean(process.stdout.isTTY),
 		telemetryDisabled: isTelemetryDisabled(),
-		base: { runId, env },
+		base: logBase(runId, env),
 		...(config.consoleOutput !== undefined ? { consoleOutput: config.consoleOutput } : {}),
 	});
 
