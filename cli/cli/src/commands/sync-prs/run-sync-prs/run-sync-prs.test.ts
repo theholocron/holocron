@@ -230,6 +230,23 @@ describe("runSyncPrs", () => {
 		expect(g.notifications.deleteDiscussion).not.toHaveBeenCalled();
 	});
 
+	it("treats a post archived as closed, like one archived as merged, as final", async () => {
+		const done = inStep(state(2, { closed: true }));
+		const f = fakes({ posts: [done.post] });
+		expect((await run(f).promise).counts).toMatchObject({ unchanged: 1 });
+		expect(f.source.readPullRequestState).not.toHaveBeenCalled();
+	});
+
+	it("exits as a failure on a dry run when a pull request could not be read", async () => {
+		const f = fakes({
+			open: [1],
+			posts: [inStep(state(1)).post],
+			source: { readPullRequestState: vi.fn(async () => Promise.reject(new Error("boom"))) },
+		});
+		const r = run(f, { context: { repoRoot: "/repo", org: "theholocron", dryRun: true } });
+		expect((await r.promise).status).toBe("fail");
+	});
+
 	it("deletes a closed pull request's post past retainDays, never an open one's or one within the window", async () => {
 		const old = state(2, { closed: true, merged: true, closedAt: "2026-10-01T00:00:00Z" });
 		const recent = state(3, { closed: true, closedAt: "2026-11-30T00:00:00Z" });
@@ -450,6 +467,8 @@ describe("runSyncPrs", () => {
 		expect((await noRead.promise).status).toBe("fail");
 		const noForum = run(fakes({ layout: { categories: [{ name: "X", channels: [{ name: "a" }] }] } }));
 		expect((await noForum.promise).status).toBe("skip");
+		const noChannels = run(fakes({ layout: { categories: [{ name: "X" }] } }));
+		expect((await noChannels.promise).status).toBe("skip");
 		const noCategories = run(fakes({ layout: {} }));
 		expect((await noCategories.promise).status).toBe("skip");
 		const two = run(
