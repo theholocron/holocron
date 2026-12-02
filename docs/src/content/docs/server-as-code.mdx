@@ -88,5 +88,6 @@ Every message below is posted by a workflow, through the channel's webhook. A ch
 | A token is close to expiring                                                                                                                                        | `#alerts`                              | the daily `Token Expiry` run, through the failure rule above |
 | Time to run the drift check                                                                                                                                         | `#alerts`                              | `remind-doctor`, Mondays                                     |
 | Sentry errors, Checkly up/down                                                                                                                                      | `#errors`, `#uptime`                   | their own webhooks (Comlink relay, Checkly)                  |
+| A command an agent ran from the CLI, with its flag names and exit code                                                                                              | `#agent-log`                           | the CLI itself, see [Command log](/command-log)              |
 
 `check-notify` (run it from the Actions tab) posts one labelled test message per channel and fails the job of any channel that does not deliver.

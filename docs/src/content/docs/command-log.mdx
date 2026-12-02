@@ -1,0 +1,91 @@
+---
+title: Command log
+description: What the Holocron CLI records about each command it runs, who counts as an agent, and how an agent's runs reach the agent-log channel on Discord.
+---
+
+Every time `holocron` runs a command it records one event: which command, which flags, whether it worked, how long it took
+and who ran it. The record answers "what are the agents calling from the CLI?" without asking anyone to remember.
+
+## What is recorded
+
+| Field         | Holds                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------- |
+| `command`     | The command path, such as `sync specs` or `start work`. Never a positional.           |
+| `flags`       | The **names** of the flags given (`dry-run`, `env`), once each. Never a value.        |
+| `repo`        | `owner/repo` of the working directory's `origin` remote, when it has one.             |
+| `exit_code`   | The process exit code.                                                                |
+| `duration_ms` | How long the command ran.                                                             |
+| `actor`       | `agent` or `human`.                                                                   |
+| `agent`       | The agent's name (`claude`, `codex`, `gemini`, or `unknown`) when `actor` is `agent`. |
+
+It goes to two places.
+
+- **Axiom.** Every run, human or agent, is one structured log line with `event: "command_run"` through the CLI's logger,
+  the same one that ships to the CLI's [Axiom dataset](/logging) when a dataset and token are set. In Axiom, filter on
+  `event == "command_run"` and group by `actor`, `agent` or `command`.
+- **Discord.** An agent's run is posted as one line of text to the `#agent-log` channel:
+
+  ```text
+  🤖 claude ran sync specs --dry-run (exit 0, 1.2s) in theholocron/holocron
+  ```
+
+## What is never recorded
+
+Flag values, positional arguments, environment variable values, paths outside the repository, and message or file text.
+The words of the command path must be spelled like a command's own (letters, digits and dashes) and the first must be a
+command the CLI has, so a value that ends up among the arguments is dropped, not recorded. A flag name is kept only when it
+is written like one. The posted line is built from these names and numbers only.
+
+Nothing is recorded in CI (`CI` is set), under test (`NODE_ENV=test`), for `--help` or `--version`, or for the commands
+that stay up for a session or run another command: `dev`, `menu`, `open requests` and `start agent`. A command the menu
+runs for you is recorded as the run it is.
+
+## Who counts as an agent
+
+A run is an agent's when `HOLOCRON_ENVIRONMENT=agent` (the [`start agent`](/commands/start-agent) launcher sets it) or one
+of these variables is present in its environment. Only whether the variable is set is read, never its value.
+
+| Variable        | Agent    |
+| --------------- | -------- |
+| `CLAUDECODE`    | `claude` |
+| `CODEX_SANDBOX` | `codex`  |
+| `GEMINI_CLI`    | `gemini` |
+
+With only `HOLOCRON_ENVIRONMENT=agent` the agent is named `unknown`. Anything else is a `human`. This is a convenience for
+reading the log, not a security boundary: a person can set or clear any of these.
+
+## The setting
+
+`notifications.commandLog` in `holocron.config.ts` decides which runs are posted to Discord. It does not change the
+Axiom event, which is always written.
+
+| Value    | Posts                                      |
+| -------- | ------------------------------------------ |
+| `agents` | An agent's runs only. This is the default. |
+| `all`    | Human runs too.                            |
+| `off`    | Nothing.                                   |
+
+```ts
+export default defineConfig({
+  notifications: { commandLog: "agents" },
+});
+```
+
+Any other value is a `ConfigError` that names the three.
+
+## How the post is made
+
+The post goes through the `notifications` provider, so the CLI core names no vendor. It is one webhook call with a two
+second timeout. It never changes the exit code or the command's output, and a failure, a timeout, a missing provider or a
+missing webhook all end quietly. In the default `agents` mode a human run reads `holocron.config` for the setting and
+builds no plugin loader; an agent run builds one after the command has finished, which adds the time to load the
+configured notification provider (and the credentials its webhook needs) to the end of the run, up to the two second wait.
+
+## What a person sets up
+
+1. Make the channel and its webhook: run `holocron setup notifications`. The layout in `.holocron/notifications.ts`
+   declares `#agent-log` in the `AUTOMATION` category with `webhook: true`, so setup makes the channel and stores the
+   webhook as the organization secret `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`.
+2. Put `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG` in the `agent` Environment in 1Password. An agent reads only the names that
+   Environment lists (see [`start agent`](/commands/start-agent)), so without it the agent cannot find the webhook.
+3. Nothing else. Until step 2 is done the post is skipped silently, and the Axiom event is written either way.

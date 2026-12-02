@@ -49,6 +49,21 @@ export interface TelemetryConfig {
 	analytics?: "posthog" | "none";
 }
 
+/** Who has a command run posted to the `agent-log` channel: `agents` (default), `all` runs, or `off`. */
+export type CommandLogMode = "agents" | "all" | "off";
+
+/**
+ * Where a command run is told to people (spec `tech-discord-notifications-v2`, step 6). Every run is always one
+ * `command_run` log event; this block only decides the Discord post.
+ */
+export interface NotificationsConfig {
+	/**
+	 * Which runs are posted, as one line each, to the `agent-log` channel: `"agents"` (default) posts agent runs only,
+	 * `"all"` posts human runs too and `"off"` posts nothing. The log event is not affected.
+	 */
+	commandLog?: CommandLogMode;
+}
+
 // ───────────────────────────────────────────────────────────────────────
 // Raw config (what users write in holocron.config.json)
 // ───────────────────────────────────────────────────────────────────────
@@ -1046,6 +1061,13 @@ export interface HolocronConfig {
 	 */
 	telemetry?: TelemetryConfig;
 	/**
+	 * Notification settings that are not a provider's: `commandLog` sets whether a command run is posted to Discord.
+	 *
+	 * @example
+	 * { commandLog: "all" }
+	 */
+	notifications?: NotificationsConfig;
+	/**
 	 * ESLint bundle option overrides that Sentinel's centralized static-
 	 * analysis check (holocron#849) can't otherwise see. Bucket 1 checks
 	 * never read a PR's own committed files for config — this is the
@@ -1151,6 +1173,8 @@ export interface ResolvedHolocronConfig {
 	log?: LogConfig;
 	/** Telemetry settings. */
 	telemetry?: TelemetryConfig;
+	/** Notification settings that are not a provider's (`commandLog`), validated by `resolveConfig`. */
+	notifications?: NotificationsConfig;
 	/** ESLint settings. */
 	eslint?: EslintConfig;
 }

@@ -9,6 +9,10 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	// What Codecov's own uploader reads; the vite-config preset falls back to it after `HOLOCRON_CODECOV_UPLOAD_TOKEN`.
 	// It cannot go through `holocronEnv()`, which would also read the prefixed name of a different credential.
 	"CODECOV_TOKEN",
+	// Set in the processes Claude Code, Codex and Gemini CLI start; `detectActor()` reads only whether one is present.
+	"CLAUDECODE",
+	"CODEX_SANDBOX",
+	"GEMINI_CLI",
 	// What Vercel sends as `Authorization: Bearer <value>` on a cron call when the project has the variable; Sentinel's `/api/scheduled` checks it.
 	"CRON_SECRET",
 	"DEBUG",

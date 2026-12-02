@@ -23,6 +23,7 @@ import { menuCommand } from "../commands/menu/menu.command.js";
 import { commandSupportsDryRun, offerRealRun } from "../commands/offer-real-run/index.js";
 import { COMMAND_REGISTRY } from "../interactive-menu/index.js";
 import { buildCliLogger, getRunId, reportError } from "../observability/logger/index.js";
+import { recordThisRun } from "../observability/record-this-run/index.js";
 import { captureException, endSession, flush, init, startCommand } from "../observability/telemetry/index.js";
 import { COMMAND_MODULES } from "./command-modules/index.js";
 import { commandProgressLabel } from "./command-progress/index.js";
@@ -55,6 +56,8 @@ let finishCommand: (ok: boolean) => void = () => {};
 /** What ran, for the offer to run it for real after a `--dry-run` of it. */
 let ranWords: string[] = [];
 let ranDryRun = false;
+/** When the command started and what it was run with, for the command log; unset when no command ran (`--help`). */
+let runLog: { startedAt: number; cwd: string; org?: string } | undefined;
 /** Set by `.fail()` once it has printed an error, so the outer catch doesn't repeat it. */
 let errorReported = false;
 
@@ -126,6 +129,7 @@ try {
 			printRunId = Boolean(argv.debug || argv.verbose);
 			ranWords = argv._.map(String);
 			ranDryRun = argv.dryRun === true;
+			runLog = { startedAt: Date.now(), cwd: String(argv.cwd), org: argv.org };
 			// Establish the root logger first (command name + flags + env) so its
 			// `runId` is available to tag telemetry events. Handlers that load a
 			// config call `buildCliLogger(argv, { configLevel })` again to fold in
@@ -184,6 +188,16 @@ try {
 
 finishCommand(!process.exitCode);
 endSession();
+// The command log (spec `tech-discord-notifications-v2`, step 6): one `command_run` event, and a line for an agent's run.
+// Best effort and bounded; it never changes the exit code or the output.
+if (runLog) {
+	await recordThisRun({
+		...runLog,
+		words: ranWords,
+		args: process.argv.slice(2),
+		exitCode: Number(process.exitCode ?? 0),
+	});
+}
 // `--debug` / `--verbose`: surface the correlation id for Axiom lookup. This is
 // user-facing reference output (print semantics); cli.ts has no `print` injection.
 const offered = await offerRealRun({

@@ -257,6 +257,11 @@ export default defineConfig({
   //   enabled: false      → no-ops Sentry + PostHog for every command
   //   analytics: "none"   → PostHog off, Sentry error reporting unaffected
   telemetry: { enabled: true, analytics: "posthog" },
+
+  // Which command runs are posted to #agent-log on Discord (see /command-log).
+  // "agents" (default): an agent's runs only; "all": human runs too; "off": none.
+  // Every run is a "command_run" log event whatever this says.
+  notifications: { commandLog: "agents" },
 });
 ```
 
