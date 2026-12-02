@@ -6,6 +6,7 @@ export {
 	createDiscordOAuthClient,
 	type DiscordBotClient,
 	type DiscordChannel,
+	type DiscordChannelMessage,
 	type DiscordClient,
 	type DiscordClientOptions,
 	type DiscordDefaultReaction,

@@ -370,8 +370,8 @@ export interface ListArchivedThreadsInput {
 
 /** What `PATCH /channels/{id}/messages/{id}` takes. A field left out is left alone. */
 export interface EditMessageInput {
-	/** The new message text. */
-	content: string;
+	/** The new message text. Left out, the message keeps its text (a flags-only edit). */
+	content?: string;
 	/** Defaults to no mentions, so editing in a pasted `@everyone` cannot ping anyone. */
 	allowed_mentions?: CreateMessageInput["allowed_mentions"];
 	/** Message flags; see `MessageFlag`. Left out, the message keeps the flags it has. */
@@ -696,6 +696,16 @@ export interface DiscordChannelMessage extends DiscordMessage {
 	pinned?: boolean;
 	/** The thread started on this message, when there is one. */
 	thread?: DiscordMessageThread;
+	/** The embeds drawn under the message (a link preview or one a bot built); only their kind is typed here. */
+	embeds?: DiscordMessageEmbed[];
+	/** The message's flags bitfield; see `MessageFlag`. */
+	flags?: number;
+}
+
+/** An embed on a message. Only `type` is read: `rich` is built on purpose, the others are link previews Discord drew. */
+export interface DiscordMessageEmbed {
+	/** `rich`, `image`, `video`, `gifv`, `article` or `link`; Discord treats a missing one as `rich`. */
+	type?: string;
 }
 
 /** The part of a thread's channel object a message carries in its `thread` field. */

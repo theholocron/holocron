@@ -6,6 +6,7 @@ import { authListEntry } from "../../commands/auth/auth-list.entry.js";
 import { authSetEntry } from "../../commands/auth/auth-set.entry.js";
 import { authUnsetEntry } from "../../commands/auth/auth-unset.entry.js";
 import { authExportEntry } from "../../commands/auth-export/auth-export.entry.js";
+import { cleanupEmbedsEntry } from "../../commands/cleanup-embeds/cleanup-embeds.entry.js";
 import { cleanupPreviewEntry } from "../../commands/cleanup-preview/cleanup-preview.entry.js";
 import { cloneEntry } from "../../commands/clone/clone.entry.js";
 import { closeIncidentEntry } from "../../commands/close-incident/close-incident.entry.js";
@@ -150,6 +151,7 @@ const registry = createCommandRegistry(
 		notificationsLinkEntry,
 		notificationsSyncRolesEntry,
 		notificationsDedupeEntry,
+		cleanupEmbedsEntry,
 		specsSyncEntry,
 		deployEntry,
 		cleanupPreviewEntry,

@@ -9,6 +9,8 @@ import {
 	type EnsureDiscussionInput,
 	type EnsuredResource,
 	type EnsureWebhookResult,
+	type HideLinkPreviewsInput,
+	type HideLinkPreviewsResult,
 	layoutEmojis,
 	type Notifications,
 	type NotificationsAccess,
@@ -57,6 +59,7 @@ import {
 } from "../rest.js";
 import { chunkLines } from "./chunk-lines.js";
 import { DiscordDiscussions } from "./discussions.js";
+import { previewAction } from "./link-previews.js";
 
 /** Discord's numeric settings, by the names the layout uses. */
 const VERIFICATION = { none: 0, low: 1, medium: 2, high: 3, highest: 4 } as const;
@@ -184,6 +187,11 @@ const POST: PermissionName[] = ["SendMessages"];
 /** `findMessage` reads a channel back in pages of 100, up to 1,000 messages, before it says there is no such post. */
 const FIND_MESSAGE_PAGE_SIZE = 100;
 const FIND_MESSAGE_MAX_PAGES = 10;
+/** `hideLinkPreviews` reads this many of the newest messages unless told otherwise, and never more than the cap. */
+const HIDE_PREVIEWS_DEFAULT_LIMIT = 200;
+const HIDE_PREVIEWS_MAX_LIMIT = 1000;
+/** The ids a `hideLinkPreviews` result lists; the counts cover the rest. */
+const HIDE_PREVIEWS_LISTED_IDS = 25;
 const THREAD_BITS: PermissionName[] = ["SendMessagesInThreads", "CreatePublicThreads", "CreatePrivateThreads"];
 const THREAD_MASK = ~BigInt(permissions(THREAD_BITS));
 /** What the bot keeps in a channel it has locked down, so it can still manage it and post. */
@@ -1314,6 +1322,90 @@ export class DiscordNotifications implements Notifications {
 			content: linked.slice(0, 2000),
 			flags: MessageFlag.SuppressEmbeds,
 		});
+	}
+
+	/**
+	 * Hides the link-preview cards under the newest messages of a text channel by setting Suppress Embeds on each one
+	 * (see {@link previewAction} for which). The bot needs Manage Messages for a message it did not write: a 403 ends the
+	 * channel's run with the permission named and an invite link that carries it (`botNeeds` itself is unchanged, since
+	 * whether messages are cleaned up is a choice of one run), and a 429 ends it with the count left. Edits go one at a
+	 * time through the client, which waits out a short rate limit itself. Reads pages of at most 100, never more than the limit.
+	 */
+	async hideLinkPreviews(input: HideLinkPreviewsInput): Promise<HideLinkPreviewsResult> {
+		const channelId = DiscordNotifications.pickChannelId(
+			await this.channelList(),
+			input.channel,
+			"link-preview cleanups"
+		);
+		const limit = Math.min(
+			HIDE_PREVIEWS_MAX_LIMIT,
+			Math.max(1, Math.floor(input.limit ?? HIDE_PREVIEWS_DEFAULT_LIMIT))
+		);
+		const bot = this.bot();
+		const result: HideLinkPreviewsResult = {
+			read: 0,
+			toHide: 0,
+			hidden: 0,
+			skipped: 0,
+			failed: 0,
+			left: 0,
+			ids: [],
+		};
+		const pending: string[] = [];
+		let before: string | undefined;
+		while (result.read < limit) {
+			const size = Math.min(100, limit - result.read);
+			const page = await bot.channels.messages(channelId, size, before);
+			for (const message of page) {
+				result.read++;
+				const action = previewAction(message);
+				if (action === "hide") pending.push(message.id);
+				else if (action === "skip") result.skipped++;
+			}
+			const oldest = page[page.length - 1];
+			// A short page is the start of the channel; otherwise read the page older than the oldest message seen.
+			if (page.length < size || !oldest) break;
+			before = oldest.id;
+		}
+		result.toHide = pending.length;
+		if (input.dryRun) {
+			result.ids = pending.slice(0, HIDE_PREVIEWS_LISTED_IDS);
+			return result;
+		}
+		for (const [index, id] of pending.entries()) {
+			try {
+				await bot.channels.editMessage(channelId, id, { flags: MessageFlag.SuppressEmbeds });
+			} catch (err) {
+				if (err instanceof ProviderApiError && err.status === 429) {
+					result.stopped = "rate-limited";
+					result.left = pending.length - index;
+					result.problem =
+						"Discord asked the bot to slow down; run the command again in a minute to continue";
+					return result;
+				}
+				if (err instanceof ProviderApiError && err.status === 403) {
+					result.stopped = "forbidden";
+					result.failed++;
+					result.left = pending.length - index - 1;
+					result.problem = DiscordNotifications.missingPermissions(err)
+						? await this.hideRefused(input.channel)
+						: `Discord refused the edit in #${input.channel}: ${reason(err)}`;
+					return result;
+				}
+				result.failed++;
+				result.problem ??= `could not hide the preview of message ${id}: ${reason(err)}`;
+				continue;
+			}
+			result.hidden++;
+			if (result.ids.length < HIDE_PREVIEWS_LISTED_IDS) result.ids.push(id);
+		}
+		return result;
+	}
+
+	/** The reason a 403 stopped `hideLinkPreviews`: the bot lacks Manage Messages, with the link that grants it. */
+	private async hideRefused(channel: string): Promise<string> {
+		const link = await this.inviteOrNothing([...this.needs(), "ManageMessages"]);
+		return `Discord refused: the bot lacks Manage Messages in #${channel}, which hiding the previews of messages it did not write needs. Re-invite it with that permission${link ? ` (this updates its role in place): ${link}` : ""}, or check the channel's own permissions for it`;
 	}
 
 	async ensurePinned(pinned: NotificationsPinnedLayout[]): Promise<{ updated: string[] }> {
