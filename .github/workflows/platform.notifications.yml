@@ -13,6 +13,8 @@
 # - A deploy, preview or check-preview that succeeds posts to #deploys too (#1578), on any branch and for a pull
 #   request, so the channel shows every deploy and not only the broken ones. That is deliberately noisy; narrow the
 #   `deployed` job's `if` to dial it back.
+#   When GitHub has a deployment of the run's commit with a successful status that carries an environment URL (the preview
+#   or the domain), the post ends with it in angle brackets (#2855); without one the post is unchanged.
 # - A release (the `release` run, `ci.release.yml`) that succeeds posts the tags it made to #releases. The tags
 #   come from git, not from GitHub releases: a package line (`clients-v*`, `utils-v*`) is tagged but has no release.
 #
@@ -133,19 +135,47 @@ jobs:
       endsWith(github.event.workflow_run.path, 'ci.check-preview.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      deployments: read
     env:
       WORKFLOW: ${{ github.event.workflow_run.name }}
       FILE: ${{ github.event.workflow_run.path }}
       BRANCH: ${{ github.event.workflow_run.head_branch }}
       EVENT: ${{ github.event.workflow_run.event }}
       URL: ${{ github.event.workflow_run.html_url }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Word the message
         id: message
         run: |
           where="on $BRANCH"
           if [ "$EVENT" = "pull_request" ]; then where="for a pull request ($BRANCH)"; fi
-          echo "text=✅ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) succeeded $where — <$URL>" >> "$GITHUB_OUTPUT"
+          text="✅ ${GITHUB_REPOSITORY}: $WORKFLOW (${FILE##*/}) succeeded $where — <$URL>"
+          # What was deployed: the environment URL of the newest status of the newest deployment of this commit that is
+          # a success with a URL (the run does not name its deployment, so a commit deployed to two environments gets one). The URL is text someone else set, so it is read through jq into a variable, never into the
+          # script, and used only if it is one https URL with no space, control character or angle bracket. Anything else, or any
+          # failure, leaves the line above and a notice: a notification problem never fails the run it reports on.
+          deployed=""
+          ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments?sha=${SHA}&per_page=20" 2>/dev/null |
+            jq -r 'sort_by(.created_at) | reverse | .[:5][] | .id' 2>/dev/null) || ids=""
+          for id in $ids; do
+            [[ "$id" =~ ^[0-9]+$ ]] || continue
+            # Only the newest status of a deployment says what it is now: a newer failure or `inactive` (a replaced or
+            # deleted preview) means this deployment has no link, and the next older deployment is tried.
+            deployed=$(gh api "repos/${GITHUB_REPOSITORY}/deployments/${id}/statuses?per_page=30" 2>/dev/null |
+              jq -r 'max_by(.created_at) | select(.state == "success") | .environment_url // empty' 2>/dev/null) || deployed=""
+            [ -n "$deployed" ] && break
+          done
+          link='^https://[^[:space:][:cntrl:]<>]+$'
+          if [ -z "$deployed" ]; then
+            echo "::notice::No deployment URL found for $SHA, so the post has no link."
+          elif [[ "$deployed" =~ $link ]] && [ "${#deployed}" -le 300 ]; then
+            text="$text · deployed to <$deployed>"
+          else
+            echo "::notice::The deployment URL for $SHA is not a plain https URL, so the post has no link."
+          fi
+          echo "text=$text" >> "$GITHUB_OUTPUT"
 
       - uses: theholocron/.github/.github/actions/notify@main
         name: "Notify #deploys"

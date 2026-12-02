@@ -78,15 +78,15 @@ To share a result you ran yourself, add `--post [channel]`: the bot posts the fa
 
 Every message below is posted by a workflow, through the channel's webhook. A channel whose webhook secret is missing is skipped, never an error.
 
-| Event                                                                             | Channel                                | Posted by                                                    |
-| --------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ |
-| A repo-sync pull request, or one that needs a person                              | `#sync`, `#alerts`                     | `sync-repo`                                                  |
-| A workflow errored on `alpha` or `main` (a pull request run is never posted)      | `#alerts`, with the gatekeepers pinged | `notify`                                                     |
-| A deploy, preview or Sentinel deploy errored, or a Preview Check did              | `#deploys`                             | `notify`                                                     |
-| A deploy, preview, Sentinel deploy or Preview Check succeeded (pull requests too) | `#deploys`                             | `notify`                                                     |
-| A release succeeded, with the tags it made                                        | `#releases`                            | `notify`                                                     |
-| A token is close to expiring                                                      | `#alerts`                              | the daily `Token Expiry` run, through the failure rule above |
-| Time to run the drift check                                                       | `#alerts`                              | `remind-doctor`, Mondays                                     |
-| Sentry errors, Checkly up/down                                                    | `#errors`, `#uptime`                   | their own webhooks (Comlink relay, Checkly)                  |
+| Event                                                                                                                                                               | Channel                                | Posted by                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------ |
+| A repo-sync pull request, or one that needs a person                                                                                                                | `#sync`, `#alerts`                     | `sync-repo`                                                  |
+| A workflow errored on `alpha` or `main` (a pull request run is never posted)                                                                                        | `#alerts`, with the gatekeepers pinged | `notify`                                                     |
+| A deploy, preview or Sentinel deploy errored, or a Preview Check did                                                                                                | `#deploys`                             | `notify`                                                     |
+| A deploy, preview, Sentinel deploy or Preview Check succeeded (pull requests too), with a link to what was deployed when GitHub has a deployment URL for the commit | `#deploys`                             | `notify`                                                     |
+| A release succeeded, with the tags it made                                                                                                                          | `#releases`                            | `notify`                                                     |
+| A token is close to expiring                                                                                                                                        | `#alerts`                              | the daily `Token Expiry` run, through the failure rule above |
+| Time to run the drift check                                                                                                                                         | `#alerts`                              | `remind-doctor`, Mondays                                     |
+| Sentry errors, Checkly up/down                                                                                                                                      | `#errors`, `#uptime`                   | their own webhooks (Comlink relay, Checkly)                  |
 
 `check-notify` (run it from the Actions tab) posts one labelled test message per channel and fails the job of any channel that does not deliver.
