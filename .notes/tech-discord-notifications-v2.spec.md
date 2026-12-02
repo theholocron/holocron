@@ -116,6 +116,39 @@ The problem: "I want to know when and what the agents are calling from the CLI."
   lists) skips silently. A failure never changes the exit code or the output.
 - **Not recorded:** values of any flag, environment variable values, paths outside the repository, message text.
 
+## What changed during the build
+
+The rollout followed the design, with these differences. Each is also in its pull request.
+
+- **Step 1 (CI message).** The logs link is built from `HOLOCRON_AXIOM_ORG` and a new setting, `SENTINEL_CI_LOGS_DATASET`. It is
+  not Sentinel's own dataset: the run id is written by the CLI's logger in CI, and the CLI ships to its own dataset. With
+  either value unset there is no link. The run id (`github_run_id`) is now bound by the logger in CI, which answers the open
+  question about it.
+- **Step 2 (tag and archive).** `autoArchiveMinutes` (60) is set on the PR forum, and `feeds.prs.retainDays` is declared and
+  validated here but acts only in step 3.
+- **Step 3 (`sync prs`).** The tag, render and key functions moved from Sentinel into the CLI so the feed and the command
+  share one definition. An open pull request costs three GitHub reads per run (the pull request, its reviews and its head
+  commit's checks), four at a time; a closed one costs one. The `sync-prs` task is not listed in this repository's `tasks:`
+  yet, so its Sentinel dispatch row and cron are left out: they come in the same change that lists the task, after a Sentinel
+  deploy that knows it.
+- **Step 4 (release blurb).** The changes are read from local git (`git log` between the two tags, with the issue references
+  of each commit) and not from the GitHub release body. The release job already has the full history, and no token or request
+  is needed.
+- **Step 5 (deploy link).** The preview deploys, the docs deploy and the Cloudflare previews get a link. The Sentinel
+  production deploy does not, because its job names no environment URL.
+- **Step 6 (command record).** The post is made when the command ends, not when it starts, so the plugin loader is built only
+  when a post is due. The two second limit covers the webhook call, not the config and plugin load before it.
+
+## Follow-ups that need a person
+
+- Run `holocron setup notifications` (makes `#agent-log` and `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`), then add that name to the
+  `agent` Environment in 1Password.
+- Set `SENTINEL_CI_LOGS_DATASET` in the Sentinel Environments and list it under `repo.secrets.deploy`.
+- Delete the old `waiting` tag by hand once the forum has `in review`.
+- After a Sentinel deploy that knows the task: list `sync-prs` in `tasks:`, add its dispatch row and cron, and create its
+  heartbeat.
+- Give the Sentinel production deploy an environment URL so the deploys channel can link it.
+
 ## Not doing
 
 - No Discord to GitHub write path for pull request state (decided in step 4).
@@ -125,7 +158,6 @@ The problem: "I want to know when and what the agents are calling from the CLI."
 ## Open questions
 
 - Whether Discord hides an archived forum post from the default view (checked in step 3 before its default changes).
-- Whether the Axiom dataset's log lines carry the run id today. If not, step 2's logs link waits for the field.
 - The name `#agent-log`: the owner can rename it in the layout without a code change.
 
 ## Tests and gates
