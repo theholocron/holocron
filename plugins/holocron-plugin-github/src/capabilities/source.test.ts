@@ -134,6 +134,25 @@ describe("GitHubSource.readPullRequestState", () => {
 		});
 		expect(calls[0]?.url).toContain("/repos/theholocron/clients/pulls/5");
 	});
+
+	it("reads the source's own repository when none is named", async () => {
+		const { source, calls } = makeSource([
+			{
+				status: 200,
+				body: {
+					number: 6,
+					title: "t",
+					state: "closed",
+					merged_at: null,
+					html_url: "u",
+					head: { ref: "x", sha: "abc" },
+					closed_at: "2026-11-02T00:00:00Z",
+				},
+			},
+		]);
+		expect(await source.readPullRequestState(6)).toMatchObject({ repo: REPO, closed: true });
+		expect(calls[0]?.url).toContain(`/repos/${REPO}/pulls/6`);
+	});
 });
 
 describe("GitHubSource.getPullRequestChecks", () => {
