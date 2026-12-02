@@ -4,7 +4,7 @@ description: Hide the link-preview cards under the messages already in a text ch
 ---
 
 ```bash
-holocron cleanup embeds [channel...] [--limit <n>] [--provider <name>] [--yes] [--dry-run]
+holocron cleanup embeds [--channel <name>...] [--limit <n>] [--provider <name>] [--yes] [--dry-run]
 ```
 
 The posts in `#alerts`, `#releases`, `#deploys` and `#sync` are plain text with links, and Discord drew a preview card (an "embed") under each one. New posts are sent with Discord's "suppress embeds" flag, so they have no card, but every message that was already there still does. Discord lets a message be edited to set that same flag, which hides all of its cards and keeps its links. This does that for the newest messages of each channel, so nobody has to click through them.
@@ -46,13 +46,20 @@ When Discord asks the bot to slow down (429) the client waits out a short limit 
 
 ## Options
 
-| Option              | Default                        | Description                                                               |
-| ------------------- | ------------------------------ | ------------------------------------------------------------------------- |
-| `[channel...]`      | `alerts releases deploys sync` | The text channels to clean, by name (a leading `#` is fine)               |
-| `--limit <n>`       | `200`                          | How many of the newest messages to read in each channel, from 1 to 1000   |
-| `--provider <name>` | —                              | Which `notifications` provider, when more than one can hide link previews |
-| `--yes`             | `false`                        | Edit without asking (required without a terminal)                         |
-| `--dry-run`         | `false`                        | Read and count what would be edited, and edit nothing                     |
+| Option              | Default                        | Description                                                                  |
+| ------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| `--channel <name>`  | `alerts releases deploys sync` | A text channel to clean (alias `-c`, repeat for more; a leading `#` is fine) |
+| `--limit <n>`       | `200`                          | How many of the newest messages to read in each channel, from 1 to 1000      |
+| `--provider <name>` | —                              | Which `notifications` provider, when more than one can hide link previews    |
+| `--yes`             | `false`                        | Edit without asking (required without a terminal)                            |
+| `--dry-run`         | `false`                        | Read and count what would be edited, and edit nothing                        |
+
+```bash
+holocron cleanup embeds --channel=#alerts --channel=#sync --limit 1000 --yes
+holocron cleanup embeds -c deploys
+```
+
+Channels used to be positional words (`cleanup embeds alerts sync`). A leftover word now stops the run with a message naming `--channel`, so a typo never cleans the default four.
 
 It asks once, after the counts, naming the channels and the number of messages. Without a terminal and without `--yes` it stops with a message instead.
 

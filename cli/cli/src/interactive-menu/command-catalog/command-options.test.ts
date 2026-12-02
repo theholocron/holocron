@@ -38,7 +38,7 @@ async function helpOptions(command: string): Promise<string[]> {
 		else if (line.trim() === "") inOptions = false;
 		else if (inOptions) {
 			// An option starts in the second column; a description that wraps onto the next line is indented much further.
-			const head = /^ {2}((?:-\w,?\s+)?(?:--[\w.[\]-]+,?\s*)+)/.exec(line)?.[1];
+			const head = /^ {2,6}((?:-\w,?\s+)?(?:--[\w.[\]-]+,?\s*)+)/.exec(line)?.[1];
 			for (const flag of head?.match(/--[\w.-]+/g) ?? []) names.push(flag.slice(2));
 		}
 	}

@@ -6,6 +6,12 @@ export const cleanupEmbedsEntry: MenuEntry = {
 	positionals: [],
 	options: [
 		{
+			key: "channel",
+			flag: "--channel",
+			type: "input",
+			message: "Which text channel (a name, with or without #; leave empty for alerts releases deploys sync):",
+		},
+		{
 			key: "limit",
 			flag: "--limit",
 			type: "input",

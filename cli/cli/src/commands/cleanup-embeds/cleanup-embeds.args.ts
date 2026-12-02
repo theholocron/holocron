@@ -5,10 +5,26 @@ import type { GlobalArgs } from "../global-args/index.js";
 
 export const cleanupEmbedsArgs = (y: Argv<GlobalArgs>) =>
 	y
-		.positional("channel", {
+		.option("channel", {
 			type: "string",
 			array: true,
-			describe: "The text channels to clean (default: alerts releases deploys sync)",
+			// One value per flag, so `-c sync --yes` keeps `--yes` a flag and does not take it for a channel.
+			nargs: 1,
+			alias: "c",
+			describe:
+				"A text channel to clean, with or without a leading # (repeat for more; default: alerts releases deploys sync)",
+		})
+		// Channels used to be positional words. A leftover word is caught here and refused, so a typo such as
+		// `cleanup embeds sync` never cleans the default channels.
+		.positional("words", { type: "string", array: true, hidden: true })
+		.check((argv) => {
+			const words = argv.words as string[];
+			if (words.length > 0) {
+				throw new Error(
+					`cleanup embeds takes its channels with --channel, not as words (got: ${words.join(" ")}). Try: --channel ${words[0].replace(/^#/, "")}`
+				);
+			}
+			return true;
 		})
 		.option("limit", {
 			type: "number",
