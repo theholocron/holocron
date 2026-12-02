@@ -1,3 +1,10 @@
+## [5.0.0-alpha.593](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.592...v5.0.0-alpha.593) (2026-12-02)
+
+### Features
+
+* **cli:** 🔧 cleanup embeds takes its channels as a repeatable --channel option ([#2859](https://github.com/theholocron/holocron/issues/2859)) ([a2f06a8](https://github.com/theholocron/holocron/commit/a2f06a80e4c236235cc9676a8ec189950c97ecfd)), references [#2850](https://github.com/theholocron/holocron/issues/2850)
+* **config:** ✨ declare the No PR, No Assignee, No Type and No Label issue views ([#2858](https://github.com/theholocron/holocron/issues/2858)) ([f375b03](https://github.com/theholocron/holocron/commit/f375b0377b28dc4f9ee33eef39c2bac4478c9600)), references [#2733](https://github.com/theholocron/holocron/issues/2733)
+
 ## [5.0.0-alpha.592](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.591...v5.0.0-alpha.592) (2026-12-02)
 
 ### Bug Fixes
