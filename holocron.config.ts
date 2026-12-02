@@ -132,6 +132,7 @@ export default defineConfig({
 		"label",
 		"reconcile-projects",
 		"sync-incidents",
+		"sync-prs",
 		"open-incident",
 		"remind-doctor",
 		"measure:docs",
