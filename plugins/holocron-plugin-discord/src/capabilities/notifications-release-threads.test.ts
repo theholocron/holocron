@@ -148,6 +148,25 @@ describe("DiscordNotifications release threads", () => {
 		expect(calls[2]?.url).toBe(`${BASE}/channels/2001/messages?limit=100&before=901`);
 	});
 
+	it("postToThread suppresses embeds on every message, so a thread of links shows no preview cards", async () => {
+		const lines = Array.from(
+			{ length: 60 },
+			(_, i) => `- [@theholocron/p-${i} 5.0.0](https://www.npmjs.com/package/@theholocron/p-${i}/v/5.0.0)`
+		);
+		const { notifs, calls } = make(
+			Array.from({ length: 10 }, () => ({ body: { id: "1", channel_id: "900", content: "" } }))
+		);
+		await notifs.postToThread("900", lines);
+		expect(calls.length).toBeGreaterThan(1);
+		expect(calls.every((c) => (c.body as { flags: number }).flags === MessageFlag.SuppressEmbeds)).toBe(true);
+		expect(
+			calls
+				.map((c) => (c.body as { content: string }).content)
+				.join("\n")
+				.split("\n")
+		).toEqual(lines);
+	});
+
 	it("findMessage stops at the cap of 10 pages and says it found nothing", async () => {
 		const page = (n: number) => ({
 			body: Array.from({ length: 100 }, (_, i) => msg(String(100000 - n * 100 - i), "chatter")),

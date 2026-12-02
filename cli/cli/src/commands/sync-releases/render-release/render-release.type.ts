@@ -18,6 +18,6 @@ export interface RenderedRelease {
 	message: string;
 	/** The thread's name. */
 	threadName: string;
-	/** One line per package. */
+	/** One Markdown list item per package, linking to the version's page on npm. */
 	lines: string[];
 }

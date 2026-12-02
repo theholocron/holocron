@@ -67,7 +67,7 @@ package makes its name visible before anyone approves it.
    published, and the announcement lists them all.
 2. **The post.** One message in the `releases` channel through its webhook (`Notifications.send()`): the release's name
    (the tag, or the group's tag), the count, the channel, and a link to the GitHub Release.
-3. **The thread.** The bot starts a thread on that message, named after the release, and posts one line per package
+3. **The thread.** The bot starts a thread on that message, named after the release, and posts one list item per package, each linking to its version on npm
    (`@theholocron/cli 5.0.0-alpha.577`), in chunks under Discord's 2,000 character limit. A webhook cannot start a thread
    on a text channel's message, so this needs the bot token the Discord plugin already holds for provisioning, and the
    Create Public Threads permission on `#releases`. It needs five new optional methods on `Notifications`, the ones in

@@ -6,7 +6,7 @@
   whose `version` differs between the two commits, read with `git show <rev>:<dir>/package.json`; `apps/` and `private` are
   left out; the dist-tag is the prerelease identifier or `latest`), `release-marker/` (`releaseMarker(id)`, the one
   definition of the marker, `-# release [<id>]`; the closing bracket stops `alpha.1` matching `alpha.10`), `render-release/`
-  (message, thread name and one line per package) and `run-sync-releases/` (the orchestration).
+  (message, thread name and one list item per package, linking to its version on npm) and `run-sync-releases/` (the orchestration).
 - **Idempotence.** `findMessage(channel, marker)` first; the message is reused, a thread is started only when it has no
   `threadId`, `readThread()` is split into lines and only the lines not already there are passed to `postToThread()`.
   Never a second message. A half-done earlier run is finished by running it again. Chunking to the provider's limit is the

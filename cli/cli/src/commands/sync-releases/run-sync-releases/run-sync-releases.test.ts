@@ -14,7 +14,10 @@ const PACKAGES = [
 	{ name: "@theholocron/cli", version: "5.0.0-alpha.577", distTag: "alpha" },
 	{ name: "@theholocron/kyber", version: "5.0.0-alpha.577", distTag: "alpha" },
 ];
-const LINES = ["@theholocron/cli 5.0.0-alpha.577", "@theholocron/kyber 5.0.0-alpha.577"];
+const LINES = [
+	"- [@theholocron/cli 5.0.0-alpha.577](https://www.npmjs.com/package/@theholocron/cli/v/5.0.0-alpha.577)",
+	"- [@theholocron/kyber 5.0.0-alpha.577](https://www.npmjs.com/package/@theholocron/kyber/v/5.0.0-alpha.577)",
+];
 const TAG = "v5.0.0-alpha.577";
 
 function fakes(opts: { found?: NotificationsPostedMessage; thread?: string[]; methods?: boolean } = {}) {
@@ -109,7 +112,9 @@ describe("runSyncReleases", () => {
 		releasedPackages.mockReturnValue(PACKAGES);
 		const f = fakes({
 			found: { id: "m1", channelId: "c1", threadId: "t1" },
-			thread: ["@theholocron/cli 5.0.0-alpha.5770"],
+			thread: [
+				"- [@theholocron/cli 5.0.0-alpha.5770](https://www.npmjs.com/package/@theholocron/cli/v/5.0.0-alpha.5770)",
+			],
 		});
 		await run(f);
 		expect(f.full.startThread).not.toHaveBeenCalled();

@@ -22,7 +22,8 @@ All five are optional on `Notifications` (`cli/cli/src/plugin/capabilities/capab
 - `startThread(message, name)` is `POST /channels/{channel}/messages/{message}/threads` as the bot, name cut to 100
   characters, auto-archive 7 days. A message has one thread; a second start is a 400, so callers read `threadId` first.
 - `postToThread(threadId, lines)` packs lines into messages of at most 2,000 characters (`chunkLines()`), never splitting
-  a line (a single line over the limit is cut), and posts each as the bot into the thread's id.
+  a line (a single line over the limit is cut), and posts each as the bot into the thread's id with embeds suppressed
+  (`SuppressEmbeds`): the thread is a list of links to npm, which would otherwise unfurl into a preview card each (#2836).
 - `readThread(threadId)` pages the thread's messages (100 at a time, guarded at 50 pages) and returns the texts oldest first.
 
 ## The client
