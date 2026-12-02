@@ -35,9 +35,10 @@ export function releaseChanges(
 	// `-z` ends each commit with a NUL, and so does the format between subject and body. A commit message cannot hold
 	// a NUL, so the fields are subject, body, subject, body ... and nothing a commit says can start a record.
 	const fields = out.split("\0");
+	if (fields.length % 2 === 1) fields.push("");
 	for (let at = 0; at < fields.length; at += 2) {
-		const rawSubject = fields[at] ?? "";
-		const body = fields[at + 1] ?? "";
+		const rawSubject = fields[at];
+		const body = fields[at + 1];
 		let subject = rawSubject.trim();
 		if (!subject || RELEASE_COMMIT.test(subject)) continue;
 		const issues: number[] = [];

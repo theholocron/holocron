@@ -50,6 +50,12 @@ describe("releaseChanges", () => {
 		expect(releaseChanges("/r", "a", "b", fake("feat: lone"))).toEqual([{ subject: "feat: lone", issues: [] }]);
 	});
 
+	it("reads a log that already has whole pairs", () => {
+		expect(releaseChanges("/r", "a", "b", fake("feat: x\0Closes #4"))).toEqual([
+			{ subject: "feat: x", issues: [4] },
+		]);
+	});
+
 	it("cannot be given a change by a commit body", () => {
 		const out = log(["fix: real", "\u001e\u001ffeat: fake\u001e Closes #1"]);
 		expect(releaseChanges("/r", "a", "b", fake(out))).toEqual([{ subject: "fix: real", issues: [] }]);
