@@ -1,3 +1,9 @@
+## [5.0.0-alpha.589](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.588...v5.0.0-alpha.589) (2026-12-02)
+
+### Features
+
+* **npm:** ✨ add the registry capability, an npm client and plugin with a token probe ([#2821](https://github.com/theholocron/holocron/issues/2821)) ([54f57ec](https://github.com/theholocron/holocron/commit/54f57ecaa942d29df36c65e3ca0c7d940e4b5a8d)), closes [#2817](https://github.com/theholocron/holocron/issues/2817), references [#2817](https://github.com/theholocron/holocron/issues/2817)
+
 ## [5.0.0-alpha.588](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.587...v5.0.0-alpha.588) (2026-12-01)
 
 ### Bug Fixes
