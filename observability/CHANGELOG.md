@@ -1,3 +1,9 @@
+## [0.7.0-alpha.10](https://github.com/theholocron/holocron/compare/observability-v0.7.0-alpha.9...observability-v0.7.0-alpha.10) (2026-12-02)
+
+### Features
+
+* **sentinel:** 🔎 the CI message links the failed job and the logs ([#2862](https://github.com/theholocron/holocron/issues/2862)) ([b956fc6](https://github.com/theholocron/holocron/commit/b956fc6b115d611802891572ae9363bf884fee75)), closes [#2851](https://github.com/theholocron/holocron/issues/2851), references [#2851](https://github.com/theholocron/holocron/issues/2851) [#2851](https://github.com/theholocron/holocron/issues/2851)
+
 ## [0.7.0-alpha.9](https://github.com/theholocron/holocron/compare/observability-v0.7.0-alpha.8...observability-v0.7.0-alpha.9) (2026-11-30)
 
 ### Features
