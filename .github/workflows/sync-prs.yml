@@ -16,7 +16,7 @@ name: Sync PRs
 # opens no pull request.
 #
 # Its caller runs it every fifteen minutes and on demand, with `dry-run` to see what a run would do. Sentinel's cron
-# will start it too once the task has a `SCHEDULED_TASKS` row; until then only its own `schedule` and `workflow_dispatch` run it.
+# starts it too (a `SCHEDULED_TASKS` row, #2868), and its `sync-prs` heartbeat tells Checkly each run finished.
 #
 # It needs the `HOLOCRON_DISCORD_BOT_TOKEN` secret (the Holonet bot, which must be able to edit and delete threads in the
 # forum). The pull requests are read with `HOLOCRON_PULLS_TOKEN` when there is one, else with the run's own token. Without
@@ -36,6 +36,9 @@ on: # yamllint disable-line rule:truthy
         required: false
       HOLOCRON_PULLS_TOKEN:
         description: Reads the pull requests, their reviews and checks. Without it the run's own token is used.
+        required: false
+      HOLOCRON_HEARTBEAT_SYNC_PRS:
+        description: The ping URL of the `sync-prs` heartbeat. Without it the run sends none.
         required: false
 
 jobs:
@@ -83,3 +86,18 @@ jobs:
           else
             node cli/cli/dist/cli.mjs sync prs --yes
           fi
+
+      # Tells Checkly this run finished (#2868, the `sync-prs` heartbeat). Last, and only on success, so a red or
+      # missing run is what Checkly notices. A no-op until the secret exists; the URL is a credential: it goes in through
+      # `env` only, is masked, and a failed ping never fails the job. A dry run does not ping.
+      - name: Ping the heartbeat
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.DRY_RUN != 'true'
+        env:
+          PING_URL: ${{ secrets.HOLOCRON_HEARTBEAT_SYNC_PRS }}
+        run: |
+          if [ -z "$PING_URL" ]; then
+            echo "::notice::HOLOCRON_HEARTBEAT_SYNC_PRS is not set, so no heartbeat was sent."
+            exit 0
+          fi
+          echo "::add-mask::$PING_URL"
+          curl -fsS --retry 3 --max-time 10 -o /dev/null "$PING_URL" || echo "::warning::The heartbeat ping failed."

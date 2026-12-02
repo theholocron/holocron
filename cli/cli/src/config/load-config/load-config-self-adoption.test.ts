@@ -308,6 +308,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				"HOLOCRON_HEARTBEAT_DOCTOR_TOKENS",
 				"HOLOCRON_HEARTBEAT_RECONCILE_PROJECTS",
 				"HOLOCRON_HEARTBEAT_SYNC_INCIDENTS",
+				"HOLOCRON_HEARTBEAT_SYNC_PRS",
 				"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 			],
 		} as (typeof secretEntries)[number]);
@@ -382,6 +383,14 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			{
 				name: "sync-incidents",
 				period: 10,
+				periodUnit: "minutes",
+				grace: 30,
+				graceUnit: "minutes",
+				tags: ["scheduled"],
+			},
+			{
+				name: "sync-prs",
+				period: 15,
 				periodUnit: "minutes",
 				grace: 30,
 				graceUnit: "minutes",
@@ -585,6 +594,9 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 
 		// And (#2591): the manual `open-incident` task follows `sync-incidents`.
 		expectedTasks.splice(expectedTasks.indexOf("sync-incidents") + 1, 0, "open-incident");
+
+		// And (#2868): the `sync-prs` task follows `open-incident`.
+		expectedTasks.splice(expectedTasks.indexOf("open-incident") + 1, 0, "sync-prs");
 
 		// And (#374): the agent carries the destructive command guard option, `["claude", { dcg: true }]`; its name is still
 		// "claude", and the option is kept beside it. So is `denyRead` (#2711): the folder of the agent's Service Account

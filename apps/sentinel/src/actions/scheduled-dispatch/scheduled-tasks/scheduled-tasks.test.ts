@@ -17,11 +17,12 @@ describe("SCHEDULED_TASKS", () => {
 		}
 	});
 
-	it("lists the four tasks Sentinel starts", () => {
+	it("lists the five tasks Sentinel starts", () => {
 		expect(Object.keys(SCHEDULED_TASKS).sort()).toEqual([
 			"check-tokens",
 			"reconcile-projects",
 			"sync-incidents",
+			"sync-prs",
 			"sync-specs",
 		]);
 	});
@@ -29,6 +30,10 @@ describe("SCHEDULED_TASKS", () => {
 	it("has one vercel.json cron per task", () => {
 		const tasks = vercel.crons.map((c) => new URLSearchParams(c.path.split("?")[1]).get("task"));
 		expect([...tasks].sort()).toEqual(Object.keys(SCHEDULED_TASKS).sort());
+	});
+
+	it("schedules sync-prs every fifteen minutes", () => {
+		expect(schedule("sync-prs")).toBe("*/15 * * * *");
 	});
 
 	it("schedules sync-specs and reconcile-projects hourly and check-tokens daily", () => {
