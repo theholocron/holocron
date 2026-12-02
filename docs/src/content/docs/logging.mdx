@@ -55,15 +55,16 @@ Child loggers inherit every binding from their parent and add their own, so pass
 
 ## Standard context fields
 
-| Field     | Set by                | Value                                                                       |
-| --------- | --------------------- | --------------------------------------------------------------------------- |
-| `runId`   | root logger (startup) | UUID, unique per command invocation                                         |
-| `env`     | root logger (startup) | `local`, `development`, `ci`, `test`, `preview` or `production` (see below) |
-| `command` | command child logger  | active holocron command name                                                |
-| `module`  | module child logger   | e.g. `"sync-github"`, `"setup-workflows"`                                   |
-| `repo`    | command child logger  | `"owner/name"` when available                                               |
-| `level`   | Pino                  | level name string                                                           |
-| `time`    | Pino                  | ISO 8601 timestamp                                                          |
+| Field           | Set by                | Value                                                                       |
+| --------------- | --------------------- | --------------------------------------------------------------------------- |
+| `runId`         | root logger (startup) | UUID, unique per command invocation                                         |
+| `env`           | root logger (startup) | `local`, `development`, `ci`, `test`, `preview` or `production` (see below) |
+| `github_run_id` | root logger (startup) | the Actions run's id (`GITHUB_RUN_ID`), in CI only; left out elsewhere      |
+| `command`       | command child logger  | active holocron command name                                                |
+| `module`        | module child logger   | e.g. `"sync-github"`, `"setup-workflows"`                                   |
+| `repo`          | command child logger  | `"owner/name"` when available                                               |
+| `level`         | Pino                  | level name string                                                           |
+| `time`          | Pino                  | ISO 8601 timestamp                                                          |
 
 ## One dataset per service, every environment
 

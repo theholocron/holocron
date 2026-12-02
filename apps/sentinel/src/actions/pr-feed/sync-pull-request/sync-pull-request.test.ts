@@ -1,4 +1,5 @@
-import type { GitHubCheckRun, GitHubClient, GitHubPullRequest } from "@theholocron/github-client";
+import { createEnvLookup } from "@theholocron/env-utils/lookup";
+import type { GitHubCheckRun, GitHubClient, GitHubPullRequest, GitHubWorkflowJob } from "@theholocron/github-client";
 import { describe, expect, it, vi } from "vitest";
 
 import type { RoleNotifications } from "../../role-sync/index.js";
@@ -46,6 +47,8 @@ interface Setup {
 	existing?: boolean;
 	messages?: string[];
 	channel?: typeof CHANNEL;
+	jobs?: GitHubWorkflowJob[];
+	env?: Record<string, string>;
 }
 
 function setup(o: Setup = {}) {
@@ -63,6 +66,7 @@ function setup(o: Setup = {}) {
 	const client = {
 		pulls: { getPullRequest: vi.fn(async () => ({ ...PULL, ...o.pull })), listReviews: vi.fn(async () => []) },
 		checks: { listCheckRunsForRef: vi.fn(async () => o.runs ?? []) },
+		workflows: { listJobs: vi.fn(async (_repo: string, _runId: string) => o.jobs ?? []) },
 	};
 	const sync = (trigger: PrFeedTrigger) =>
 		syncPullRequest({
@@ -73,6 +77,7 @@ function setup(o: Setup = {}) {
 			number: 7,
 			trigger,
 			now: NOW,
+			...(o.env ? { env: createEnvLookup(o.env) } : {}),
 		});
 	return { notifications, client, sync };
 }
@@ -305,7 +310,7 @@ describe("syncPullRequest: CI", () => {
 			run({ id: 4, name: "build", conclusion: "success" }),
 			run({ id: 5, name: "pending", conclusion: null, status: "in_progress" }),
 		];
-		const { notifications, sync } = setup({ runs });
+		const { notifications, sync, client } = setup({ runs });
 		await sync(ci("failure", { detailsUrl: "https://example.test/runs/2" }));
 		const [, , content, opts] = notifications.postDiscussionMessage.mock.calls[0] as unknown as [
 			string,
@@ -319,8 +324,73 @@ describe("syncPullRequest: CI", () => {
 		expect(content).toContain("- [lint:code / Conclusion](https://example.test/agg)");
 		expect(content).not.toContain("[ci / Required checks]");
 		expect(content).not.toContain("build");
-		expect(content).toContain("[Every expected check](https://example.test/agg)");
+		expect(content).not.toContain("Every expected check");
 		expect(content.endsWith("-# ci: abc1234567 failure")).toBe(true);
+		// None of the failed checks is an Actions job, so no jobs request is made and no logs link is posted.
+		expect(client.workflows.listJobs).not.toHaveBeenCalled();
+		expect(content).not.toContain("[Logs]");
+	});
+
+	it("links the failed job and its first failed step, and the run's logs, with one jobs request", async () => {
+		const runs = [
+			run({
+				id: 20,
+				name: "test:unit / Conclusion",
+				details_url: "https://github.com/acme/widgets/actions/runs/555/job/20",
+			}),
+			run({
+				id: 21,
+				name: "lint:code / Conclusion",
+				details_url: "https://github.com/acme/widgets/actions/runs/555/job/21",
+			}),
+			run({
+				id: 22,
+				name: "build / Conclusion",
+				details_url: "https://github.com/acme/widgets/actions/runs/777/job/22",
+			}),
+		];
+		const jobs: GitHubWorkflowJob[] = [
+			{
+				id: 20,
+				name: "test",
+				conclusion: "failure",
+				html_url: "https://github.com/acme/widgets/actions/runs/555/job/20",
+				steps: [
+					{ name: "Set up", conclusion: "success", number: 1 },
+					{ name: "Run tests", conclusion: "failure", number: 2 },
+				],
+			},
+			{ id: 21, name: "lint", conclusion: "failure", html_url: null },
+		];
+		const { notifications, sync, client } = setup({
+			runs,
+			jobs,
+			env: { HOLOCRON_AXIOM_ORG: "acme-org", SENTINEL_AXIOM_DATASET: "acme-dataset" },
+		});
+		await sync(ci("failure"));
+		expect(client.workflows.listJobs).toHaveBeenCalledTimes(1);
+		expect(client.workflows.listJobs).toHaveBeenCalledWith("acme/widgets", "555");
+		const content = (notifications.postDiscussionMessage.mock.calls[0] as unknown as [string, string, string])[2];
+		expect(content).toContain(
+			"- [test:unit / Conclusion](https://github.com/acme/widgets/actions/runs/555/job/20) (step: Run tests)"
+		);
+		expect(content).toContain(
+			"- [lint:code / Conclusion](https://github.com/acme/widgets/actions/runs/555/job/21)\n"
+		);
+		expect(content).toContain("- [build / Conclusion](https://github.com/acme/widgets/actions/runs/777/job/22)\n");
+		expect(content).toContain("[Logs](https://app.axiom.co/acme-org/query?initForm=");
+		expect(content.endsWith("-# ci: abc1234567 failure")).toBe(true);
+	});
+
+	it("leaves the logs link out when the Axiom settings are not set", async () => {
+		const runs = [
+			run({ id: 20, name: "test", details_url: "https://github.com/acme/widgets/actions/runs/555/job/20" }),
+		];
+		const { notifications, sync } = setup({ runs, env: {} });
+		await sync(ci("failure"));
+		const content = (notifications.postDiscussionMessage.mock.calls[0] as unknown as [string, string, string])[2];
+		expect(content).toContain("- [test](https://github.com/acme/widgets/actions/runs/555/job/20)");
+		expect(content).not.toContain("[Logs]");
 	});
 
 	it("does not post a verdict twice", async () => {

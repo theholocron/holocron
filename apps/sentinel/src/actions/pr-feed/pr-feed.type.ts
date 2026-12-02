@@ -17,8 +17,8 @@ export interface CiVerdict {
 	sha: string;
 	conclusion: "success" | "failure" | "timed_out" | "cancelled";
 	runUrl: string;
-	/** The aggregate's own summary, which lists every expected check. */
-	summaryUrl?: string;
-	/** The checks that did not succeed. */
-	failed: { name: string; url: string }[];
+	/** The Axiom query for the run's log lines, when the org and dataset are set. */
+	logsUrl?: string;
+	/** The checks that did not succeed: the failed job's page (or the check's own), and its first failed step when known. */
+	failed: { name: string; url: string; step?: string }[];
 }

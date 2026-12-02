@@ -1,3 +1,4 @@
+import type { EnvLookup } from "@theholocron/env-utils/lookup";
 import type { GitHubClient } from "@theholocron/github-client";
 
 import type { RoleNotifications } from "../../role-sync/index.js";
@@ -16,6 +17,8 @@ export interface SyncPullRequestInput {
 	now: Date;
 	/** Reads "CI" for a pull request with no aggregate run on its head commit (holocron#2757). */
 	requiredCi?: RequiredCiReader;
+	/** The settings the logs link reads (`HOLOCRON_AXIOM_ORG`, `SENTINEL_AXIOM_DATASET`); the process environment when unset. */
+	env?: EnvLookup;
 }
 
 /** What the feed did for one pull request. */

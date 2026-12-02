@@ -119,7 +119,12 @@ export {
 	parseGitHubWebhookHeaders,
 	verifyGitHubWebhookSignature,
 } from "./webhooks/webhooks.js";
-export type { GitHubWorkflowRun, WorkflowRunFilter } from "./workflows/workflows.js";
+export type {
+	GitHubWorkflowJob,
+	GitHubWorkflowRun,
+	GitHubWorkflowStep,
+	WorkflowRunFilter,
+} from "./workflows/workflows.js";
 
 /** Creates a GitHub client with a group of methods per API area (branches, pulls, issues, secrets and so on), backed by one REST client and one GraphQL client built from the same options. */
 export function createGitHubClient(opts: GitHubClientOptions) {
