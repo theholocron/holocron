@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -144,5 +144,181 @@ describe.skipIf(!hasJq)("failed-run message", () => {
 		const long = run(jobs(Array.from({ length: 9 }, (_, i) => job("x".repeat(300), "failure", i))));
 		expect(long.text!.match(/^• \[x{80}\]\(</gm)).toHaveLength(5);
 		expect(long.text!.length).toBeLessThan(1900);
+	});
+});
+
+/** The `deployed` job's "Word the message" script, dedented. */
+function deployedScript(): string {
+	const m = /\n {2}deployed:\n[\s\S]*?id: message\n {8}run: \|\n([\s\S]*?)\n\n/.exec(workflow);
+	if (!m) throw new Error("could not find the deployed job's message step");
+	return m[1]!
+		.split("\n")
+		.map((l) => l.replace(/^ {10}/, ""))
+		.join("\n");
+}
+
+/** A reply for the fake `gh`: JSON text, or `null` for a failed call. */
+type Reply = string | null;
+
+/** Run the deployed job's script with a fake `gh` that answers the deployments and the statuses calls separately. */
+function runDeployed(deployments: Reply, statuses: Reply, event = "push") {
+	const dir = mkdtempSync(join(tmpdir(), "notifications-"));
+	dirs.push(dir);
+	const out = join(dir, "output");
+	const asked = join(dir, "asked");
+	const canary = join(dir, "canary");
+	writeFileSync(join(dir, "deployments.json"), deployments ?? "");
+	writeFileSync(join(dir, "statuses.json"), statuses ?? "");
+	const answer = (reply: Reply, file: string) => (reply === null ? "exit 1" : `cat "${join(dir, file)}"`);
+	writeFileSync(
+		join(dir, "gh"),
+		`#!/bin/bash\nprintf '%s\\n' "$2" >> "${asked}"\ncase "$2" in\n*/statuses*) ${answer(statuses, "statuses.json")} ;;\n*) ${answer(deployments, "deployments.json")} ;;\nesac\n`
+	);
+	chmodSync(join(dir, "gh"), 0o755);
+	writeFileSync(out, "");
+	const r = spawnSync("bash", ["-e", "-o", "pipefail", "-c", deployedScript()], {
+		env: {
+			PATH: `${dir}:${process.env["PATH"]}`,
+			GITHUB_REPOSITORY: "o/r",
+			GITHUB_OUTPUT: out,
+			WORKFLOW: "deploy-preview",
+			FILE: ".github/workflows/ci.deploy-preview.yml",
+			BRANCH: "feat/x",
+			EVENT: event,
+			URL: "https://github.com/o/r/actions/runs/9",
+			SHA: "abc123",
+			CANARY: canary,
+		},
+		encoding: "utf8",
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	const text = /^text=(.*)\n$/.exec(readFileSync(out, "utf8"))?.[1];
+	return {
+		code: r.status,
+		text,
+		stdout: r.stdout,
+		asked: existsSync(asked) ? readFileSync(asked, "utf8") : "",
+		canary,
+	};
+}
+
+const base =
+	"✅ o/r: deploy-preview (ci.deploy-preview.yml) succeeded on feat/x — <https://github.com/o/r/actions/runs/9>";
+const deployments = JSON.stringify([
+	{ id: 1, created_at: "2026-01-01T00:00:00Z" },
+	{ id: 2, created_at: "2026-01-02T00:00:00Z" },
+]);
+const status = (state: string, environment_url: string | null, created_at: string) => ({
+	state,
+	environment_url,
+	created_at,
+});
+const statuses = (...list: ReturnType<typeof status>[]) => JSON.stringify(list);
+
+describe("platform.notifications.yml deployed job", () => {
+	it("grants deployments: read to the deployed job only", () => {
+		expect(workflow.match(/deployments: read/g)).toHaveLength(1);
+		expect(/ {4}permissions:\n {6}deployments: read\n {4}env:/.exec(workflow)).not.toBeNull();
+	});
+});
+
+describe.skipIf(!hasJq)("deploy message link", () => {
+	it("adds the newest successful status's URL in angle brackets, from the newest deployment of the commit", () => {
+		const r = runDeployed(
+			deployments,
+			statuses(
+				status("success", "https://old.example.com", "2026-01-02T00:00:00Z"),
+				status("success", "https://pr-1.example.com/app", "2026-01-02T00:05:00Z"),
+				status("failure", "https://failed.example.com", "2026-01-02T00:09:00Z"),
+				status("success", null, "2026-01-02T00:10:00Z"),
+				status("success", "", "2026-01-02T00:11:00Z")
+			)
+		);
+		expect(r.code).toBe(0);
+		expect(r.text).toBe(`${base} · deployed to <https://pr-1.example.com/app>`);
+		expect(r.asked).toBe(
+			"repos/o/r/deployments?sha=abc123&per_page=20\nrepos/o/r/deployments/2/statuses?per_page=30\n"
+		);
+	});
+
+	it("says it is for a pull request when the run was one", () => {
+		const r = runDeployed(
+			deployments,
+			statuses(status("success", "https://x.example.com", "2026-01-02T00:00:00Z")),
+			"pull_request"
+		);
+		expect(r.text).toBe(
+			"✅ o/r: deploy-preview (ci.deploy-preview.yml) succeeded for a pull request (feat/x) — <https://github.com/o/r/actions/runs/9> · deployed to <https://x.example.com>"
+		);
+	});
+
+	it("posts as before, with a notice, when there is no deployment", () => {
+		for (const none of ["[]", "{}", "not json"]) {
+			const r = runDeployed(none, null);
+			expect(r.code).toBe(0);
+			expect(r.text).toBe(base);
+			expect(r.stdout).toContain("::notice::No deployment URL");
+			expect(r.asked).toBe("repos/o/r/deployments?sha=abc123&per_page=20\n");
+		}
+	});
+
+	it("posts as before when no status succeeded or none has a URL", () => {
+		for (const list of [
+			statuses(status("failure", "https://x.example.com", "2026-01-02T00:00:00Z")),
+			statuses(status("success", null, "2026-01-02T00:00:00Z")),
+			"[]",
+			"not json",
+		]) {
+			const r = runDeployed(deployments, list);
+			expect(r.code).toBe(0);
+			expect(r.text).toBe(base);
+			expect(r.stdout).toContain("::notice::No deployment URL");
+		}
+	});
+
+	it("posts as before when the API fails, for either call", () => {
+		for (const [d, s] of [
+			[null, null],
+			[deployments, null],
+		] as const) {
+			const r = runDeployed(d, s);
+			expect(r.code).toBe(0);
+			expect(r.text).toBe(base);
+			expect(r.stdout).toContain("::notice::");
+		}
+	});
+
+	it("ignores a URL that is not https, has a space, an angle bracket or is too long", () => {
+		const urls = [
+			"http://x.example.com",
+			"ftp://x.example.com",
+			"x.example.com",
+			"https://",
+			"https://x.example.com/a b",
+			"https://x.example.com/a\nb",
+			"https://x.example.com/a\tb",
+			"https://x.example.com/>a",
+			"https://x.example.com/<a",
+			`https://x.example.com/${"a".repeat(300)}`,
+		];
+		for (const url of urls) {
+			const r = runDeployed(deployments, statuses(status("success", url, "2026-01-02T00:00:00Z")));
+			expect(r.code).toBe(0);
+			expect(r.text).toBe(base);
+			expect(r.stdout).toContain("is not a plain https URL");
+		}
+	});
+
+	it("keeps a quote or a shell metacharacter in the URL as plain text, never run", () => {
+		const url = "https://x.example.com/?a=\"b\"&c='d';$(touch${IFS}$CANARY)`touch${IFS}$CANARY`|x>y";
+		const hostile = runDeployed(deployments, statuses(status("success", url, "2026-01-02T00:00:00Z")));
+		expect(hostile.code).toBe(0);
+		expect(existsSync(hostile.canary)).toBe(false);
+		expect(hostile.text).toBe(base); // the `>` makes it refused
+		const quoted = "https://x.example.com/?a=\"b\"&c='d';$(touch${IFS}$CANARY)`touch${IFS}$CANARY`|x";
+		const r = runDeployed(deployments, statuses(status("success", quoted, "2026-01-02T00:00:00Z")));
+		expect(r.code).toBe(0);
+		expect(existsSync(r.canary)).toBe(false);
+		expect(r.text).toBe(`${base} · deployed to <${quoted}>`);
 	});
 });
