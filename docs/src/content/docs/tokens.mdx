@@ -284,6 +284,10 @@ The `projects` capability (`list projects`, `new project`, `setup project`, `doc
 
 [`holocron doctor tokens`](/holocron/commands/doctor-tokens/) runs the `token` probe of each provider below against every layer that should hold one of its tokens, so one command compares the whole declaration with the real tokens: permissions a token must not have, ones it lacks, a layer that does not hold a token it should, and a token past its rotation age or near its expiry. It is the same check as `holocron probe <provider> token --environment <layer>` for each token, in one run, and it reads names, counts and dates only.
 
+### Layers a token must not be in
+
+A token can also declare `forbiddenLayers` (#2825): the layers whose Environment must not hold it at all, for a token that lives in one layer and is not to be copied elsewhere. `doctor tokens` reads each of those Environments and adds one row per token and layer, `tokens:<layer>:<provider>:<envName>`: `ok` when the token is not held, `fail` when it is (the row names the layers the token is declared for), and `skip` with the reason when the Environment cannot be read, never a pass. No probe is run against a forbidden copy and its value is never printed. A layer cannot be both declared and forbidden. Only the [npm token](#npm) declares it today; a token that is deliberately held in several layers must not.
+
 ## Provider tokens
 
 `holocron probe docs tokens` fails when a plugin resolves a token that has no row here (CI runs it in the `validate:docs` check). Each token resolves as described [above](#provider-token-resolution): the plugin's env var, then the vendor's, then the keyring.
@@ -416,7 +420,7 @@ The one permission declared is **webhooks** (Team Settings, Webhooks): `holocron
 | -------------------- | ------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HOLOCRON_NPM_TOKEN` | `agent`             | due after 30 days, an expiry flagged 7 days | that a token is set and that the registry accepts it (`GET /-/whoami`, `probe npm token`); a 401 or 403 is a `fail` | its age and expiry (npm does not expose them to the token) and its permissions: it cannot tell a stage-only token from one that can publish directly |
 
-- The layers are the `expect` of the token in the plugin's `tokens` export (`plugins/holocron-plugin-npm/src/probes/token/expectations.ts`). The token lives in the `agent` Environment only, so a copy in `local`, `dev`, `ci` or `prod` is not declared and fails `doctor tokens`.
+- The layers are the `expect` of the token in the plugin's `tokens` export (`plugins/holocron-plugin-npm/src/probes/token/expectations.ts`). The token lives in the `agent` Environment only. Its `forbiddenLayers` name `local`, `dev`, `ci`, `prod` and `preview`, so `doctor tokens` fails a copy held in any of them (see [Layers a token must not be in](#layers-a-token-must-not-be-in)).
 - The age is not readable, so the rotation row of `holocron probe npm token` is `info`, never a pass: the 30 days are a reminder to make a new token by hand, not something the check can prove.
 - **Check it** with `holocron probe npm token --environment agent` (or `holocron provider npm whoami`). See [the npm plugin](/holocron/plugins/npm/).
 

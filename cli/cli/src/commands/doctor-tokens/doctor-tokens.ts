@@ -26,6 +26,7 @@ import { getLogger } from "../../observability/logger/index.js";
 import { assertPluginsResolvable, PluginLoader, type PluginProbes, type ProbeRow } from "../../plugin/index.js";
 import type { PluginToken } from "../auth/index.js";
 import { memoVault } from "../doctor-secrets/index.js";
+import { type ForbiddenTokenLayer, forbiddenTokenLayers } from "../forbidden-token-layers/index.js";
 import { ownerEnvironments } from "../owner-environments/index.js";
 import {
 	defaultProviderTokens,
@@ -61,6 +62,8 @@ interface Declared {
 	provider: string;
 	tokens: readonly PluginToken[];
 	expectations: LayerTokenExpectation[];
+	/** The layers whose Environment must not hold a token at all (`forbiddenLayers`). */
+	forbidden: ForbiddenTokenLayer[];
 }
 
 export async function runDoctorTokens(input: RunDoctorTokensInput): Promise<DoctorTokensReport> {
@@ -86,16 +89,19 @@ export async function runDoctorTokens(input: RunDoctorTokensInput): Promise<Doct
 	const providerTokens = input.providerTokens ?? defaultProviderTokens(input.loaded);
 	for (const provider of providersOf(input.loaded.resolved.providers, extras)) {
 		let tokens: readonly PluginToken[];
+		let expectations: LayerTokenExpectation[];
+		let forbidden: ForbiddenTokenLayer[];
 		try {
 			tokens = await providerTokens(provider);
+			expectations = tokenExpectations(tokens);
+			forbidden = forbiddenTokenLayers(tokens);
 		} catch (err) {
 			rows.push(row(`tokens:${provider}`, provider, "skip", `could not read its tokens: ${describeError(err)}`));
 			continue;
 		}
-		const expectations = tokenExpectations(tokens);
-		if (expectations.length === 0) {
+		if (expectations.length === 0 && forbidden.length === 0) {
 			rows.push(row(`tokens:${provider}`, provider, "skip", "info: declares no token layers, nothing to check"));
-		} else if (!usableProbe(probes.get(provider))) {
+		} else if (expectations.length > 0 && !usableProbe(probes.get(provider))) {
 			rows.push(
 				row(
 					`tokens:${provider}`,
@@ -105,7 +111,7 @@ export async function runDoctorTokens(input: RunDoctorTokensInput): Promise<Doct
 				)
 			);
 		} else {
-			declared.push({ provider, tokens, expectations });
+			declared.push({ provider, tokens, expectations, forbidden });
 		}
 	}
 
@@ -114,8 +120,10 @@ export async function runDoctorTokens(input: RunDoctorTokensInput): Promise<Doct
 		for (const layer of ENVIRONMENT_LAYERS) {
 			for (const entry of declared) {
 				const wanted = entry.expectations.filter((e) => e.layer === layer);
-				if (wanted.length === 0) continue;
-				rows.push(...(await checkLayer({ input, makeLoader, probes, vault, entry, layer, wanted })));
+				const banned = entry.forbidden.filter((f) => f.layer === layer);
+				const check = { input, makeLoader, probes, vault, entry, layer, wanted };
+				if (wanted.length > 0) rows.push(...(await checkLayer(check)));
+				if (banned.length > 0) rows.push(...(await checkForbidden(check, banned)));
 			}
 		}
 	}
@@ -199,6 +207,42 @@ async function checkLayer(c: LayerCheck): Promise<CheckRow[]> {
 		rows.push(summariseProbeRows(id(e), title(e), await probeToken(c, e, token.token, held.plain)));
 	}
 	return rows;
+}
+
+/**
+ * One row per token a layer must not hold at all (`forbiddenLayers`): read the layer's Environment the same way and
+ * pass when the token is not in it, fail when it is (naming the layers it is declared for), skip when it cannot be read.
+ * No probe runs against it and its value never reaches a row.
+ */
+async function checkForbidden(c: LayerCheck, banned: ForbiddenTokenLayer[]): Promise<CheckRow[]> {
+	const { provider, tokens } = c.entry;
+	let held: Awaited<ReturnType<typeof environmentTokens>> | undefined;
+	let failure: unknown;
+	try {
+		held = await environmentTokens({
+			provider,
+			environment: c.layer,
+			repoRoot: c.input.context.repoRoot,
+			gitExec: c.input.gitExec,
+			configured: ownerEnvironments(c.input.loaded.resolved).names,
+			vault: c.vault,
+			tokens,
+		});
+	} catch (err) {
+		// An Environment that holds none of the provider's tokens is the answer this check wants, not an error.
+		if (!(err instanceof HoldsNoTokenError)) failure = err;
+	}
+	return banned.map((f) => {
+		const id = rowId(c.layer, provider, f.envName);
+		const title = rowTitle(c.layer, provider, f.envName);
+		if (failure !== undefined) {
+			return row(id, title, "skip", `could not read the Environment: ${describeError(failure)}`);
+		}
+		if (!held?.held.some((h) => h.envName === f.envName)) return row(id, title, "ok", "not held, as declared");
+		return row(id, title, "fail", `held in ${held.environment}, a layer it is not declared for`, [
+			`${f.envName} is held in ${held.environment} but is declared only for ${f.declaredFor.join(", ") || "no layer"}`,
+		]);
+	});
 }
 
 /** Runs the provider's token probe against one token, as `probe <provider> token --environment <layer>` does. */

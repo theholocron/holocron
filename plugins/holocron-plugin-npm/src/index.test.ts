@@ -1,3 +1,4 @@
+import { forbiddenTokenLayers, tokenExpectations } from "@theholocron/cli";
 import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
@@ -99,9 +100,18 @@ describe("the plugin's exports", () => {
 				vendorEnvName: "NPM_TOKEN",
 				keyringKey: "npm",
 				page: "https://www.npmjs.com/settings/~/tokens",
-				expect: { layers: ["agent"], rotation: { maxAgeDays: 30, warnDays: 7 } },
+				expect: {
+					layers: ["agent"],
+					forbiddenLayers: ["local", "dev", "ci", "prod", "preview"],
+					rotation: { maxAgeDays: 30, warnDays: 7 },
+				},
 			},
 		]);
+	});
+
+	it("forbids the token in every layer but agent, and declares only agent (#2825)", () => {
+		expect(forbiddenTokenLayers(tokens).map((f) => f.layer)).toEqual(["local", "dev", "ci", "prod", "preview"]);
+		expect(tokenExpectations(tokens).map((e) => e.layer)).toEqual(["agent"]);
 	});
 
 	it("has an AUTH_HINT that names the token page and the command", () => {

@@ -54,6 +54,12 @@ export interface TokenExpectation {
 	permissions?: Readonly<Partial<Record<EnvironmentLayer, Readonly<Record<string, PermissionRule>>>>>;
 	/** When the token is due for rotation, in every layer that holds it. Default: `DEFAULT_TOKEN_ROTATION`. */
 	rotation?: TokenRotation;
+	/**
+	 * Layers whose Environment must not hold this token at all (#2825), e.g. the stage-only npm token, held in `agent`
+	 * only. `doctor tokens` fails a row for each one that holds it; no probe is run against it. A layer cannot also be
+	 * declared in `layers` or `permissions`: `forbiddenTokenLayers()` refuses that.
+	 */
+	forbiddenLayers?: readonly EnvironmentLayer[];
 }
 
 /** One token a plugin takes, and where it is looked up. */

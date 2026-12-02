@@ -68,6 +68,32 @@ pass. An expired token, one inside `warnDays` of its expiry and one older than `
 creation date); an account or zone token gets a 401 there, so it is reported as not exposed. Other providers adopt it by
 filling `TokenLifetime`.
 
+## Forbidden layers (#2825)
+
+`layers` and `permissions` say where a token must be; nothing said where it must not be, so a token declared for one
+layer and copied by hand into another was never looked at. `TokenExpectation.forbiddenLayers?: readonly EnvironmentLayer[]`
+names the layers whose Environment must not hold the token at all (the stage-only npm token: every layer but `agent`).
+
+- **A separate reader.** `tokenExpectations()` is unchanged: it lists the layers that hold a token, and its readers (the
+  probes, due and rotate tokens, the docs check) never see a forbidden layer. `forbiddenTokenLayers(tokens, filter?)`
+  (`commands/forbidden-token-layers/`, exported from `@theholocron/cli`) returns `{ envName, layer, declaredFor }[]`, in
+  `ENVIRONMENT_LAYERS` order, with the same `{ layer, envName }` filter.
+- **A layer is declared or forbidden, never both.** A layer in `forbiddenLayers` that is also in `layers` or a key of
+  `permissions` throws a `ConfigError` where the declaration is read, as does a word that is not a layer. Every layer
+  word (`local`, `dev`, `ci`, `prod`, `preview`, `agent`) reads a vault Environment, so none is left out; `test` is not
+  a layer word.
+- **`doctor tokens`** adds, per provider and forbidden layer, a row `tokens:<layer>:<provider>:<envName>` titled like the
+  others. It reads the layer's Environment with `environmentTokens()` (same vault, same errors). A token the Environment
+  does not hold (`HoldsNoTokenError`, or none of that name) is an `ok` row, "not held, as declared". A token it holds is
+  a `fail` row: "`<envName>` is held in `<environment>` but is declared only for `<layers>`". An Environment that cannot
+  be read is a `skip` with the reason, never a pass. The value is never printed or logged and no provider probe runs
+  against it. Rows count in the summary and the exit code like any other. `doctor tokens` has no layer flag, so there is
+  no filter to extend. `local` is read the way the CLI reads it (`- local` over `- dev`), so a token held in `dev` also
+  fails a forbidden `local`.
+- **Who declares it.** Only the npm token, for now. A token deliberately held in several layers (the same GitHub token
+  in `local` and `ci`) would start failing, so each token that sits in one layer is a decision for its maintainer, not a
+  default.
+
 ## Not decided here
 
 The `doctor` entry's name and a scheduled run stay with #2147 and their own issues.

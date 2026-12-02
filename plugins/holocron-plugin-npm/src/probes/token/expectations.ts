@@ -8,4 +8,9 @@ import type { TokenExpectation } from "@theholocron/cli";
  * declared and the probe says it cannot judge them. This is the plugin's `tokens` declaration, read through
  * `tokenExpectations()`; change it and the npm row in `docs/src/content/docs/tokens.mdx` together.
  */
-export const EXPECTED: TokenExpectation = { layers: ["agent"], rotation: { maxAgeDays: 30, warnDays: 7 } };
+export const EXPECTED: TokenExpectation = {
+	layers: ["agent"],
+	// Every other layer that reads an Environment: `doctor tokens` fails a copy held in any of them (#2825).
+	forbiddenLayers: ["local", "dev", "ci", "prod", "preview"],
+	rotation: { maxAgeDays: 30, warnDays: 7 },
+};

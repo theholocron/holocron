@@ -349,3 +349,121 @@ describe("doctor tokens", () => {
 		expect(log).toHaveBeenCalled();
 	});
 });
+
+describe("doctor tokens: forbidden layers", () => {
+	const FORBID = (over: Partial<NonNullable<PluginToken["expect"]>> = {}): PluginToken =>
+		TOKEN({ expect: { layers: ["ci"], forbiddenLayers: ["prod", "preview"], ...over } });
+	const ID = (layer: string) => `tokens:${layer}:demo:HOLOCRON_DEMO_TOKEN`;
+	const CI_ONLY = { "acme/demo - ci": { HOLOCRON_DEMO_TOKEN: CI_SECRET } };
+
+	it("passes a forbidden layer that does not hold the token, in layer order after the declared ones", async () => {
+		const { report } = await run({
+			tokens: [FORBID()],
+			environments: {
+				...CI_ONLY,
+				"acme/demo - prod": { OTHER: "x" },
+				"acme/demo - preview": {},
+			},
+		});
+		expect(report.status).toBe("ok");
+		expect(report.rows.map((r) => r.id)).toEqual(["tokens:1password", ID("ci"), ID("prod"), ID("preview")]);
+		expect(rowOf(report, ID("prod"))).toMatchObject({
+			status: "ok",
+			title: "prod: HOLOCRON_DEMO_TOKEN (demo)",
+			detail: "not held, as declared",
+		});
+		expect(rowOf(report, ID("preview")).status).toBe("ok");
+	});
+
+	it("fails a forbidden layer that holds the token, names where it belongs, never prints it, and fails the run", async () => {
+		const PROD_SECRET = "prod-token-VALUE-789";
+		const { report, text, seenArgs, seenTokens } = await run({
+			tokens: [FORBID()],
+			environments: {
+				...CI_ONLY,
+				"acme/demo - prod": { HOLOCRON_DEMO_TOKEN: PROD_SECRET },
+				"acme/demo - preview": {},
+			},
+		});
+		const failed = rowOf(report, ID("prod"));
+		expect(failed).toMatchObject({
+			status: "fail",
+			detail: "held in acme/demo - prod, a layer it is not declared for",
+		});
+		expect(failed.problems).toEqual([
+			"HOLOCRON_DEMO_TOKEN is held in acme/demo - prod but is declared only for ci",
+		]);
+		expect(report.status).toBe("fail");
+		expect(report.summary.fail).toBe(1);
+		expect(text).not.toContain(PROD_SECRET);
+		expect(JSON.stringify(report.rows)).not.toContain(PROD_SECRET);
+		// The probe ran for the declared layer only, and never with the forbidden layer's token.
+		expect(seenArgs).toEqual([["--layer", "ci", "--token-name", "HOLOCRON_DEMO_TOKEN"]]);
+		expect(seenTokens).not.toContain(PROD_SECRET);
+	});
+
+	it("finds the token under its vendor name too", async () => {
+		const { report } = await run({
+			tokens: [{ ...FORBID({ forbiddenLayers: ["prod"] }), vendorEnvName: "DEMO_TOKEN" }],
+			environments: { ...CI_ONLY, "acme/demo - prod": { DEMO_TOKEN: "x" } },
+		});
+		expect(rowOf(report, ID("prod")).status).toBe("fail");
+	});
+
+	it("skips, with the reason and never as a pass, a forbidden layer whose Environment cannot be read", async () => {
+		const { report } = await run({ tokens: [FORBID()], environments: CI_ONLY });
+		for (const layer of ["prod", "preview"]) {
+			expect(rowOf(report, ID(layer))).toMatchObject({ status: "skip" });
+			expect(rowOf(report, ID(layer)).detail).toContain("could not read the Environment");
+		}
+		expect(report.status).toBe("ok");
+	});
+
+	it("skips every row when there is no vault that reads an Environment", async () => {
+		const { report } = await run({ tokens: [FORBID()], vault: "none" });
+		expect(report.status).toBe("skip");
+		expect(report.rows.filter((r) => r.id.startsWith("tokens:prod")).map((r) => r.status)).toEqual(["skip"]);
+	});
+
+	it("reads `local` the way the CLI does, so a token in `dev` is seen there", async () => {
+		const { report } = await run({
+			tokens: [FORBID({ layers: ["ci"], forbiddenLayers: ["local"] })],
+			environments: { ...CI_ONLY, "acme/demo - dev": { HOLOCRON_DEMO_TOKEN: DEV_SECRET } },
+		});
+		expect(rowOf(report, ID("local")).status).toBe("fail");
+		expect(report.rows.map((r) => r.id).slice(0, 3)).toEqual(["tokens:1password", ID("local"), ID("ci")]);
+	});
+
+	it("checks a token that only forbids layers with no probe, and says it is declared for no layer", async () => {
+		const { report } = await run({
+			tokens: [TOKEN({ expect: { forbiddenLayers: ["prod"] } })],
+			probes: null,
+			environments: { "acme/demo - prod": { HOLOCRON_DEMO_TOKEN: "x" } },
+		});
+		expect(rowOf(report, ID("prod"))).toMatchObject({ status: "fail" });
+		expect(rowOf(report, ID("prod")).problems[0]).toContain("declared only for no layer");
+	});
+
+	it("still skips a provider that declares layers but has no token probe", async () => {
+		const { report } = await run({ tokens: [FORBID()], probes: null });
+		expect(rowOf(report, "tokens:demo").detail).toContain("no `token` probe");
+		expect(report.rows.some((r) => r.id.startsWith("tokens:prod"))).toBe(false);
+	});
+
+	it("skips a provider whose declaration is both declared and forbidden, with the reason", async () => {
+		const { report } = await run({ tokens: [FORBID({ forbiddenLayers: ["ci"] })] });
+		expect(rowOf(report, "tokens:demo")).toMatchObject({ status: "skip" });
+		expect(rowOf(report, "tokens:demo").detail).toContain(
+			"could not read its tokens: HOLOCRON_DEMO_TOKEN is both declared for and forbidden in the ci layer"
+		);
+	});
+
+	it("leaves a plugin with no forbiddenLayers exactly as it was", async () => {
+		const { report } = await run();
+		expect(report.rows.map((r) => r.id)).toEqual([
+			"tokens:1password",
+			"tokens:dev:demo:HOLOCRON_DEMO_TOKEN",
+			"tokens:ci:demo:HOLOCRON_DEMO_TOKEN",
+		]);
+	});
+});
