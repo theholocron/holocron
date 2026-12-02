@@ -140,8 +140,7 @@ const system = createPluginSystem<
 						deferCredentials(`${LAZY}${tuple.provider}:${candidates.map((c) => c.name).join("|")}`, () => {
 							try {
 								const { missing } = tryEnvironmentsSync(candidates, (name) => {
-									const sourceName = `${tuple.provider}:${name}`;
-									if (!hasCredentials(sourceName)) setCredentials(sourceName, read(name));
+									setCredentials(`${tuple.provider}:${name}`, read(name));
 								});
 								if (missing.length > 0) throw missingError(missing);
 							} catch (err) {
