@@ -51,7 +51,7 @@ describe("fileIdea", () => {
 			expect.objectContaining({
 				program: "/bin/zsh",
 				cwd: "/repo",
-				args: expect.arrayContaining(["ideas", "sync", "--yes"]),
+				args: expect.arrayContaining(["sync", "ideas", "--yes"]),
 			})
 		);
 	});

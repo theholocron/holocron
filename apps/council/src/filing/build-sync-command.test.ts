@@ -16,7 +16,7 @@ describe("buildSyncCommand without the login shell", () => {
 		);
 		expect(command).toEqual({
 			program: "pnpm",
-			args: ["exec", "holocron", "ideas", "sync", "--yes"],
+			args: ["exec", "holocron", "sync", "ideas", "--yes"],
 			cwd: "/repo",
 			env: { HOLOCRON_IDEAS_DIR: "/vault", PATH: `/usr/sbin:${FALLBACK_PATH.join(":")}` },
 		});
@@ -58,8 +58,8 @@ describe("buildSyncCommand through the login shell", () => {
 				"-ilc",
 				`cd -- '/Users/me/Code/holocron' && 'pnpm' 'exec' 'holocron' "$@"`,
 				"holocron",
-				"ideas",
 				"sync",
+				"ideas",
 				"--yes",
 			],
 			cwd: "/Users/me/Code/holocron",
@@ -108,7 +108,7 @@ describe("buildSyncCommand through the login shell", () => {
 			);
 			expect(command).toMatchObject({
 				program: "/h/bin/pnpm",
-				args: ["exec", "holocron", "ideas", "sync", "--yes"],
+				args: ["exec", "holocron", "sync", "ideas", "--yes"],
 				cwd: "/h/r",
 				unsupportedShell: shell.split("/").pop(),
 			});
