@@ -1,3 +1,9 @@
+## [1.58.0-alpha.73](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.72...clients-v1.58.0-alpha.73) (2026-12-02)
+
+### Features
+
+* **cli:** ✨ cleanup embeds hides the link previews under existing Discord messages ([#2824](https://github.com/theholocron/holocron/issues/2824)) ([40cb10f](https://github.com/theholocron/holocron/commit/40cb10f92d4aa1878b533d5b66fafd3af3b3b54b)), closes [#2823](https://github.com/theholocron/holocron/issues/2823), references [#2823](https://github.com/theholocron/holocron/issues/2823)
+
 ## [1.58.0-alpha.72](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.71...clients-v1.58.0-alpha.72) (2026-12-01)
 
 ### Features
