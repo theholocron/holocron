@@ -3802,6 +3802,13 @@ describe("DiscordNotifications.ensureApplication", () => {
 		await expect(notifs.ensureApplication({ intents: { members: true } })).rejects.toThrow(/did not keep it/);
 	});
 
+	it("treats an answer with no flags at all as not having kept the Message Content Intent", async () => {
+		const { notifs } = makeProvisioner([app({ flags: 0 }), app({ flags: undefined })]);
+		await expect(notifs.ensureApplication({ intents: { messageContent: true } })).rejects.toThrow(
+			/message content intent but Discord did not keep it/
+		);
+	});
+
 	it("reports redirect URIs that are not registered as things to do by hand, and writes nothing for them", async () => {
 		const { notifs, calls } = makeProvisioner([app({ redirect_uris: ["http://localhost:1/callback"] })]);
 		const out = await notifs.ensureApplication({
