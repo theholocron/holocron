@@ -3098,6 +3098,13 @@ export interface NotificationsChannelLayout {
 	 */
 	defaultReaction?: NotificationsReaction;
 	/**
+	 * How long a post of a forum can sit idle before Discord archives it and takes it off the forum's list, in minutes:
+	 * `60`, `1440`, `4320` or `10080` (Discord's four values; `60` is the shortest). It is the forum's default for new
+	 * posts (`default_auto_archive_duration`); a post that exists keeps its own. Only for `kind: "forum"`. Left out, the
+	 * forum's setting is left alone. A merged or closed pull request's post is archived at once whatever this says.
+	 */
+	autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
+	/**
 	 * Reactions the bot adds to the first message of each post it makes, so a conversation starts with the ways to
 	 * answer already there (`["✅", "❌", "❓"]` for approve, disapprove, question). Only for `kind: "forum"`. Posts that
 	 * exist are left alone. Reacting needs the Add Reactions permission. Each is a Unicode emoji or a server emoji
@@ -3140,7 +3147,7 @@ export interface NotificationsChannelLayout {
 		/**
 		 * The pull-request feed: Sentinel keeps one post in this forum for each pull request, tagged with its state
 		 * (spec `tech-sentinel-pr-feed`). Only for `kind: "forum"`, and the forum's `tags` must hold all eight state tags:
-		 * `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `waiting`, `merged` and `closed`. `true` follows every
+		 * `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `in review`, `merged` and `closed`. `true` follows every
 		 * pull request; the object form leaves out the pull requests of some repositories (`owner/name`) or authors (logins).
 		 * Needs no webhook: the bot makes and tags the posts, so it must be able to post in the forum and manage its threads.
 		 * The forum's messages carry no link previews (the posts are links to pull requests, and the previews bury the status).
@@ -3187,6 +3194,12 @@ export interface NotificationsPrsFeed {
 		/** Authors, by GitHub login. */
 		authors?: string[];
 	};
+	/**
+	 * How many days after a pull request closes its post is deleted (a positive whole number). Left out, a closed post
+	 * is kept, archived and locked. Declared and checked here only; `holocron sync prs` acts on it (spec
+	 * `tech-discord-notifications-v2`, step 3), so nothing deletes a post yet. Deleting loses the thread.
+	 */
+	retainDays?: number;
 }
 
 /**
@@ -3534,6 +3547,8 @@ export interface ServerInspection {
 		 * a Unicode one). Absent when none is set or for a text channel.
 		 */
 		defaultReaction?: string;
+		/** The forum's default idle time before a post is archived, in minutes; absent for a text channel or when unread. */
+		autoArchiveMinutes?: number;
 		/** Names of the webhooks on the channel. Only filled in for channels the layout gives a webhook or a feed. */
 		webhooks: string[];
 		/** Which of those webhooks have a picture of their own. */
@@ -3691,6 +3706,8 @@ export interface Notifications extends ProviderIdentity {
 		 * the server does not have is an error naming it.
 		 */
 		defaultReaction?: NotificationsReaction;
+		/** The forum's idle time before a post is archived; see {@link NotificationsChannelLayout.autoArchiveMinutes}. */
+		autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
 	}): Promise<EnsuredResource>;
 	/**
 	 * Find the server emoji named `name` (without colons) or make it from `image`, a `data:` URI. An emoji that

@@ -11,7 +11,7 @@ export type PrFeedTrigger =
 
 /** The state of a post in the #prs forum, shown as its tag. */
 export type PullRequestTag =
-	"draft" | "conflicts" | "failing" | "changes requested" | "ready" | "waiting" | "merged" | "closed";
+	"draft" | "conflicts" | "failing" | "changes requested" | "ready" | "in review" | "merged" | "closed";
 
 /** A pull request as the feed sees it now, fetched by the caller and never taken from the event that arrived. */
 export interface PullRequestState {

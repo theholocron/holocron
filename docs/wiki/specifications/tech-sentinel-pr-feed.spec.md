@@ -52,7 +52,7 @@ One tag per post, set only by the bot (`moderated`), the first that applies:
 | `failing`           | `ci / Required checks` failed                     |
 | `changes requested` | a reviewer asked for changes                      |
 | `ready`             | approved and `ci / Required checks` passed        |
-| `waiting`           | open, waiting on review or on CI                  |
+| `in review`         | open, waiting on review or on CI                  |
 | `merged` / `closed` | finished (the post is archived and locked, below) |
 
 ### The thread (what is posted, and when)

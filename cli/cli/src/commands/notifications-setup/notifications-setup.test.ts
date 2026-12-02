@@ -3193,6 +3193,48 @@ describe("forum channels", () => {
 		});
 	});
 
+	describe("forum auto-archive and retainDays", () => {
+		const prs = (channel: object): NotificationsLayout =>
+			forumLayout({ tags: PR_FEED_TAGS.map((name) => ({ name })), ...channel });
+
+		it("accepts each of Discord's four idle times, and none declared", () => {
+			for (const minutes of [60, 1440, 4320, 10080]) {
+				expect(forumLayoutProblem(forumLayout({ autoArchiveMinutes: minutes }))).toBeUndefined();
+			}
+			expect(forumLayoutProblem(forumLayout({}))).toBeUndefined();
+		});
+
+		it("refuses an idle time Discord does not offer, and one on a text channel", () => {
+			expect(forumLayoutProblem(forumLayout({ autoArchiveMinutes: 30 }))).toBe(
+				"channel `ideas`: `autoArchiveMinutes` must be one of 60, 1440, 4320, 10080 (Discord's values), not 30"
+			);
+			const text: NotificationsLayout = {
+				categories: [{ name: "A", channels: [{ name: "dev", autoArchiveMinutes: 60 }] }],
+			};
+			expect(forumLayoutProblem(text)).toMatch(/`autoArchiveMinutes` belongs to a forum/);
+		});
+
+		it("accepts feeds.prs.retainDays as a positive whole number and refuses anything else", () => {
+			expect(forumLayoutProblem(prs({ feeds: { prs: { retainDays: 30 } } }))).toBeUndefined();
+			expect(forumLayoutProblem(prs({ feeds: { prs: true } }))).toBeUndefined();
+			expect(forumLayoutProblem(prs({ feeds: { prs: { exclude: {} } } }))).toBeUndefined();
+			for (const bad of [0, -3, 1.5, "30"]) {
+				expect(forumLayoutProblem(prs({ feeds: { prs: { retainDays: bad } } }))).toBe(
+					`channel \`ideas\`: \`feeds.prs.retainDays\` must be a positive whole number of days, not ${String(bad)}`
+				);
+			}
+		});
+
+		it("passes autoArchiveMinutes to the provider, and nothing when the layout says none", async () => {
+			const ensureChannel = vi.fn(async (_input: { name: string }) => ({ id: "1", created: true }));
+			await setup(fakeNotifications({ layout: forumLayout({ autoArchiveMinutes: 60 }), ensureChannel })).run();
+			expect(ensureChannel).toHaveBeenCalledWith(expect.objectContaining({ autoArchiveMinutes: 60 }));
+			ensureChannel.mockClear();
+			await setup(fakeNotifications({ layout: forumLayout({}), ensureChannel })).run();
+			expect(ensureChannel.mock.calls[0]?.[0]).not.toHaveProperty("autoArchiveMinutes");
+		});
+	});
+
 	describe("forumLayoutProblem", () => {
 		it("accepts a forum with tags, a text channel, and a layout with no categories", () => {
 			expect(forumLayoutProblem(forumLayout({}))).toBeUndefined();

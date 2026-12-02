@@ -10,6 +10,11 @@ export interface ForumFeedSpec {
 	label: string;
 	/** The tag of every state a post can be in (lower case). */
 	tags: readonly string[];
+	/**
+	 * A tag the feed used to have and no longer uses, listed as information while the forum still holds it (`setup`
+	 * never deletes a tag, so a person does). Left out, no such row is made.
+	 */
+	retired?: { id: string; tag: string };
 }
 
 export interface ForumFeedChecksInput {

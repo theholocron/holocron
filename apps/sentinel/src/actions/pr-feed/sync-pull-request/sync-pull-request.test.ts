@@ -99,7 +99,7 @@ describe("syncPullRequest: the post", () => {
 			key: KEY,
 			title: "widgets#7: feat: a thing",
 			body: expect.stringContaining("**[acme/widgets#7]"),
-			state: "waiting",
+			state: "in review",
 			quiet: true,
 		});
 		expect(notifications.dedupeDiscussion).toHaveBeenCalledWith("prs", KEY, { refresh: true });

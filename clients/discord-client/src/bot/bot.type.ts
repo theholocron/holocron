@@ -252,6 +252,8 @@ export interface DiscordChannel {
 	available_tags?: DiscordForumTag[];
 	/** The emoji offered as the first reaction on every post of a forum channel, or `null` when unset. */
 	default_reaction_emoji?: DiscordDefaultReaction | null;
+	/** Minutes a thread of this channel can sit idle before it is archived by default (60, 1440, 4320 or 10080). */
+	default_auto_archive_duration?: number;
 }
 
 /**
@@ -394,6 +396,8 @@ export interface CreateChannelInput {
 	available_tags?: ForumTagInput[];
 	/** The default reaction of a forum channel (`ChannelType.Forum`). */
 	default_reaction_emoji?: DiscordDefaultReaction;
+	/** The default idle minutes before a thread is archived (60, 1440, 4320 or 10080). */
+	default_auto_archive_duration?: number;
 }
 
 /** `null` clears `topic` or detaches the channel from its category. */
@@ -410,6 +414,8 @@ export interface ModifyChannelInput {
 	available_tags?: ForumTagInput[];
 	/** A forum channel's default reaction; `null` clears it. */
 	default_reaction_emoji?: DiscordDefaultReaction | null;
+	/** The default idle minutes before a thread is archived (60, 1440, 4320 or 10080). */
+	default_auto_archive_duration?: number;
 }
 
 /** A member of a server. Only what provisioning needs: who they are and which roles they hold. */

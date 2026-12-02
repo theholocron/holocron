@@ -197,7 +197,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				{ name: "failing", emoji: "❌", moderated: true },
 				{ name: "changes requested", emoji: "🔧", moderated: true },
 				{ name: "ready", emoji: "✅", moderated: true },
-				{ name: "waiting", emoji: "⏳", moderated: true },
+				{ name: "in review", emoji: "⏳", moderated: true },
 				{ name: "merged", emoji: "🟣", moderated: true },
 				{ name: "closed", emoji: "🚫", moderated: true },
 			],
@@ -217,6 +217,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				{ emoji: ":git_branch:", image: ".holocron/media/emoji/git_branch.png" },
 			],
 		});
+		// And (spec tech-discord-notifications-v2, step 2): an idle `prs` post leaves the list after an hour.
+		Object.assign(prs, { autoArchiveMinutes: 60 });
 		// And (#2412): the `prs` forum's tags show the server's `git-*` emoji (the red cross, shared by two states, stays Unicode).
 		const tagEmoji: Record<string, string> = {
 			draft: ":git_pull_request_draft:",
@@ -224,7 +226,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			failing: "❌",
 			"changes requested": ":git_compare:",
 			ready: ":git_branch_check:",
-			waiting: ":git_branch:",
+			"in review": ":git_branch:",
 			merged: ":git_merge:",
 			closed: ":git_pull_request_closed:",
 		};

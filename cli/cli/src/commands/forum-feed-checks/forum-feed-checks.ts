@@ -33,6 +33,7 @@ export function forumFeedChecks(input: ForumFeedChecksInput, spec: ForumFeedSpec
 	const forumProblems: string[] = [];
 	const tagProblems: string[] = [];
 	const botProblems: string[] = [];
+	const leftOver: string[] = [];
 	for (const { cat, channel } of fed) {
 		const name = shown(channel.name);
 		const have = found.channels.find(
@@ -49,6 +50,8 @@ export function forumFeedChecks(input: ForumFeedChecksInput, spec: ForumFeedSpec
 		for (const tag of spec.tags) {
 			if (!have.tags?.some((t) => same(t.name, tag))) tagProblems.push(`#${name}: tag "${tag}" is missing`);
 		}
+		const old = spec.retired?.tag;
+		if (old && have.tags?.some((t) => same(t.name, old))) leftOver.push(`#${name}`);
 		if (have.botThreadsError) {
 			botProblems.push(`#${name}: could not read the bot's permissions (${shown(have.botThreadsError)})`);
 		} else if (have.botThreads) {
@@ -61,9 +64,19 @@ export function forumFeedChecks(input: ForumFeedChecksInput, spec: ForumFeedSpec
 		}
 	}
 	const ok = `${fed.length} of ${fed.length} as declared`;
-	return [
+	const rows = [
 		resultRow(spec.ids.forum, forumTitle, forumProblems, ok),
 		resultRow(spec.ids.tags, tagsTitle, tagProblems, ok),
 		resultRow(spec.ids.bot, botTitle, botProblems, ok),
 	];
+	if (spec.retired && leftOver.length > 0) {
+		rows.push(
+			skipRow(
+				spec.retired.id,
+				`${spec.label} forum has no retired tag`,
+				`${leftOver.join(", ")} still has the tag "${spec.retired.tag}", which no post uses now; \`setup\` never deletes a tag, so delete it in Discord`
+			)
+		);
+	}
+	return rows;
 }

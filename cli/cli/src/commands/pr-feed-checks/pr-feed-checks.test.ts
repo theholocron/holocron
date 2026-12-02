@@ -57,6 +57,22 @@ describe("prFeedChecks", () => {
 		]);
 	});
 
+	it("lists the old waiting tag as information, never a failure, while the forum still has it", () => {
+		const tags = [...PR_FEED_TAGS, "waiting"].map((name) => ({ name: name.toUpperCase() }));
+		const rows = prFeedChecks({ layout: layout(), found: server({ tags }) });
+		expect(byId(rows, "pr-feed-retired-tag")).toMatchObject({ status: "skip", problems: [] });
+		expect(byId(rows, "pr-feed-retired-tag").detail).toMatch(
+			/#prs still has the tag "waiting".*delete it in Discord/
+		);
+		expect(rows.map((r) => r.status)).toEqual(["pass", "pass", "pass", "skip"]);
+	});
+
+	it("adds no retired-tag row once the forum has no waiting tag", () => {
+		expect(prFeedChecks({ layout: layout(), found: server() }).map((r) => r.id)).not.toContain(
+			"pr-feed-retired-tag"
+		);
+	});
+
 	it("skips every row when the server could not be read", () => {
 		const rows = prFeedChecks({ layout: layout(), found: undefined });
 		expect(rows.map((r) => [r.id, r.status])).toEqual([

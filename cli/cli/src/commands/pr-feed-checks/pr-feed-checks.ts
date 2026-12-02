@@ -15,5 +15,6 @@ export function prFeedChecks(input: PrFeedChecksInput): NotificationsCheck[] {
 		ids: { forum: "pr-feed-forum", tags: "pr-feed-tags", bot: "pr-feed-bot" },
 		label: "pull request feed",
 		tags: PR_FEED_TAGS,
+		retired: { id: "pr-feed-retired-tag", tag: "waiting" },
 	});
 }
