@@ -1,3 +1,23 @@
+## [5.0.0-alpha.594](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.593...v5.0.0-alpha.594) (2026-12-02)
+
+### Features
+
+* **ci:** 🚀 the deploy post links the preview or the domain ([#2863](https://github.com/theholocron/holocron/issues/2863)) ([06ea26a](https://github.com/theholocron/holocron/commit/06ea26af192b2e974d411882806c01e17866805b)), references [#2855](https://github.com/theholocron/holocron/issues/2855)
+* **cli:** ✨ stream a command's output to a Discord thread ([#2869](https://github.com/theholocron/holocron/issues/2869)) ([6ca3034](https://github.com/theholocron/holocron/commit/6ca303426789176c8c79f8b4d37d8b008cc1797f)), closes [#521](https://github.com/theholocron/holocron/issues/521), references [#agent-log](https://github.com/theholocron/holocron/issues/agent-log)
+* **cli:** 📰 the release announcement says what shipped, with ticket links ([#2860](https://github.com/theholocron/holocron/issues/2860)) ([d29f76e](https://github.com/theholocron/holocron/commit/d29f76e489547dd88b37fc8fe673221ae1af5e93)), closes [#2854](https://github.com/theholocron/holocron/issues/2854), references [#2854](https://github.com/theholocron/holocron/issues/2854)
+* **cli:** 🔄 holocron sync prs keeps every pull request's post in step ([#2865](https://github.com/theholocron/holocron/issues/2865)) ([604a36a](https://github.com/theholocron/holocron/commit/604a36aa8ad233cd53b2eb9f155c36dd02308a0a)), closes [#2853](https://github.com/theholocron/holocron/issues/2853), references [#2853](https://github.com/theholocron/holocron/issues/2853)
+* **cli:** 🛰️ record each holocron command run, tagged by who ran it ([#2866](https://github.com/theholocron/holocron/issues/2866)) ([8024f01](https://github.com/theholocron/holocron/commit/8024f01cd731024adb0e4e8a7beb469f0c474671)), closes [#2856](https://github.com/theholocron/holocron/issues/2856), references [#2856](https://github.com/theholocron/holocron/issues/2856)
+* **notifications:** 🏷️ the waiting tag becomes in review, and idle posts leave the list ([#2861](https://github.com/theholocron/holocron/issues/2861)) ([230e5f5](https://github.com/theholocron/holocron/commit/230e5f540c357c16b8f0844fe944d8ff031b527c)), closes [#2852](https://github.com/theholocron/holocron/issues/2852), references [#2852](https://github.com/theholocron/holocron/issues/2852)
+* **sentinel:** 🔎 the CI message links the failed job and the logs ([#2862](https://github.com/theholocron/holocron/issues/2862)) ([b956fc6](https://github.com/theholocron/holocron/commit/b956fc6b115d611802891572ae9363bf884fee75)), closes [#2851](https://github.com/theholocron/holocron/issues/2851), references [#2851](https://github.com/theholocron/holocron/issues/2851) [#2851](https://github.com/theholocron/holocron/issues/2851)
+
+### Documentation
+
+* **specs:** 📝 spec Discord notifications v2 ([#2857](https://github.com/theholocron/holocron/issues/2857)) ([ef24aae](https://github.com/theholocron/holocron/commit/ef24aae7b7a485ed454a36b05771361522bf23a3)), references [#2847](https://github.com/theholocron/holocron/issues/2847) [#2847](https://github.com/theholocron/holocron/issues/2847) [#521](https://github.com/theholocron/holocron/issues/521) [#2856](https://github.com/theholocron/holocron/issues/2856)
+
+### CI
+
+* **sentinel:** 👷 Sentinel starts sync-prs every 15 minutes ([#2871](https://github.com/theholocron/holocron/issues/2871)) ([bbe7537](https://github.com/theholocron/holocron/commit/bbe7537a947573b47558bee220430e5e924df8bd)), closes [#2868](https://github.com/theholocron/holocron/issues/2868), references [#2868](https://github.com/theholocron/holocron/issues/2868)
+
 ## [5.0.0-alpha.593](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.592...v5.0.0-alpha.593) (2026-12-02)
 
 ### Features
