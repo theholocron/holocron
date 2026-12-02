@@ -1,3 +1,24 @@
+## [5.0.0-alpha.590](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.589...v5.0.0-alpha.590) (2026-12-02)
+
+### Features
+
+* **cli:** ✨ cleanup embeds hides the link previews under existing Discord messages ([#2824](https://github.com/theholocron/holocron/issues/2824)) ([40cb10f](https://github.com/theholocron/holocron/commit/40cb10f92d4aa1878b533d5b66fafd3af3b3b54b)), closes [#2823](https://github.com/theholocron/holocron/issues/2823), references [#2823](https://github.com/theholocron/holocron/issues/2823)
+* **cli:** doctor tokens fails a token held in a layer it is not declared for ([#2830](https://github.com/theholocron/holocron/issues/2830)) ([aac6020](https://github.com/theholocron/holocron/commit/aac6020148ad2346307cb75350fe8a066954ab51)), closes [#2825](https://github.com/theholocron/holocron/issues/2825)
+* **cli:** link each package in a release thread to npm, as a list ([#2837](https://github.com/theholocron/holocron/issues/2837)) ([3aaf0a9](https://github.com/theholocron/holocron/commit/3aaf0a9b52b2587a864183a17a9e611e5c813143)), closes [#2836](https://github.com/theholocron/holocron/issues/2836)
+* **notifications:** ✨ declare the Discord Message Content intent in the layout ([#2832](https://github.com/theholocron/holocron/issues/2832)) ([5ba9e2c](https://github.com/theholocron/holocron/commit/5ba9e2c4768246a4d626e3773711f53680db0026)), references [#2828](https://github.com/theholocron/holocron/issues/2828)
+
+### Bug Fixes
+
+* **discord:** post as the bot when sync releases finds no webhook for the channel ([#2829](https://github.com/theholocron/holocron/issues/2829)) ([bcbf18f](https://github.com/theholocron/holocron/commit/bcbf18f88c85f448c29d875dfc04ab7b6f06301a)), closes [#2827](https://github.com/theholocron/holocron/issues/2827)
+
+### Chores
+
+* **deps:** bump @sentry/node from 10.75.2 to 11.20.0 ([#2833](https://github.com/theholocron/holocron/issues/2833)) ([7c795e2](https://github.com/theholocron/holocron/commit/7c795e2d509c836c00e3f551aea41a281c820fa7))
+* **deps:** bump posthog-node from 5.52.5 to 6.2.0 ([#2834](https://github.com/theholocron/holocron/issues/2834)) ([efb5c3b](https://github.com/theholocron/holocron/commit/efb5c3bddaa4642646b0ef0af5e9d527c7517ca5))
+* **deps:** bump the all-actions group across 3 directories with 4 updates ([#2838](https://github.com/theholocron/holocron/issues/2838)) ([bcb4063](https://github.com/theholocron/holocron/commit/bcb40633ec589d69bb35337368fab887beb8dad0))
+* **deps:** bump the all-dependencies group with 20 updates ([#2831](https://github.com/theholocron/holocron/issues/2831)) ([b976391](https://github.com/theholocron/holocron/commit/b976391637739eec3f9c44e1e9dc5418eecfcba2))
+* **specs:** 🔧 🔄 sync spec discussions ([#2826](https://github.com/theholocron/holocron/issues/2826)) ([c534100](https://github.com/theholocron/holocron/commit/c534100222d088445a264eb47ee5ce8a9c928377))
+
 ## [5.0.0-alpha.589](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.588...v5.0.0-alpha.589) (2026-12-02)
 
 ### Features
