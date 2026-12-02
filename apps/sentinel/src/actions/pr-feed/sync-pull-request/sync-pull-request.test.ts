@@ -365,7 +365,7 @@ describe("syncPullRequest: CI", () => {
 		const { notifications, sync, client } = setup({
 			runs,
 			jobs,
-			env: { HOLOCRON_AXIOM_ORG: "acme-org", SENTINEL_AXIOM_DATASET: "acme-dataset" },
+			env: { HOLOCRON_AXIOM_ORG: "acme-org", SENTINEL_CI_LOGS_DATASET: "acme-dataset" },
 		});
 		await sync(ci("failure"));
 		expect(client.workflows.listJobs).toHaveBeenCalledTimes(1);
