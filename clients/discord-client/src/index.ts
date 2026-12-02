@@ -12,7 +12,7 @@ export function createDiscordClient(opts: DiscordClientOptions = {}) {
 	const base = opts.baseUrl ?? DEFAULT_BASE_URL;
 	const f = opts.fetch ?? globalThis.fetch;
 	return {
-		webhooks: webhooks(base, f),
+		webhooks: webhooks(base, f, opts.sleep),
 	};
 }
 

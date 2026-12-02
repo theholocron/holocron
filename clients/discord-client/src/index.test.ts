@@ -115,6 +115,81 @@ describe("webhooks.editMessage", () => {
 		expect((err as Error).message).not.toMatch(/secret-tok/);
 	});
 
+	describe("a 429", () => {
+		const limited = (headers: Record<string, string> = {}, body: unknown = {}) =>
+			new Response(JSON.stringify(body), { status: 429, headers });
+		const ok = () => new Response(JSON.stringify({ id: "m1", flags: 4 }), { status: 200 });
+		const clientOf = (responses: Response[]) => {
+			const fetch = vi.fn(async () => responses.shift() ?? ok());
+			const sleep = vi.fn(async () => {});
+			return {
+				fetch,
+				sleep,
+				client: createDiscordClient({
+					baseUrl: BASE,
+					fetch: fetch as unknown as typeof globalThis.fetch,
+					sleep,
+				}),
+			};
+		};
+
+		it("is waited out for the retry-after header and sent again", async () => {
+			const { client, fetch, sleep } = clientOf([limited({ "retry-after": "1.5" })]);
+			await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
+			expect(fetch).toHaveBeenCalledTimes(2);
+			expect(sleep).toHaveBeenCalledWith(1500);
+		});
+
+		it("uses the body's retry_after when there is no header", async () => {
+			const { client, sleep } = clientOf([limited({}, { retry_after: 0.25 })]);
+			await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
+			expect(sleep).toHaveBeenCalledWith(250);
+		});
+
+		it("waits a second when Discord gives no delay at all", async () => {
+			// Not JSON at all (a proxy's HTML page, say), so reading the body fails and the default applies.
+			const { client, sleep } = clientOf([new Response("<html>slow down</html>", { status: 429 })]);
+			await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
+			expect(sleep).toHaveBeenCalledWith(1000);
+		});
+
+		it("is given up on, as a 429, when Discord asks for longer than the cap", async () => {
+			const { client, fetch, sleep } = clientOf([limited({ "retry-after": "600" })]);
+			const err = await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 }).catch((e: unknown) => e);
+			expect((err as { status: number }).status).toBe(429);
+			expect(fetch).toHaveBeenCalledTimes(1);
+			expect(sleep).not.toHaveBeenCalled();
+		});
+
+		it("is given up on, as a 429, after five retries", async () => {
+			const { client, fetch, sleep } = clientOf(Array.from({ length: 6 }, () => limited({ "retry-after": "1" })));
+			const err = await client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 }).catch((e: unknown) => e);
+			expect((err as { status: number }).status).toBe(429);
+			expect(fetch).toHaveBeenCalledTimes(6);
+			expect(sleep).toHaveBeenCalledTimes(5);
+		});
+
+		it("waits for a real timer when no sleep is passed in", async () => {
+			vi.useFakeTimers();
+			try {
+				const fetch = vi
+					.fn()
+					.mockResolvedValueOnce(limited({ "retry-after": "1" }))
+					.mockResolvedValueOnce(ok());
+				const client = createDiscordClient({
+					baseUrl: BASE,
+					fetch: fetch as unknown as typeof globalThis.fetch,
+				});
+				const done = client.webhooks.editMessage("w1", "tok", "m1", { flags: 4 });
+				await vi.advanceTimersByTimeAsync(1000);
+				await done;
+				expect(fetch).toHaveBeenCalledTimes(2);
+			} finally {
+				vi.useRealTimers();
+			}
+		});
+	});
+
 	it("wraps a transport failure as ProviderApiError with status 0", async () => {
 		const fetch = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
 		const client = createDiscordClient({ baseUrl: BASE, fetch: fetch as unknown as typeof globalThis.fetch });
