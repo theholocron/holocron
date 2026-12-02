@@ -10,7 +10,7 @@ name: Sync PRs
 # opens no pull request.
 #
 # Its caller runs it every fifteen minutes and on demand, with `dry-run` to see what a run would do. Sentinel's cron
-# starts it (`SCHEDULED_TASKS`); the caller's own `schedule` is the fallback.
+# will start it too once the task has a `SCHEDULED_TASKS` row; until then only its own `schedule` and `workflow_dispatch` run it.
 #
 # It needs the `HOLOCRON_DISCORD_BOT_TOKEN` secret (the Holonet bot, which must be able to edit and delete threads in the
 # forum). The pull requests are read with `HOLOCRON_PULLS_TOKEN` when there is one, else with the run's own token. Without

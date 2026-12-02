@@ -17,10 +17,6 @@
       "schedule": "*/10 * * * *"
     },
     {
-      "path": "/api/scheduled?task=sync-prs",
-      "schedule": "*/15 * * * *"
-    },
-    {
       "path": "/api/scheduled?task=sync-specs",
       "schedule": "17 * * * *"
     },

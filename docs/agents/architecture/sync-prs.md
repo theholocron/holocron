@@ -25,10 +25,10 @@ one decision, like `sync roles`: Sentinel's feed and the command both decide wha
   the same on every event); only deleting is guarded by replies.
 - **Scope.** Only posts whose key starts with this repository's `owner/repo#` are read. A post already archived with its final
   tag is not looked up, unless `retainDays` is set.
-- **Task.** `sync-prs` (registry, `ci/workflows/sync-prs.yml`, the thin caller template, a `SCHEDULED_TASKS` row and a
-  `vercel.json` cron every fifteen minutes). **This repo does not list it in `tasks:` yet and declares no heartbeat**:
+- **Task.** `sync-prs` (registry, `ci/workflows/sync-prs.yml`, the thin caller template). **This repo does not list it in `tasks:` yet and declares no heartbeat**:
   Sentinel's config check reads the deployed registry, so listing a new task fails `validate:config` until a deploy knows it,
-  and a heartbeat needs a person to create its ping URL. Until it is listed there is no `ci.sync-prs.yml` for the cron to
-  dispatch, which Sentinel answers with a logged 502.
+  and a heartbeat needs a person to create its ping URL. The follow-up that lists it in `tasks:` (after a Sentinel deploy that
+  knows the task) also adds the `SCHEDULED_TASKS` row and the `vercel.json` cron in the same change; until then the task runs
+  from its own `schedule` and `workflow_dispatch` only.
 - **Not verified live.** The command against a real forum and repository, and the quota of a run in a repository with many
   open pull requests.
