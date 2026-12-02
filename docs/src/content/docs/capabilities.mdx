@@ -151,6 +151,7 @@ Where this machine gets its own tokens, before a plugin can talk to anything. No
 | Method                  | Description                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `read(environment)`     | Every variable of the named environment, read once per process and looked up by name                                                  |
+| `readSync(environment)` | Optional: `read` without waiting. A provider with it is read on the first token lookup that needs it, not when the CLI starts         |
 | `inspect?(environment)` | Which environment it really is and its variable names, never a value; optional, used by [`doctor secrets`](./commands/doctor-secrets) |
 
 ### `dns`

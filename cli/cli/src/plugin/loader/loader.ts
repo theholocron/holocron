@@ -18,7 +18,13 @@
  */
 
 import { createPluginSystem, LoaderError } from "@theholocron/kyber/plugins";
-import { DOTENV_FILE, hasCredentials, readDotenvFile, setCredentials } from "@theholocron/kyber/secrets";
+import {
+	deferCredentials,
+	DOTENV_FILE,
+	hasCredentials,
+	readDotenvFile,
+	setCredentials,
+} from "@theholocron/kyber/secrets";
 
 import {
 	credentialsEnvironment,
@@ -26,7 +32,12 @@ import {
 	type ResolvedHolocronConfig,
 	type ResolvedTuple,
 } from "../../config/config/index.js";
-import { derivesEnvironment, resolveEnvironments, tryEnvironments } from "../../credentials-environments/index.js";
+import {
+	derivesEnvironment,
+	resolveEnvironments,
+	tryEnvironments,
+	tryEnvironmentsSync,
+} from "../../credentials-environments/index.js";
 import { type CapabilityKey, CARDINALITY, type CardinalityFor, type Credentials } from "../capabilities/index.js";
 import type { MintToken } from "../mint-token/index.js";
 import { hintingImporter } from "../missing-plugin-hint/index.js";
@@ -44,6 +55,9 @@ import type {
 } from "./loader.type.js";
 
 export { LoaderError };
+
+/** The prefix of the key a deferred read of a `credentials` provider is kept under. */
+const LAZY = "lazy:";
 
 const system = createPluginSystem<
 	HolocronCapabilities,
@@ -89,9 +103,10 @@ const system = createPluginSystem<
 				if (variables) setCredentials(source, variables);
 			}
 
-			// Each `credentials` provider's environment is read into the store once per process: a second loader finds the
-			// source already there and does not ask again, so a provider that prompts (Touch ID) prompts once. A provider
-			// that fails to load or to read is recorded and skipped.
+			// Each `credentials` provider's environment is read into the store once per process, and (when the provider has
+			// `readSync`) only when a token lookup first needs it: a second loader finds the source already there or waiting
+			// and does not ask again, so a provider that prompts (Touch ID) prompts once. A provider that fails to load or
+			// to read is recorded and skipped.
 			const entry = config.providers.credentials;
 			if (!entry || entry.cardinality !== "many") return;
 			const impls: Credentials[] = [];
@@ -113,15 +128,33 @@ const system = createPluginSystem<
 						...(options?.env ? { env: options.env } : {}),
 						...(options?.gitExec ? { gitExec: options.gitExec } : {}),
 					});
+					const missingError = (missing: string[]): LoaderError =>
+						new LoaderError(
+							`${tuple.provider} has no Environment named ${missing.map((n) => `"${n}"`).join(", ")}`
+						);
+					if (impl.readSync) {
+						// Lazy: the Environment is read on the first token lookup nothing else answers (the flag, the process
+						// environment and `.env` come first), so a command that needs no token never asks for a secret. The
+						// read is synchronous because the resolvers are; a failure is recorded as a load failure, then skipped.
+						const read = impl.readSync.bind(impl);
+						deferCredentials(`${LAZY}${tuple.provider}:${candidates.map((c) => c.name).join("|")}`, () => {
+							try {
+								const { missing } = tryEnvironmentsSync(candidates, (name) => {
+									const sourceName = `${tuple.provider}:${name}`;
+									if (!hasCredentials(sourceName)) setCredentials(sourceName, read(name));
+								});
+								if (missing.length > 0) throw missingError(missing);
+							} catch (err) {
+								api.fail("credentials", tuple, err);
+							}
+						});
+						continue;
+					}
 					const { missing } = await tryEnvironments(candidates, async (name) => {
 						const sourceName = `${tuple.provider}:${name}`;
 						if (!hasCredentials(sourceName)) setCredentials(sourceName, await impl.read(name));
 					});
-					if (missing.length > 0) {
-						throw new LoaderError(
-							`${tuple.provider} has no Environment named ${missing.map((n) => `"${n}"`).join(", ")}`
-						);
-					}
+					if (missing.length > 0) throw missingError(missing);
 				} catch (err) {
 					api.fail("credentials", tuple, err);
 				}

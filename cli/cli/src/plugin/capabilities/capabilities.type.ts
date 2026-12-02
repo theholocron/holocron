@@ -4228,6 +4228,13 @@ export interface Credentials extends ProviderIdentity {
 	 */
 	read(environment: string): Promise<Record<string, string>>;
 	/**
+	 * `read`, answered at once. Optional: a provider that can read without waiting (1Password shells out to `op`
+	 * synchronously) has the CLI read it lazily, on the first token lookup that no flag, process variable or `.env`
+	 * answers, so a command that needs no token reads no secret. A provider without it is read when the loader loads,
+	 * as before. Throws what `read` rejects with (a 404 `ProviderApiError` for a missing environment).
+	 */
+	readSync?(environment: string): Record<string, string>;
+	/**
 	 * Which environment `environment` really is and the names of its variables, without reading any value. Used by
 	 * `holocron doctor secrets`. Optional: a provider that cannot list names without values leaves it out and
 	 * the check is skipped for it. Rejects when the environment cannot be found.

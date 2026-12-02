@@ -1,6 +1,13 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { clearCredentials, findCredential, getCredential, hasCredentials, setCredentials } from "./credential-store.js";
+import {
+	clearCredentials,
+	deferCredentials,
+	findCredential,
+	getCredential,
+	hasCredentials,
+	setCredentials,
+} from "./credential-store.js";
 
 afterEach(clearCredentials);
 
@@ -61,5 +68,55 @@ describe("credential store", () => {
 		clearCredentials();
 		expect(getCredential("T")).toBeUndefined();
 		expect(hasCredentials("a")).toBe(false);
+	});
+});
+
+describe("deferred credentials", () => {
+	it("runs a fill only when a lookup misses, once, in the order deferred", () => {
+		const order: string[] = [];
+		deferCredentials("one", () => {
+			order.push("one");
+			setCredentials("one", { A: "a" });
+		});
+		deferCredentials("two", () => {
+			order.push("two");
+			setCredentials("two", { B: "b" });
+		});
+		expect(order).toEqual([]);
+		expect(hasCredentials("one")).toBe(true);
+		expect(getCredential("A")).toBe("a");
+		expect(order).toEqual(["one", "two"]);
+		expect(getCredential("NOPE")).toBeUndefined();
+		expect(order).toEqual(["one", "two"]);
+	});
+
+	it("does not run a fill for a value a source already read has", () => {
+		const fill = vi.fn();
+		setCredentials("env", { A: "a" });
+		deferCredentials("later", fill);
+		expect(getCredential("A")).toBe("a");
+		expect(fill).not.toHaveBeenCalled();
+	});
+
+	it("ignores a key that is already waiting or has run, and a lookup made while a fill runs", () => {
+		const fill = vi.fn(() => {
+			expect(getCredential("INNER")).toBeUndefined();
+			setCredentials("k", { A: "a" });
+		});
+		deferCredentials("k", fill);
+		deferCredentials("k", vi.fn());
+		expect(getCredential("A")).toBe("a");
+		deferCredentials("k", vi.fn());
+		expect(fill).toHaveBeenCalledTimes(1);
+		expect(hasCredentials("k")).toBe(true);
+	});
+
+	it("is forgotten by clearCredentials", () => {
+		const fill = vi.fn();
+		deferCredentials("k", fill);
+		clearCredentials();
+		expect(hasCredentials("k")).toBe(false);
+		expect(getCredential("A")).toBeUndefined();
+		expect(fill).not.toHaveBeenCalled();
 	});
 });

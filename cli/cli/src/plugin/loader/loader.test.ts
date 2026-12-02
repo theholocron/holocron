@@ -1046,6 +1046,104 @@ describe("PluginLoader — credentials", () => {
 	});
 });
 
+describe("PluginLoader — credentials read lazily (#2864)", () => {
+	afterEach(clearCredentials);
+
+	const config = (extra: Record<string, unknown> = {}) => ({
+		name: "demo",
+		providers: { credentials: ["1password" as const], source: "github" as const },
+		credentials: { environment: "Demo" },
+		...extra,
+	});
+	const lazy = (readSync: (environment: string) => Record<string, string>) => ({
+		key: "credentials",
+		providerName: "1password",
+		read: vi.fn(async (environment: string) => readSync(environment)),
+		readSync: vi.fn(readSync),
+	});
+	const modules = (impl: unknown) => ({
+		"@theholocron/holocron-plugin-1password": makePlugin("1password", { credentials: impl }),
+		"@theholocron/holocron-plugin-github": makePlugin("github", { source: {} }),
+	});
+
+	it("reads nothing while no token is looked up", async () => {
+		const impl = lazy(() => ({ HOLOCRON_ORG_TOKEN: "from-op" }));
+		const { loader } = loaderWith(config(), modules(impl));
+		await loader.load();
+		expect(impl.readSync).not.toHaveBeenCalled();
+		expect(impl.read).not.toHaveBeenCalled();
+		expect(loader.get("credentials")).toEqual([impl]);
+		expect(loader.loadFailures()).toEqual([]);
+	});
+
+	it("reads once, on the first lookup nothing else answers, however many arrive", async () => {
+		const impl = lazy(() => ({ A: "a", B: "b" }));
+		const { loader } = loaderWith(config(), modules(impl));
+		await loader.load();
+		const found = await Promise.all(["A", "B", "A", "MISSING"].map(async (name) => getCredential(name)));
+		expect(found).toEqual(["a", "b", "a", undefined]);
+		expect(impl.readSync).toHaveBeenCalledExactlyOnceWith("Demo");
+	});
+
+	it("never reads for a token the .env already has", async () => {
+		const root = mkdtempSync(join(tmpdir(), "holocron-lazy-"));
+		writeFileSync(join(root, ".env"), "A=from-file\n");
+		const impl = lazy(() => ({ A: "from-op" }));
+		const importer = (async (pkg: string) =>
+			(modules(impl) as Record<string, unknown>)[pkg]) as unknown as PluginImporter;
+		await new PluginLoader(resolveConfig(config()), { repoRoot: root }, importer).load();
+		expect(getCredential("A")).toBe("from-file");
+		expect(impl.readSync).not.toHaveBeenCalled();
+	});
+
+	it("does not read again for a second loader in the same process", async () => {
+		const impl = lazy(() => ({ A: "a" }));
+		await loaderWith(config(), modules(impl)).loader.load();
+		await loaderWith(config(), modules(impl)).loader.load();
+		expect(getCredential("A")).toBe("a");
+		expect(impl.readSync).toHaveBeenCalledTimes(1);
+	});
+
+	it("records a failed read when it happens, skips it and leaves the next lookup to the keyring", async () => {
+		const impl = lazy(() => {
+			throw new Error("op is locked");
+		});
+		const { loader } = loaderWith(config(), modules(impl));
+		await loader.load();
+		expect(loader.loadFailures()).toEqual([]);
+		expect(getCredential("A")).toBeUndefined();
+		expect(loader.loadFailures().map((f) => [f.key, f.provider, f.error.message])).toEqual([
+			["credentials", "1password", "op is locked"],
+		]);
+		expect(getCredential("A")).toBeUndefined();
+		expect(impl.readSync).toHaveBeenCalledTimes(1);
+	});
+
+	it("names a required Environment that is not there, and keeps the one that is", async () => {
+		const notFound = Object.assign(new Error("none"), { status: 404 });
+		const impl = lazy((environment) => {
+			if (environment === "Gone") throw notFound;
+			return { A: "a" };
+		});
+		const { loader } = loaderWith(
+			config({
+				providers: {
+					credentials: [
+						["1password", { environment: "Demo" }],
+						["1password", { environment: "Gone" }],
+					],
+				},
+			}),
+			modules(impl)
+		);
+		await loader.load();
+		expect(getCredential("A")).toBe("a");
+		expect(loader.loadFailures().map((f) => f.error.message)).toEqual([
+			'1password has no Environment named "Gone"',
+		]);
+	});
+});
+
 describe("PluginLoader — the repo's .env", () => {
 	afterEach(clearCredentials);
 
