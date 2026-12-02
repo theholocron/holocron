@@ -1335,10 +1335,14 @@ export class DiscordNotifications implements Notifications {
 
 	/**
 	 * Hides the link-preview cards under the newest messages of a text channel by setting Suppress Embeds on each one
-	 * (see {@link previewAction} for which). The bot needs Manage Messages for a message it did not write: a 403 ends the
-	 * channel's run with the permission named and an invite link that carries it (`botNeeds` itself is unchanged, since
-	 * whether messages are cleaned up is a choice of one run), and a 429 ends it with the count left. Edits go one at a
-	 * time through the client, which waits out a short rate limit itself. Reads pages of at most 100, never more than the limit.
+	 * (see {@link previewAction} for which). Who may edit a message depends on who wrote it: a webhook's message is edited
+	 * through that webhook (Discord refuses a bot any edit of another author's message, 50005, whatever its permissions),
+	 * which works only for a webhook this application made (the channel's webhooks are read once; one made by another app
+	 * is counted in `foreign` and left alone), and a message written by a person or by the bot itself is edited by the
+	 * bot, which needs Manage Messages for a person's (a 403 of that kind ends the channel's run with the permission named
+	 * and an invite link that carries it; any other 403 is reported in Discord's own words). A 429 ends the run with the
+	 * count left, a message that is gone (404 through its webhook) is counted in `gone`. Edits go one at a time through the
+	 * client, which waits out a short rate limit itself. Reads pages of at most 100, never more than the limit.
 	 */
 	async hideLinkPreviews(input: HideLinkPreviewsInput): Promise<HideLinkPreviewsResult> {
 		const channelId = DiscordNotifications.pickChannelId(
@@ -1360,7 +1364,7 @@ export class DiscordNotifications implements Notifications {
 			left: 0,
 			ids: [],
 		};
-		const pending: string[] = [];
+		const candidates: Array<{ id: string; webhookId?: string }> = [];
 		let before: string | undefined;
 		while (result.read < limit) {
 			const size = Math.min(100, limit - result.read);
@@ -1368,7 +1372,7 @@ export class DiscordNotifications implements Notifications {
 			for (const message of page) {
 				result.read++;
 				const action = previewAction(message);
-				if (action === "hide") pending.push(message.id);
+				if (action === "hide") candidates.push({ id: message.id, webhookId: message.webhook_id });
 				else if (action === "skip") result.skipped++;
 			}
 			const oldest = page[page.length - 1];
@@ -1376,14 +1380,19 @@ export class DiscordNotifications implements Notifications {
 			if (page.length < size || !oldest) break;
 			before = oldest.id;
 		}
+		const pending = await this.routeEdits(bot, channelId, input.channel, candidates, result);
 		result.toHide = pending.length;
 		if (input.dryRun) {
-			result.ids = pending.slice(0, HIDE_PREVIEWS_LISTED_IDS);
+			result.ids = pending.slice(0, HIDE_PREVIEWS_LISTED_IDS).map((p) => p.id);
 			return result;
 		}
-		for (const [index, id] of pending.entries()) {
+		for (const [index, { id, via }] of pending.entries()) {
 			try {
-				await bot.channels.editMessage(channelId, id, { flags: MessageFlag.SuppressEmbeds });
+				if (via)
+					await this.client.webhooks.editMessage(via.id, via.token, id, {
+						flags: MessageFlag.SuppressEmbeds,
+					});
+				else await bot.channels.editMessage(channelId, id, { flags: MessageFlag.SuppressEmbeds });
 			} catch (err) {
 				if (err instanceof ProviderApiError && err.status === 429) {
 					result.stopped = "rate-limited";
@@ -1392,13 +1401,18 @@ export class DiscordNotifications implements Notifications {
 						"Discord asked the bot to slow down; run the command again in a minute to continue";
 					return result;
 				}
-				if (err instanceof ProviderApiError && err.status === 403) {
+				if (via && err instanceof ProviderApiError && err.status === 404) {
+					// The message (or its webhook) is gone since it was read: nothing to hide.
+					result.gone = (result.gone ?? 0) + 1;
+					continue;
+				}
+				if (!via && err instanceof ProviderApiError && err.status === 403) {
 					result.stopped = "forbidden";
 					result.failed++;
 					result.left = pending.length - index - 1;
-					result.problem = DiscordNotifications.missingPermissions(err)
+					result.problem = /\b50013\b|Missing Permissions/i.test(String(err.details))
 						? await this.hideRefused(input.channel)
-						: `Discord refused the edit in #${input.channel}: ${reason(err)}`;
+						: `Discord refused the edit in #${input.channel}: ${reason(err)}${/\b50005\b/.test(String(err.details)) ? " (a bot cannot edit a message another user or webhook wrote)" : ""}`;
 					return result;
 				}
 				result.failed++;
@@ -1411,10 +1425,52 @@ export class DiscordNotifications implements Notifications {
 		return result;
 	}
 
+	/**
+	 * Decides how each message to hide is edited: through the webhook that wrote it when this application made that
+	 * webhook, by the bot when a person or the bot wrote it. A message of a webhook another app made is counted in
+	 * `result.foreign` and dropped, and when the channel's webhooks cannot be listed each webhook message is counted as
+	 * failed and dropped, with the reason in `result.problem`. The channel's webhooks are read once, and only when a message needs them.
+	 */
+	private async routeEdits(
+		bot: DiscordBotClient,
+		channelId: string,
+		channel: string,
+		candidates: Array<{ id: string; webhookId?: string }>,
+		result: HideLinkPreviewsResult
+	): Promise<Array<{ id: string; via?: { id: string; token: string } }>> {
+		const needsWebhooks = candidates.some((c) => c.webhookId);
+		let ours = new Map<string, string>();
+		let listError: string | undefined;
+		if (needsWebhooks) {
+			try {
+				ours = new Map(
+					(await bot.channels.webhooks(channelId)).flatMap((hook) =>
+						hook.token ? [[hook.id, hook.token]] : []
+					)
+				);
+			} catch (err) {
+				listError = reason(err);
+			}
+		}
+		const routed: Array<{ id: string; via?: { id: string; token: string } }> = [];
+		let unlisted = 0;
+		for (const { id, webhookId } of candidates) {
+			if (!webhookId) routed.push({ id });
+			else if (listError) unlisted++;
+			else if (ours.has(webhookId)) routed.push({ id, via: { id: webhookId, token: ours.get(webhookId)! } });
+			else result.foreign = (result.foreign ?? 0) + 1;
+		}
+		if (unlisted > 0) {
+			result.failed += unlisted;
+			result.problem = `could not read the webhooks of #${channel} (${listError}), so ${unlisted} message${unlisted === 1 ? "" : "s"} written by a webhook ${unlisted === 1 ? "was" : "were"} not edited; the bot needs Manage Webhooks there`;
+		}
+		return routed;
+	}
+
 	/** The reason a 403 stopped `hideLinkPreviews`: the bot lacks Manage Messages, with the link that grants it. */
 	private async hideRefused(channel: string): Promise<string> {
 		const link = await this.inviteOrNothing([...this.needs(), "ManageMessages"]);
-		return `Discord refused: the bot lacks Manage Messages in #${channel}, which hiding the previews of messages it did not write needs. Re-invite it with that permission${link ? ` (this updates its role in place): ${link}` : ""}, or check the channel's own permissions for it`;
+		return `Discord refused: the bot lacks Manage Messages in #${channel}, which hiding the previews of a person's messages needs. Re-invite it with that permission${link ? ` (this updates its role in place): ${link}` : ""}, or check the channel's own permissions for it`;
 	}
 
 	async ensurePinned(pinned: NotificationsPinnedLayout[]): Promise<{ updated: string[] }> {

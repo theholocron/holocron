@@ -2954,15 +2954,19 @@ export interface HideLinkPreviewsResult {
 	hidden: number;
 	/** Messages left alone because they carry an embed built on purpose (a `rich` one, or one of an unknown kind). */
 	skipped: number;
-	/** Messages the provider tried to edit and could not. */
+	/** Messages the provider tried to edit and could not, or could not edit at all (a webhook's, when its webhooks cannot be read). */
 	failed: number;
+	/** Messages written by a webhook this provider's application did not make: left alone, never edited. Absent when none. */
+	foreign?: number;
+	/** Messages that were gone when the edit was made (a 404): nothing to hide. Absent when none. */
+	gone?: number;
 	/** Messages that were to be hidden and were not tried because the run stopped early. */
 	left: number;
 	/** The ids of the messages hidden (the first 25), or on a dry run those that would be. */
 	ids: string[];
-	/** Why the run stopped before it was done: the bot may not edit these messages, or Discord asked it to wait. */
+	/** Why the run stopped before it was done: Discord refused an edit, or asked the bot to wait. */
 	stopped?: "forbidden" | "rate-limited";
-	/** What to do about `stopped` (names the missing permission and where to grant it), or the first failure's reason. */
+	/** What to do about `stopped` (Discord's own words, and the permission and invite link only when that is the cause), or the first failure's reason. */
 	problem?: string;
 }
 
@@ -3827,9 +3831,10 @@ export interface Notifications extends ProviderIdentity {
 	 * Hide the link-preview cards ("embeds") under the newest messages of a text channel, keeping the links: the message
 	 * is edited to set the provider's suppress-embeds flag. Only a message with a link-type embed (`link`, `article`,
 	 * `image`, `video`, `gifv`) and no flag yet is edited; one with a `rich` embed (built on purpose, such as a relay's
-	 * post) or any embed of another kind is never touched, because the flag hides every embed of the message. A refused
-	 * edit (the bot lacks the permission) or a rate limit ends the channel's run and says so in the result instead of
-	 * throwing; a channel that is not a text channel of the server throws. Idempotent. Never reports message text or URLs.
+	 * post) or any embed of another kind is never touched, because the flag hides every embed of the message. A webhook's
+	 * message is edited through that webhook when this provider's application made it and left alone (`foreign`) when
+	 * another did; a person's or the bot's own is edited by the bot. A refused edit or a rate limit ends the channel's
+	 * run and says so in the result instead of throwing; a channel that is not a text channel of the server throws. Idempotent. Never reports message text or URLs.
 	 */
 	hideLinkPreviews?(input: HideLinkPreviewsInput): Promise<HideLinkPreviewsResult>;
 

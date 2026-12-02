@@ -87,6 +87,28 @@ export function webhooks(base: string, f: typeof fetch) {
 			return res.json() as Promise<{ id: string; channel_id: string }>;
 		},
 
+		/**
+		 * Changes the flags of a message this webhook posted (`PATCH /webhooks/:id/:token/messages/:id`): the only way to
+		 * edit a webhook's message, since a bot may not edit another author's. Sends only the flags. A 404 (the message
+		 * or the webhook is gone) throws with that status so the caller can skip it; the token is never in the message.
+		 */
+		editMessage: async (id: string, token: string, messageId: string, body: { flags: number }): Promise<void> => {
+			let res: Response;
+			try {
+				res = await f(`${base}/webhooks/${id}/${token}/messages/${messageId}`, {
+					method: "PATCH",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ flags: body.flags }),
+				});
+			} catch (err) {
+				const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+				throw new ProviderApiError(`Discord PATCH /webhooks failed: ${detail}`, 0, undefined);
+			}
+			if (!res.ok) {
+				throw new ProviderApiError(`Discord webhook PATCH failed (${res.status})`, res.status, undefined);
+			}
+		},
+
 		/** Removes a message this webhook posted, e.g. a smoke-test line. A 404 counts as done. */
 		deleteMessage: async (id: string, token: string, messageId: string): Promise<void> => {
 			let res: Response;
