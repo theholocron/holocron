@@ -18,7 +18,7 @@ export const cleanupEmbedsArgs = (y: Argv<GlobalArgs>) =>
 		// `cleanup embeds sync` never cleans the default channels.
 		.positional("words", { type: "string", array: true, hidden: true })
 		.check((argv) => {
-			const words = argv.words ?? [];
+			const words = argv.words as string[];
 			if (words.length > 0) {
 				throw new Error(
 					`cleanup embeds takes its channels with --channel, not as words (got: ${words.join(" ")}). Try: --channel ${words[0].replace(/^#/, "")}`
