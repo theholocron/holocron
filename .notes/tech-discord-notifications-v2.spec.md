@@ -117,10 +117,12 @@ The problem: "I want to know when and what the agents are calling from the CLI."
   metadata for finding agent runs, not an audit of identity. `agent` when `HOLOCRON_ENVIRONMENT=agent` (the `start agent` launcher sets it) or a known agent
   variable is present (`CLAUDECODE`, `CODEX_SANDBOX`, `GEMINI_CLI`); otherwise `human`. One function, `detectActor()`,
   in the CLI's observability folder, tested with each variable.
-- **Axiom:** every run, human or agent, is one structured log event (`event: "command_run"`) through the CLI's existing
+- **Axiom:** every run, human or agent, except the ones left out on purpose (CI, tests, `--help` and `--version`, and
+  the short list of commands that run on every prompt or are the log's own), is one structured log event (`event: "command_run"`) through the CLI's existing
   logger, which ships to the Axiom dataset when it is configured. The logger is flushed before the CLI exits, so the event is
   not lost to the exit.
-- **Discord:** only `agent` runs are posted, to a new text channel `#agent-log` in the AUTOMATION category
+- **Discord:** only `agent` runs are posted (one webhook call to each configured notifications provider, which is one in
+  practice), to a new text channel `#agent-log` in the AUTOMATION category
   (`webhook: true`, layout and `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`). Human runs are not posted: they would bury the
   agent's. `notifications.commandLog: "agents" | "all" | "off"` in the config sets it, default `agents`.
 - **Failure and speed:** the whole notification path (reading the config and the setting, loading the plugins, the
