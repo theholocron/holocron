@@ -3,6 +3,14 @@ import { prFeedChannel } from "../pr-feed-channel/index.js";
 import type { LoadPrFeedInput, LoadPrFeedResult } from "./load-pr-feed.type.js";
 
 /**
+ * How long a loaded feed is reused: the Discord provider, which keeps what it read of the forum, and the config it was
+ * built from. A burst of events for one forum (a restack of a stack of pull requests) shares one read of it.
+ */
+export const PR_FEED_TTL_MS = 60_000;
+
+const processCache = new Map<string, { at: number; token: string; value: Promise<LoadPrFeedResult> }>();
+
+/**
  * Builds the Discord provider for the #prs feed and finds its forum, or says why it cannot (holocron#1833).
  *
  * Like role sync's loader, and from the same settings: the layout is read from the default branch of
@@ -11,6 +19,24 @@ import type { LoadPrFeedInput, LoadPrFeedResult } from "./load-pr-feed.type.js";
  * configured repo's, a config that does not load, no Discord provider or no forum with `feeds.prs` is a reason.
  */
 export async function loadPrFeed(input: LoadPrFeedInput): Promise<LoadPrFeedResult> {
+	const cache = input.cache ?? processCache;
+	const now = input.now ?? Date.now();
+	const key = `${(input.env.SENTINEL_REPO ?? "").toLowerCase()}/${input.org.toLowerCase()}`;
+	const token = input.env.HOLOCRON_DISCORD_BOT_TOKEN ?? "";
+	const hit = cache.get(key);
+	// Deliveries that arrive while a load is in flight share it. A load that fails, or finds the feed off, is not kept.
+	if (hit !== undefined && hit.token === token && now - hit.at < PR_FEED_TTL_MS) return hit.value;
+	const value = loadFresh(input);
+	cache.set(key, { at: now, token, value });
+	const forget = () => {
+		if (cache.get(key)?.value === value) cache.delete(key);
+	};
+	void value.then((result) => (result.ok ? undefined : forget()), forget);
+	return value;
+}
+
+/** One uncached load; see {@link loadPrFeed}. */
+async function loadFresh(input: LoadPrFeedInput): Promise<LoadPrFeedResult> {
 	const { env, org, client } = input;
 	const factories = input.factories ?? DEFAULT_FACTORIES;
 

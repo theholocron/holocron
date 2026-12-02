@@ -44,6 +44,20 @@ interface Entry {
 	duplicates: DiscordThread[];
 }
 
+/** What is known of one forum: the posts found so far by key, and how far the reading of it has got. */
+interface ForumIndex {
+	/** The posts found so far, by key. */
+	entries: Map<string, Entry>;
+	/** The forum's threads in pages, newest first, started by the first read. */
+	pages?: AsyncGenerator<DiscordThread[]>;
+	/** The threads of the page last read that are not looked at yet. */
+	pending: DiscordThread[];
+	/** Whether every thread of the forum has been looked at. */
+	done: boolean;
+	/** The read in flight, shared by every caller that waits for the forum. */
+	step?: Promise<void>;
+}
+
 /** What the discussion code needs from the provider around it. */
 export interface DiscussionDeps {
 	/** The bot client; throws when none is configured. */
@@ -60,11 +74,15 @@ export interface DiscussionDeps {
 
 /**
  * Discussion posts for documents, in a Discord forum channel: one post per document, found again by the footer of its
- * first message, with the document's state shown as the post's one tag. The posts of a forum are read once per
- * instance, active and archived, and the copy is kept current by this instance's own writes.
+ * first message, with the document's state shown as the post's one tag. A forum is read lazily, newest posts first
+ * (the active ones, then the archived pages), and only as far as the lookup needs: a post found near the top costs a
+ * few calls and not the whole archive. What was read is kept by this instance, and its own writes keep it current.
+ * Only `duplicates` and a refreshing `dedupe` read the whole forum.
  */
 export class DiscordDiscussions {
-	private readonly forums = new Map<string, Promise<Map<string, Entry>>>();
+	private readonly forums = new Map<string, ForumIndex>();
+	/** Every thread whose first message was read, by thread id: its post, or `null` when it holds no footer. */
+	private readonly seen = new Map<string, Entry | null>();
 
 	constructor(private readonly deps: DiscussionDeps) {}
 
@@ -92,47 +110,89 @@ export class DiscordDiscussions {
 		return tag.id;
 	}
 
-	/** The posts of a forum by key, read once: every thread's first message, for its footer. */
-	private posts(forum: DiscordChannel): Promise<Map<string, Entry>> {
-		let loaded = this.forums.get(forum.id);
-		if (!loaded) {
-			loaded = this.load(forum).catch((err: unknown) => {
-				this.forums.delete(forum.id); // a failed read must not be remembered
-				throw err;
-			});
-			this.forums.set(forum.id, loaded);
+	/** What is known of a forum, started empty. */
+	private index(forum: DiscordChannel): ForumIndex {
+		let index = this.forums.get(forum.id);
+		if (!index) {
+			index = { entries: new Map(), pending: [], done: false };
+			this.forums.set(forum.id, index);
 		}
-		return loaded;
+		return index;
 	}
 
-	private async load(forum: DiscordChannel): Promise<Map<string, Entry>> {
+	/** Looks at the next thread of the forum, reading the next page when the last one is used up. Callers share one read. */
+	private advance(forum: DiscordChannel, index: ForumIndex): Promise<void> {
+		index.step ??= this.step(forum, index).finally(() => {
+			index.step = undefined;
+		});
+		return index.step;
+	}
+
+	private async step(forum: DiscordChannel, index: ForumIndex): Promise<void> {
 		const bot = this.deps.bot();
-		const entries = new Map<string, Entry>();
-		for (const thread of await bot.threads.inChannel(this.deps.guild(), forum.id)) {
+		while (index.pending.length === 0) {
+			const pages = (index.pages ??= bot.threads.pages(this.deps.guild(), forum.id));
+			const next = await pages.next();
+			if (next.done) {
+				index.done = true;
+				return;
+			}
+			index.pending = next.value;
+		}
+		const thread = index.pending.shift()!;
+		let entry = this.seen.get(thread.id);
+		if (entry === undefined) {
 			// A post's first message has the post's id. A post whose opening message is gone has no footer to find it by.
 			const first = await bot.channels.message(thread.id, thread.id).catch(() => undefined);
 			const footer = first ? findFooter(first.content) : null;
-			if (first && footer) {
-				const entry: Entry = {
-					key: footer.key,
-					thread,
-					content: first.content,
-					synced: footer.synced || undefined,
-					duplicates: [],
-				};
-				const held = entries.get(entry.key);
-				if (!held) {
-					entries.set(entry.key, entry);
-				} else if (BigInt(thread.id) < BigInt(held.thread.id)) {
-					// The oldest post (the smallest id) is the one kept.
-					entry.duplicates = [held.thread, ...held.duplicates];
-					entries.set(entry.key, entry);
-				} else {
-					held.duplicates.push(thread);
-				}
-			}
+			entry =
+				first && footer
+					? {
+							key: footer.key,
+							thread,
+							content: first.content,
+							synced: footer.synced || undefined,
+							duplicates: [],
+						}
+					: null;
+			this.seen.set(thread.id, entry);
 		}
-		return entries;
+		if (entry === null) return;
+		entry.thread = thread;
+		entry.duplicates = [];
+		const held = index.entries.get(entry.key);
+		if (!held) {
+			index.entries.set(entry.key, entry);
+		} else if (BigInt(thread.id) < BigInt(held.thread.id)) {
+			// The oldest post (the smallest id) is the one kept.
+			entry.duplicates = [held.thread, ...held.duplicates];
+			index.entries.set(entry.key, entry);
+		} else {
+			held.duplicates.push(thread);
+		}
+	}
+
+	/** Reads the forum, newest posts first, until `done` says what is wanted is known, or the forum is all read. A failed read is not remembered. */
+	private async readUntil(forum: DiscordChannel, done: (index: ForumIndex) => boolean): Promise<ForumIndex> {
+		const index = this.index(forum);
+		try {
+			while (!index.done && !done(index)) await this.advance(forum, index);
+		} catch (err) {
+			this.forums.delete(forum.id);
+			throw err;
+		}
+		return index;
+	}
+
+	/** The post for `key` (or the one `url` names), reading no further than the post. */
+	private async lookup(forum: DiscordChannel, key: string, url?: string): Promise<Entry | undefined> {
+		const index = await this.readUntil(forum, (i) => DiscordDiscussions.find(i.entries, key, url) !== undefined);
+		return DiscordDiscussions.find(index.entries, key, url);
+	}
+
+	/** The forum read to the end, which is what knowing every duplicate takes. */
+	private all(forum: DiscordChannel): Promise<ForumIndex> {
+		return this.readUntil(forum, () => false);
 	}
 
 	/** A post as the caller sees it: its address, the one tag it carries as its state, and what it last synced. */
@@ -206,8 +266,7 @@ export class DiscordDiscussions {
 	/** Find the post for `key`, or make it in the state asked for. */
 	async ensure(input: EnsureDiscussionInput): Promise<EnsuredDiscussion> {
 		const forum = await this.forum(input.channel);
-		const posts = await this.posts(forum);
-		const existing = DiscordDiscussions.find(posts, input.key, input.url);
+		const existing = await this.lookup(forum, input.key, input.url);
 		if (existing) {
 			// Found by its address, not its key: the file moved, so the post follows it instead of being made again.
 			const moved = existing.key !== input.key;
@@ -228,7 +287,8 @@ export class DiscordDiscussions {
 			? { ...made, ...(await this.deps.bot().threads.modify(made.id, { archived: true, locked: true })) }
 			: made;
 		const entry: Entry = { key: input.key, thread, content, synced: input.state, duplicates: [] };
-		posts.set(input.key, entry);
+		this.seen.set(made.id, entry);
+		this.index(forum).entries.set(input.key, entry);
 		return { post: this.view(forum, entry), created: true };
 	}
 
@@ -262,7 +322,7 @@ export class DiscordDiscussions {
 	/** The post for `key` (or the one `url` names, when the file moved), or `undefined`. It writes nothing. */
 	async read(channel: string, key: string, url?: string): Promise<DiscussionPost | undefined> {
 		const forum = await this.forum(channel);
-		const entry = DiscordDiscussions.find(await this.posts(forum), key, url);
+		const entry = await this.lookup(forum, key, url);
 		return entry ? this.view(forum, entry) : undefined;
 	}
 
@@ -273,9 +333,9 @@ export class DiscordDiscussions {
 	 */
 	async update(channel: string, key: string, patch: DiscussionPatch): Promise<void> {
 		const forum = await this.forum(channel);
-		const posts = await this.posts(forum);
-		const entry = posts.get(key);
+		const entry = await this.lookup(forum, key);
 		if (!entry) throw new Error(`no discussion post for \`${key}\` in \`${channel}\``);
+		const posts = this.index(forum).entries;
 		const bot = this.deps.bot();
 		const thread = entry.thread;
 		const wasClosed = thread.thread_metadata.locked;
@@ -328,7 +388,7 @@ export class DiscordDiscussions {
 	 * unlocked for the write and put back as it was, also when the write fails.
 	 */
 	async post(channel: string, key: string, content: string, opts: { quiet?: boolean } = {}): Promise<void> {
-		const entry = (await this.posts(await this.forum(channel))).get(key);
+		const entry = await this.lookup(await this.forum(channel), key);
 		if (!entry) throw new Error(`no discussion post for \`${key}\` in \`${channel}\``);
 		const bot = this.deps.bot();
 		const { archived, locked } = entry.thread.thread_metadata;
@@ -357,7 +417,7 @@ export class DiscordDiscussions {
 
 	/** The text of the recent messages of the post for `key`, newest first; empty when there is no post. */
 	async messages(channel: string, key: string, limit = 50): Promise<string[]> {
-		const entry = (await this.posts(await this.forum(channel))).get(key);
+		const entry = await this.lookup(await this.forum(channel), key);
 		if (!entry) return [];
 		const found = await this.deps.bot().channels.messages(entry.thread.id, Math.min(Math.max(limit, 1), 100));
 		return found.map((m) => m.content);
@@ -367,7 +427,7 @@ export class DiscordDiscussions {
 	async duplicates(channel: string): Promise<DuplicateDiscussion[]> {
 		const forum = await this.forum(channel);
 		this.forums.delete(forum.id);
-		return [...(await this.posts(forum)).values()]
+		return [...(await this.all(forum)).entries.values()]
 			.filter((entry) => entry.duplicates.length > 0)
 			.map((entry) => ({ key: entry.key, extra: entry.duplicates.length }))
 			.sort((a, b) => a.key.localeCompare(b.key));
@@ -376,7 +436,7 @@ export class DiscordDiscussions {
 	/** Every post of the forum that records a key (the oldest of a key), as this instance has them, in key order. Writes nothing. */
 	async list(channel: string): Promise<DiscussionPost[]> {
 		const forum = await this.forum(channel);
-		return [...(await this.posts(forum)).values()]
+		return [...(await this.all(forum)).entries.values()]
 			.map((entry) => this.view(forum, entry))
 			.sort((a, b) => a.key!.localeCompare(b.key!));
 	}
@@ -387,14 +447,13 @@ export class DiscordDiscussions {
 	 */
 	async remove(channel: string, key: string): Promise<boolean> {
 		const forum = await this.forum(channel);
-		const posts = await this.posts(forum);
-		const entry = posts.get(key);
+		const entry = await this.lookup(forum, key);
 		if (!entry) return false;
 		const bot = this.deps.bot();
 		const found = await bot.channels.messages(entry.thread.id, MAX_READ);
 		if (found.length >= MAX_READ || found.some((m) => m.author?.bot !== true)) return false;
 		await bot.threads.delete(entry.thread.id);
-		posts.delete(key);
+		this.index(forum).entries.delete(key);
 		return true;
 	}
 
@@ -404,7 +463,7 @@ export class DiscordDiscussions {
 		// The copy is read once per instance, so a post another instance made after that is not in it. A caller that has
 		// just made a post reads again, or two deliveries that raced would each keep their own.
 		if (opts.refresh) this.forums.delete(forum.id);
-		const entry = (await this.posts(forum)).get(key);
+		const entry = (await this.all(forum)).entries.get(key);
 		if (!entry) return 0;
 		const bot = this.deps.bot();
 		let deleted = 0;

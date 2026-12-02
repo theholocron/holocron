@@ -655,11 +655,11 @@ describe("DiscordNotifications discussions", () => {
 		const { notifs, calls } = makeProvisioner([
 			{ body: [FORUM] },
 			{ body: { threads: [post, { ...post, id: "7" }], members: [] } },
-			{ body: { threads: [], has_more: false } },
-			{ body: { id: "5", channel_id: "5", content } },
 			{ body: { id: "7", channel_id: "7", content } },
-			{ body: { id: "9", channel_id: "5", content: "hi" } },
-			{ body: [{ id: "9", channel_id: "5", content: "hi" }] },
+			{ body: { id: "9", channel_id: "7", content: "hi" } },
+			{ body: [{ id: "9", channel_id: "7", content: "hi" }] },
+			{ body: { id: "5", channel_id: "5", content } },
+			{ body: { threads: [], has_more: false } },
 			{ status: 204, body: undefined },
 		]);
 
@@ -667,9 +667,12 @@ describe("DiscordNotifications discussions", () => {
 		expect(await notifs.readDiscussionMessages("ideas", key, 10)).toEqual(["hi"]);
 		expect(await notifs.dedupeDiscussion("ideas", key)).toBe(1);
 
-		expect(calls.slice(5).map((c) => [c.method, c.url.split("/api/v10")[1]])).toEqual([
-			["POST", "/channels/5/messages"],
-			["GET", "/channels/5/messages?limit=10"],
+		// The newest post that carries the key is found first, so it is the one written to until the duplicate is removed.
+		expect(calls.slice(3).map((c) => [c.method, c.url.split("/api/v10")[1]])).toEqual([
+			["POST", "/channels/7/messages"],
+			["GET", "/channels/7/messages?limit=10"],
+			["GET", "/channels/5/messages/5"],
+			["GET", "/channels/2010/threads/archived/public?limit=100"],
 			["DELETE", "/channels/7"],
 		]);
 	});
@@ -680,9 +683,9 @@ describe("DiscordNotifications discussions", () => {
 		const { notifs, calls } = makeProvisioner([
 			{ body: [FORUM] },
 			{ body: { threads: [post, { ...post, id: "7" }], members: [] } },
-			{ body: { threads: [], has_more: false } },
-			{ body: { id: "5", channel_id: "5", content } },
 			{ body: { id: "7", channel_id: "7", content } },
+			{ body: { id: "5", channel_id: "5", content } },
+			{ body: { threads: [], has_more: false } },
 		]);
 
 		expect(await notifs.duplicateDiscussions("ideas")).toEqual([{ key, extra: 1 }]);
@@ -695,8 +698,8 @@ describe("DiscordNotifications discussions", () => {
 		const { notifs, calls } = makeProvisioner([
 			{ body: [FORUM] },
 			{ body: { threads: [post], members: [] } },
-			{ body: { threads: [], has_more: false } },
 			{ body: { id: "5", channel_id: "5", content } },
+			{ body: { threads: [], has_more: false } },
 			{ body: [{ id: "5", channel_id: "5", content, author: { id: "1", bot: true } }] },
 			{ status: 204, body: undefined },
 		]);
