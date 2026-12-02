@@ -1,4 +1,5 @@
 ---
+id: SPEC-0121
 status: proposed
 issue: theholocron/holocron#2847
 blocked-by: []
@@ -8,6 +9,8 @@ related:
   - theholocron/holocron#2366
   - theholocron/holocron#2777
   - theholocron/holocron#2816
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1577546828436733952
 ---
 
 # Discord notifications v2
