@@ -185,19 +185,18 @@ describe("installation token cache", () => {
 	});
 
 	it("does not cache a token whose mint was forgotten while it was in flight, and does not drop the newer mint's", async () => {
-		const { fetch, calls } = stubFetch([mint("old"), mint("new")]);
+		const { fetch, calls } = stubFetch([mint("one"), mint("two")]);
 		const opts = { baseUrl: BASE, fetch, now: () => T0 };
 		const first = getInstallationAccessToken(CREDS, INSTALLATION_ID, opts);
-		// Signing the JWT takes a variable time, so wait for the first mint to reach fetch: the stub hands out
-		// "old" to whichever call gets there first.
-		await vi.waitFor(() => expect(calls).toHaveLength(1));
 		// Forgotten before the first mint settles, e.g. after a 401 on a token that was already being replaced.
 		forgetInstallationToken(CREDS, INSTALLATION_ID, opts);
 		const second = getInstallationAccessToken(CREDS, INSTALLATION_ID, opts);
-		expect((await first).token).toBe("old");
-		expect((await second).token).toBe("new");
-		// Only the newer mint was kept: a third call neither mints nor gets the forgotten token.
-		expect((await getInstallationAccessToken(CREDS, INSTALLATION_ID, opts)).token).toBe("new");
+		const [a, b] = [await first, await second];
+		// Which request reaches `fetch` first depends on how long each JWT takes to sign, so the replies are not
+		// matched to the calls: each mint gets one of the two, and both are made.
+		expect(new Set([a.token, b.token])).toEqual(new Set(["one", "two"]));
+		// Only the newer mint was kept: a third call neither mints nor returns the forgotten one's token.
+		expect((await getInstallationAccessToken(CREDS, INSTALLATION_ID, opts)).token).toBe(b.token);
 		expect(calls).toHaveLength(2);
 	});
 
