@@ -57,7 +57,7 @@ On 2026-11-30 they match 0, 5, 13 and 20 issues. `is:blocked`, `type:`, `no:pare
 
 ### Suggested additions
 
-Counted on 2026-11-30 against this repository. Declared with the four above: Ready to start, In flight, Mine, Blocking and Spikes. A filter marked "unverified" was accepted by the API but its count looks wrong (it matched every open issue), so it is declared only after a person confirms the qualifier in the UI.
+Counted on 2026-11-30 against this repository. Declared with the four above: Ready to start, In flight, Mine, Blocking and Spikes, then No PR, No Assignee, No Type (the Untyped row) and No Label. A filter marked "unverified" was accepted by the API but its count looks wrong (it matched every open issue), so it is declared only after a person confirms the qualifier in the UI.
 
 | Name           | Filter                                                  | Matches | Why                                                                                     |
 | -------------- | ------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
@@ -65,7 +65,7 @@ Counted on 2026-11-30 against this repository. Declared with the four above: Rea
 | In flight      | `is:issue state:open linked:pr`                         | 2       | Work with a pull request open                                                           |
 | Mine           | `is:issue state:open assignee:@me`                      | 22      | Personal view                                                                           |
 | Blocking       | `is:issue state:open is:blocking`                       | 0       | What other work waits on                                                                |
-| Untyped        | `is:issue state:open no:type`                           | 25      | Needs a Type (unverified: matched every open issue)                                     |
+| Untyped        | `is:issue state:open no:type`                           | 25      | Needs a Type (declared as No Type; unverified: matched every open issue)                |
 | Bare epics     | `is:issue state:open type:Epic no:sub-issue`            | 3       | An epic with no children (unverified: the two counts do not add up)                     |
 | No milestone   | `is:issue state:open no:milestone`                      | 2       | Nothing planned yet (checked 2026-11-30: 2 of 27 open issues, so the qualifier filters) |
 | No project     | `is:issue state:open no:project`                        | 3       | On no board (checked 2026-11-30: 3 of 27)                                               |
