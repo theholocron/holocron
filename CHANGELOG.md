@@ -1,3 +1,10 @@
+## [5.0.0-alpha.591](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.590...v5.0.0-alpha.591) (2026-12-02)
+
+### Bug Fixes
+
+* **cli:** 🐛 edit webhook messages through their own webhook in cleanup embeds ([#2842](https://github.com/theholocron/holocron/issues/2842)) ([99492d1](https://github.com/theholocron/holocron/commit/99492d12eb4deaf9fbc5583dd73eb54eb6186781)), closes [#2841](https://github.com/theholocron/holocron/issues/2841)
+* **deps:** 🐛 make the 1.58.0 client peer floors satisfiable by the alphas ([#2840](https://github.com/theholocron/holocron/issues/2840)) ([56bfc78](https://github.com/theholocron/holocron/commit/56bfc78aa4b0d7b4ad63994ef270c9ef3ec766fd)), closes [#2839](https://github.com/theholocron/holocron/issues/2839), references [#2839](https://github.com/theholocron/holocron/issues/2839)
+
 ## [5.0.0-alpha.590](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.589...v5.0.0-alpha.590) (2026-12-02)
 
 ### Features
