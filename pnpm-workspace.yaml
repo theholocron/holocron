@@ -124,7 +124,10 @@ catalogs:
 
   # Minimum versions the plugins accept as peers (their peerDependencies range). The clients and utils
   # themselves resolve from the workspace (workspace:^), so these are compatibility floors, not what
-  # this repo builds against.
+  # this repo builds against. A `-alpha.0` floor admits the 1.58.0 prereleases and every stable release
+  # after it, but semver does not match a prerelease of another version (1.58.1-alpha.0, 1.59.0-alpha.0)
+  # against `^1.58.0-alpha.0`: when the clients' alpha line moves past 1.58.0, raise these floors by hand
+  # in the PR that publishes it.
   peers:
     "@theholocron/axiom-client": ^1.58.0-alpha.0
     "@theholocron/checkly-client": ^1.55.0
