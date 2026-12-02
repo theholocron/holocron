@@ -1,16 +1,8 @@
-import { execFileSync } from "node:child_process";
-
+import { runGit } from "../run-git/index.js";
 import type { ReleaseChange, ReleaseGit } from "./release-changes.type.js";
 
-const FIELD = "\u001f";
-const RECORD = "\u001e";
-
-/** The real `git`. */
-const runGit: ReleaseGit = (cwd, args) =>
-	execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-
 /** A subject that is not a change worth announcing: the release bot's own commit. */
-const RELEASE_COMMIT = /^chore\(release\)/i;
+const RELEASE_COMMIT = /^chore\(release\)!?:/i;
 /** A ticket reference line of a commit body: `Closes #1`, `Refs #2, #3`. Only these lines are read from a body. */
 const REFERENCE_LINE = /^(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b[:\s]+(.*)$/i;
 const TRAILING_PR = /\s*\(#(\d+)\)\s*$/;
@@ -35,13 +27,17 @@ export function releaseChanges(
 	if (!from) return [];
 	let out: string;
 	try {
-		out = git(cwd, ["log", "--no-merges", `--format=%s${FIELD}%b${RECORD}`, `${from}..${to}`]);
+		out = git(cwd, ["log", "--no-merges", "-z", "--format=%s%x00%b", `${from}..${to}`]);
 	} catch {
 		return [];
 	}
 	const changes: ReleaseChange[] = [];
-	for (const record of out.split(RECORD)) {
-		const [rawSubject = "", body = ""] = record.split(FIELD);
+	// `-z` ends each commit with a NUL, and so does the format between subject and body. A commit message cannot hold
+	// a NUL, so the fields are subject, body, subject, body ... and nothing a commit says can start a record.
+	const fields = out.split("\0");
+	for (let at = 0; at < fields.length; at += 2) {
+		const rawSubject = fields[at] ?? "";
+		const body = fields[at + 1] ?? "";
 		let subject = rawSubject.trim();
 		if (!subject || RELEASE_COMMIT.test(subject)) continue;
 		const issues: number[] = [];

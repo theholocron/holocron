@@ -31,4 +31,21 @@ describe("renderRelease", () => {
 		expect(releaseMarker("v1.0.0-alpha.1")).toBe("-# release [v1.0.0-alpha.1]");
 		expect(releaseMarker("v1.0.0-alpha.10")).not.toContain(releaseMarker("v1.0.0-alpha.1"));
 	});
+
+	it("keeps the marker and stays under 2,000 characters when the headline alone is too long", () => {
+		const r = renderRelease({
+			id: "v1",
+			packages: [{ name: "a", version: "1", distTag: "x".repeat(2500) }],
+			repo: "o/r",
+		});
+		expect(r.message.length).toBeLessThan(2000);
+		expect(r.message.split("\n").at(-1)).toBe(releaseMarker("v1"));
+	});
+
+	it("never reaches 2,000 characters with changes", () => {
+		const changes = Array.from({ length: 8 }, (_, i) => ({ subject: `fix: ${"w".repeat(240)} ${i}`, issues: [i] }));
+		const r = renderRelease({ id: "v1", tag: "v1", repo: "o/r", packages: [], changes });
+		expect(r.message.length).toBeLessThan(2000);
+		expect(r.message).toContain("- and ");
+	});
 });

@@ -17,4 +17,11 @@ describe("changeLine", () => {
 	it("breaks a mention", () => {
 		expect(changeLine({ subject: "fix: @everyone", issues: [] }, "o/r")).toBe("- fix: @​everyone");
 	});
+	it("cannot make a link or format the line", () => {
+		const line = changeLine(
+			{ subject: "fix: [safe](https://evil.example) *b* _i_ `c` <x> a|b", issues: [] },
+			"o/r"
+		);
+		expect(line).toBe("- fix: \\[safe\\](https:\u200b//evil.example) \\*b\\* \\_i\\_ \\`c\\` \\<x\\> a\\|b");
+	});
 });

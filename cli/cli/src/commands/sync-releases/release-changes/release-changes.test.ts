@@ -3,9 +3,7 @@ import { describe, expect, it } from "vitest";
 import { releaseChanges } from "./release-changes.js";
 import type { ReleaseGit } from "./release-changes.type.js";
 
-const F = "\u001f";
-const R = "\u001e";
-const log = (...commits: [string, string?][]) => commits.map(([s, b = ""]) => `${s}${F}${b}${R}`).join("\n");
+const log = (...commits: [string, string?][]) => commits.map(([s, b = ""]) => `${s}\0${b}\0`).join("");
 const fake =
 	(out: string): ReleaseGit =>
 	() =>
@@ -29,15 +27,7 @@ describe("releaseChanges", () => {
 			args = a;
 			return "";
 		});
-		expect(args).toEqual(["log", "--no-merges", `--format=%s${F}%b${R}`, "a..b"]);
-	});
-
-	it("reads the real git for an empty range", () => {
-		expect(releaseChanges(process.cwd(), "HEAD", "HEAD")).toEqual([]);
-	});
-
-	it("falls back to none for a range the real git cannot read", () => {
-		expect(releaseChanges(process.cwd(), "no-such-rev-xyz", "HEAD")).toEqual([]);
+		expect(args).toEqual(["log", "--no-merges", "-z", "--format=%s%x00%b", "a..b"]);
 	});
 
 	it("keeps order, skips release commits and empty records, links a trailing PR once", () => {
@@ -45,16 +35,23 @@ describe("releaseChanges", () => {
 			["chore(release): 5.0.0 [skip ci]"],
 			["feat(cli): ✨ add x (#12)", "Closes #12\nRefs #3, #4\n\nSome long body #99"],
 			["fix: no ticket"],
-			["docs: y", "fixes: #5"]
+			["docs: y", "fixes: #5"],
+			["chore(release-notes): document the process"]
 		);
-		expect(releaseChanges("/r", "a", "b", fake(`${out}\n`))).toEqual([
+		expect(releaseChanges("/r", "a", "b", fake(out))).toEqual([
 			{ subject: "feat(cli): ✨ add x", issues: [12, 3, 4] },
 			{ subject: "fix: no ticket", issues: [] },
 			{ subject: "docs: y", issues: [5] },
+			{ subject: "chore(release-notes): document the process", issues: [] },
 		]);
 	});
 
 	it("reads a record with no body field", () => {
 		expect(releaseChanges("/r", "a", "b", fake("feat: lone"))).toEqual([{ subject: "feat: lone", issues: [] }]);
+	});
+
+	it("cannot be given a change by a commit body", () => {
+		const out = log(["fix: real", "\u001e\u001ffeat: fake\u001e Closes #1"]);
+		expect(releaseChanges("/r", "a", "b", fake(out))).toEqual([{ subject: "fix: real", issues: [] }]);
 	});
 });

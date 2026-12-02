@@ -14,7 +14,7 @@ const MAX_CHANGES = 8;
  * The text of a release's announcement: a message with the headline, the link to the GitHub release (when a tag and
  * the repository are known) and the marker last, a thread name, and one list item per package that links to the
  * version's page on npm. With `changes`, up to eight of them follow the link (an `and N more` line when some are left
- * out or do not fit), and the whole message stays within Discord's 2,000 characters, cut on a line, never inside a link. Chunking the lines to the provider's limit is the provider's job.
+ * out or do not fit), and the whole message stays under Discord's 2,000 characters, cut on a line, never inside a link. Chunking the lines to the provider's limit is the provider's job.
  */
 export function renderRelease(input: RenderReleaseInput): RenderedRelease {
 	const { id, tag, repo, packages, changes = [] } = input;
@@ -31,9 +31,15 @@ export function renderRelease(input: RenderReleaseInput): RenderedRelease {
 		return [...head, ...candidates.slice(0, kept), ...(left > 0 ? [`- and ${left} more`] : []), marker].join("\n");
 	};
 	let kept = 0;
-	while (kept < candidates.length && build(kept + 1).length <= MESSAGE_LIMIT) kept++;
+	while (kept < candidates.length && build(kept + 1).length < MESSAGE_LIMIT) kept++;
+	let message = build(kept);
+	if (message.length >= MESSAGE_LIMIT) {
+		// Even with no change the headline, link and marker do not fit (a very long tag): drop the link and cut the headline.
+		const room = MESSAGE_LIMIT - marker.length - 2;
+		message = [head[0].slice(0, room), marker].join("\n");
+	}
 	return {
-		message: build(kept),
+		message,
 		threadName: (tag ?? id).slice(0, THREAD_NAME_LIMIT),
 		lines: packages.map(packageLine),
 	};
