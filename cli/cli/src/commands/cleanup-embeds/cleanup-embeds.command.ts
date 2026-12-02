@@ -9,7 +9,7 @@ import { type CleanupEmbedsArgs, cleanupEmbedsArgs } from "./cleanup-embeds.args
 import { runCleanupEmbeds } from "./index.js";
 
 export const cleanupEmbedsCommand: CommandModule<GlobalArgs, CleanupEmbedsArgs> = {
-	command: "embeds [channel..]",
+	command: "embeds [words..]",
 	describe: "Hide the link-preview cards under the messages already in a text channel, keeping the links",
 	builder: cleanupEmbedsArgs,
 	handler: async (argv) => {

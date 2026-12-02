@@ -32,7 +32,8 @@ describe("cleanup", () => {
 		await runCommand(cleanupCommand, [
 			"cleanup",
 			"embeds",
-			"alerts",
+			"--channel=alerts",
+			"-c",
 			"#sync",
 			"--limit",
 			"50",
@@ -43,6 +44,19 @@ describe("cleanup", () => {
 			expect.objectContaining({ channels: ["alerts", "#sync"], limit: 50, yes: true })
 		);
 		expect(runCleanupEmbeds.mock.calls.at(-1)).toMatchObject([{ context: { dryRun: true } }]);
+	});
+
+	it("takes `--channel` more than once, and `-c` keeps a following flag a flag", async () => {
+		await runCommand(cleanupCommand, ["cleanup", "embeds", "--channel=#a", "--channel", "b"]);
+		expect(runCleanupEmbeds.mock.calls.at(-1)![0].channels).toEqual(["#a", "b"]);
+		await runCommand(cleanupCommand, ["cleanup", "embeds", "-c", "sync", "--yes"]);
+		expect(runCleanupEmbeds.mock.calls.at(-1)![0]).toMatchObject({ channels: ["sync"], yes: true });
+	});
+
+	it("refuses a positional word, naming --channel, and runs nothing", async () => {
+		runCleanupEmbeds.mockClear();
+		await expect(runCommand(cleanupCommand, ["cleanup", "embeds", "sync"])).rejects.toThrow(/--channel sync/);
+		expect(runCleanupEmbeds).not.toHaveBeenCalled();
 	});
 
 	it("runs `embeds` on the default channels with the default limit, and exits 1 when it fails", async () => {
