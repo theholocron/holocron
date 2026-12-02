@@ -31,7 +31,6 @@ describe("tryEnvironmentsSync", () => {
 	it("throws a thrown null as it is", () => {
 		expect(() =>
 			tryEnvironmentsSync([{ name: "a", optional: false }], () => {
-				// eslint-disable-next-line @typescript-eslint/only-throw-error
 				throw null;
 			})
 		).toThrow();
