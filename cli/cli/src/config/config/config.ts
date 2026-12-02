@@ -11,6 +11,8 @@ import {
 	type TeamPermission,
 } from "../../plugin/capabilities/index.js";
 import { splitAgent } from "../split-agent/index.js";
+import { validateCommandLog } from "../validate-command-log/index.js";
+import { validateCommandThreads } from "../validate-command-threads/index.js";
 import { validateEnvironmentChoice } from "../validate-environment-choice/index.js";
 import { validateIssueTypes } from "../validate-issue-types/index.js";
 import { validateRepoEnvironments } from "../validate-repo-environments/index.js";
@@ -293,6 +295,8 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	if (raw.issueTypes !== undefined) validateIssueTypes(raw.issueTypes);
 	validateRepoLabels(raw.repo?.labels);
 	validateRepoViews(raw.repo?.views);
+	validateCommandLog(raw.notifications);
+	validateCommandThreads(raw.notifications);
 	validateRepoEnvironments(raw.repo?.environments);
 	validateRequiredChecks(raw.repo?.requiredChecks);
 	validateVariablesSync(raw.repo?.variables);
@@ -350,6 +354,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 		ideas: raw.ideas,
 		log: raw.log,
 		telemetry: raw.telemetry,
+		notifications: raw.notifications,
 		eslint: raw.eslint,
 	};
 }

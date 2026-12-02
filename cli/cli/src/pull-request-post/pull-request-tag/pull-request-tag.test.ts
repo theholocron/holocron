@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PullRequestState } from "../pr-feed.type.js";
+import type { PullRequestState } from "../pull-request-post.type.js";
 import { pullRequestTag } from "./pull-request-tag.js";
 
 const OPEN: PullRequestState = {
@@ -51,11 +51,11 @@ describe("pullRequestTag", () => {
 		expect(pullRequestTag({ ...OPEN, review: "approved", ci: "passing" })).toBe("ready");
 	});
 
-	it("is waiting when approved but CI has not passed", () => {
-		expect(pullRequestTag({ ...OPEN, review: "approved", ci: "pending" })).toBe("waiting");
+	it("is in review when approved but CI has not passed", () => {
+		expect(pullRequestTag({ ...OPEN, review: "approved", ci: "pending" })).toBe("in review");
 	});
 
-	it("is waiting otherwise, even with unknown mergeability", () => {
-		expect(pullRequestTag({ ...OPEN, mergeable: "unknown", ci: "passing" })).toBe("waiting");
+	it("is in review otherwise, even with unknown mergeability", () => {
+		expect(pullRequestTag({ ...OPEN, mergeable: "unknown", ci: "passing" })).toBe("in review");
 	});
 });

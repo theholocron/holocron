@@ -107,6 +107,8 @@ export interface ChannelSpec {
 	tags?: NotificationsForumTag[];
 	/** The default reaction of a forum. */
 	defaultReaction?: NotificationsReaction;
+	/** The idle minutes before a forum's posts are archived. */
+	autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
 	/** `avatar` is the image itself, as a `data:` URI. */
 	webhook?: false | { name?: string; secret?: string; avatar?: string };
 	/** The monitoring provider's alerts, already resolved to the names to use. */

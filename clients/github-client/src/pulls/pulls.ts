@@ -28,6 +28,8 @@ export interface GitHubPullRequest {
 	draft?: boolean;
 	/** When the pull request was opened, as an ISO 8601 timestamp. */
 	created_at?: string;
+	/** When the pull request was closed or merged, as an ISO 8601 timestamp; `null` while it is open. */
+	closed_at?: string | null;
 	/** The author. */
 	user?: {
 		/** The author's login. */

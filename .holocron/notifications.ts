@@ -153,6 +153,9 @@ export default {
 					webhook: true,
 				},
 				{ name: "sync", topic: "Repo-sync PRs and template pushes", webhook: true },
+				// One line for each command an agent runs from the CLI (spec tech-discord-notifications-v2, step 6): the
+				// `notifications.commandLog` setting says whose runs are posted.
+				{ name: "agent-log", topic: "What the agents run from the CLI", webhook: true },
 			],
 		},
 		{
@@ -207,7 +210,7 @@ export default {
 						{ name: "failing", emoji: "❌", moderated: true },
 						{ name: "changes requested", emoji: ":git_compare:", moderated: true },
 						{ name: "ready", emoji: ":git_branch_check:", moderated: true },
-						{ name: "waiting", emoji: ":git_branch:", moderated: true },
+						{ name: "in review", emoji: ":git_branch:", moderated: true },
 						{ name: "merged", emoji: ":git_merge:", moderated: true },
 						{ name: "closed", emoji: ":git_pull_request_closed:", moderated: true },
 					],
@@ -225,6 +228,8 @@ export default {
 						{ emoji: ":git_merge:", image: ".holocron/media/emoji/git_merge.png" },
 						{ emoji: ":git_branch:", image: ".holocron/media/emoji/git_branch.png" },
 					],
+					// An idle post leaves the forum's list after an hour (Discord's shortest); a merged or closed one is archived at once.
+					autoArchiveMinutes: 60,
 					feeds: { prs: true },
 				},
 				// The test channel: the doctor's own test post is left here, never in a real channel.

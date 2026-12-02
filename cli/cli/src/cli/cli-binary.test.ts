@@ -89,6 +89,50 @@ describe.concurrent("holocron (the built CLI)", () => {
 		});
 	});
 
+	describe("command log", () => {
+		const asAgent = { CLAUDECODE: "1", HOLOCRON_ENVIRONMENT: "dev" };
+		/** The `command_run` lines of a run's output, parsed. */
+		const events = (text: string): Record<string, unknown>[] =>
+			text
+				.split("\n")
+				.filter((line) => line.includes('"event":"command_run"'))
+				.map((line) => JSON.parse(line.slice(line.indexOf("{"))) as Record<string, unknown>);
+
+		it("logs one command_run event for a run that worked, with flag names and no values", async () => {
+			const run = await runCli(["show", "config", "--log", "info", "--org", "S3CRETORG"], {
+				config: demo,
+				env: asAgent,
+			});
+			expect(run.code).toBe(0);
+			const [event, ...rest] = events(run.stdout + run.stderr);
+			expect(rest).toEqual([]);
+			expect(event).toMatchObject({ command: "show config", exit_code: 0, actor: "agent", agent: "claude" });
+			expect(event?.flags).toEqual(expect.arrayContaining(["log", "org"]));
+			expect(JSON.stringify(event)).not.toContain("S3CRETORG");
+		});
+
+		it("logs the event for a run that failed too, with its exit code", async () => {
+			const run = await runCli(["show", "config", "--log", "info"], { config: "{ nope", env: asAgent });
+			expect(run.code).toBe(1);
+			expect(events(run.stdout + run.stderr)[0]).toMatchObject({ command: "show config", exit_code: 1 });
+		});
+
+		it("tells a human from an agent, and logs nothing for --help", async () => {
+			const human = await runCli(["show", "config", "--log", "info"], { config: demo });
+			expect(events(human.stdout + human.stderr)[0]).toMatchObject({ actor: "human" });
+			const help = await runCli(["show", "config", "--help", "--log", "info"], { config: demo, env: asAgent });
+			expect(events(help.stdout + help.stderr)).toEqual([]);
+		});
+
+		it("logs nothing in CI", async () => {
+			const run = await runCli(["show", "config", "--log", "info"], {
+				config: demo,
+				env: { ...asAgent, CI: "true" },
+			});
+			expect(events(run.stdout + run.stderr)).toEqual([]);
+		});
+	});
+
 	describe("probe", () => {
 		it("lists every group and probe without a terminal", async () => {
 			const run = await runCli(["probe"], { config: demo });

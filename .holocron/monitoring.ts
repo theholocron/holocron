@@ -75,6 +75,14 @@ export default function monitoring(description: string) {
 				tags: ["scheduled"],
 			},
 			{
+				name: "sync-prs",
+				period: 15,
+				periodUnit: "minutes",
+				grace: 30,
+				graceUnit: "minutes",
+				tags: ["scheduled"],
+			},
+			{
 				name: "reconcile-projects",
 				period: 1,
 				periodUnit: "hours",

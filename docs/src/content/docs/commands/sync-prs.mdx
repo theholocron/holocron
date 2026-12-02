@@ -1,0 +1,53 @@
+---
+title: sync prs
+description: Keep the pull request forum's posts in step with GitHub, and archive the posts of finished pull requests.
+---
+
+```bash
+holocron sync prs [--provider <name>] [--yes] [--dry-run]
+```
+
+Sentinel keeps one post in the pull request forum for each pull request, and writes to it when GitHub delivers a webhook. A missed delivery, an outage, or a tag someone changed by hand leaves a post wrong until the next event. This reads the repository's state instead of waiting for events, and puts each post right (#2853, spec `tech-discord-notifications-v2`, step 3).
+
+It reads the repository's open pull requests through the `source` provider, and the forum whose layout entry has [`feeds.prs`](/holocron/commands/setup-notifications/) through the `notifications` provider. For each pull request it decides what the post must look like with the same function Sentinel's feed uses (`renderPullRequest()`, exported from `@theholocron/cli`), so the two cannot disagree, and changes only what differs:
+
+- **the tag**: `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `in review`, `merged` or `closed`;
+- **the title**;
+- **the first message** (the summary: links, status lines and the description), compared apart from its age (`opened 3 days ago` changes by the minute and is not a difference);
+- **archived and locked** when the pull request is closed or merged, and opened again when a closed post's pull request is open.
+
+**Discord does not set a pull request's state.** A tag a person changed is set back to what GitHub says, and the row says so: ``tag set back to `in review` (was `ready`)``. The messages the feed appends (the CI result and the opened, reopened and closed lines) are never read as input, edited or deleted.
+
+What it leaves alone and reports:
+
+- a post whose pull request is **gone** (GitHub has no such pull request);
+- a key with **more than one post**: `holocron cleanup posts` removes the extras;
+- an open pull request with **no post**: the feed makes it on the pull request's next event (the feed's `exclude` list decides which authors and repositories have none on purpose, and they are skipped without a row).
+
+Only this repository's posts are read (their key is `owner/repo#<number>`); another repository's posts in the same forum are not touched.
+
+## Deleting old posts
+
+`feeds.prs.retainDays` (off by default) says how many days after a pull request closes its post is deleted. A closed pull request's post older than that is deleted and its row says so. Deleting loses the thread, so:
+
+- a post **a person has written in** is never deleted: the provider reads the thread first, and a post with any message that is not a bot's, or with more messages than one read returns, is kept and reported;
+- an open pull request's post is never deleted;
+- with no `retainDays`, nothing is ever deleted.
+
+| Flag         | Meaning                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------ |
+| `--provider` | the `notifications` provider to write through, when several are configured                             |
+| `--yes`      | do not ask first (a scheduled run needs it; without a terminal the command refuses instead of hanging) |
+| `--dry-run`  | read GitHub and the forum and print what would be changed for each post                                |
+
+A second run changes nothing. A rate limit stops the run cleanly, the last row names how many posts are left, and the next run continues. With no forum that has `feeds.prs`, no `source` provider, or no `notifications` provider the command is a quiet skip.
+
+## Cost
+
+One request lists the open pull requests; each open pull request is then read with three requests (the pull request, its reviews and the checks of its head commit), four at a time, and a closed one with one. A post already archived with its final tag (`merged` or `closed`) costs no GitHub request unless `retainDays` is set. In a repository with no `ci / Required checks` aggregate the checks read are the required ones, as `close work` reads them.
+
+## The task
+
+The `sync-prs` task (`ci/workflows/sync-prs.yml`, a thin caller on `schedule` every fifteen minutes and `workflow_dispatch`) runs `holocron sync prs --yes` with `HOLOCRON_DISCORD_BOT_TOKEN`, and reads GitHub with `HOLOCRON_PULLS_TOKEN` or else the run's own token. This repository lists `sync-prs` in its `tasks:`, and Sentinel starts it every fifteen minutes (`*/15 * * * *` in `apps/sentinel/vercel.json`, the `SCHEDULED_TASKS` row `ci.sync-prs.yml`, #2868), as it does `sync-incidents`; the caller's own `schedule` stays as a fallback. A `sync-prs` Checkly heartbeat (every 15 minutes, 30 minutes of grace, tag `scheduled`) is pinged by the workflow's last step from the `HOLOCRON_HEARTBEAT_SYNC_PRS` secret and does nothing until that secret exists. A repository that lists the task without a Sentinel deploy that knows it fails Sentinel's `validate:config` check until the deploy.
+
+Not verified against the live server: a run against a real forum and repository, and that listing a forum of this size stays within Discord's limits.

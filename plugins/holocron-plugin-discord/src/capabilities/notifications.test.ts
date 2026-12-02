@@ -276,6 +276,43 @@ describe("DiscordNotifications.ensureChannel — forums", () => {
 		expect(calls).toHaveLength(1);
 	});
 
+	it("creates a forum with its default auto-archive time", async () => {
+		const { notifs, calls } = makeProvisioner([{ body: [] }, { body: forum("2010", "ideas") }]);
+		await notifs.ensureChannel({ name: "ideas", kind: "forum", autoArchiveMinutes: 60 });
+		expect(calls[1]?.body).toEqual({ name: "ideas", type: ChannelType.Forum, default_auto_archive_duration: 60 });
+	});
+
+	it("sets a forum's auto-archive time when it differs, and leaves it alone the second time", async () => {
+		const have = { ...forum("2010", "ideas"), default_auto_archive_duration: 10080 };
+		const first = makeProvisioner([{ body: [have] }, { body: forum("2010", "ideas") }]);
+		expect(await first.notifs.ensureChannel({ name: "ideas", kind: "forum", autoArchiveMinutes: 60 })).toEqual({
+			id: "2010",
+			created: false,
+			updated: ["auto-archive"],
+		});
+		expect(first.calls[1]).toMatchObject({ method: "PATCH", body: { default_auto_archive_duration: 60 } });
+
+		const second = makeProvisioner([{ body: [{ ...have, default_auto_archive_duration: 60 }] }]);
+		expect(await second.notifs.ensureChannel({ name: "ideas", kind: "forum", autoArchiveMinutes: 60 })).toEqual({
+			id: "2010",
+			created: false,
+		});
+		expect(second.calls).toHaveLength(1);
+	});
+
+	it("leaves a forum's auto-archive time alone when the layout names none", async () => {
+		const have = { ...forum("2010", "ideas"), default_auto_archive_duration: 10080 };
+		const { notifs, calls } = makeProvisioner([{ body: [have] }]);
+		await notifs.ensureChannel({ name: "ideas", kind: "forum" });
+		expect(calls).toHaveLength(1);
+	});
+
+	it("never sends an auto-archive time for a text channel", async () => {
+		const { notifs, calls } = makeProvisioner([{ body: [] }, { body: text("2003", "dev") }]);
+		await notifs.ensureChannel({ name: "dev", autoArchiveMinutes: 60 });
+		expect(calls[1]?.body).toEqual({ name: "dev", type: ChannelType.Text });
+	});
+
 	it("adds a missing tag and fixes a differing one, keeps every id, and never drops a tag the layout does not list", async () => {
 		const have = [tag("7", "Draft", null, false), tag("9", "custom", "🔥")];
 		const { notifs, calls } = makeProvisioner([
@@ -425,6 +462,25 @@ describe("DiscordNotifications.ensureChannel — forums", () => {
 		});
 		expect(found.channels.find((c) => c.name === "ideas")).toMatchObject({ defaultReaction: "👍" });
 		expect(found.channels.find((c) => c.name === "other")).not.toHaveProperty("defaultReaction");
+	});
+
+	it("inspects a forum's default auto-archive time, and a forum with none", async () => {
+		const { notifs } = makeProvisioner([
+			{ body: [{ ...forum("2010", "ideas"), default_auto_archive_duration: 60 }, forum("2011", "other")] },
+		]);
+		const found = await notifs.inspect({
+			categories: [
+				{
+					name: "BUILD",
+					channels: [
+						{ name: "ideas", kind: "forum" },
+						{ name: "other", kind: "forum" },
+					],
+				},
+			],
+		});
+		expect(found.channels.find((c) => c.name === "ideas")).toMatchObject({ autoArchiveMinutes: 60 });
+		expect(found.channels.find((c) => c.name === "other")).not.toHaveProperty("autoArchiveMinutes");
 	});
 
 	it("inspects a forum that has no tag list as having no tags", async () => {
@@ -634,6 +690,22 @@ describe("DiscordNotifications discussions", () => {
 
 		expect(await notifs.duplicateDiscussions("ideas")).toEqual([{ key, extra: 1 }]);
 		expect(calls.some((c) => c.method === "DELETE")).toBe(false);
+	});
+
+	it("lists a forum's posts and deletes one only the bot wrote in, through the provider", async () => {
+		const key = "o/r#1";
+		const content = `Title\n\n-# sync: ${key} | proposed`;
+		const { notifs, calls } = makeProvisioner([
+			{ body: [FORUM] },
+			{ body: { threads: [post], members: [] } },
+			{ body: { threads: [], has_more: false } },
+			{ body: { id: "5", channel_id: "5", content } },
+			{ body: [{ id: "5", channel_id: "5", content, author: { id: "1", bot: true } }] },
+			{ status: 204, body: undefined },
+		]);
+		expect((await notifs.listDiscussions("ideas")).map((p) => p.key)).toEqual([key]);
+		expect(await notifs.deleteDiscussion("ideas", key)).toBe(true);
+		expect(calls.at(-1)).toMatchObject({ method: "DELETE" });
 	});
 });
 

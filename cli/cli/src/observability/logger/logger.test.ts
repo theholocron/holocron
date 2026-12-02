@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCliLogger, getRunId, resetCliLogger, resolveLogLevel } from "./logger.js";
+import { setLogTap } from "../log-tap/index.js";
+import { buildCliLogger, getLogger, getRunId, reportError, resetCliLogger, resolveLogLevel } from "./logger.js";
 
 const ENV_KEYS = [
 	"HOLOCRON_LOG_LEVEL",
@@ -72,6 +73,33 @@ describe("Holocron binding", () => {
 		buildCliLogger({}, { command: "doctor" });
 		expect(child).toHaveBeenCalledWith({ command: "doctor" });
 		expect(getRunId()).toBe("run-x");
+	});
+});
+
+describe("the log tap (step 7)", () => {
+	afterEach(() => setLogTap(undefined));
+
+	it("copies the lines of the root, a child and getLogger() and of reportError to the tap", () => {
+		const info = vi.fn();
+		const error = vi.fn();
+		const inner = { info, error, child: vi.fn(), flush: vi.fn() };
+		inner.child.mockReturnValue(inner);
+		createLoggerMock.mockImplementation(() => ({ logger: inner, runId: "run-t" }));
+		const tap = vi.fn();
+		setLogTap(tap);
+		buildCliLogger({}).logger.info("from the root");
+		getLogger().info({ n: 2 }, "from getLogger");
+		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+		reportError("it failed");
+		spy.mockRestore();
+		expect(tap.mock.calls.map((c) => c[0])).toEqual([
+			"[info] from the root",
+			"[info] from getLogger (n=2)",
+			"[error] it failed",
+		]);
+		expect(info).toHaveBeenCalledTimes(2);
+		expect(error).toHaveBeenCalledWith("it failed", undefined);
+		createLoggerMock.mockReset();
 	});
 });
 

@@ -176,10 +176,13 @@ export const PR_FEED_TAGS = [
 	"failing",
 	"changes requested",
 	"ready",
-	"waiting",
+	"in review",
 	"merged",
 	"closed",
 ] as const;
+
+/** The idle times, in minutes, Discord allows a forum's posts before they are archived. */
+const AUTO_ARCHIVE_MINUTES: readonly number[] = [60, 1440, 4320, 10080];
 
 /** The states an incident's post can be tagged with, so a forum with `feeds.incidents` must have all of them (lower case). */
 export const INCIDENT_FEED_TAGS = ["investigating", "identified", "monitoring", "resolved", "maintenance"] as const;
@@ -199,6 +202,9 @@ export function forumLayoutProblem(layout: NotificationsLayout): string | undefi
 		const where = `channel \`${channel.name}\``;
 		if (channel.kind !== "forum") {
 			if (channel.tags) return `${where}: \`tags\` belong to a forum -- set \`kind: "forum"\` or remove them`;
+			if (channel.autoArchiveMinutes !== undefined) {
+				return `${where}: \`autoArchiveMinutes\` belongs to a forum -- set \`kind: "forum"\` or remove it`;
+			}
 			if (channel.defaultReaction || channel.starterReactions) {
 				return `${where}: reactions belong to a forum -- set \`kind: "forum"\` or remove them`;
 			}
@@ -225,6 +231,13 @@ export function forumLayoutProblem(layout: NotificationsLayout): string | undefi
 		for (const reaction of channel.starterReactions ?? []) {
 			const problem = reactionProblem("a starter reaction", reaction);
 			if (problem) return `${where}: ${problem}`;
+		}
+		if (channel.autoArchiveMinutes !== undefined && !AUTO_ARCHIVE_MINUTES.includes(channel.autoArchiveMinutes)) {
+			return `${where}: \`autoArchiveMinutes\` must be one of ${AUTO_ARCHIVE_MINUTES.join(", ")} (Discord's values), not ${String(channel.autoArchiveMinutes)}`;
+		}
+		const retain = typeof channel.feeds?.prs === "object" ? channel.feeds.prs.retainDays : undefined;
+		if (retain !== undefined && (!Number.isInteger(retain) || retain < 1)) {
+			return `${where}: \`feeds.prs.retainDays\` must be a positive whole number of days, not ${String(retain)}`;
 		}
 		const seen = new Set<string>();
 		for (const tag of channel.tags ?? []) {
@@ -862,6 +875,7 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 						...(channel.kind ? { kind: channel.kind } : {}),
 						...(channel.tags ? { tags: channel.tags } : {}),
 						...(channel.defaultReaction ? { defaultReaction: channel.defaultReaction } : {}),
+						...(channel.autoArchiveMinutes ? { autoArchiveMinutes: channel.autoArchiveMinutes } : {}),
 						...(webhook ? { webhook } : {}),
 						...(channel.feeds?.monitoring || channel.feeds?.errors || relayFeedsOf(channel).length > 0
 							? {

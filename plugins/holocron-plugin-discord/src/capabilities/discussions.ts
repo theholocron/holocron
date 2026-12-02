@@ -12,6 +12,9 @@ import { findFooter, replaceFooter } from "./footer.js";
 /** Discord's cap on the text of one message. */
 const MAX_MESSAGE = 2000;
 
+/** The most messages one read of a thread returns. */
+const MAX_READ = 100;
+
 /**
  * The line that ends a post's first message and makes it findable and comparable: `-# sync: <key> | <state>`, where
  * `-#` is Discord's small print. `key` is the document's path; `state` is the state the post and the document last
@@ -207,6 +210,7 @@ export class DiscordDiscussions {
 			...(PR_LINE.test(entry.content) ? { prLine: PR_LINE.exec(entry.content)![0] } : {}),
 			...(ID_LINE.test(entry.content.split("\n")[0]) ? { idLine: entry.content.split("\n")[0] } : {}),
 			...(entry.thread.thread_metadata.locked ? { closed: true } : {}),
+			...(entry.duplicates.length > 0 ? { duplicates: entry.duplicates.length } : {}),
 		};
 	}
 
@@ -427,6 +431,31 @@ export class DiscordDiscussions {
 			.filter((entry) => entry.duplicates.length > 0)
 			.map((entry) => ({ key: entry.key, extra: entry.duplicates.length }))
 			.sort((a, b) => a.key.localeCompare(b.key));
+	}
+
+	/** Every post of the forum that records a key (the oldest of a key), as this instance has them, in key order. Writes nothing. */
+	async list(channel: string): Promise<DiscussionPost[]> {
+		const forum = await this.forum(channel);
+		return [...(await this.posts(forum)).values()]
+			.map((entry) => this.view(forum, entry))
+			.sort((a, b) => a.key!.localeCompare(b.key!));
+	}
+
+	/**
+	 * Delete the post for `key`, unless a person wrote in it: every message must be a bot's or a webhook's. A thread
+	 * with as many messages as one read returns is kept too, since the rest were not seen. Returns whether it deleted.
+	 */
+	async remove(channel: string, key: string): Promise<boolean> {
+		const forum = await this.forum(channel);
+		const posts = await this.posts(forum);
+		const entry = posts.get(key);
+		if (!entry) return false;
+		const bot = this.deps.bot();
+		const found = await bot.channels.messages(entry.thread.id, MAX_READ);
+		if (found.length >= MAX_READ || found.some((m) => m.author?.bot !== true)) return false;
+		await bot.threads.delete(entry.thread.id);
+		posts.delete(key);
+		return true;
 	}
 
 	/** Keep the oldest post that carries `key` and delete the others. Returns how many were deleted. */

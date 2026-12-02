@@ -19,6 +19,7 @@ import {
 	PluginLoader,
 } from "../../../plugin/index.js";
 import { notificationProviders, pickProvider } from "../../notifications-channel-add/index.js";
+import { releaseChanges } from "../release-changes/index.js";
 import { releaseMarker } from "../release-marker/index.js";
 import { releasedPackages } from "../released-packages/index.js";
 import { renderRelease } from "../render-release/index.js";
@@ -66,6 +67,7 @@ export async function runSyncReleases(input: RunSyncReleasesInput): Promise<Sync
 		...(input.tag ? { tag: input.tag } : {}),
 		...(repo ? { repo } : {}),
 		packages,
+		changes: releaseChanges(input.context.repoRoot, input.from || undefined, input.to),
 	});
 	const marker = releaseMarker(id);
 

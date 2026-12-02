@@ -1,4 +1,5 @@
 import type { StackName } from "../../commands/setup/derived-properties/index.js";
+import type { PullRequestState } from "../../pull-request-post/index.js";
 import type { CARDINALITY } from "./capabilities.js";
 /**
  * Capability interfaces — the contracts that providers implement.
@@ -454,6 +455,18 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	 * apart). Optional — providers without a PR concept omit this.
 	 */
 	listPullRequests?(state: "open" | "closed", repo?: string): Promise<PullRequest[]>;
+
+	/**
+	 * One pull request as the PR forum's post is rendered from it (`holocron sync prs`): the pull request, its reviews and
+	 * the checks of its head commit, read now. `undefined` when the repository has no such pull request. With `required`
+	 * (a repo whose `ci.aggregate` is `none`) the "CI" of the state is those required checks' verdict, else the aggregate's.
+	 * Optional — providers without a PR concept omit this.
+	 */
+	readPullRequestState?(
+		number: number,
+		repo?: string,
+		required?: SourceRequiredChecks
+	): Promise<PullRequestState | undefined>;
 
 	/**
 	 * The commit SHAs of one pull request, in commit order. A squash-merged branch is not an ancestor of the
@@ -2891,6 +2904,8 @@ export interface DiscussionPost {
 	idLine?: string;
 	/** Whether the post is closed: finished with, and locked so that only people who manage it can reply or reopen it. Absent when it is open. */
 	closed?: boolean;
+	/** How many newer posts carry the same key, which {@link Notifications.dedupeDiscussion} would delete; absent when there are none. */
+	duplicates?: number;
 }
 
 /** What {@link Notifications.ensureDiscussion} takes. */
@@ -3098,6 +3113,13 @@ export interface NotificationsChannelLayout {
 	 */
 	defaultReaction?: NotificationsReaction;
 	/**
+	 * How long a post of a forum can sit idle before Discord archives it and takes it off the forum's list, in minutes:
+	 * `60`, `1440`, `4320` or `10080` (Discord's four values; `60` is the shortest). It is the forum's default for new
+	 * posts (`default_auto_archive_duration`); a post that exists keeps its own. Only for `kind: "forum"`. Left out, the
+	 * forum's setting is left alone. A merged or closed pull request's post is archived at once whatever this says.
+	 */
+	autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
+	/**
 	 * Reactions the bot adds to the first message of each post it makes, so a conversation starts with the ways to
 	 * answer already there (`["✅", "❌", "❓"]` for approve, disapprove, question). Only for `kind: "forum"`. Posts that
 	 * exist are left alone. Reacting needs the Add Reactions permission. Each is a Unicode emoji or a server emoji
@@ -3140,7 +3162,7 @@ export interface NotificationsChannelLayout {
 		/**
 		 * The pull-request feed: Sentinel keeps one post in this forum for each pull request, tagged with its state
 		 * (spec `tech-sentinel-pr-feed`). Only for `kind: "forum"`, and the forum's `tags` must hold all eight state tags:
-		 * `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `waiting`, `merged` and `closed`. `true` follows every
+		 * `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `in review`, `merged` and `closed`. `true` follows every
 		 * pull request; the object form leaves out the pull requests of some repositories (`owner/name`) or authors (logins).
 		 * Needs no webhook: the bot makes and tags the posts, so it must be able to post in the forum and manage its threads.
 		 * The forum's messages carry no link previews (the posts are links to pull requests, and the previews bury the status).
@@ -3187,6 +3209,12 @@ export interface NotificationsPrsFeed {
 		/** Authors, by GitHub login. */
 		authors?: string[];
 	};
+	/**
+	 * How many days after a pull request closes its post is deleted (a positive whole number). Left out, a closed post
+	 * is kept, archived and locked. `holocron sync prs` acts on it (spec `tech-discord-notifications-v2`, step 3): it
+	 * deletes the post of a closed pull request past the window, and never one a person has replied in. Deleting loses the thread.
+	 */
+	retainDays?: number;
 }
 
 /**
@@ -3534,6 +3562,8 @@ export interface ServerInspection {
 		 * a Unicode one). Absent when none is set or for a text channel.
 		 */
 		defaultReaction?: string;
+		/** The forum's default idle time before a post is archived, in minutes; absent for a text channel or when unread. */
+		autoArchiveMinutes?: number;
 		/** Names of the webhooks on the channel. Only filled in for channels the layout gives a webhook or a feed. */
 		webhooks: string[];
 		/** Which of those webhooks have a picture of their own. */
@@ -3691,6 +3721,8 @@ export interface Notifications extends ProviderIdentity {
 		 * the server does not have is an error naming it.
 		 */
 		defaultReaction?: NotificationsReaction;
+		/** The forum's idle time before a post is archived; see {@link NotificationsChannelLayout.autoArchiveMinutes}. */
+		autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
 	}): Promise<EnsuredResource>;
 	/**
 	 * Find the server emoji named `name` (without colons) or make it from `image`, a `data:` URI. An emoji that
@@ -3826,6 +3858,17 @@ export interface Notifications extends ProviderIdentity {
 	 * can say what it would delete before it deletes.
 	 */
 	duplicateDiscussions?(channel: string): Promise<DuplicateDiscussion[]>;
+	/**
+	 * Every discussion post of a forum channel that records a key (the oldest when several do, with `duplicates` set),
+	 * active and archived, in key order. Reads only; `holocron sync prs` finds the posts of a repository's pull requests
+	 * with it.
+	 */
+	listDiscussions?(channel: string): Promise<DiscussionPost[]>;
+	/**
+	 * Delete the discussion post for `key`, unless a person has written in it: a post whose thread holds a message
+	 * that is not a bot's is kept. Returns whether it was deleted (`false` for a kept post, or when there is none).
+	 */
+	deleteDiscussion?(channel: string, key: string): Promise<boolean>;
 
 	/**
 	 * Hide the link-preview cards ("embeds") under the newest messages of a text channel, keeping the links: the message

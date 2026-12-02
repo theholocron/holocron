@@ -1,0 +1,152 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { loadConfig, load, has, get, ctor } = vi.hoisted(() => ({
+	loadConfig: vi.fn(),
+	load: vi.fn(async () => {}),
+	has: vi.fn(() => true),
+	get: vi.fn(),
+	ctor: vi.fn(),
+}));
+
+vi.mock("../../config/index.js", () => ({ loadConfig }));
+vi.mock("../../plugin/index.js", () => ({
+	PluginLoader: class {
+		constructor(...args: unknown[]) {
+			ctor(...args);
+		}
+		load = load;
+		has = has;
+		get = get;
+	},
+}));
+
+import { pushToLogTap, setLogTap } from "../log-tap/index.js";
+import { AGENT_LOG_CHANNEL, createCommandRunDeps } from "./command-run-deps.js";
+
+const logger = { info: vi.fn(), flush: vi.fn(async () => {}) };
+const base = { command: "sync specs", actor: { actor: "human" } as const, logger };
+
+describe("createCommandRunDeps", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		has.mockReturnValue(true);
+		loadConfig.mockResolvedValue({ resolved: { org: "theholocron", notifications: { commandLog: "all" } } });
+	});
+
+	it("is disabled under test, hands the logger through and starts no thread", () => {
+		const deps = createCommandRunDeps({ ...base, cwd: "/repo" });
+		expect(deps.disabled).toBe(true);
+		expect(deps.logger).toBe(logger);
+		expect(deps.thread).toBeUndefined();
+	});
+
+	it("reads the mode from the config, once, and builds no loader for it", async () => {
+		const deps = createCommandRunDeps({ ...base, cwd: "/repo" });
+		expect(await deps.mode()).toBe("all");
+		expect(await deps.mode()).toBe("all");
+		expect(loadConfig).toHaveBeenCalledTimes(1);
+		expect(loadConfig).toHaveBeenCalledWith("/repo");
+		expect(ctor).not.toHaveBeenCalled();
+	});
+
+	it("defaults the mode to agents", async () => {
+		loadConfig.mockResolvedValue({ resolved: {} });
+		expect(await createCommandRunDeps({ ...base, cwd: "/repo" }).mode()).toBe("agents");
+	});
+
+	it("posts the line to the agent-log channel of every notifications provider", async () => {
+		const first = { send: vi.fn(async () => {}) };
+		const second = { send: vi.fn(async () => {}) };
+		get.mockReturnValue([first, second]);
+		const deps = createCommandRunDeps({ ...base, cwd: "/repo", org: "acme" });
+		await deps.post("a line");
+		expect(ctor.mock.calls[0]?.[1]).toEqual({ repoRoot: "/repo", org: "acme" });
+		expect(load).toHaveBeenCalledTimes(1);
+		expect(first.send).toHaveBeenCalledWith(AGENT_LOG_CHANNEL, "a line");
+		expect(second.send).toHaveBeenCalledWith("agent-log", "a line");
+	});
+
+	it("uses the config's org when --org is not given", async () => {
+		get.mockReturnValue([]);
+		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("x");
+		expect(ctor.mock.calls[0]?.[1]).toMatchObject({ org: "theholocron" });
+	});
+
+	it("posts nothing when no notifications provider is configured", async () => {
+		has.mockReturnValue(false);
+		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("x");
+		expect(get).not.toHaveBeenCalled();
+	});
+
+	it("lets a missing webhook (a throwing send) reach the recorder, which swallows it", async () => {
+		get.mockReturnValue([
+			{
+				send: async () => {
+					throw new Error("no webhook");
+				},
+			},
+		]);
+		await expect(createCommandRunDeps({ ...base, cwd: "/repo" }).post("x")).rejects.toThrow("no webhook");
+	});
+
+	describe("the command thread", () => {
+		const provider = () => ({
+			send: vi.fn(async () => {}),
+			sendWithId: vi.fn(async () => ({ id: "m1", channelId: "c1" })),
+			startThread: vi.fn(async () => ({ id: "t1" })),
+			postToThread: vi.fn(async () => {}),
+		});
+		const agent = { ...base, cwd: "/repo", actor: { actor: "agent", agent: "claude" } as const, disabled: false };
+
+		beforeEach(() => {
+			loadConfig.mockResolvedValue({ resolved: { notifications: { commandThreads: "agents" } } });
+		});
+
+		afterEach(() => setLogTap(undefined));
+
+		it("opens a thread for an agent, copies the log lines into it and ends it with the run's line", async () => {
+			const p = provider();
+			get.mockReturnValue([{ send: vi.fn() }, p]);
+			const deps = createCommandRunDeps(agent);
+			pushToLogTap("[info] hello");
+			expect(await deps.thread?.finish("the end")).toBe(true);
+			expect(p.sendWithId).toHaveBeenCalledWith(
+				AGENT_LOG_CHANNEL,
+				expect.stringContaining("holocron sync specs")
+			);
+			expect(p.startThread).toHaveBeenCalledWith(
+				{ id: "m1", channelId: "c1" },
+				expect.stringContaining("holocron sync specs")
+			);
+			expect(p.postToThread).toHaveBeenCalledWith("t1", ["[info] hello", "the end"]);
+		});
+
+		it("shares one plugin load between the thread and the post", async () => {
+			get.mockReturnValue([provider()]);
+			const deps = createCommandRunDeps(agent);
+			await deps.thread?.finish("x");
+			await deps.post("y");
+			expect(load).toHaveBeenCalledTimes(1);
+		});
+
+		it("opens nothing when no provider can thread, so the line goes to the channel", async () => {
+			get.mockReturnValue([{ send: vi.fn() }]);
+			expect(await createCommandRunDeps(agent).thread?.finish("x")).toBe(false);
+		});
+
+		it("opens nothing when no notifications provider is configured", async () => {
+			has.mockReturnValue(false);
+			expect(await createCommandRunDeps(agent).thread?.finish("x")).toBe(false);
+		});
+
+		it("is off by default", async () => {
+			loadConfig.mockResolvedValue({ resolved: {} });
+			expect(await createCommandRunDeps(agent).thread?.finish("x")).toBe(false);
+			expect(ctor).not.toHaveBeenCalled();
+		});
+
+		it("starts no thread for a skipped command", () => {
+			expect(createCommandRunDeps({ ...agent, command: "dev" }).thread).toBeUndefined();
+		});
+	});
+});

@@ -2049,6 +2049,45 @@ describe("runDoctorNotifications — forum channels", () => {
 		]);
 	});
 
+	it("compares the forum's auto-archive time with the layout's, when the layout names one", async () => {
+		const layout: NotificationsLayout = {
+			categories: [
+				{ name: "BUILD", channels: [{ name: "ideas", kind: "forum", tags: TAGS, autoArchiveMinutes: 60 }] },
+			],
+		};
+		const check = async (channel: object) =>
+			byId(
+				await setup(
+					fakeNotifications({
+						layout,
+						found: {
+							categories: ["BUILD"],
+							channels: [
+								{
+									name: "ideas",
+									category: "BUILD",
+									webhooks: [],
+									kind: "forum",
+									tags: TAGS,
+									...channel,
+								},
+							],
+							roles: [],
+						},
+					}),
+					{ secretNames: [] }
+				).run(),
+				"channels"
+			).problems;
+		expect(await check({ autoArchiveMinutes: 60 })).toEqual([]);
+		expect(await check({})).toEqual([
+			"#ideas: posts are archived after an unknown time idle but the layout says 60",
+		]);
+		expect(await check({ autoArchiveMinutes: 4320 })).toEqual([
+			"#ideas: posts are archived after 4320 minutes idle but the layout says 60",
+		]);
+	});
+
 	it("says a text channel is where a forum should be, and the other way round, with the fix", async () => {
 		expect(await problems({})).toEqual([
 			"#ideas: is a text channel, and the layout says forum; delete it so `setup` can make it again",
@@ -2130,7 +2169,7 @@ describe("runDoctorNotifications — forum channels", () => {
 });
 
 describe("runDoctorNotifications — the pull request feed", () => {
-	const STATES = ["draft", "conflicts", "failing", "changes requested", "ready", "waiting", "merged", "closed"];
+	const STATES = ["draft", "conflicts", "failing", "changes requested", "ready", "in review", "merged", "closed"];
 	const LAYOUT: NotificationsLayout = {
 		categories: [{ name: "BUILD", channels: [{ name: "prs", kind: "forum", feeds: { prs: true } }] }],
 	};

@@ -206,6 +206,12 @@ export const LEGACY_CALLERS: Record<string, LegacyCaller> = {
 			"sync-incidents": { id: "sync-incidents", name: "Sync incidents" },
 		},
 	},
+	"sync-prs": {
+		name: "Sync PRs",
+		jobs: {
+			"sync-prs": { id: "sync-prs", name: "Sync PRs" },
+		},
+	},
 	"open-incident": {
 		name: "Open incident",
 		jobs: {

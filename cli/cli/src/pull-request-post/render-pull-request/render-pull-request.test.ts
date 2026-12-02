@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PullRequestState } from "../pr-feed.type.js";
+import type { PullRequestState } from "../pull-request-post.type.js";
 import { renderPullRequest } from "./render-pull-request.js";
 
 const NOW = new Date("2026-06-10T12:00:00Z");

@@ -22,6 +22,7 @@ describe("this repo's heartbeats (#2359)", () => {
 			"doctor-tokens",
 			"reconcile-projects",
 			"sync-incidents",
+			"sync-prs",
 			"sync-specs",
 		]);
 

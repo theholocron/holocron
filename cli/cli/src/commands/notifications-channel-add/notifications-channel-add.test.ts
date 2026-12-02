@@ -699,6 +699,16 @@ describe("provisionChannel — forum default reaction", () => {
 			expect.objectContaining({ name: "ideas", kind: "forum", defaultReaction: "👍" })
 		);
 	});
+
+	it("hands the forum's auto-archive time to the provider, and nothing when none is set", async () => {
+		const n = fakeNotifications();
+		const ports = { notifications: n, scope: { kind: "repo" as const }, dryRun: false, print: () => {} };
+		await provisionChannel(ports, { name: "prs", kind: "forum", autoArchiveMinutes: 60 });
+		expect(n.ensureChannel).toHaveBeenCalledWith(expect.objectContaining({ name: "prs", autoArchiveMinutes: 60 }));
+		const none = fakeNotifications();
+		await provisionChannel({ ...ports, notifications: none }, { name: "ideas", kind: "forum" });
+		expect(none.ensureChannel).toHaveBeenCalledWith({ name: "ideas", kind: "forum" });
+	});
 });
 
 describe("provisionChannel — webhook avatar", () => {

@@ -1,3 +1,4 @@
+import type { ReleaseChange } from "../release-changes/index.js";
 import type { ReleasedPackage } from "../released-packages/index.js";
 
 /** What {@link renderRelease} needs. */
@@ -10,6 +11,8 @@ export interface RenderReleaseInput {
 	repo?: string;
 	/** What the release published. */
 	packages: readonly ReleasedPackage[];
+	/** What changed, newest first; the message lists the first eight. None leaves the message as it was. */
+	changes?: readonly ReleaseChange[];
 }
 
 /** A release as it is posted. */

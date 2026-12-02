@@ -61,11 +61,34 @@ describe("renderCiMessage", () => {
 		expect(renderCiMessage(verdict({ failed: failed(6) }))).toContain("and 1 more");
 	});
 
-	it("links the aggregate's summary when there is one", () => {
-		expect(renderCiMessage(verdict({ summaryUrl: "https://github.com/summary" }))).toContain(
-			"[Every expected check](https://github.com/summary)"
+	it("names the failed step after the job link, short and on one line", () => {
+		const text = renderCiMessage(
+			verdict({ failed: [{ name: "job", url: "https://github.com/job/1", step: "Run [tests]\n`now` (all)" }] })
 		);
-		expect(renderCiMessage(verdict())).not.toContain("Every expected check");
+		expect(text).toContain("- [job](https://github.com/job/1) (step: Run tests now all)");
+		const long = renderCiMessage(verdict({ failed: [{ name: "job", url: "u", step: "x".repeat(100) }] }));
+		expect(long).toContain(`(step: ${"x".repeat(59)}…)`);
+	});
+
+	it("lists a failed job with no step name as the link alone", () => {
+		expect(renderCiMessage(verdict({ failed: [{ name: "job", url: "u" }] }))).toContain("- [job](u)\n");
+	});
+
+	it("never links every expected check", () => {
+		expect(renderCiMessage(verdict({ failed: failed(2) }))).not.toContain("Every expected check");
+	});
+
+	it("links the run's logs when there is a logs url, before the marker", () => {
+		const lines = renderCiMessage(verdict({ logsUrl: "https://app.axiom.co/o/query?x" })).split("\n");
+		expect(lines.at(-2)).toBe("[Logs](https://app.axiom.co/o/query?x)");
+		expect(lines.at(-1)).toBe(ciMessageMarker(SHA, "failure"));
+		expect(renderCiMessage(verdict())).not.toContain("[Logs]");
+	});
+
+	it("leaves a pass unchanged even with a logs url", () => {
+		expect(renderCiMessage(verdict({ conclusion: "success", logsUrl: "https://x" }))).toBe(
+			`✅ CI passed on abc1234 ([run](https://github.com/run/1))\n${ciMessageMarker(SHA, "success")}`
+		);
 	});
 
 	it("names timed_out and cancelled", () => {

@@ -527,6 +527,9 @@ export class DiscordNotifications implements Notifications {
 							...(reactionText(c.default_reaction_emoji)
 								? { defaultReaction: reactionText(c.default_reaction_emoji)! }
 								: {}),
+							...(c.default_auto_archive_duration
+								? { autoArchiveMinutes: c.default_auto_archive_duration }
+								: {}),
 						}
 					: {}),
 				webhooks,
@@ -1316,6 +1319,16 @@ export class DiscordNotifications implements Notifications {
 	/** The keys with more than one post in a forum, with how many are beyond the oldest. Deletes nothing. */
 	duplicateDiscussions(channel: string): Promise<DuplicateDiscussion[]> {
 		return this.discussions().duplicates(channel);
+	}
+
+	/** Every discussion post of a forum, read afresh. */
+	listDiscussions(channel: string): Promise<DiscussionPost[]> {
+		return this.discussions().list(channel);
+	}
+
+	/** Deletes a discussion post unless a person has written in it; returns whether it did. */
+	deleteDiscussion(channel: string, key: string): Promise<boolean> {
+		return this.discussions().remove(channel, key);
 	}
 
 	/**
@@ -2359,6 +2372,7 @@ export class DiscordNotifications implements Notifications {
 		kind?: "text" | "forum";
 		tags?: NotificationsForumTag[];
 		defaultReaction?: NotificationsReaction;
+		autoArchiveMinutes?: number;
 	}): Promise<EnsuredResource> {
 		const forum = input.kind === "forum";
 		const parent = input.category ? (await this.ensureCategory(input.category)).id : undefined;
@@ -2392,6 +2406,14 @@ export class DiscordNotifications implements Notifications {
 				patch.default_reaction_emoji = reaction;
 				updated.push("default reaction");
 			}
+			if (
+				forum &&
+				input.autoArchiveMinutes !== undefined &&
+				existing.default_auto_archive_duration !== input.autoArchiveMinutes
+			) {
+				patch.default_auto_archive_duration = input.autoArchiveMinutes;
+				updated.push("auto-archive");
+			}
 			if (parent && existing.parent_id !== parent) {
 				patch.parent_id = parent;
 				updated.push("category");
@@ -2414,6 +2436,9 @@ export class DiscordNotifications implements Notifications {
 				? { available_tags: input.tags.map((t) => DiscordNotifications.tagInput(t, tagEmojiIds)) }
 				: {}),
 			...(reaction ? { default_reaction_emoji: reaction } : {}),
+			...(forum && input.autoArchiveMinutes !== undefined
+				? { default_auto_archive_duration: input.autoArchiveMinutes }
+				: {}),
 			...(input.topic ? { topic: input.topic } : {}),
 			...(parent ? { parent_id: parent } : {}),
 			...(overwrites ? { permission_overwrites: overwrites } : {}),

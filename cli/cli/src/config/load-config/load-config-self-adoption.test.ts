@@ -197,7 +197,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				{ name: "failing", emoji: "❌", moderated: true },
 				{ name: "changes requested", emoji: "🔧", moderated: true },
 				{ name: "ready", emoji: "✅", moderated: true },
-				{ name: "waiting", emoji: "⏳", moderated: true },
+				{ name: "in review", emoji: "⏳", moderated: true },
 				{ name: "merged", emoji: "🟣", moderated: true },
 				{ name: "closed", emoji: "🚫", moderated: true },
 			],
@@ -217,6 +217,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				{ emoji: ":git_branch:", image: ".holocron/media/emoji/git_branch.png" },
 			],
 		});
+		// And (spec tech-discord-notifications-v2, step 2): an idle `prs` post leaves the list after an hour.
+		Object.assign(prs, { autoArchiveMinutes: 60 });
 		// And (#2412): the `prs` forum's tags show the server's `git-*` emoji (the red cross, shared by two states, stays Unicode).
 		const tagEmoji: Record<string, string> = {
 			draft: ":git_pull_request_draft:",
@@ -224,7 +226,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			failing: "❌",
 			"changes requested": ":git_compare:",
 			ready: ":git_branch_check:",
-			waiting: ":git_branch:",
+			"in review": ":git_branch:",
 			merged: ":git_merge:",
 			closed: ":git_pull_request_closed:",
 		};
@@ -306,6 +308,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				"HOLOCRON_HEARTBEAT_DOCTOR_TOKENS",
 				"HOLOCRON_HEARTBEAT_RECONCILE_PROJECTS",
 				"HOLOCRON_HEARTBEAT_SYNC_INCIDENTS",
+				"HOLOCRON_HEARTBEAT_SYNC_PRS",
 				"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 			],
 		} as (typeof secretEntries)[number]);
@@ -380,6 +383,14 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			{
 				name: "sync-incidents",
 				period: 10,
+				periodUnit: "minutes",
+				grace: 30,
+				graceUnit: "minutes",
+				tags: ["scheduled"],
+			},
+			{
+				name: "sync-prs",
+				period: 15,
 				periodUnit: "minutes",
 				grace: 30,
 				graceUnit: "minutes",
@@ -583,6 +594,9 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 
 		// And (#2591): the manual `open-incident` task follows `sync-incidents`.
 		expectedTasks.splice(expectedTasks.indexOf("sync-incidents") + 1, 0, "open-incident");
+
+		// And (#2868): the `sync-prs` task follows `open-incident`.
+		expectedTasks.splice(expectedTasks.indexOf("open-incident") + 1, 0, "sync-prs");
 
 		// And (#374): the agent carries the destructive command guard option, `["claude", { dcg: true }]`; its name is still
 		// "claude", and the option is kept beside it. So is `denyRead` (#2711): the folder of the agent's Service Account

@@ -1,11 +1,13 @@
+import { prKey, renderPullRequest } from "@theholocron/cli";
+
 import { SENTINEL_PR_FEED_CHECK_NAME } from "../../../utils/constants/index.js";
+import { sentinelAxiomRunLogsUrl } from "../../../utils/sentinel-axiom-run-logs-url/index.js";
 import { ciMessageMarker } from "../ci-message-marker/index.js";
 import { lastLifecycleKind, type LifecycleKind, renderLifecycleLine } from "../lifecycle-line/index.js";
 import type { CiVerdict } from "../pr-feed.type.js";
-import { prKey } from "../pr-key/index.js";
+import { readFailedJobs } from "../read-failed-jobs/index.js";
 import { readPullRequestState } from "../read-pull-request-state/index.js";
 import { renderCiMessage } from "../render-ci-message/index.js";
-import { renderPullRequest } from "../render-pull-request/index.js";
 import type { PrFeedPullResult, SyncPullRequestInput } from "./sync-pull-request.type.js";
 
 /** The conclusions of a check that count as not succeeding. */
@@ -90,15 +92,18 @@ export async function syncPullRequest(input: SyncPullRequestInput): Promise<PrFe
 					: snapshot.headSha === check.headSha
 						? snapshot.checkRuns
 						: await client.checks.listCheckRunsForRef(repo, check.headSha);
-			const failed = runs
-				.filter((c) => c.name !== SENTINEL_PR_FEED_CHECK_NAME && c.conclusion && FAILED.has(c.conclusion))
-				.map((c) => ({ name: c.name, url: c.details_url ?? c.html_url }));
+			const failedRuns = runs.filter(
+				(c) => c.name !== SENTINEL_PR_FEED_CHECK_NAME && c.conclusion && FAILED.has(c.conclusion)
+			);
+			// One jobs request per failed verdict, none for a pass or for failed checks that are not Actions jobs.
+			const { failed, runId } = await readFailedJobs({ client, repo, runs: failedRuns });
+			const logsUrl = runId ? sentinelAxiomRunLogsUrl(runId, input.env) : undefined;
 			const content = renderCiMessage({
 				repo,
 				sha: check.headSha,
 				conclusion,
 				runUrl: check.detailsUrl ?? check.url,
-				...(check.detailsUrl ? { summaryUrl: check.url } : {}),
+				...(logsUrl ? { logsUrl } : {}),
 				failed,
 			});
 			// A failure is posted out loud so the people following the thread are told; a pass is not worth a ping.
