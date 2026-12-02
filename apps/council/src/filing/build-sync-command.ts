@@ -12,7 +12,7 @@ import { splitCommand } from "./split-command.js";
 export const FALLBACK_PATH = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"];
 
 /** The CLI's own arguments: what this plugin asks it to do. */
-const SYNC_ARGS = ["ideas", "sync", "--yes"];
+const SYNC_ARGS = ["sync", "ideas", "--yes"];
 
 /** Wraps a word in single quotes for a POSIX shell; a `'` inside becomes `'\''`. */
 export function shellQuote(word: string): string {

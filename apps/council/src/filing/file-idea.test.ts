@@ -47,13 +47,10 @@ describe("fileIdea", () => {
 		await fileIdea(deps);
 		expect(log).toEqual(["read", "status:in-progress", "announce", "run", "read", "trash"]);
 		expect(notices).toEqual(["Filed as #7; the note is in the trash."]);
-		expect(deps.run).toHaveBeenCalledWith(
-			expect.objectContaining({
-				program: "/bin/zsh",
-				cwd: "/repo",
-				args: expect.arrayContaining(["ideas", "sync", "--yes"]),
-			})
-		);
+		expect(deps.run).toHaveBeenCalledWith(expect.objectContaining({ program: "/bin/zsh", cwd: "/repo" }));
+		// The words after the shell's own arguments, in order: `arrayContaining` would also pass `ideas sync --yes`.
+		const args = vi.mocked(deps.run).mock.calls[0]![0].args;
+		expect(args.slice(-3)).toEqual(["sync", "ideas", "--yes"]);
 	});
 
 	it("says once that an unsupported login shell was skipped and runs the command directly", async () => {
