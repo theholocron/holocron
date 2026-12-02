@@ -1,3 +1,9 @@
+## [5.0.0-alpha.596](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.595...v5.0.0-alpha.596) (2026-12-02)
+
+### Bug Fixes
+
+* **deps:** 🐛 refresh the lockfile and pin the patched ws, terser, glob and cross-spawn ([#2874](https://github.com/theholocron/holocron/issues/2874)) ([439c381](https://github.com/theholocron/holocron/commit/439c381a05ae7a379dbb5600670dc765dda0bd9a)), references [#2873](https://github.com/theholocron/holocron/issues/2873)
+
 ## [5.0.0-alpha.595](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.594...v5.0.0-alpha.595) (2026-12-02)
 
 ### Bug Fixes
