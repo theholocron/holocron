@@ -1,3 +1,9 @@
+## [1.58.0-alpha.77](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.76...clients-v1.58.0-alpha.77) (2026-12-02)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 find a pull request's post without paging the whole archive ([#2872](https://github.com/theholocron/holocron/issues/2872)) ([b8b76a4](https://github.com/theholocron/holocron/commit/b8b76a4c58633b064adc7a861ad567690612774b)), closes [#2870](https://github.com/theholocron/holocron/issues/2870), references [#2870](https://github.com/theholocron/holocron/issues/2870)
+
 ## [1.58.0-alpha.76](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.75...clients-v1.58.0-alpha.76) (2026-12-02)
 
 ### Features
