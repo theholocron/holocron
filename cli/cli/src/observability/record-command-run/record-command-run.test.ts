@@ -169,4 +169,27 @@ describe("recordCommandRun", () => {
 		await recordCommandRun(agentRun, inner.deps);
 		expect(inner.info).toHaveBeenCalledTimes(1);
 	});
+
+	describe("with a command thread (step 7)", () => {
+		it("ends the thread with the line and posts nothing to the channel", async () => {
+			const finish = vi.fn(async (_line: string) => true);
+			const { deps, post } = fakes("all", { thread: { finish } });
+			await recordCommandRun(agentRun, deps);
+			expect(finish).toHaveBeenCalledWith(expect.stringContaining("ran sync specs --dry-run (exit 0"));
+			expect(post).not.toHaveBeenCalled();
+		});
+
+		it("posts the line to the channel as before when the thread did not take it", async () => {
+			const finish = vi.fn(async (_line: string) => false);
+			const { deps, post } = fakes("agents", { thread: { finish } });
+			await recordCommandRun(agentRun, deps);
+			expect(post).toHaveBeenCalledTimes(1);
+		});
+
+		it("still leaves a human run alone in agents mode when the thread is not open", async () => {
+			const { deps, post } = fakes("agents", { thread: { finish: async () => false } });
+			await recordCommandRun(humanRun, deps);
+			expect(post).not.toHaveBeenCalled();
+		});
+	});
 });

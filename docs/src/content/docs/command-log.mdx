@@ -89,3 +89,36 @@ configured notification provider (and the credentials its webhook needs) to the 
 2. Put `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG` in the `agent` Environment in 1Password. An agent reads only the names that
    Environment lists (see [`start agent`](/commands/start-agent)), so without it the agent cannot find the webhook.
 3. Nothing else. Until step 2 is done the post is skipped silently, and the Axiom event is written either way.
+
+## A thread for one run
+
+`notifications.commandThreads` is a second setting, next to `commandLog`, with the same three values and the same way of
+telling an agent from a person. It is `off` by default.
+
+| Value    | Opens a thread for           |
+| -------- | ---------------------------- |
+| `off`    | No run. This is the default. |
+| `agents` | An agent's runs only.        |
+| `all`    | Human runs too.              |
+
+```ts
+export default defineConfig({
+  notifications: { commandLog: "agents", commandThreads: "agents" },
+});
+```
+
+When it applies to a run, the CLI opens a thread in `#agent-log` while the command starts, named
+`holocron <command> — <date> <time> UTC`, so you can follow the run from a phone. The command's own log lines (the logger's
+`info`, `warn` and `error`, never `debug`) are posted to it as they happen. Each is the level, the message and the names and
+values of its numeric fields; any other value in a log call is left out, and token-shaped text in a message is hidden by
+the logger's own scrubbing. Lines are sent together at most once every three seconds, at most 150 lines are posted (a line
+at the end says how many were left out), and the thread ends with the run's status and exit code.
+
+When both settings apply, the `commandLog` line is that last post, so a run is one thread and not two messages. If the
+thread cannot be opened, the line is posted to the channel as before.
+
+Like the post, it is best effort. It is bounded by the same two second wait at the end of the command, and a missing
+webhook, a missing bot permission to start threads or an unreachable Discord ends quietly without changing the exit code or
+the output. The thread is started in the background, so the command does not wait for it, but the CLI reads
+`holocron.config` for every run to learn the setting. A command that exits the process by itself leaves its thread without
+a last post.

@@ -261,7 +261,8 @@ export default defineConfig({
   // Which command runs are posted to #agent-log on Discord (see /command-log).
   // "agents" (default): an agent's runs only; "all": human runs too; "off": none.
   // Every run is a "command_run" log event whatever this says.
-  notifications: { commandLog: "agents" },
+  // commandThreads: also open a Discord thread per run and stream its log lines into it ("off" by default).
+  notifications: { commandLog: "agents", commandThreads: "off" },
 });
 ```
 

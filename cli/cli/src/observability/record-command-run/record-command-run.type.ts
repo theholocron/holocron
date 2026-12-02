@@ -1,6 +1,7 @@
 import type { Logger } from "@theholocron/observability/core";
 
 import type { CommandLogMode } from "../../config/index.js";
+import type { CommandThread } from "../command-thread/index.js";
 import type { CommandActor } from "../detect-actor/index.js";
 
 /** What is known about one command run when it ends. Names and numbers only. */
@@ -27,6 +28,8 @@ export interface CommandRunDeps {
 	disabled: boolean;
 	/** The `notifications.commandLog` setting, read only once a run is not left out for another reason. */
 	mode: () => Promise<CommandLogMode>;
+	/** The run's Discord thread, when it has one (step 7); its last post is the run's line. */
+	thread?: Pick<CommandThread, "finish">;
 	/** Posts one line to the `agent-log` channel. It may throw or hang: the recorder bounds and swallows it. */
 	post: (line: string) => Promise<void>;
 }

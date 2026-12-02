@@ -23,7 +23,7 @@ import { menuCommand } from "../commands/menu/menu.command.js";
 import { commandSupportsDryRun, offerRealRun } from "../commands/offer-real-run/index.js";
 import { COMMAND_REGISTRY } from "../interactive-menu/index.js";
 import { buildCliLogger, getRunId, reportError } from "../observability/logger/index.js";
-import { recordThisRun } from "../observability/record-this-run/index.js";
+import { startThisRun, type ThisRun } from "../observability/record-this-run/index.js";
 import { captureException, endSession, flush, init, startCommand } from "../observability/telemetry/index.js";
 import { COMMAND_MODULES } from "./command-modules/index.js";
 import { commandProgressLabel } from "./command-progress/index.js";
@@ -57,7 +57,7 @@ let finishCommand: (ok: boolean) => void = () => {};
 let ranWords: string[] = [];
 let ranDryRun = false;
 /** When the command started and what it was run with, for the command log; unset when no command ran (`--help`). */
-let runLog: { startedAt: number; cwd: string; org?: string } | undefined;
+let runLog: { startedAt: number; cwd: string; run: ThisRun } | undefined;
 /** Set by `.fail()` once it has printed an error, so the outer catch doesn't repeat it. */
 let errorReported = false;
 
@@ -129,12 +129,19 @@ try {
 			printRunId = Boolean(argv.debug || argv.verbose);
 			ranWords = argv._.map(String);
 			ranDryRun = argv.dryRun === true;
-			runLog = { startedAt: Date.now(), cwd: String(argv.cwd), org: argv.org };
 			// Establish the root logger first (command name + flags + env) so its
 			// `runId` is available to tag telemetry events. Handlers that load a
 			// config call `buildCliLogger(argv, { configLevel })` again to fold in
 			// the lowest-priority level + Axiom-dataset sources.
 			buildCliLogger(argv, { command: name, org: argv.org });
+			// The command log and, when it is on for this run, its Discord thread (steps 6 and 7): started once the logger
+			// exists, so the thread can copy the command's own log lines.
+			const cwd = String(argv.cwd);
+			runLog = {
+				startedAt: Date.now(),
+				cwd,
+				run: startThisRun({ words: ranWords, args: process.argv.slice(2), cwd, org: argv.org }),
+			};
 			finishCommand = startCommand(name);
 			// A spinner for the silent start (config, credentials, plugins, the first vendor call): it stops at the command's
 			// first line of output or when a step draws its own, and does nothing off a terminal, in CI or with --quiet/--log
@@ -191,8 +198,9 @@ endSession();
 // The command log (spec `tech-discord-notifications-v2`, step 6): one `command_run` event, and a line for an agent's run.
 // Best effort and bounded; it never changes the exit code or the output.
 if (runLog) {
-	await recordThisRun({
-		...runLog,
+	await runLog.run.record({
+		startedAt: runLog.startedAt,
+		cwd: runLog.cwd,
 		words: ranWords,
 		args: process.argv.slice(2),
 		exitCode: Number(process.exitCode ?? 0),

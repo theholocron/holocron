@@ -1055,6 +1055,11 @@ run is also one line in the `#agent-log` Discord channel. `notifications.command
 posted: `"agents"` (default), `"all"` or `"off"`. Nothing is recorded in CI or under test. See the
 [command log guide](https://docs.theholocron.dev/holocron/command-log/).
 
+With `notifications.commandThreads` (`"off"` by default, `"agents"` or `"all"`) a run also opens a thread in `#agent-log`,
+named `holocron <command> — <timestamp>`, and streams the CLI logger's lines (`info` and above, the message and the numeric
+fields only) into it in batches while it runs. The run's `commandLog` line is the thread's last post. It is best effort,
+bounded by the same two second deadline at the end, and never changes the exit code or the output.
+
 ### ESLint bundle options
 
 Most repos need nothing here — `@theholocron/eslint-config`'s `library()`

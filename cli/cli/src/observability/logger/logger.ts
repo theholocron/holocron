@@ -8,10 +8,12 @@
 
 import { createEnvLookup, holocronEnv, PREFIX } from "@theholocron/env-utils/lookup";
 import { type BuildCliLoggerOpts, type CliLoggerContext, createCliLogger } from "@theholocron/kyber/observability";
+import type { Logger } from "@theholocron/observability/core";
 import { type AxiomTransportConfig, resolveAxiomFromEnv } from "@theholocron/observability/logger";
 
 import { keyring, resolveValue } from "../../auth/index.js";
 import { contextForCommand } from "../../commands/contexts/index.js";
+import { tapLogger } from "../tap-logger/index.js";
 
 const env = createEnvLookup();
 const holocron = holocronEnv();
@@ -62,13 +64,16 @@ const logger = createCliLogger({ envPrefix: PREFIX, resolveAxiom: resolveCliAxio
  * rebuilt at most once more when a handler supplies `holocron.config` context.
  * See `createCliLogger` in `@theholocron/kyber/observability`.
  */
-export const buildCliLogger = logger.buildCliLogger;
+export const buildCliLogger: typeof logger.buildCliLogger = (argv, opts) => {
+	const built = logger.buildCliLogger(argv, opts);
+	return { ...built, logger: tapLogger(built.logger) };
+};
 
 /** Lazily-memoized `Logger` for call sites with no `argv` in scope (yargs' `.fail()`). */
-export const getLogger = logger.getLogger;
+export const getLogger = (): Logger => tapLogger(logger.getLogger());
 
 /** Report a fatal, command-ending CLI error: printed with `style.fail` and logged. */
-export const reportError = logger.reportError;
+export const reportError = (message: string, log: Logger = getLogger()): void => logger.reportError(message, log);
 
 /** The current root logger's correlation id, if a root has been built. */
 export const getRunId = logger.getRunId;
