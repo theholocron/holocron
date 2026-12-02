@@ -1,3 +1,15 @@
+## [1.58.0-alpha.76](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.75...clients-v1.58.0-alpha.76) (2026-12-02)
+
+### Features
+
+* **cli:** 🔄 holocron sync prs keeps every pull request's post in step ([#2865](https://github.com/theholocron/holocron/issues/2865)) ([604a36a](https://github.com/theholocron/holocron/commit/604a36aa8ad233cd53b2eb9f155c36dd02308a0a)), closes [#2853](https://github.com/theholocron/holocron/issues/2853), references [#2853](https://github.com/theholocron/holocron/issues/2853)
+* **notifications:** 🏷️ the waiting tag becomes in review, and idle posts leave the list ([#2861](https://github.com/theholocron/holocron/issues/2861)) ([230e5f5](https://github.com/theholocron/holocron/commit/230e5f540c357c16b8f0844fe944d8ff031b527c)), closes [#2852](https://github.com/theholocron/holocron/issues/2852), references [#2852](https://github.com/theholocron/holocron/issues/2852)
+* **sentinel:** 🔎 the CI message links the failed job and the logs ([#2862](https://github.com/theholocron/holocron/issues/2862)) ([b956fc6](https://github.com/theholocron/holocron/commit/b956fc6b115d611802891572ae9363bf884fee75)), closes [#2851](https://github.com/theholocron/holocron/issues/2851), references [#2851](https://github.com/theholocron/holocron/issues/2851) [#2851](https://github.com/theholocron/holocron/issues/2851)
+
+### Tests
+
+* **github-client:** 🚨 ✅ the forgotten-mint test no longer assumes the order of the requests ([#2848](https://github.com/theholocron/holocron/issues/2848)) ([4afe311](https://github.com/theholocron/holocron/commit/4afe3112c72a8dbb2bde38a2b3fdb4f795752cd1))
+
 ## [1.58.0-alpha.75](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.74...clients-v1.58.0-alpha.75) (2026-12-02)
 
 ### Bug Fixes
