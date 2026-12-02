@@ -139,7 +139,7 @@ Step 6 records that a command ran. This step lets a person watch one run as it h
 command can open a Discord thread and post its progress there.
 
 - **Opt in, off by default.** `notifications.commandThreads: "off" | "agents" | "all"` (default `off`), next to
-  `commandLog` and with the same actor detection (`detectActor()`), so it can be turned on for agent runs only.
+  `commandLog` and with the same check of who ran it (`detectActor()`), so it can be turned on for agent runs only.
 - **The thread:** opened in `#agent-log` when the command starts, named `holocron <command> — <timestamp>`. The command's
   structured log lines (the logger's `info` and above, not the raw console) are posted to it as it runs, batched so a
   chatty command stays under Discord's rate limit. When it ends, the last post is its status and exit code.
