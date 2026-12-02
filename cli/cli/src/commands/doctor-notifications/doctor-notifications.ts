@@ -270,6 +270,11 @@ export async function runDoctorNotifications(input: RunDoctorNotificationsInput)
 						`#${shown(channel.name)}: default reaction is ${match.defaultReaction ? `"${shown(match.defaultReaction)}"` : "not set"} but the layout says "${shown(wantReaction)}"`
 					);
 				}
+				if (channel.autoArchiveMinutes && match.autoArchiveMinutes !== channel.autoArchiveMinutes) {
+					channelProblems.push(
+						`#${shown(channel.name)}: posts are archived after ${match.autoArchiveMinutes === undefined ? "an unknown time" : `${match.autoArchiveMinutes} minutes`} idle but the layout says ${channel.autoArchiveMinutes}`
+					);
+				}
 				for (const tag of channel.tags ?? []) {
 					const have = match.tags?.find((t) => same(t.name, tag.name));
 					if (!have) {
