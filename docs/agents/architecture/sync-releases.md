@@ -7,6 +7,13 @@
   left out; the dist-tag is the prerelease identifier or `latest`), `release-marker/` (`releaseMarker(id)`, the one
   definition of the marker, `-# release [<id>]`; the closing bracket stops `alpha.1` matching `alpha.10`), `render-release/`
   (message, thread name and one list item per package, linking to its version on npm) and `run-sync-releases/` (the orchestration).
+- **What changed** (#2854). `release-changes/` (`releaseChanges(cwd, from, to, git?)`: `git log --no-merges from..to`, the
+  subject less a trailing `(#N)` plus the numbers on `Closes`/`Fixes`/`Resolves`/`Refs` body lines, `chore(release)` left
+  out, none without `from` or when git fails) and `change-line/` (`- subject [#N](https://github.com/<repo>/issues/N)`,
+  an `@` broken). `renderRelease()` puts up to eight lines between the link and the marker, adds `- and N more` when some
+  are left out or do not fit, and keeps the message within 2,000 characters on a line boundary; the marker stays last.
+  Read from local git, not the GitHub release body, because the release job's checkout already has the history and
+  git needs no token or call; the body is built from the same commits.
 - **Idempotence.** `findMessage(channel, marker)` first; the message is reused, a thread is started only when it has no
   `threadId`, `readThread()` is split into lines and only the lines not already there are passed to `postToThread()`.
   Never a second message. A half-done earlier run is finished by running it again. Chunking to the provider's limit is the
