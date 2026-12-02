@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const releasedPackages = vi.hoisted(() => vi.fn());
 const inquirerConfirm = vi.hoisted(() => vi.fn());
+const releaseChanges = vi.hoisted(() => vi.fn((..._args: unknown[]) => [] as unknown[]));
 vi.mock("../released-packages/index.js", () => ({ releasedPackages }));
+vi.mock("../release-changes/index.js", () => ({ releaseChanges }));
 vi.mock("@inquirer/prompts", () => ({ confirm: inquirerConfirm }));
 
 import type { LoadedConfig } from "../../../config/index.js";
@@ -86,6 +88,25 @@ describe("runSyncReleases", () => {
 		expect(message).toContain("https://github.com/theholocron/holocron/releases/tag/");
 		expect(f.full.startThread).toHaveBeenCalledWith({ id: "m1", channelId: "c1" }, TAG);
 		expect(f.full.postToThread).toHaveBeenCalledWith("t1", LINES);
+	});
+
+	it("puts what changed in the message, before the marker, and reads it from the range", async () => {
+		releasedPackages.mockReturnValue(PACKAGES);
+		releaseChanges.mockReturnValueOnce([{ subject: "feat(cli): add x", issues: [7] }]);
+		const f = fakes();
+		await run(f);
+		const message = (f.full.sendWithId.mock.calls[0] as unknown as [string, string])[1];
+		expect(message).toContain("- feat(cli): add x [#7](https://github.com/theholocron/holocron/issues/7)");
+		expect(message.split("\n").at(-1)).toBe(releaseMarker(TAG));
+		expect(releaseChanges).toHaveBeenLastCalledWith("/repo", "aaa", "bbb");
+	});
+
+	it("does not post or edit anything on a rerun, whatever the changes are", async () => {
+		releasedPackages.mockReturnValue(PACKAGES);
+		releaseChanges.mockReturnValueOnce([{ subject: "feat: new", issues: [] }]);
+		const f = fakes({ found: { id: "m1", channelId: "c1", threadId: "t1" }, thread: [LINES.join("\n")] });
+		await run(f);
+		expect(f.full.sendWithId).not.toHaveBeenCalled();
 	});
 
 	it("posts nothing on a rerun that is in step", async () => {
