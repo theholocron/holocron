@@ -1047,6 +1047,14 @@ Each SDK sits behind an interface from `@theholocron/observability` —
 (`observability/resolve-telemetry.ts`). See the
 [telemetry guide](https://docs.theholocron.dev/holocron/telemetry/).
 
+### Command log
+
+Every command run is recorded: the command, the flag **names** (never values or positionals), the repository, the exit code,
+the duration and who ran it (`agent` or `human`). It is one `command_run` event through the logger (Axiom), and an agent's
+run is also one line in the `#agent-log` Discord channel. `notifications.commandLog` in `holocron.config` picks whose runs are
+posted: `"agents"` (default), `"all"` or `"off"`. Nothing is recorded in CI or under test. See the
+[command log guide](https://docs.theholocron.dev/holocron/command-log/).
+
 ### ESLint bundle options
 
 Most repos need nothing here — `@theholocron/eslint-config`'s `library()`

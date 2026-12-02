@@ -153,6 +153,9 @@ export default {
 					webhook: true,
 				},
 				{ name: "sync", topic: "Repo-sync PRs and template pushes", webhook: true },
+				// One line for each command an agent runs from the CLI (spec tech-discord-notifications-v2, step 6): the
+				// `notifications.commandLog` setting says whose runs are posted.
+				{ name: "agent-log", topic: "What the agents run from the CLI", webhook: true },
 			],
 		},
 		{

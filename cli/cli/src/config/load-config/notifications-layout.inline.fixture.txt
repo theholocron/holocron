@@ -126,6 +126,7 @@
 					webhook: true,
 				},
 				{ name: "sync", topic: "Repo-sync PRs and template pushes", webhook: true },
+				{ name: "agent-log", topic: "What the agents run from the CLI", webhook: true },
 			],
 		},
 		{
