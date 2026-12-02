@@ -17,7 +17,7 @@ related:
 The Discord server is where the work is seen, and several of its posts are noisier or thinner than they should be: a
 GitHub preview card under every link, a CI message that is not tied to the failing job, a post tag called `waiting` for a
 pull request that is waiting for review, a release post with no word on what shipped, no sign of whether the packages
-reached npm, a deploy post that does not link what was deployed, and no record of what the agents run from the CLI.
+reached npm, a deploy post that does not link what was deployed, no record of what the agents run from the CLI, and no way to watch a run as it happens (#521).
 
 #2847 collects these as a checklist. This spec turns each line into a decision and a rollout step. It changes no code.
 
@@ -130,6 +130,23 @@ The problem: "I want to know when and what the agents are calling from the CLI."
 - **Who sees it:** the post names the repository, and `#agent-log` is visible to whoever sees the AUTOMATION category. If a
   private repository's name must stay out of the server, restrict the channel's visibility by hand; the layout does not
   set permissions.
+
+### 7. A command's output streams to a thread (#521)
+
+Step 6 records that a command ran. This step lets a person watch one run as it happens, from a phone: each `holocron`
+command can open a Discord thread and post its progress there.
+
+- **Opt in, off by default.** `notifications.commandThreads: "off" | "agents" | "all"` (default `off`), next to
+  `commandLog` and with the same actor detection (`detectActor()`), so it can be turned on for agent runs only.
+- **The thread:** opened in `#agent-log` when the command starts, named `holocron <command> — <timestamp>`. The command's
+  structured log lines (the logger's `info` and above, not the raw console) are posted to it as it runs, batched so a
+  chatty command stays under Discord's rate limit. When it ends, the last post is its status and exit code.
+- **Same rules as step 6:** names and numbers, never a flag's value, a secret or a message's text; the logger's own
+  redaction applies. A missing webhook or an unreachable Discord is silent and never changes the exit code or the output;
+  the whole thing is bounded by a deadline at the end of the command.
+- **Depends on** the shared logger (#454, done) and on the plugin's thread methods (`startThread`, `postToThread`, from
+  `sync releases`). Step 6's record becomes the thread's last line when both are on, so one run is one post, not two.
+- **Not verified live.** Streaming needs a real server to judge the batching.
 
 ## What changed during the build
 
