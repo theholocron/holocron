@@ -1,3 +1,17 @@
+## [5.0.0-alpha.595](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.594...v5.0.0-alpha.595) (2026-12-02)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 find a pull request's post without paging the whole archive ([#2872](https://github.com/theholocron/holocron/issues/2872)) ([b8b76a4](https://github.com/theholocron/holocron/commit/b8b76a4c58633b064adc7a861ad567690612774b)), closes [#2870](https://github.com/theholocron/holocron/issues/2870), references [#2870](https://github.com/theholocron/holocron/issues/2870)
+
+### Performance
+
+* **cli:** ⚡ read the credentials providers lazily, so a probe that needs no token reads no secrets ([#2876](https://github.com/theholocron/holocron/issues/2876)) ([afff2bf](https://github.com/theholocron/holocron/commit/afff2bf27575dd93a258675c07d87b4865471732)), references [#2864](https://github.com/theholocron/holocron/issues/2864)
+
+### Chores
+
+* **specs:** 🔧 🔄 sync spec discussions ([#2875](https://github.com/theholocron/holocron/issues/2875)) ([73ce8b2](https://github.com/theholocron/holocron/commit/73ce8b2e3e411d31df8da4ebe71edb89f3c3dbf9))
+
 ## [5.0.0-alpha.594](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.593...v5.0.0-alpha.594) (2026-12-02)
 
 ### Features
