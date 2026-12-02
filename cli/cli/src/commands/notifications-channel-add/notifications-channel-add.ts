@@ -254,6 +254,7 @@ export async function provisionChannel(deps: ProvisionDeps, spec: ChannelSpec): 
 		...(spec.kind ? { kind: spec.kind } : {}),
 		...(spec.tags ? { tags: spec.tags } : {}),
 		...(spec.defaultReaction ? { defaultReaction: spec.defaultReaction } : {}),
+		...(spec.autoArchiveMinutes ? { autoArchiveMinutes: spec.autoArchiveMinutes } : {}),
 	});
 	const changed = channel.created || (channel.updated?.length ?? 0) > 0;
 	const verb = channel.created ? "created" : changed ? "updated" : "exists ";

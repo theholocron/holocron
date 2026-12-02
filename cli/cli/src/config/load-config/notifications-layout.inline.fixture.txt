@@ -190,6 +190,7 @@
 						{ emoji: ":git_merge:", image: ".holocron/media/emoji/git_merge.png" },
 						{ emoji: ":git_branch:", image: ".holocron/media/emoji/git_branch.png" },
 					],
+					autoArchiveMinutes: 60,
 					feeds: { prs: true },
 				},
 				// The test channel: the doctor's own test post is left here, never in a real channel.
