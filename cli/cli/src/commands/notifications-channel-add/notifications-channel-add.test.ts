@@ -705,8 +705,9 @@ describe("provisionChannel — forum default reaction", () => {
 		const ports = { notifications: n, scope: { kind: "repo" as const }, dryRun: false, print: () => {} };
 		await provisionChannel(ports, { name: "prs", kind: "forum", autoArchiveMinutes: 60 });
 		expect(n.ensureChannel).toHaveBeenCalledWith(expect.objectContaining({ name: "prs", autoArchiveMinutes: 60 }));
-		await provisionChannel(ports, { name: "ideas", kind: "forum" });
-		expect(n.ensureChannel.mock.calls[1]?.[0]).not.toHaveProperty("autoArchiveMinutes");
+		const none = fakeNotifications();
+		await provisionChannel({ ...ports, notifications: none }, { name: "ideas", kind: "forum" });
+		expect(none.ensureChannel).toHaveBeenCalledWith({ name: "ideas", kind: "forum" });
 	});
 });
 
