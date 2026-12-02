@@ -1,3 +1,9 @@
+## [5.0.0-alpha.592](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.591...v5.0.0-alpha.592) (2026-12-02)
+
+### Bug Fixes
+
+* **council:** 🐛 run holocron sync ideas, not holocron ideas sync ([#2844](https://github.com/theholocron/holocron/issues/2844)) ([8d88931](https://github.com/theholocron/holocron/commit/8d889315c9acf4c1654cf6adce05a75107ccc9bb)), closes [#2843](https://github.com/theholocron/holocron/issues/2843), references [#2843](https://github.com/theholocron/holocron/issues/2843)
+
 ## [5.0.0-alpha.591](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.590...v5.0.0-alpha.591) (2026-12-02)
 
 ### Bug Fixes
