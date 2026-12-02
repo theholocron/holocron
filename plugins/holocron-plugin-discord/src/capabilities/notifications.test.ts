@@ -698,8 +698,8 @@ describe("DiscordNotifications discussions", () => {
 		const { notifs, calls } = makeProvisioner([
 			{ body: [FORUM] },
 			{ body: { threads: [post], members: [] } },
-			{ body: { threads: [], has_more: false } },
 			{ body: { id: "5", channel_id: "5", content } },
+			{ body: { threads: [], has_more: false } },
 			{ body: [{ id: "5", channel_id: "5", content, author: { id: "1", bot: true } }] },
 			{ status: 204, body: undefined },
 		]);

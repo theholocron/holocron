@@ -436,7 +436,7 @@ export class DiscordDiscussions {
 	/** Every post of the forum that records a key (the oldest of a key), as this instance has them, in key order. Writes nothing. */
 	async list(channel: string): Promise<DiscussionPost[]> {
 		const forum = await this.forum(channel);
-		return [...(await this.posts(forum)).values()]
+		return [...(await this.all(forum)).entries.values()]
 			.map((entry) => this.view(forum, entry))
 			.sort((a, b) => a.key!.localeCompare(b.key!));
 	}
@@ -447,14 +447,13 @@ export class DiscordDiscussions {
 	 */
 	async remove(channel: string, key: string): Promise<boolean> {
 		const forum = await this.forum(channel);
-		const posts = await this.posts(forum);
-		const entry = posts.get(key);
+		const entry = await this.lookup(forum, key);
 		if (!entry) return false;
 		const bot = this.deps.bot();
 		const found = await bot.channels.messages(entry.thread.id, MAX_READ);
 		if (found.length >= MAX_READ || found.some((m) => m.author?.bot !== true)) return false;
 		await bot.threads.delete(entry.thread.id);
-		posts.delete(key);
+		this.index(forum).entries.delete(key);
 		return true;
 	}
 
