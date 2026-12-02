@@ -21,6 +21,10 @@ export interface LoadPrFeedInput {
 	/** The organisation of the repository the delivery is about. */
 	org: string;
 	factories?: PrFeedFactories;
+	/** Loaded feeds by repository and organisation; a test seam, the process's own by default. */
+	cache?: Map<string, { at: number; token: string; value: Promise<LoadPrFeedResult> }>;
+	/** The time, in ms; a test seam. */
+	now?: number;
 }
 
 /** The provider and the forum, or why the feed does not run for this delivery (not set up is a normal state, not an error). */

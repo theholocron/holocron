@@ -121,6 +121,25 @@ function guardedFetch(
 	};
 }
 
+/** The pages of a forum's posts, newest first; see `threads.pages`. At most `MAX_THREAD_PAGES` archived pages. */
+async function* forumPages(rest: RestClient, guild: string, parent: string): AsyncGenerator<DiscordThread[]> {
+	const { threads } = await rest.request<{ threads: DiscordThread[] }>(`/guilds/${guild}/threads/active`);
+	const active = threads.filter((t) => t.parent_id === parent);
+	// A snowflake grows with time, so the larger id is the newer post.
+	yield active.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? 1 : -1));
+	let before: string | undefined;
+	for (let page = 0; page < MAX_THREAD_PAGES; page++) {
+		const batch = await rest.request<DiscordArchivedThreads>(`/channels/${parent}/threads/archived/public`, {
+			query: { limit: "100", ...(before === undefined ? {} : { before: timestamp(before) }) },
+		});
+		yield batch.threads;
+		const last = batch.threads[batch.threads.length - 1];
+		if (!batch.has_more || last === undefined) return;
+		before = last.thread_metadata.archive_timestamp;
+	}
+	throw new Error(`more than ${MAX_THREAD_PAGES * 100} archived threads; refusing to read them all`);
+}
+
 /** A 403 on a thread call becomes an error that names the permission the bot lacks; anything else passes through. */
 function threadPermissionError(err: unknown, doing: string, permission: string): unknown {
 	if (err instanceof ProviderApiError && err.status === 403) {
@@ -450,29 +469,21 @@ export function createDiscordBotClient(opts: DiscordBotClientOptions) {
 				});
 			},
 			/**
+			 * The posts of a forum channel in pages, newest first: the active ones (one call, for the whole server), then each
+			 * archived page (100 a call, newest archived first). A caller that stops reading stops the calls, so a lookup
+			 * that finds its post near the top costs a call or two and not the whole archive.
+			 */
+			pages: (guildId: string, channelId: string): AsyncGenerator<DiscordThread[]> =>
+				forumPages(rest, id(guildId), id(channelId)),
+			/**
 			 * Every post in a forum channel, active and archived: Discord hides a post that has been quiet for a while, so
-			 * a lookup that read only the active ones would miss it and make it again.
+			 * a lookup that read only the active ones would miss it and make it again. Reads every page; to look for one
+			 * post, read `pages` and stop at it.
 			 */
 			inChannel: async (guildId: string, channelId: string): Promise<DiscordThread[]> => {
-				const parent = id(channelId);
-				const { threads } = await rest.request<{ threads: DiscordThread[] }>(
-					`/guilds/${id(guildId)}/threads/active`
-				);
-				const found = threads.filter((t) => t.parent_id === parent);
-				let before: string | undefined;
-				for (let page = 0; page < MAX_THREAD_PAGES; page++) {
-					const batch = await rest.request<DiscordArchivedThreads>(
-						`/channels/${parent}/threads/archived/public`,
-						{
-							query: { limit: "100", ...(before === undefined ? {} : { before: timestamp(before) }) },
-						}
-					);
-					found.push(...batch.threads);
-					const last = batch.threads[batch.threads.length - 1];
-					if (!batch.has_more || last === undefined) return found;
-					before = last.thread_metadata.archive_timestamp;
-				}
-				throw new Error(`more than ${MAX_THREAD_PAGES * 100} archived threads; refusing to read them all`);
+				const found: DiscordThread[] = [];
+				for await (const page of forumPages(rest, id(guildId), id(channelId))) found.push(...page);
+				return found;
 			},
 		},
 		application: {

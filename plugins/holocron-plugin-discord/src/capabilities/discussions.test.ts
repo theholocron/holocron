@@ -30,21 +30,48 @@ const thread = (id: string, over: Record<string, unknown> = {}) => ({
 	},
 	...over,
 });
-const first = (id: string, content: string) => ({ body: { id, channel_id: id, content } });
+/** A thread's first message; answered by thread id, whatever order the reads come in. */
+const first = (id: string, content: string) => ({ routed: { id, content }, body: { id, channel_id: id, content } });
 const footer = (key: string, synced: string) => `-# sync: ${key} | ${synced}`;
 
-/** The two reads that list a forum's posts: the server's active threads, then one page of archived ones. */
-const listing = (active: unknown[], archived: unknown[] = []) => [
-	{ body: { threads: active, members: [] } },
-	{ body: { threads: archived, has_more: false } },
-];
+/** The forum's posts, as the server's active threads and one page of archived ones; answered by address. */
+const listing = (active: unknown[], archived: unknown[] = []) => [{ listing: { active, archived }, body: {} }];
 
-function make(
-	responses: Parameters<typeof stubFetch>[0],
-	channels: DiscordChannel[] = [FORUM],
-	deps: Partial<DiscussionDeps> = {}
-) {
-	const { fetch, calls } = stubFetch(responses);
+type Response = Parameters<typeof stubFetch>[0][number] & {
+	routed?: { id: string; content: string };
+	listing?: { active: unknown[]; archived: unknown[] };
+};
+
+function make(responses: Response[], channels: DiscordChannel[] = [FORUM], deps: Partial<DiscussionDeps> = {}) {
+	// Each read of the active threads starts the next listing, so a test can show a forum that changed.
+	const listings = responses.flatMap((r) => (r.listing ? [r.listing] : []));
+	let reads = 0;
+	const routes = () => listings[Math.min(Math.max(reads, 1), listings.length) - 1];
+	const firsts = new Map(responses.flatMap((r) => (r.routed ? [[r.routed.id, r.routed.content] as const] : [])));
+	const stub = stubFetch(responses.filter((r) => !r.listing && !r.routed));
+	const calls: typeof stub.calls = [];
+	const fetch: typeof globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
+		const url = String(input);
+		const record = () => calls.push({ url, method: "GET", headers: {}, body: null });
+		const message =
+			(init?.method ?? "GET") === "GET" ? /\/channels\/(\d+)\/messages\/\1$/.exec(url)?.[1] : undefined;
+		if (listings.length > 0 && url.includes("/threads/active")) {
+			record();
+			reads++;
+			return new Response(JSON.stringify({ threads: routes().active, members: [] }));
+		}
+		if (listings.length > 0 && url.includes("/threads/archived/public")) {
+			record();
+			return new Response(JSON.stringify({ threads: routes().archived, has_more: false }));
+		}
+		if (message !== undefined && firsts.has(message)) {
+			record();
+			return new Response(JSON.stringify({ id: message, channel_id: message, content: firsts.get(message) }));
+		}
+		const res = await stub.fetch(input, init);
+		calls.push(stub.calls.at(-1)!);
+		return res;
+	}) as typeof fetch;
 	const bot = createDiscordBotClient({ botToken: "tok", baseUrl: BASE, fetch });
 	const discussions = new DiscordDiscussions({
 		bot: () => bot,
@@ -123,6 +150,45 @@ describe("DiscordDiscussions.ensure", () => {
 		expect(calls.every((c) => c.method === "GET")).toBe(true);
 	});
 
+	it("stops reading at the post: the archive is not read when a newer post has the key", async () => {
+		const { discussions, calls } = make([
+			...listing([thread("5"), thread("6")], [thread("3")]),
+			first("6", `About A.\n\n${footer(INPUT.key, "draft")}`),
+		]);
+		expect((await discussions.ensure(INPUT)).created).toBe(false);
+		expect(calls.map((c) => c.url.split("/api/v10")[1])).toEqual([
+			"/guilds/111/threads/active",
+			"/channels/6/messages/6",
+		]);
+	});
+
+	it("shares one read of the forum between lookups that arrive together, and reads each post's first message once", async () => {
+		const { discussions, calls } = make([
+			...listing([thread("5"), thread("6")]),
+			first("5", `Other.\n\n${footer(".notes/b.spec.md", "draft")}`),
+			first("6", `About A.\n\n${footer(INPUT.key, "draft")}`),
+		]);
+		const burst = await Promise.all([
+			discussions.read("ideas", INPUT.key),
+			discussions.read("ideas", INPUT.key),
+			discussions.read("ideas", ".notes/b.spec.md"),
+		]);
+		expect(burst.map((p) => p?.url.split("/").pop())).toEqual(["6", "6", "5"]);
+		expect(calls.filter((c) => c.url.includes("threads/active"))).toHaveLength(1);
+		expect(calls.filter((c) => c.url.includes("/messages/"))).toHaveLength(2);
+	});
+
+	it("does not read a post's first message again when the forum is read again", async () => {
+		const { discussions, calls } = make([
+			...listing([thread("5")]),
+			first("5", `About A.\n\n${footer(INPUT.key, "draft")}`),
+		]);
+		await discussions.read("ideas", INPUT.key);
+		await discussions.dedupe("ideas", INPUT.key, { refresh: true });
+		expect(calls.filter((c) => c.url.includes("threads/active"))).toHaveLength(2);
+		expect(calls.filter((c) => c.url.includes("/messages/"))).toHaveLength(1);
+	});
+
 	it("finds a post that Discord archived", async () => {
 		const { discussions } = make([
 			...listing([], [thread("7")]),
@@ -159,7 +225,8 @@ describe("DiscordDiscussions.ensure", () => {
 	it("does not remember a failed read of the forum", async () => {
 		const { discussions } = make([
 			{ status: 500, body: { message: "boom" } },
-			...listing([]),
+			{ body: { threads: [], members: [] } },
+			{ body: { threads: [], has_more: false } },
 			{ body: thread("5") },
 		]);
 
@@ -277,12 +344,12 @@ describe("DiscordDiscussions.update", () => {
 
 		await discussions.update("ideas", INPUT.key, { title: "SPEC: Renamed", state: "accepted", synced: "accepted" });
 
-		expect(calls[3]).toMatchObject({
+		expect(calls[2]).toMatchObject({
 			method: "PATCH",
 			url: `${BASE}/channels/5`,
 			body: { name: "SPEC: Renamed", applied_tags: ["903"] },
 		});
-		expect(calls[4]).toMatchObject({
+		expect(calls[3]).toMatchObject({
 			method: "PATCH",
 			url: `${BASE}/channels/5/messages/5`,
 			body: { content: `About A.\n\n${footer(INPUT.key, "accepted")}`, allowed_mentions: { parse: [] } },
@@ -305,9 +372,9 @@ describe("DiscordDiscussions.update", () => {
 
 		await discussions.update("ideas", INPUT.key, { title: "Renamed" });
 
-		expect(calls).toHaveLength(5);
-		expect(calls[3]?.body).toEqual({ name: "Renamed", archived: false });
-		expect(calls[4]?.body).toEqual({ archived: true, locked: true });
+		expect(calls).toHaveLength(4);
+		expect(calls[2]?.body).toEqual({ name: "Renamed", archived: false });
+		expect(calls[3]?.body).toEqual({ archived: true, locked: true });
 		expect(await discussions.read("ideas", INPUT.key)).toMatchObject({ title: "Renamed", closed: true });
 	});
 
@@ -316,14 +383,14 @@ describe("DiscordDiscussions.update", () => {
 
 		await discussions.update("ideas", INPUT.key, { title: "SPEC: 5" });
 
-		expect(calls).toHaveLength(3);
+		expect(calls).toHaveLength(2);
 	});
 
 	it("changes only the tag, or only the synced line, when only that is asked", async () => {
 		const tagOnly = existing();
 		await tagOnly.discussions.update("ideas", INPUT.key, { state: "draft" });
-		expect(tagOnly.calls).toHaveLength(4);
-		expect(tagOnly.calls[3]?.body).toEqual({ applied_tags: ["901"] });
+		expect(tagOnly.calls).toHaveLength(3);
+		expect(tagOnly.calls[2]?.body).toEqual({ applied_tags: ["901"] });
 
 		const syncedOnly = make([
 			...listing([thread("5")]),
@@ -331,8 +398,8 @@ describe("DiscordDiscussions.update", () => {
 			{ body: { id: "5", channel_id: "5", content: "" } },
 		]);
 		await syncedOnly.discussions.update("ideas", INPUT.key, { synced: "proposed" });
-		expect(syncedOnly.calls).toHaveLength(4);
-		expect(syncedOnly.calls[3]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
+		expect(syncedOnly.calls).toHaveLength(3);
+		expect(syncedOnly.calls[2]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
 	});
 
 	it("does nothing when nothing differs", async () => {
@@ -344,7 +411,7 @@ describe("DiscordDiscussions.update", () => {
 		await discussions.update("ideas", INPUT.key, { title: "SPEC: A", synced: "proposed" });
 		await discussions.update("ideas", INPUT.key, {});
 
-		expect(calls).toHaveLength(3);
+		expect(calls).toHaveLength(2);
 	});
 
 	it("clears the synced state when given an empty one", async () => {
@@ -357,11 +424,11 @@ describe("DiscordDiscussions.update", () => {
 		const archived = { thread_metadata: { ...thread("5").thread_metadata, archived: true } };
 		const both = existing(archived);
 		await both.discussions.update("ideas", INPUT.key, { state: "accepted", synced: "accepted" });
-		expect(both.calls[3]?.body).toEqual({ applied_tags: ["903"], archived: false });
+		expect(both.calls[2]?.body).toEqual({ applied_tags: ["903"], archived: false });
 
 		const syncedOnly = existing(archived);
 		await syncedOnly.discussions.update("ideas", INPUT.key, { synced: "draft" });
-		expect(syncedOnly.calls[3]?.body).toEqual({ archived: false });
+		expect(syncedOnly.calls[2]?.body).toEqual({ archived: false });
 	});
 
 	describe("the pull request line", () => {
@@ -374,7 +441,7 @@ describe("DiscordDiscussions.update", () => {
 				{ body: thread("5", over) },
 				{ body: { id: "5", channel_id: "5", content: "" } },
 			]);
-		const sent = (calls: { body?: unknown }[]) => (calls[3]?.body as { content: string }).content;
+		const sent = (calls: { body?: unknown }[]) => (calls[2]?.body as { content: string }).content;
 
 		it("shows the line a post names, and none when it names none", async () => {
 			const named = withContent(`SPEC-1\n\nAbout A.\n\n${OLD}\n\n${footer(INPUT.key, "proposed")}`);
@@ -391,8 +458,8 @@ describe("DiscordDiscussions.update", () => {
 
 			await discussions.update("ideas", INPUT.key, { prLine: NEW });
 
-			expect(calls).toHaveLength(4);
-			expect(calls[3]).toMatchObject({ method: "PATCH", url: `${BASE}/channels/5/messages/5` });
+			expect(calls).toHaveLength(3);
+			expect(calls[2]).toMatchObject({ method: "PATCH", url: `${BASE}/channels/5/messages/5` });
 			expect(sent(calls)).toBe(`SPEC-1\n\nAbout A.\n\n${NEW}\n\n${footer(INPUT.key, "accepted")}`);
 			expect(await discussions.read("ideas", INPUT.key)).toMatchObject({ synced: "accepted", prLine: NEW });
 		});
@@ -424,8 +491,8 @@ describe("DiscordDiscussions.update", () => {
 			await same.discussions.update("ideas", INPUT.key, { prLine: OLD });
 			await none.discussions.update("ideas", INPUT.key, { prLine: "" });
 
-			expect(same.calls).toHaveLength(3);
-			expect(none.calls).toHaveLength(3);
+			expect(same.calls).toHaveLength(2);
+			expect(none.calls).toHaveLength(2);
 		});
 
 		it("does not touch the tag or title, and unarchives then re-closes a closed post to write", async () => {
@@ -434,9 +501,9 @@ describe("DiscordDiscussions.update", () => {
 
 			await discussions.update("ideas", INPUT.key, { prLine: NEW });
 
-			expect(calls[3]?.body).toEqual({ archived: false });
-			expect(calls[4]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
-			expect(calls[5]?.body).toEqual({ archived: true, locked: true });
+			expect(calls[2]?.body).toEqual({ archived: false });
+			expect(calls[3]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
+			expect(calls[4]?.body).toEqual({ archived: true, locked: true });
 		});
 
 		it("refuses a line that would take the message past Discord's limit", async () => {
@@ -459,7 +526,7 @@ describe("DiscordDiscussions.update", () => {
 				{ body: thread("5", over) },
 				{ body: { id: "5", channel_id: "5", content: "" } },
 			]);
-		const sent = (calls: { body?: unknown }[]) => (calls[3]?.body as { content: string }).content;
+		const sent = (calls: { body?: unknown }[]) => (calls[2]?.body as { content: string }).content;
 
 		it("shows the id as it stands, plain or linked, and none when the message does not start with one", async () => {
 			const plain = withContent(`${PLAIN}\n\n${footer(INPUT.key, "proposed")}`);
@@ -477,8 +544,8 @@ describe("DiscordDiscussions.update", () => {
 
 			await discussions.update("ideas", INPUT.key, { idLine: LINKED });
 
-			expect(calls).toHaveLength(4);
-			expect(calls[3]).toMatchObject({ method: "PATCH", url: `${BASE}/channels/5/messages/5` });
+			expect(calls).toHaveLength(3);
+			expect(calls[2]).toMatchObject({ method: "PATCH", url: `${BASE}/channels/5/messages/5` });
 			expect(sent(calls)).toBe(`${LINKED}\n\n${body}\n\n${footer(INPUT.key, "accepted")}`);
 			expect(await discussions.read("ideas", INPUT.key)).toMatchObject({ synced: "accepted", idLine: LINKED });
 		});
@@ -496,7 +563,7 @@ describe("DiscordDiscussions.update", () => {
 
 			await discussions.update("ideas", INPUT.key, { idLine: LINKED });
 
-			expect(calls).toHaveLength(3);
+			expect(calls).toHaveLength(2);
 		});
 
 		it("unarchives then re-closes a closed post to write", async () => {
@@ -505,9 +572,9 @@ describe("DiscordDiscussions.update", () => {
 
 			await discussions.update("ideas", INPUT.key, { idLine: LINKED });
 
-			expect(calls[3]?.body).toEqual({ archived: false });
-			expect(calls[4]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
-			expect(calls[5]?.body).toEqual({ archived: true, locked: true });
+			expect(calls[2]?.body).toEqual({ archived: false });
+			expect(calls[3]).toMatchObject({ url: `${BASE}/channels/5/messages/5` });
+			expect(calls[4]?.body).toEqual({ archived: true, locked: true });
 		});
 
 		it("refuses a message that does not start with an id, and a line past Discord's limit", async () => {
@@ -572,8 +639,8 @@ describe("DiscordDiscussions — closed posts", () => {
 
 		await discussions.update("ideas", INPUT.key, { closed: true });
 
-		expect(calls).toHaveLength(4);
-		expect(calls[3]?.body).toEqual({ archived: true, locked: true });
+		expect(calls).toHaveLength(3);
+		expect(calls[2]?.body).toEqual({ archived: true, locked: true });
 		expect((await discussions.read("ideas", INPUT.key))?.closed).toBe(true);
 	});
 
@@ -588,9 +655,9 @@ describe("DiscordDiscussions — closed posts", () => {
 		await archived.discussions.update("ideas", INPUT.key, { closed: false });
 		await lockedOnly.discussions.update("ideas", INPUT.key, { closed: false });
 
-		expect(archived.calls[3]?.body).toEqual({ archived: false, locked: false });
-		expect(lockedOnly.calls[3]?.body).toEqual({ locked: false });
-		expect(archived.calls).toHaveLength(4);
+		expect(archived.calls[2]?.body).toEqual({ archived: false, locked: false });
+		expect(lockedOnly.calls[2]?.body).toEqual({ locked: false });
+		expect(archived.calls).toHaveLength(3);
 	});
 
 	it("writes to a closed post open, then closes it again", async () => {
@@ -603,8 +670,8 @@ describe("DiscordDiscussions — closed posts", () => {
 
 		await discussions.update("ideas", INPUT.key, { state: "accepted" });
 
-		expect(calls[3]?.body).toEqual({ applied_tags: ["903"], archived: false });
-		expect(calls[4]?.body).toEqual({ archived: true, locked: true });
+		expect(calls[2]?.body).toEqual({ applied_tags: ["903"], archived: false });
+		expect(calls[3]?.body).toEqual({ archived: true, locked: true });
 	});
 
 	it("does nothing to a closed post it is told to close, or to an idle archived post it is told to open", async () => {
@@ -614,8 +681,8 @@ describe("DiscordDiscussions — closed posts", () => {
 		await closed.discussions.update("ideas", INPUT.key, { closed: true });
 		await idle.discussions.update("ideas", INPUT.key, { closed: false });
 
-		expect(closed.calls).toHaveLength(3);
-		expect(idle.calls).toHaveLength(3);
+		expect(closed.calls).toHaveLength(2);
+		expect(idle.calls).toHaveLength(2);
 	});
 });
 
@@ -728,7 +795,7 @@ describe("DiscordDiscussions — link previews of a feed forum", () => {
 			noPreviews
 		);
 		await discussions.update("ideas", KEY, { body: "New." });
-		expect(calls[3]?.body).toMatchObject({ flags: MessageFlag.SuppressEmbeds });
+		expect(calls[2]?.body).toMatchObject({ flags: MessageFlag.SuppressEmbeds });
 	});
 
 	it("hides them on a message it appends", async () => {
@@ -738,13 +805,13 @@ describe("DiscordDiscussions — link previews of a feed forum", () => {
 			noPreviews
 		);
 		await discussions.post("ideas", KEY, "hi", { quiet: true });
-		expect(calls[3]?.body).toMatchObject({ flags: MessageFlag.SuppressEmbeds | MessageFlag.SuppressNotifications });
+		expect(calls[2]?.body).toMatchObject({ flags: MessageFlag.SuppressEmbeds | MessageFlag.SuppressNotifications });
 	});
 
 	it("leaves the previews alone in a forum that is not a feed", async () => {
 		const { discussions, calls } = make([...listing([thread("5")]), body, { body: message("9", "hi") }]);
 		await discussions.post("ideas", KEY, "hi");
-		expect(calls[3]?.body).not.toHaveProperty("flags");
+		expect(calls[2]?.body).not.toHaveProperty("flags");
 	});
 });
 
@@ -768,7 +835,7 @@ describe("DiscordDiscussions — a pull request's post", () => {
 		it("replaces the first message's text and keeps the footer", async () => {
 			const { discussions, calls } = make([...listing([thread("5")]), body("5"), { body: message("5", "x") }]);
 			await discussions.update("ideas", KEY, { body: "New text." });
-			expect(calls[3]).toMatchObject({
+			expect(calls[2]).toMatchObject({
 				method: "PATCH",
 				url: `${BASE}/channels/5/messages/5`,
 				body: { content: `New text.\n\n${footer(KEY, "proposed")}` },
@@ -782,25 +849,25 @@ describe("DiscordDiscussions — a pull request's post", () => {
 				{ body: message("5", "x") },
 			]);
 			await discussions.update("ideas", KEY, { body: "New." });
-			expect((calls[3]?.body as { content: string }).content).toBe(`New.\n\n${footer(KEY, "")}`);
+			expect((calls[2]?.body as { content: string }).content).toBe(`New.\n\n${footer(KEY, "")}`);
 		});
 
 		it("writes nothing when the text is the one already there", async () => {
 			const { discussions, calls } = make([...listing([thread("5")]), body("5")]);
 			await discussions.update("ideas", KEY, { body: "Title line" });
-			expect(calls).toHaveLength(3);
+			expect(calls).toHaveLength(2);
 		});
 
 		it("cuts a text that does not fit, follows a new key and state, and applies the pull request line to the new text", async () => {
 			const { discussions, calls } = make([...listing([thread("5")]), body("5"), { body: message("5", "x") }]);
 			await discussions.update("ideas", KEY, { body: "a".repeat(3000), key: "o/r#124", synced: "accepted" });
-			const content = (calls[3]?.body as { content: string }).content;
+			const content = (calls[2]?.body as { content: string }).content;
 			expect(content.length).toBeLessThanOrEqual(2000);
 			expect(content).toContain("…\n\n-# sync: o/r#124 | accepted");
 
 			const withPr = make([...listing([thread("5")]), body("5"), { body: message("5", "x") }]);
 			await withPr.discussions.update("ideas", KEY, { body: "New.", prLine: "PR: [#9](<https://x.test/9>)" });
-			expect((withPr.calls[3]?.body as { content: string }).content).toBe(
+			expect((withPr.calls[2]?.body as { content: string }).content).toBe(
 				`New.\n\nPR: [#9](<https://x.test/9>)\n\n${footer(KEY, "proposed")}`
 			);
 		});
@@ -815,8 +882,8 @@ describe("DiscordDiscussions — a pull request's post", () => {
 				{ body: closed },
 			]);
 			await discussions.update("ideas", KEY, { body: "New." });
-			expect(calls[3]?.body).toEqual({ archived: false });
-			expect(calls[5]?.body).toEqual({ archived: true, locked: true });
+			expect(calls[2]?.body).toEqual({ archived: false });
+			expect(calls[4]?.body).toEqual({ archived: true, locked: true });
 		});
 	});
 
@@ -824,19 +891,19 @@ describe("DiscordDiscussions — a pull request's post", () => {
 		it("appends a message that pings no one, with no flags unless quiet", async () => {
 			const { discussions, calls } = make([...listing([thread("5")]), body("5"), { body: message("9", "hi") }]);
 			await discussions.post("ideas", KEY, "hi");
-			expect(calls).toHaveLength(4);
-			expect(calls[3]).toMatchObject({
+			expect(calls).toHaveLength(3);
+			expect(calls[2]).toMatchObject({
 				method: "POST",
 				url: `${BASE}/channels/5/messages`,
 				body: { content: "hi", allowed_mentions: { parse: [] } },
 			});
-			expect(calls[3]?.body).not.toHaveProperty("flags");
+			expect(calls[2]?.body).not.toHaveProperty("flags");
 		});
 
 		it("suppresses notifications when quiet, and cuts a message past the limit", async () => {
 			const { discussions, calls } = make([...listing([thread("5")]), body("5"), { body: message("9", "hi") }]);
 			await discussions.post("ideas", KEY, "b".repeat(2500), { quiet: true });
-			const sent = calls[3]?.body as { content: string; flags: number };
+			const sent = calls[2]?.body as { content: string; flags: number };
 			expect(sent.flags).toBe(MessageFlag.SuppressNotifications);
 			expect(sent.content).toHaveLength(2000);
 			expect(sent.content.endsWith("…")).toBe(true);
@@ -852,9 +919,9 @@ describe("DiscordDiscussions — a pull request's post", () => {
 				{ body: closed },
 			]);
 			await discussions.post("ideas", KEY, "hi");
-			expect(calls[3]?.body).toEqual({ archived: false, locked: false });
-			expect(calls[4]).toMatchObject({ url: `${BASE}/channels/5/messages` });
-			expect(calls[5]?.body).toEqual({ archived: true, locked: true });
+			expect(calls[2]?.body).toEqual({ archived: false, locked: false });
+			expect(calls[3]).toMatchObject({ url: `${BASE}/channels/5/messages` });
+			expect(calls[4]?.body).toEqual({ archived: true, locked: true });
 			expect((await discussions.read("ideas", KEY))?.closed).toBe(true);
 		});
 
@@ -868,7 +935,7 @@ describe("DiscordDiscussions — a pull request's post", () => {
 				{ body: idle },
 			]);
 			await expect(discussions.post("ideas", KEY, "hi")).rejects.toThrow();
-			expect(calls[5]?.body).toEqual({ archived: true, locked: false });
+			expect(calls[4]?.body).toEqual({ archived: true, locked: false });
 		});
 
 		it("throws when there is no post", async () => {
@@ -891,10 +958,10 @@ describe("DiscordDiscussions — a pull request's post", () => {
 		it("clamps the limit to what Discord allows, and is empty when there is no post", async () => {
 			const high = make([...listing([thread("5")]), body("5"), { body: [] }]);
 			await high.discussions.messages("ideas", KEY, 500);
-			expect(high.calls[3]?.url).toBe(`${BASE}/channels/5/messages?limit=100`);
+			expect(high.calls[2]?.url).toBe(`${BASE}/channels/5/messages?limit=100`);
 			const low = make([...listing([thread("5")]), body("5"), { body: [] }]);
 			await low.discussions.messages("ideas", KEY, 0);
-			expect(low.calls[3]?.url).toBe(`${BASE}/channels/5/messages?limit=1`);
+			expect(low.calls[2]?.url).toBe(`${BASE}/channels/5/messages?limit=1`);
 			expect(await make(listing([])).discussions.messages("ideas", KEY)).toEqual([]);
 		});
 	});

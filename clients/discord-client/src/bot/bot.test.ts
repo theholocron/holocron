@@ -951,6 +951,26 @@ describe("forum posts and threads", () => {
 		expect(calls[2]?.url).toContain(`before=${encodeURIComponent("2026-10-03T00:00:00.000Z")}`);
 	});
 
+	it("threads.pages: newest first, and stopping early stops the calls", async () => {
+		const { client, calls } = makeClient([
+			{
+				body: {
+					threads: [thread("1"), thread("5"), thread("3"), thread("2", { parent_id: "999" })],
+					members: [],
+				},
+			},
+			{ body: { threads: [thread("3")], has_more: true } },
+			{ body: { threads: [thread("4")], has_more: false } },
+		]);
+		const seen: string[][] = [];
+		for await (const page of client.threads.pages("111", "222")) {
+			seen.push(page.map((t) => t.id));
+			if (seen.length === 2) break;
+		}
+		expect(seen).toEqual([["5", "3", "1"], ["3"]]);
+		expect(calls).toHaveLength(2);
+	});
+
 	it("threads.inChannel: stops when Discord says there is more but returns none", async () => {
 		const { client } = makeClient([
 			{ body: { threads: [], members: [] } },
