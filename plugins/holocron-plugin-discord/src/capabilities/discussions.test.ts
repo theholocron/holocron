@@ -983,4 +983,63 @@ describe("DiscordDiscussions — a pull request's post", () => {
 			expect(await discussions.dedupe("ideas", KEY)).toBe(1);
 		});
 	});
+
+	describe("list", () => {
+		it("lists each post that records a key, in key order, with the number of extra posts and whether it is closed", async () => {
+			const other = "theholocron/holocron#9";
+			const { discussions, calls } = make([
+				...listing(
+					[thread("7"), thread("5")],
+					[thread("3", { thread_metadata: meta({ archived: true, locked: true }) })]
+				),
+				body("7"),
+				body("5"),
+				first("3", `Other\n\n${footer(other, "merged")}`),
+			]);
+			const posts = await discussions.list("ideas");
+			expect(posts.map((p) => p.key)).toEqual([KEY, other]);
+			expect(posts[0]).toMatchObject({ duplicates: 1 });
+			expect(posts[1]).toMatchObject({ closed: true, state: "proposed" });
+			expect(calls.some((c) => c.method !== "GET")).toBe(false);
+		});
+	});
+
+	describe("remove", () => {
+		const bot = (id: string, content: string) => ({ id, channel_id: "5", content, author: { id: "1", bot: true } });
+		const person = (id: string, content: string) => ({ id, channel_id: "5", content, author: { id: "2" } });
+
+		it("deletes a post only the bot has written in, and forgets it", async () => {
+			const { discussions, calls } = make([
+				...listing([thread("5")]),
+				body("5"),
+				{ body: [bot("8", "ci"), bot("5", "first")] },
+				ok,
+			]);
+			expect(await discussions.remove("ideas", KEY)).toBe(true);
+			expect(calls.at(-1)).toMatchObject({ method: "DELETE", url: `${BASE}/channels/5` });
+			expect(await discussions.read("ideas", KEY)).toBeUndefined();
+		});
+
+		it("keeps a post a person wrote in, and one with a message of no known author", async () => {
+			const kept = make([
+				...listing([thread("5")]),
+				body("5"),
+				{ body: [person("8", "thanks"), bot("5", "first")] },
+			]);
+			expect(await kept.discussions.remove("ideas", KEY)).toBe(false);
+			expect(kept.calls.some((c) => c.method === "DELETE")).toBe(false);
+			const unknown = make([...listing([thread("5")]), body("5"), { body: [message("5", "first")] }]);
+			expect(await unknown.discussions.remove("ideas", KEY)).toBe(false);
+		});
+
+		it("keeps a post whose messages fill a whole read, because the rest were not seen", async () => {
+			const many = Array.from({ length: 100 }, (_, i) => bot(String(1000 - i), "line"));
+			const { discussions } = make([...listing([thread("5")]), body("5"), { body: many }]);
+			expect(await discussions.remove("ideas", KEY)).toBe(false);
+		});
+
+		it("is false when there is no post", async () => {
+			expect(await make(listing([])).discussions.remove("ideas", KEY)).toBe(false);
+		});
+	});
 });

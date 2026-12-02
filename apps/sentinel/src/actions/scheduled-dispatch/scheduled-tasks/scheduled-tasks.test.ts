@@ -17,11 +17,12 @@ describe("SCHEDULED_TASKS", () => {
 		}
 	});
 
-	it("lists the four tasks Sentinel starts", () => {
+	it("lists the five tasks Sentinel starts", () => {
 		expect(Object.keys(SCHEDULED_TASKS).sort()).toEqual([
 			"check-tokens",
 			"reconcile-projects",
 			"sync-incidents",
+			"sync-prs",
 			"sync-specs",
 		]);
 	});
@@ -35,5 +36,6 @@ describe("SCHEDULED_TASKS", () => {
 		expect(schedule("sync-specs")).toBe("17 * * * *");
 		expect(schedule("reconcile-projects")).toBe("23 * * * *");
 		expect(schedule("check-tokens")).toBe("17 6 * * *");
+		expect(schedule("sync-prs")).toBe("*/15 * * * *");
 	});
 });

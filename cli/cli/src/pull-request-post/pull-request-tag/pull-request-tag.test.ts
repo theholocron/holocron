@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PullRequestState } from "../pr-feed.type.js";
+import type { PullRequestState } from "../pull-request-post.type.js";
 import { pullRequestTag } from "./pull-request-tag.js";
 
 const OPEN: PullRequestState = {

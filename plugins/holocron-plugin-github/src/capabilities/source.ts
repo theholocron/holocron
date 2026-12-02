@@ -14,6 +14,7 @@ import {
 	type PullRequestInput,
 	type PullRequestPatch,
 	type PullRequestResult,
+	type PullRequestState,
 	type RelaySourceState,
 	type RepoRef,
 	type RepoSettings,
@@ -45,6 +46,7 @@ import { readRepoFile, writeRepoFile } from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
+import { readPullRequestState } from "./pull-request-state.js";
 import { createPullRequest, markReady, toPullRequest, updatePullRequest } from "./pull-requests.js";
 import { readRepoInfo, readSecurity, toRulesetDetail } from "./read-repo.js";
 import { ensureRelaySource, inspectRelaySource } from "./relay-source.js";
@@ -400,6 +402,14 @@ export class GitHubSource implements Source {
 
 	async listPullRequests(state: "open" | "closed", repo?: string): Promise<PullRequest[]> {
 		return (await this.pullClient.pulls.listPullRequests(repo ?? this.repo, state)).map(toPullRequest);
+	}
+
+	async readPullRequestState(
+		number: number,
+		repo?: string,
+		required?: SourceRequiredChecks
+	): Promise<PullRequestState | undefined> {
+		return readPullRequestState(this.pullClient, repo ?? this.repo, number, required);
 	}
 
 	async listBranches(repo?: string): Promise<SourceBranch[]> {

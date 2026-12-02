@@ -1,4 +1,4 @@
-import type { PullRequestState, PullRequestTag } from "../pr-feed.type.js";
+import type { PullRequestState, PullRequestTag } from "../pull-request-post.type.js";
 
 /** The tag of a pull request: the first that applies of merged, closed, draft, conflicts, failing, changes requested, ready, in review. */
 export function pullRequestTag(state: PullRequestState): PullRequestTag {

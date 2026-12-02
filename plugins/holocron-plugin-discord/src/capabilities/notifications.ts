@@ -1321,6 +1321,16 @@ export class DiscordNotifications implements Notifications {
 		return this.discussions().duplicates(channel);
 	}
 
+	/** Every discussion post of a forum, read afresh. */
+	listDiscussions(channel: string): Promise<DiscussionPost[]> {
+		return this.discussions().list(channel);
+	}
+
+	/** Deletes a discussion post unless a person has written in it; returns whether it did. */
+	deleteDiscussion(channel: string, key: string): Promise<boolean> {
+		return this.discussions().remove(channel, key);
+	}
+
 	/**
 	 * Posts `content` (up to 2000 characters) in a text channel as the bot, without letting it mention anyone. A `#name`
 	 * that is one of the server's channels is linked.

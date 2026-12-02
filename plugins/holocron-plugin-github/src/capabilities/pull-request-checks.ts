@@ -24,17 +24,10 @@ function aggregateState(runs: readonly GitHubCheckRun[]): PullRequestChecksState
 }
 
 /**
- * The aggregate check of a pull request's newest commit and the checks that failed on it, read now (never cached, so a
- * caller that polls sees each change). The newest run of each name counts, so a job that failed and was re-run to green
- * is not listed.
+ * The aggregate check of a commit and the checks that failed on it, read now (never cached, so a caller that polls sees
+ * each change). The newest run of each name counts, so a job that failed and was re-run to green is not listed.
  */
-export async function readPullRequestChecks(
-	client: GitHubClient,
-	repo: string,
-	number: number
-): Promise<PullRequestChecks> {
-	const pr = await client.pulls.getPullRequest(repo, number);
-	const sha = pr.head.sha;
+async function aggregateChecksFor(client: GitHubClient, repo: string, sha: string): Promise<PullRequestChecks> {
 	const runs = await client.checks.listCheckRunsForRef(repo, sha);
 	const newest = new Map<string, GitHubCheckRun>();
 	for (const run of [...runs].sort(newestFirst)) if (!newest.has(run.name)) newest.set(run.name, run);
@@ -46,19 +39,17 @@ export async function readPullRequestChecks(
 }
 
 /**
- * Whether the required checks of a pull request's newest commit are green, for a repo with no `ci / Required checks`
- * aggregate (`ci.aggregate: "none"`). Reads the commit's check runs and, only when a status context is required, its
- * commit statuses, then lets the CLI's `requiredChecksVerdict()` decide: the rule lives there and nowhere else. Read
- * now, never cached. Optional checks that failed are listed with `required: false` and never change the state.
+ * Whether the required checks of a commit are green, for a repo with no `ci / Required checks` aggregate
+ * (`ci.aggregate: "none"`). Reads the commit's check runs and, only when a status context is required, its commit
+ * statuses, then lets the CLI's `requiredChecksVerdict()` decide: the rule lives there and nowhere else. Read now, never
+ * cached. Optional checks that failed are listed with `required: false` and never change the state.
  */
-export async function readRequiredPullRequestChecks(
+async function requiredChecksFor(
 	client: GitHubClient,
 	repo: string,
-	number: number,
+	sha: string,
 	required: SourceRequiredChecks
 ): Promise<PullRequestChecks> {
-	const pr = await client.pulls.getPullRequest(repo, number);
-	const sha = pr.head.sha;
 	const checkRuns = await readCheckRuns(client, repo, sha);
 	const commitStatuses = required.statuses.length > 0 ? await readCommitStatuses(client, repo, sha) : [];
 	const verdict = requiredChecksVerdict({
@@ -73,4 +64,33 @@ export async function readRequiredPullRequestChecks(
 		required: f.required,
 	}));
 	return { state: verdict.state, sha, failing, ...(verdict.pending ? { pending: verdict.pending } : {}) };
+}
+
+/** The checks of a commit: the aggregate's verdict, or with `required` the required checks'. */
+export function checksForSha(
+	client: GitHubClient,
+	repo: string,
+	sha: string,
+	required?: SourceRequiredChecks
+): Promise<PullRequestChecks> {
+	return required ? requiredChecksFor(client, repo, sha, required) : aggregateChecksFor(client, repo, sha);
+}
+
+/** The aggregate check of a pull request's newest commit and the checks that failed on it, read now. */
+export async function readPullRequestChecks(
+	client: GitHubClient,
+	repo: string,
+	number: number
+): Promise<PullRequestChecks> {
+	return aggregateChecksFor(client, repo, (await client.pulls.getPullRequest(repo, number)).head.sha);
+}
+
+/** Whether the required checks of a pull request's newest commit are green, for a repo with no aggregate. */
+export async function readRequiredPullRequestChecks(
+	client: GitHubClient,
+	repo: string,
+	number: number,
+	required: SourceRequiredChecks
+): Promise<PullRequestChecks> {
+	return requiredChecksFor(client, repo, (await client.pulls.getPullRequest(repo, number)).head.sha, required);
 }

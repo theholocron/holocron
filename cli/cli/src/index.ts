@@ -35,7 +35,10 @@ export { configRequiredContexts, requiredFromContexts } from "./required-checks/
 // The one mapping from changed folders and title scopes to `area:<name>` labels (spec `tech-github-area-labels`, #2430),
 // for Sentinel's area labeling and the backfill probe.
 export * from "./area-labels/index.js";
+// What a pull request's post in the PR forum must look like (tag, title, first message), one function for Sentinel's feed
+// and `holocron sync prs` (#2853).
 export type { EnvironmentLayer } from "./credentials-environments/index.js";
+export * from "./pull-request-post/index.js";
 // `tokenExpectations()` is the one reader of what a plugin's tokens declare (`PluginToken.expect`), for the token
 // probes, the doctor and the docs check (#2149).
 export * from "./commands/forbidden-token-layers/index.js";

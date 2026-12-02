@@ -1,6 +1,6 @@
 import { ageText } from "../age-text/index.js";
 import { prDescription } from "../pr-description/index.js";
-import type { PullRequestState, RenderedPullRequest } from "../pr-feed.type.js";
+import type { PullRequestState, RenderedPullRequest } from "../pull-request-post.type.js";
 import { pullRequestTag } from "../pull-request-tag/index.js";
 
 /** Discord's limit on a post's title. */

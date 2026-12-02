@@ -111,6 +111,31 @@ describe("GitHubSource.listPullRequestFiles", () => {
 	});
 });
 
+describe("GitHubSource.readPullRequestState", () => {
+	it("reads a pull request and says which repository it was asked of", async () => {
+		const { source, calls } = makeSource([
+			{
+				status: 200,
+				body: {
+					number: 5,
+					title: "t",
+					state: "closed",
+					merged_at: null,
+					html_url: "u",
+					head: { ref: "x", sha: "abc" },
+					closed_at: "2026-11-01T00:00:00Z",
+				},
+			},
+		]);
+		expect(await source.readPullRequestState(5, "theholocron/clients")).toMatchObject({
+			repo: "theholocron/clients",
+			closed: true,
+			closedAt: "2026-11-01T00:00:00Z",
+		});
+		expect(calls[0]?.url).toContain("/repos/theholocron/clients/pulls/5");
+	});
+});
+
 describe("GitHubSource.getPullRequestChecks", () => {
 	const run = (id: number, name: string, status: string, conclusion: string | null, started: string) => ({
 		id,

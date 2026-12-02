@@ -1,0 +1,85 @@
+# AUTO-GENERATED — do not edit directly.
+# Source:  theholocron/holocron · ci/workflows/sync-prs.yml
+# Tool:    holocron sync
+# Changes: edit source in theholocron/holocron
+# Source package: .
+
+name: Sync PRs
+
+# Keeps the pull request forum's posts in step with GitHub (#2853, spec `tech-discord-notifications-v2`, step 3). It runs
+# `holocron sync prs --yes`, which reads state, not events: every open pull request and the forum's posts, and puts each
+# post's tag, title and first message right and archives the post of a pull request that is closed or merged. Sentinel's
+# feed writes a post on each webhook delivery; this catches what a missed delivery, an outage or a hand-changed tag
+# left wrong. Discord does not set a pull request's state: a tag a person changed is set back. A post whose pull request
+# is gone is reported and left alone, and the post of a closed pull request is deleted only when `feeds.prs.retainDays`
+# says so and no person has written in it. It only reads GitHub and only writes to Discord, so it changes no file and
+# opens no pull request.
+#
+# Its caller runs it every fifteen minutes and on demand, with `dry-run` to see what a run would do. Sentinel's cron
+# starts it (`SCHEDULED_TASKS`); the caller's own `schedule` is the fallback.
+#
+# It needs the `HOLOCRON_DISCORD_BOT_TOKEN` secret (the Holonet bot, which must be able to edit and delete threads in the
+# forum). The pull requests are read with `HOLOCRON_PULLS_TOKEN` when there is one, else with the run's own token. Without
+# the bot token the job warns and does nothing.
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      dry-run:
+        description: Only say what would be changed; write nothing to Discord.
+        type: boolean
+        required: false
+        default: false
+    secrets:
+      HOLOCRON_DISCORD_BOT_TOKEN:
+        description: The Holonet bot token. Without it the job warns and does nothing.
+        required: false
+      HOLOCRON_PULLS_TOKEN:
+        description: Reads the pull requests, their reviews and checks. Without it the run's own token is used.
+        required: false
+
+jobs:
+  sync-prs:
+    name: Sync pull request posts
+    if: github.repository == format('{0}/holocron', github.repository_owner)
+    # One run at a time, however it was started: two runs at once could each edit the same post.
+    concurrency:
+      group: sync-prs
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      statuses: read
+    env:
+      HOLOCRON_DISCORD_BOT_TOKEN: ${{ secrets.HOLOCRON_DISCORD_BOT_TOKEN }}
+      HOLOCRON_PULLS_TOKEN: ${{ secrets.HOLOCRON_PULLS_TOKEN || github.token }}
+      DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+    steps:
+      - name: Warn that the Discord token is missing
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN == ''
+        run: |
+          echo "::warning::HOLOCRON_DISCORD_BOT_TOKEN is not set, so no pull request posts were synced. Add it as an Actions secret."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN != ''
+
+      - uses: theholocron/.github/.github/actions/setup@main
+        name: Setup
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN != ''
+
+      - name: Build the CLI
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN != ''
+        run: pnpm turbo run build --filter=@theholocron/cli...
+
+      - name: Sync the pull request posts
+        if: env.HOLOCRON_DISCORD_BOT_TOKEN != ''
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node cli/cli/dist/cli.mjs sync prs --dry-run
+          else
+            node cli/cli/dist/cli.mjs sync prs --yes
+          fi

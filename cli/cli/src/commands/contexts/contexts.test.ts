@@ -100,6 +100,7 @@ const EVERY_COMMAND = [
 	"sync github",
 	"sync issues",
 	"sync incidents",
+	"sync prs",
 	"sync releases",
 	"sync ideas",
 	"sync tooling",

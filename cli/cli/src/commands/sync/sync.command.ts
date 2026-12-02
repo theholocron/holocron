@@ -11,6 +11,7 @@ import { specsSyncCommand } from "../specs-sync/specs-sync.command.js";
 import { syncGithubCommand } from "../sync-github/sync-github.command.js";
 import { syncIncidentsCommand } from "../sync-incidents/index.js";
 import { syncIssuesCommand } from "../sync-issues/index.js";
+import { syncPrsCommand } from "../sync-prs/index.js";
 import { syncReadmeCommand } from "../sync-readme/sync-readme.command.js";
 import { syncReleasesCommand } from "../sync-releases/index.js";
 import { syncRequestsCommand } from "../sync-requests/index.js";
@@ -29,6 +30,7 @@ export const syncCommand: CommandModule<GlobalArgs, SyncArgs> = {
 			.command(syncGithubCommand as never)
 			.command(syncIssuesCommand as never)
 			.command(syncIncidentsCommand as never)
+			.command(syncPrsCommand as never)
 			.command(syncReleasesCommand as never)
 			.command(syncReadmeCommand as never)
 			.command(ideasSyncCommand as never)
