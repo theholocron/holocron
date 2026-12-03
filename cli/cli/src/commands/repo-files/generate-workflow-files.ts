@@ -23,7 +23,7 @@ import type { GeneratedWorkflowFile, RepoFilesInput, SkippedRepoFile } from "./r
  * manifest (the linter set, deploy paths, deploy and preview), and a bad manifest throws.
  *
  * Every config's callers are named for their task id, in the workflow, the job and the file (`test-unit.yml`, the id
- * with its colon a hyphen), and call the reusables in `theholocron/holocron` at `ci-v1` (`CI_HOME`). The repo that hosts
+ * with its colon a hyphen), and call the reusables in `theholocron/holocron` at `ci-v1` (`CI_HOME`). The repo that serves
  * the reusables (it has the `@theholocron/ci` package) calls them by path, `./.github/workflows/<flat name>.yml`, so a
  * PR that edits one runs it; its callers get the `ci.` prefix (`ci.test-unit.yml`) so they do not clash with the
  * reusables beside them, and its root config also writes the reusables. The root config of any repo writes the `ci`

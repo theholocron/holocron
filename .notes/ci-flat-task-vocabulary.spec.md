@@ -1077,7 +1077,7 @@ leaves are unrelated (and `deploy` is already a task of its own).
 - **The gate is gone:** `legacyGate`, `legacyCaller`, `legacyCallerFile`, `LEGACY_CALLERS` and `legacyWorkflowKey` (nothing else
   needed the formatting and validate sharing, since every id has its own workflow since phases I and J) are deleted.
   `generateWorkflowFiles` writes `workflowKeys(name)` callers named `workflowFile(id)` for every repo.
-- **The `ci` aggregate stays in the repo that hosts `ci.yml`.** Polling for every check costs GitHub quota (#2636:
+- **The `ci` aggregate stays in the repo that serves `ci.yml`.** Polling for every check costs GitHub quota (#2636:
   holocron itself sets `ci.aggregate: none`), so no other repo writes a `ci` caller and none requires
   `ci / Required checks`: its ruleset lists `DCO`, each `{ required: true }` task's check and `extraRequiredChecks`
   one by one. `requiredChecksFor()` (one function for `setup` and `doctor repo`) is that rule, together with

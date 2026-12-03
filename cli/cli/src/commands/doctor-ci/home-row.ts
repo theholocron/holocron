@@ -12,7 +12,7 @@ const SAYS: Record<CallerHome, string> = {
 
 /**
  * The `home` row: where the callers point. All at `theholocron/.github` is the frozen, legacy-named home; all at holocron
- * `ci-v1` (or at this repo's own reusables, in the repo that hosts them) is the flat one. Callers split between homes
+ * `ci-v1` (or at this repo's own reusables, in the repo that serves them) is the flat one. Callers split between homes
  * fail, since the names and the checks they post then follow two vocabularies. The generator writes only flat names
  * now, so a legacy home is one the next `sync` moves.
  */

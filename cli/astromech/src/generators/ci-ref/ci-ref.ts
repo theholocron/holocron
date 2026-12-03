@@ -38,7 +38,7 @@ export const TEMPLATE_HOME: CiHome = {
 /**
  * Where the hosted files live and the tag generated callers pin them to: `theholocron/holocron` at `ci-v1`, the tag the
  * first release of the `ci` group makes on the promoted `main`. Only flat names, and `ci.yml`, exist there. The repo
- * that hosts the files calls them by path instead ({@link localize}).
+ * that serves the files calls them by path instead ({@link localize}).
  */
 export const CI_TARGET: CiHome = {
 	workflows: `${HOLOCRON_REPO}/.github/workflows`,
@@ -78,7 +78,7 @@ export function reusableWorkflowRef(file: string, home: CiHome = CI_HOME): strin
 
 /**
  * `text` with every reference to a hosted reusable workflow at `home` rewritten to the file in the same checkout
- * (`./.github/workflows/<name>.yml`). For the repo that hosts the reusables: its own callers then run the reusable at
+ * (`./.github/workflows/<name>.yml`). For the repo that serves the reusables: its own callers then run the reusable at
  * their own commit, so a PR that edits one exercises it. Composite actions are left on their full ref, because a
  * reusable called from another repository cannot see this checkout.
  */
