@@ -1,3 +1,9 @@
+## [5.0.0-alpha.602](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.601...v5.0.0-alpha.602) (2026-12-03)
+
+### Bug Fixes
+
+* **notifications:** 🐛 delete a webhook whose secret could not be stored ([#2890](https://github.com/theholocron/holocron/issues/2890)) ([1a20d83](https://github.com/theholocron/holocron/commit/1a20d83b47cc571185614dfc4f15257ed89d6ece)), closes [#2888](https://github.com/theholocron/holocron/issues/2888), references [#1102](https://github.com/theholocron/holocron/issues/1102)
+
 ## [5.0.0-alpha.601](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.600...v5.0.0-alpha.601) (2026-12-03)
 
 ### Features
