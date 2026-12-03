@@ -157,7 +157,7 @@ export async function runSyncPrs(input: RunSyncPrsInput): Promise<SyncPrsReport>
 	}
 	for (const repo of excludedRepos) byRepo.delete(repo);
 	if (byRepo.size === 0) return stop("skip", "`feeds.prs.exclude` leaves every repository out");
-	const repos = [...byRepo.keys()].sort((a, b) => (a === own ? -1 : b === own ? 1 : a.localeCompare(b)));
+	const repos = [...byRepo.keys()].sort();
 
 	for (const mine of byRepo.values()) {
 		for (const post of mine.values()) {

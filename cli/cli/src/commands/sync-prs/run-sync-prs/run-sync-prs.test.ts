@@ -333,7 +333,7 @@ describe("runSyncPrs", () => {
 		expect(f.source.listPullRequests).not.toHaveBeenCalled();
 	});
 
-	it("keeps the posts of other repositories in step too, this repository first, and says their CI is the aggregate's", async () => {
+	it("keeps the posts of other repositories in step too, in order, and says their CI is the aggregate's", async () => {
 		const a = state(1, { repo: OTHER });
 		const b = state(2);
 		const pa = inStep(a, { state: "ready" });
