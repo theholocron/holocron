@@ -1,17 +1,23 @@
 import { createEnvLookup } from "@theholocron/env-utils/lookup";
 import { describe, expect, it } from "vitest";
 
-import { sentinelCiLogsDataset } from "./sentinel-ci-logs-dataset.js";
+import { DEFAULT_CI_LOGS_DATASET, sentinelCiLogsDataset } from "./sentinel-ci-logs-dataset.js";
 
 describe("sentinelCiLogsDataset", () => {
-	it("reads SENTINEL_CI_LOGS_DATASET", () => {
-		expect(sentinelCiLogsDataset(createEnvLookup({ SENTINEL_CI_LOGS_DATASET: "cli-logs" }))).toBe("cli-logs");
+	it("reads SENTINEL_CI_LOGS_DATASET first", () => {
+		const env = createEnvLookup({ SENTINEL_CI_LOGS_DATASET: "cli-logs", HOLOCRON_AXIOM_DATASET: "other" });
+		expect(sentinelCiLogsDataset(env)).toBe("cli-logs");
 	});
 
-	it("is undefined when unset, even with Sentinel's own dataset or the bare name set", () => {
-		expect(sentinelCiLogsDataset(createEnvLookup({}))).toBeUndefined();
+	it("then HOLOCRON_AXIOM_DATASET", () => {
+		expect(sentinelCiLogsDataset(createEnvLookup({ HOLOCRON_AXIOM_DATASET: "named" }))).toBe("named");
+	});
+
+	it("then the CLI's default dataset, never Sentinel's own or the bare name", () => {
+		expect(sentinelCiLogsDataset(createEnvLookup({}))).toBe(DEFAULT_CI_LOGS_DATASET);
+		expect(DEFAULT_CI_LOGS_DATASET).toBe("holocron");
 		expect(
 			sentinelCiLogsDataset(createEnvLookup({ SENTINEL_AXIOM_DATASET: "sentinel", AXIOM_DATASET: "cli" }))
-		).toBeUndefined();
+		).toBe("holocron");
 	});
 });

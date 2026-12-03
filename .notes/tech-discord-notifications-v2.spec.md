@@ -157,9 +157,10 @@ command can open a Discord thread and post its progress there.
 
 The rollout followed the design, with these differences. Each is also in its pull request.
 
-- **Step 1 (CI message).** The logs link is built from `HOLOCRON_AXIOM_ORG` and a new setting, `SENTINEL_CI_LOGS_DATASET`. It is
-  not Sentinel's own dataset: the run id is written by the CLI's logger in CI, and the CLI ships to its own dataset. With
-  either value unset there is no link. The run id (`github_run_id`) is now bound by the logger in CI, which answers the open
+- **Step 1 (CI message).** The logs link is built from `HOLOCRON_AXIOM_ORG` and the CLI's dataset (`SENTINEL_CI_LOGS_DATASET` as an
+  override, else `HOLOCRON_AXIOM_DATASET`, else `holocron`; no setting is needed). It is not Sentinel's own dataset: the
+  run id is written by the CLI's logger in CI, and the CLI ships to its own dataset. With the organization unset there is
+  no link. The run id (`github_run_id`) is now bound by the logger in CI, which answers the open
   question about it.
 - **Step 2 (tag and archive).** In its pull request (the step 2 branch, not this spec's), `autoArchiveMinutes` (60) is set
   on the PR forum, and `feeds.prs.retainDays` is declared and validated; it acts only in step 3's pull request. This
@@ -183,7 +184,6 @@ The rollout followed the design, with these differences. Each is also in its pul
 
 - Run `holocron setup notifications` (makes `#agent-log` and `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`), then add that name to the
   `agent` Environment in 1Password.
-- Set `SENTINEL_CI_LOGS_DATASET` in the Sentinel Environments and list it under `repo.secrets.deploy`.
 - Delete the old `waiting` tag by hand once the forum has `in review`.
 - After a Sentinel deploy that knows the task: list `sync-prs` in `tasks:`, add its dispatch row and cron, and create its
   heartbeat.
