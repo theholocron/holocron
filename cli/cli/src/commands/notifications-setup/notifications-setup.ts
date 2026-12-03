@@ -11,6 +11,8 @@
  * shared preset would apply it from every repo.
  */
 
+import { dirname } from "node:path";
+
 import { confirm, input as prompt } from "@inquirer/prompts";
 import { createProgress, describeError, logReason, NonInteractiveError, style } from "@theholocron/kyber/ui";
 import { errorMessage } from "@theholocron/misc-utils";
@@ -66,6 +68,8 @@ import {
 	resolveRelaySourceProvider,
 } from "../relay-sources/index.js";
 import { resolvePinnedFiles } from "../resolve-pinned-files/index.js";
+import { handOffWebhooks, type WebhookHandOff } from "../webhook-handoff/index.js";
+import { webhookHandOffProblem } from "../webhook-handoff-problem/index.js";
 import { avatarProblem } from "./avatar-problem.js";
 import { channelWebhookAvatars } from "./channel-webhook-avatars/index.js";
 import { layoutPictureProblem } from "./layout-picture-problem/index.js";
@@ -619,6 +623,8 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 	if (accessProblem) return refuse(accessProblem);
 	const forumProblem = forumLayoutProblem(layout);
 	if (forumProblem) return refuse(forumProblem);
+	const handOffProblem = webhookHandOffProblem(layout);
+	if (handOffProblem) return refuse(handOffProblem);
 	const serverProblem = serverLayoutProblem(layout);
 	if (serverProblem) return refuse(serverProblem);
 	// The pictures server emoji are made from, read once the layout is judged: one that cannot be used stops the run before any write.
@@ -718,6 +724,8 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 
 	// The relay webhook's URL, kept here between creating it and handing it to the Worker; never reported or printed.
 	const relayWebhooks = new Map<string, string>();
+	// The webhooks whose channel asks for a hand-off to a vault layer: written to the private credentials file below.
+	const handOffs: WebhookHandOff[] = [];
 
 	// Tallied for the closing summary: made or stored (ok), already there or only previewed (skip), failed (fail).
 	const tally = { ok: 0, skip: 0 };
@@ -843,13 +851,14 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 		for (const channel of channels) {
 			await attempt(`channel ${channel.name}`, async () => {
 				const sources = channelWebhookAvatars(layout, channel);
-				const own: { name?: string; secret?: string } | undefined =
+				const own: { name?: string; secret?: string; handOff?: boolean } | undefined =
 					channel.webhook === true ? {} : channel.webhook || undefined;
 				// The picture in the layout, which may be `{ url, image }`, becomes the image that was read.
 				const webhook = own
 					? {
 							...(own.name ? { name: own.name } : {}),
 							...(own.secret ? { secret: own.secret } : {}),
+							...(own.handOff ? { handOff: true } : {}),
 							...(sources.length > 0 ? { avatar: avatars.get(JSON.stringify(sources))! } : {}),
 						}
 					: undefined;
@@ -860,6 +869,7 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 						...(monitoring ? { monitoring } : {}),
 						onRelayWebhook: (url: string, source?: string) =>
 							void relayWebhooks.set(source ?? errors!.providerName, url),
+						onHandOffWebhook: (secret: string, url: string) => void handOffs.push({ secret, url }),
 						scope: scope ?? { kind: "repo" },
 						dryRun,
 						print,
@@ -940,6 +950,26 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 					});
 				}
 			});
+		}
+	}
+
+	// The webhooks that channels asked to hand to a vault layer go to the private import file; their URLs are never printed.
+	if (handOffs.length > 0) {
+		const step = "webhook URLs for import";
+		const handed = await handOffWebhooks({
+			webhooks: handOffs,
+			base: dirname(input.loaded.filepath),
+			print: (line) => print(`    ${line}`),
+			interactive: input.interactive ?? Boolean(process.stdin.isTTY),
+			...(input.handOffWebhooks ?? {}),
+		});
+		if (handed.status === "ok") {
+			print(`  ${style.success(`${step}: ${handed.written.join(", ")} written for import, not printed`)}`);
+			made(true);
+		} else {
+			const message = `${handed.written.length > 0 ? `${handed.written.join(", ")}: ` : ""}${handed.reason!}`;
+			print(`  ${style.fail(`${step}: ${message}`)}`);
+			report.failures.push({ step, message });
 		}
 	}
 

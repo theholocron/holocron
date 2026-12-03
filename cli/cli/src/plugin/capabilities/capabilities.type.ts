@@ -3131,9 +3131,11 @@ export interface NotificationsChannelLayout {
 	/**
 	 * Create an inbound webhook for the channel and store its URL in a secret.
 	 * `true` uses the defaults; the object form overrides the webhook's display
-	 * name and the secret's name.
+	 * name and the secret's name. `handOff: true` also writes the URL to the private credentials file
+	 * (`.holocron/.private/.credentials`, under the secret's name) for a manual import into a vault layer, because the
+	 * vault cannot be written to and only the bot that made the webhook can read its URL again.
 	 */
-	webhook?: boolean | { name?: string; secret?: string; avatar?: NotificationsPicture };
+	webhook?: boolean | { name?: string; secret?: string; avatar?: NotificationsPicture; handOff?: boolean };
 	/**
 	 * Other services that post into this channel through a webhook of their own. Each gets a dedicated webhook, whose
 	 * URL goes straight to that service and is never stored as a secret, so revoking one service leaves the rest alone.

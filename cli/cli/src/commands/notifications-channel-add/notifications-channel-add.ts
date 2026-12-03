@@ -228,7 +228,9 @@ export async function provisionChannel(deps: ProvisionDeps, spec: ChannelSpec): 
 		print(`  ${style.skip(`would ensure channel ${spec.name}${where}`)}`);
 		if (tally) tally.skip += webhookCfg ? 2 : 1;
 		if (webhookCfg)
-			print(`  ${style.skip(`would ensure webhook ${webhookName} and store its URL in ${secretName}`)}`);
+			print(
+				`  ${style.skip(`would ensure webhook ${webhookName} and store its URL in ${secretName}${webhookCfg.handOff ? " and the private credentials file" : ""}`)}`
+			);
 		if (feed) {
 			print(
 				`  ${style.skip(`would ensure webhook ${feed.webhook} and alert channel ${feed.name} (monitoring)`)}`
@@ -296,17 +298,21 @@ export async function provisionChannel(deps: ProvisionDeps, spec: ChannelSpec): 
 			`  ${style.success(`${hook.created ? "created" : "found  "} webhook ${webhookName}; URL stored in ${secretName}`)}`
 		);
 		if (tally) tally.ok++;
+		// The caller writes it to the private file with the others: the URL goes nowhere else.
+		if (webhookCfg.handOff) deps.onHandOffWebhook?.(secretName, hook.url);
 		outcome.webhook = {
 			name: webhookName,
 			created: hook.created,
 			secret: secretName,
 			stored: true,
+			...(webhookCfg.handOff ? { handOff: true } : {}),
 			...(avatarSet ? { updated: ["avatar"] } : {}),
 		};
 	} else {
 		const note =
 			`webhook ${webhookName} already exists and its URL cannot be read back — ` +
-			`delete it in the provider and re-run, or set ${secretName} yourself`;
+			`delete it in the provider and re-run, or set ${secretName} yourself` +
+			(webhookCfg.handOff ? " (nothing to hand off: the bot did not make it)" : "");
 		print(`  ${style.warn(note)}`);
 		outcome.webhook = {
 			name: webhookName,
