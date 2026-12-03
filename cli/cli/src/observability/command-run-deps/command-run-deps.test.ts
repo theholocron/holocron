@@ -24,11 +24,15 @@ import { pushToLogTap, setLogTap } from "../log-tap/index.js";
 import { AGENT_LOG_CHANNEL, createCommandRunDeps } from "./command-run-deps.js";
 
 const logger = { info: vi.fn(), flush: vi.fn(async () => {}) };
+const WEBHOOK = "https://discord.com/api/webhooks/1/token";
 const base = { command: "sync specs", actor: { actor: "human" } as const, logger };
 
 describe("createCommandRunDeps", () => {
+	afterEach(() => vi.unstubAllEnvs());
+
 	beforeEach(() => {
 		vi.clearAllMocks();
+		vi.stubEnv("HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG", WEBHOOK);
 		has.mockReturnValue(true);
 		loadConfig.mockResolvedValue({
 			resolved: { org: "theholocron", providers: {}, notifications: { commandLog: "all" } },
@@ -64,8 +68,8 @@ describe("createCommandRunDeps", () => {
 		await deps.post("a line");
 		expect(ctor.mock.calls[0]?.[1]).toEqual({ repoRoot: "/repo", org: "acme" });
 		expect(load).toHaveBeenCalledTimes(1);
-		expect(first.send).toHaveBeenCalledWith(AGENT_LOG_CHANNEL, "a line");
-		expect(second.send).toHaveBeenCalledWith("agent-log", "a line");
+		expect(first.send).toHaveBeenCalledWith(WEBHOOK, "a line");
+		expect(second.send).toHaveBeenCalledWith(WEBHOOK, "a line");
 	});
 
 	it("builds the loader from the notifications and credentials providers only", async () => {
@@ -104,6 +108,24 @@ describe("createCommandRunDeps", () => {
 		});
 		await wait();
 		expect(ctor).not.toHaveBeenCalled();
+	});
+
+	it("posts nothing, and builds no loader, when the channel's webhook is not in the environment", async () => {
+		vi.stubEnv("HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG", "");
+		const send = vi.fn(async () => {});
+		get.mockReturnValue([{ send }]);
+		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("x");
+		expect(send).not.toHaveBeenCalled();
+		expect(ctor).not.toHaveBeenCalled();
+	});
+
+	it("reads the webhook under the bare name too", async () => {
+		vi.stubEnv("HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG", "");
+		vi.stubEnv("NOTIFY_WEBHOOK_AGENT_LOG", "https://discord.com/api/webhooks/2/bare");
+		const send = vi.fn(async () => {});
+		get.mockReturnValue([{ send }]);
+		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("y");
+		expect(send).toHaveBeenCalledWith("https://discord.com/api/webhooks/2/bare", "y");
 	});
 
 	it("uses the config's org when --org is not given", async () => {
