@@ -73,8 +73,9 @@ own, required or not) linking the check run, and a link to the list of every exp
   becomes the shortest Discord allows so an idle post leaves the list on its own, and `feeds.prs.retainDays` (off by
   default) deletes a closed post that many days after it closed, unless a person wrote in it (the same rule as `sync prs`).
   Deleting is opt-in because it loses the thread.
-- Whether Discord hides an archived post from the forum's default view is not documented. This step checks it on the live
-  server first and records the answer in this spec before it changes the default.
+- Whether Discord hides an archived post from the forum's default view was not documented. Checked on the live server on
+  2026-12-03: a pull request closed and its post archived and locked (the throwaway #2879) is **not shown** in the forum's
+  default view. So archiving is enough for a closed post to leave the list, and `retainDays` stays off.
 
 ### 3. `sync prs`: the statuses stay in step, both ways
 
@@ -198,7 +199,6 @@ The rollout followed the design, with these differences. Each is also in its pul
 
 ## Open questions
 
-- Whether Discord hides an archived forum post from the default view (checked in step 3 before its default changes).
 - The name `#agent-log`: the owner can rename it in the layout without a code change.
 
 ## Tests and gates
