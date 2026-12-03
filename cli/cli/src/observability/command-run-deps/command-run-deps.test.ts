@@ -30,7 +30,9 @@ describe("createCommandRunDeps", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		has.mockReturnValue(true);
-		loadConfig.mockResolvedValue({ resolved: { org: "theholocron", notifications: { commandLog: "all" } } });
+		loadConfig.mockResolvedValue({
+			resolved: { org: "theholocron", providers: {}, notifications: { commandLog: "all" } },
+		});
 	});
 
 	it("is disabled under test, hands the logger through and starts no thread", () => {
@@ -66,6 +68,44 @@ describe("createCommandRunDeps", () => {
 		expect(second.send).toHaveBeenCalledWith("agent-log", "a line");
 	});
 
+	it("builds the loader from the notifications and credentials providers only", async () => {
+		loadConfig.mockResolvedValue({
+			resolved: {
+				org: "theholocron",
+				providers: { notifications: ["discord", {}], credentials: ["1password", {}], source: ["github", {}] },
+			},
+		});
+		get.mockReturnValue([]);
+		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("x");
+		expect(Object.keys(ctor.mock.calls[0]?.[0].providers)).toEqual(["notifications", "credentials"]);
+	});
+
+	it("starts loading the plugins when an agent's run starts, and not for a person's", async () => {
+		const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+		get.mockReturnValue([]);
+		createCommandRunDeps({ ...base, cwd: "/repo", disabled: false });
+		await wait();
+		expect(ctor).not.toHaveBeenCalled();
+		createCommandRunDeps({ ...base, cwd: "/repo", disabled: false, actor: { actor: "agent", agent: "claude" } });
+		await wait();
+		expect(ctor).toHaveBeenCalledTimes(1);
+		expect(load).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not start loading for a run that is left out", async () => {
+		const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+		createCommandRunDeps({ ...base, cwd: "/repo", disabled: true, actor: { actor: "agent", agent: "claude" } });
+		createCommandRunDeps({
+			...base,
+			command: "dev",
+			cwd: "/repo",
+			disabled: false,
+			actor: { actor: "agent", agent: "claude" },
+		});
+		await wait();
+		expect(ctor).not.toHaveBeenCalled();
+	});
+
 	it("uses the config's org when --org is not given", async () => {
 		get.mockReturnValue([]);
 		await createCommandRunDeps({ ...base, cwd: "/repo" }).post("x");
@@ -99,7 +139,7 @@ describe("createCommandRunDeps", () => {
 		const agent = { ...base, cwd: "/repo", actor: { actor: "agent", agent: "claude" } as const, disabled: false };
 
 		beforeEach(() => {
-			loadConfig.mockResolvedValue({ resolved: { notifications: { commandThreads: "agents" } } });
+			loadConfig.mockResolvedValue({ resolved: { providers: {}, notifications: { commandThreads: "agents" } } });
 		});
 
 		afterEach(() => setLogTap(undefined));
@@ -140,9 +180,8 @@ describe("createCommandRunDeps", () => {
 		});
 
 		it("is off by default", async () => {
-			loadConfig.mockResolvedValue({ resolved: {} });
+			loadConfig.mockResolvedValue({ resolved: { providers: {} } });
 			expect(await createCommandRunDeps(agent).thread?.finish("x")).toBe(false);
-			expect(ctor).not.toHaveBeenCalled();
 		});
 
 		it("starts no thread for a skipped command", () => {

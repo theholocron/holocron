@@ -6,6 +6,7 @@ import { commandLogDisabled } from "../command-log-disabled/index.js";
 import { isCommandLogSkipped } from "../command-log-skipped/index.js";
 import { type CommandThread, startCommandThread } from "../command-thread/index.js";
 import { setLogTap } from "../log-tap/index.js";
+import { notificationsOnlyConfig } from "../notifications-only-config/index.js";
 import type { CommandRunDeps } from "../record-command-run/index.js";
 import type { CommandRunDepsInput } from "./command-run-deps.type.js";
 
@@ -42,7 +43,7 @@ export function createCommandRunDeps(input: CommandRunDepsInput): CommandRunDeps
 	const notifications = (): Promise<Notifications[]> =>
 		(providers ??= (async () => {
 			const { resolved } = await load();
-			const loader = new PluginLoader(resolved, {
+			const loader = new PluginLoader(notificationsOnlyConfig(resolved), {
 				repoRoot: input.cwd,
 				org: resolveOrg({ org: input.org }, resolved),
 			});
@@ -52,6 +53,9 @@ export function createCommandRunDeps(input: CommandRunDepsInput): CommandRunDeps
 
 	let thread: CommandThread | undefined;
 	if (!disabled && !isCommandLogSkipped(input.command)) {
+		// An agent's run may post when it ends, and the config read and the plugin import take longer than the record may
+		// wait then, so they start now, while the command runs. A person's run reads nothing unless the setting asks.
+		if (input.actor.actor === "agent") void notifications().catch(() => undefined);
 		thread = startCommandThread(input.command, {
 			actor: input.actor,
 			now: Date.now,
