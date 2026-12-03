@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/observability",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Logging, error tracking, and analytics — one interface, swappable backends.",
   "keywords": [
     "typescript",

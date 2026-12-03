@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/theholocron/holocron/compare/observability-v1.0.0...observability-v1.0.1) (2026-12-03)
+
+### Bug Fixes
+
+* **observability:** 🐛 publish against env-utils 2 so the CLI starts ([#2899](https://github.com/theholocron/holocron/issues/2899)) [skip ci] ([eb5c562](https://github.com/theholocron/holocron/commit/eb5c56208469b2c2155b2a2e98ce68352efe8ecb)), references [#2651](https://github.com/theholocron/holocron/issues/2651)
+
 ## 1.0.0 (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
