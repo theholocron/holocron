@@ -1,3 +1,4 @@
+import { openSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -103,6 +104,8 @@ function setup(
 		repoRoot?: string;
 		loadAvatar?: (source: string) => Promise<string>;
 		loadEmojiImage?: (source: string) => Promise<string>;
+		/** The seams of the webhook hand-off (the private file's writer, git's answer, the shredder). */
+		handOff?: object;
 		pause?: ((message: string) => Promise<void>) | false;
 		yes?: boolean;
 		interactive?: boolean;
@@ -217,6 +220,7 @@ function setup(
 						}
 					: {}),
 				...(opts.pause ? { pause: opts.pause } : {}),
+				...(opts.handOff ? { handOffWebhooks: opts.handOff } : {}),
 				...(opts.yes ? { yes: true } : {}),
 				...(opts.interactive !== undefined ? { interactive: opts.interactive } : {}),
 				...(opts.confirm ? { confirm: opts.confirm } : {}),
@@ -3932,5 +3936,129 @@ describe("relay sources that name their provider (relay.sources.<id>.provider)",
 	it("still refuses a source with no provider when the capability has none", async () => {
 		const report = await setup(hooked(layoutFor(null)), { relay: collaborators() }).run();
 		expect(report.message).toMatch(/`deployment` provider/);
+	});
+});
+
+describe("runNotificationsSetup — webhook hand-off", () => {
+	const HOOK = "https://discord.com/api/webhooks/5/layout-token";
+	const layout = (webhook: unknown): NotificationsLayout => ({
+		...LAYOUT,
+		categories: [{ name: "AUTOMATION", channels: [{ name: "agent-log", webhook } as never] }],
+	});
+	const seams = () => {
+		const written: Array<[string, string]> = [];
+		const handOff = {
+			makeDir: () => undefined,
+			isIgnored: () => "ignored" as const,
+			platform: "darwin",
+			writeFile: (path: string, text: string) => {
+				written.push([path, text]);
+				return { dev: 1, ino: 2, fd: -1 };
+			},
+			shred: () => "deleted" as const,
+			waitForImport: async () => undefined,
+		};
+		return { written, handOff };
+	};
+
+	it("writes the URL of a channel that asks to the private file and prints only the secret's name", async () => {
+		const n = fakeNotifications({
+			layout: layout({ handOff: true }),
+			ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })),
+		});
+		const { written, handOff } = seams();
+		const { run, lines, log } = setup(n, { handOff, interactive: true });
+		const report = await run();
+		expect(report.status).toBe("ok");
+		expect(written).toEqual([
+			["/tmp/test/.holocron/.private/.credentials", `HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG=${HOOK}\n`],
+		]);
+		const out = lines.join("\n");
+		expect(out).toContain(
+			"webhook URLs for import: HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG written for import, not printed"
+		);
+		expect(out).not.toContain("layout-token");
+		expect(JSON.stringify(report)).not.toContain("layout-token");
+		expect(JSON.stringify(log)).not.toContain("layout-token");
+	});
+
+	it("writes no file for a channel that does not ask", async () => {
+		const n = fakeNotifications({
+			layout: layout(true),
+			ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })),
+		});
+		const { written, handOff } = seams();
+		const { run, lines } = setup(n, { handOff });
+		expect((await run()).status).toBe("ok");
+		expect(written).toEqual([]);
+		expect(lines.join("\n")).not.toContain("for import");
+	});
+
+	it("makes nothing and writes no file on --dry-run", async () => {
+		const n = fakeNotifications({ layout: layout({ handOff: true }) });
+		const { written, handOff } = seams();
+		const { run, lines } = setup(n, { handOff, dryRun: true, interactive: true });
+		expect((await run()).status).toBe("dry-run");
+		expect(written).toEqual([]);
+		expect(n.ensureWebhook).not.toHaveBeenCalled();
+		expect(lines.join("\n")).toContain("and the private credentials file");
+	});
+
+	it("fails the row, naming the secret, when the file cannot be written, and never prints the URL", async () => {
+		const n = fakeNotifications({
+			layout: layout({ handOff: true }),
+			ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })),
+		});
+		const { handOff } = seams();
+		const { run, lines } = setup(n, {
+			handOff: { ...handOff, isIgnored: () => "tracked" as const },
+			interactive: true,
+		});
+		const report = await run();
+		expect(report.status).toBe("fail");
+		expect(report.failures).toEqual([
+			{ step: "webhook URLs for import", message: expect.stringContaining("not-ignored") },
+		]);
+		expect(lines.join("\n")).not.toContain("layout-token");
+	});
+
+	it("names the secrets that were written when the file could not be removed", async () => {
+		const n = fakeNotifications({
+			layout: layout({ handOff: true }),
+			ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })),
+		});
+		const { handOff } = seams();
+		const { run } = setup(n, {
+			interactive: true,
+			handOff: {
+				...handOff,
+				shred: () => {
+					throw new Error("busy");
+				},
+			},
+		});
+		const report = await run();
+		expect(report.failures[0]?.message).toMatch(/^HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG: file-left/);
+	});
+
+	it("refuses a handOff that is not a boolean before creating anything", async () => {
+		const n = fakeNotifications({ layout: layout({ handOff: "agent" }) });
+		const { run } = setup(n, {});
+		const report = await run();
+		expect(report.status).toBe("fail");
+		expect(report.message).toMatch(/handOff.*true or false/);
+		expect(n.ensureChannel).not.toHaveBeenCalled();
+	});
+
+	it("asks for a terminal by whether stdin is one when the caller does not say", async () => {
+		const n = fakeNotifications({
+			layout: layout({ handOff: true }),
+			ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })),
+		});
+		const { handOff } = seams();
+		const { run } = setup(n, {
+			handOff: { ...handOff, writeFile: () => ({ dev: 1, ino: 2, fd: openSync("/dev/null", "r") }) },
+		});
+		expect((await run()).status).toBe("ok");
 	});
 });

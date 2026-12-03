@@ -48,6 +48,8 @@ export interface WebhookOutcome {
 	stored: boolean;
 	/** Settings of the webhook that were set (`"avatar"`). */
 	updated?: string[];
+	/** Whether the URL was passed on for the private credentials file (the layout's `handOff`); the URL itself never is. */
+	handOff?: boolean;
 	/** Why nothing was stored, when nothing was. */
 	note?: string;
 }
@@ -85,6 +87,11 @@ export interface ProvisionDeps {
 	 * never into the report, never printed.
 	 */
 	onRelayWebhook?: (url: string, source?: string) => void;
+	/**
+	 * Receives the URL of a channel's webhook whose layout sets `handOff`, with the name of its secret. The URL is a
+	 * credential, so it travels here and nowhere else: never into the report, never printed.
+	 */
+	onHandOffWebhook?: (secret: string, url: string) => void;
 	scope: SecretScope;
 	dryRun: boolean;
 	print: NotificationsChannelAddPrint;
@@ -110,7 +117,7 @@ export interface ChannelSpec {
 	/** The idle minutes before a forum's posts are archived. */
 	autoArchiveMinutes?: 60 | 1440 | 4320 | 10080;
 	/** `avatar` is the image itself, as a `data:` URI. */
-	webhook?: false | { name?: string; secret?: string; avatar?: string };
+	webhook?: false | { name?: string; secret?: string; avatar?: string; handOff?: boolean };
 	/** The monitoring provider's alerts, already resolved to the names to use. */
 	feeds?: {
 		monitoring?: { name: string; webhook: string; avatar?: string; alerts?: MonitoringAlertSettings };

@@ -155,6 +155,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			.find((c) => c.name === "alerts");
 		expect(alerts?.feeds).toBeUndefined();
 		alerts!.feeds = { relay: { cloudflare: true, vercel: true, dependabot: true } };
+		// And (#2887): the `agent-log` channel's webhook is also handed to the private credentials file, for the `agent` layer.
+		const agentLog = (options.layout?.categories ?? [])
+			.flatMap((c) => c.channels ?? [])
+			.find((c) => c.name === "agent-log");
+		expect(agentLog?.webhook).toBe(true);
+		agentLog!.webhook = { handOff: true };
 		// And (#2366): the `incidents` forum, the status page incident feed's, sits after `uptime` in ALERTS.
 		const alertsCategory = options.layout?.categories?.find((c) => c.channels?.some((c) => c.name === "uptime"));
 		const uptimeAt = alertsCategory!.channels!.findIndex((c) => c.name === "uptime");

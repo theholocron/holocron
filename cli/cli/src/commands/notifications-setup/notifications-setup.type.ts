@@ -3,6 +3,7 @@ import type { Logger } from "@theholocron/observability/core";
 import type { LoadedConfig, ResolvedHolocronConfig, ResolvedTuple } from "../../config/index.js";
 import type { PluginLoader, RuntimeContext, SecretScope } from "../../plugin/index.js";
 import type { ChannelOutcome, NotificationsChannelAddPrint } from "../notifications-channel-add/index.js";
+import type { HandOffWebhooksInput } from "../webhook-handoff/index.js";
 
 export interface RunNotificationsSetupInput {
 	loaded: LoadedConfig;
@@ -37,6 +38,8 @@ export interface RunNotificationsSetupInput {
 	 * explanation) when not. `false` never prompts, whatever the terminal.
 	 */
 	pause?: ((message: string) => Promise<void>) | false;
+	/** Test seams of the hand-off of webhook URLs to the private credentials file (the writer, git check and shredder). */
+	handOffWebhooks?: Partial<Omit<HandOffWebhooksInput, "webhooks" | "base" | "print">>;
 	print?: NotificationsChannelAddPrint;
 	logger?: Logger;
 }

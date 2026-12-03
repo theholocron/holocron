@@ -1248,3 +1248,83 @@ describe("provisionChannel — relay source preview without a tally", () => {
 		expect(lines.join("\n")).toContain("(vercel)");
 	});
 });
+
+describe("provisionChannel — handOff", () => {
+	const HOOK = "https://discord.com/api/webhooks/7/handoff-token";
+	const deps = (notifications: Notifications, lines: string[], extra: object = {}) => ({
+		notifications,
+		secrets: fakeSecrets().impl as unknown as Secrets,
+		scope: { kind: "repo" as const },
+		dryRun: false,
+		print: (l: string) => void lines.push(l),
+		...extra,
+	});
+
+	it("passes the URL and the secret's name to the caller only for a channel that asks, and shows it nowhere", async () => {
+		const n = fakeNotifications({ ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })) });
+		const lines: string[] = [];
+		const got: Array<[string, string]> = [];
+		const out = await provisionChannel(
+			deps(n, lines, { onHandOffWebhook: (s: string, u: string) => got.push([s, u]) }),
+			{
+				name: "agent-log",
+				webhook: { handOff: true },
+			}
+		);
+		expect(got).toEqual([["HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG", HOOK]]);
+		expect(out.webhook).toMatchObject({ stored: true, handOff: true, secret: "HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG" });
+		expect(JSON.stringify(out)).not.toContain("handoff-token");
+		expect(lines.join("\n")).not.toContain("handoff-token");
+	});
+
+	it("uses the secret the layout names, and hands nothing over when the caller takes nothing", async () => {
+		const n = fakeNotifications({ ensureWebhook: vi.fn(async () => ({ created: false, url: HOOK })) });
+		const got: string[] = [];
+		await provisionChannel(deps(n, [], { onHandOffWebhook: (s: string) => got.push(s) }), {
+			name: "x",
+			webhook: { handOff: true, secret: "MINE" },
+		});
+		expect(got).toEqual(["MINE"]);
+		const out = await provisionChannel(deps(n, []), { name: "x", webhook: { handOff: true } });
+		expect(out.webhook?.stored).toBe(true);
+	});
+
+	it("hands nothing over for a channel that does not ask", async () => {
+		const n = fakeNotifications({ ensureWebhook: vi.fn(async () => ({ created: true, url: HOOK })) });
+		const got: string[] = [];
+		const out = await provisionChannel(deps(n, [], { onHandOffWebhook: (s: string) => got.push(s) }), {
+			name: "x",
+			webhook: { secret: "S" },
+		});
+		expect(got).toEqual([]);
+		expect(out.webhook).not.toHaveProperty("handOff");
+	});
+
+	it("says there is nothing to hand off when the webhook's URL cannot be read", async () => {
+		const n = fakeNotifications({ ensureWebhook: vi.fn(async () => ({ created: false })) });
+		const got: string[] = [];
+		const out = await provisionChannel(deps(n, [], { onHandOffWebhook: (s: string) => got.push(s) }), {
+			name: "x",
+			webhook: { handOff: true },
+		});
+		expect(got).toEqual([]);
+		expect(out.webhook).toMatchObject({ stored: false, note: expect.stringMatching(/nothing to hand off/) });
+	});
+
+	it("keeps the plain note for a webhook that does not ask", async () => {
+		const n = fakeNotifications({ ensureWebhook: vi.fn(async () => ({ created: false })) });
+		const out = await provisionChannel(deps(n, []), { name: "x", webhook: {} });
+		expect(out.webhook?.note).not.toMatch(/hand off/);
+	});
+
+	it("previews the hand-off on a dry run and makes nothing", async () => {
+		const n = fakeNotifications();
+		const lines: string[] = [];
+		await provisionChannel(deps(n, lines, { dryRun: true }), { name: "x", webhook: { handOff: true } });
+		expect(lines.join("\n")).toContain("and the private credentials file");
+		expect(n.ensureWebhook).not.toHaveBeenCalled();
+		const plain: string[] = [];
+		await provisionChannel(deps(n, plain, { dryRun: true }), { name: "x", webhook: {} });
+		expect(plain.join("\n")).not.toContain("credentials file");
+	});
+});

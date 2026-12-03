@@ -155,7 +155,13 @@ export default {
 				{ name: "sync", topic: "Repo-sync PRs and template pushes", webhook: true },
 				// One line for each command an agent runs from the CLI (spec tech-discord-notifications-v2, step 6): the
 				// `notifications.commandLog` setting says whose runs are posted.
-				{ name: "agent-log", topic: "What the agents run from the CLI", webhook: true },
+				// `handOff` also writes the URL to `.holocron/.private/.credentials` as HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG: import
+				// that file into the `theholocron/holocron - agent` 1Password Environment (the CLI there posts through it).
+				{
+					name: "agent-log",
+					topic: "What the agents run from the CLI",
+					webhook: { handOff: true },
+				},
 			],
 		},
 		{
