@@ -42,6 +42,12 @@ describe("sync prs", () => {
 		const call = runSyncPrs.mock.calls.at(-1)?.[0] as Record<string, unknown>;
 		expect(call).not.toHaveProperty("yes");
 		expect(call).not.toHaveProperty("provider");
+		expect(call).not.toHaveProperty("repos");
+	});
+
+	it("passes each --repo as the repositories to keep", async () => {
+		await go("--repo", "acme/a", "--repo", "acme/b");
+		expect(runSyncPrs).toHaveBeenCalledWith(expect.objectContaining({ repos: ["acme/a", "acme/b"] }));
 	});
 
 	it("exits 1 when the run fails and does nothing without tokens", async () => {

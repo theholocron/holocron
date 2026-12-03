@@ -1,6 +1,7 @@
 /**
- * `holocron sync prs` -- keep the pull request forum's posts in step with GitHub (spec `tech-discord-notifications-v2`,
- * step 3, #2853).
+ * `holocron sync prs` -- keep the pull request forum's posts in step with GitHub, for every repository that has posts
+ * in it (spec `tech-discord-notifications-v2`, step 3, #2853). The repositories are this one and every one a post's
+ * key names (`--repo` narrows them); a repository whose pull requests cannot be read is one skipped row.
  *
  * Sentinel's feed writes a post on each webhook delivery; a missed delivery, an outage or a hand-changed tag leaves a
  * post wrong until the next event. This reads the repository's open pull requests, each as `Source.readPullRequestState`
@@ -26,11 +27,12 @@ import {
 	type Notifications,
 	type NotificationsChannelLayout,
 	PluginLoader,
+	ProviderApiError,
 	type PullRequest,
 	type Source,
 	type SourceRequiredChecks,
 } from "../../../plugin/index.js";
-import { prKey, type PullRequestState, renderPullRequest } from "../../../pull-request-post/index.js";
+import { parsePrKey, prKey, type PullRequestState, renderPullRequest } from "../../../pull-request-post/index.js";
 import { resolveRequiredChecks } from "../../../required-checks/index.js";
 import { firstMessageBody } from "../../first-message-body/index.js";
 import { notificationProviders } from "../../notifications-channel-add/index.js";
@@ -118,71 +120,115 @@ export async function runSyncPrs(input: RunSyncPrsInput): Promise<SyncPrsReport>
 	if (!source.listPullRequests || !source.readPullRequestState) {
 		return stop("fail", `the \`${source.providerName}\` provider cannot read a pull request's state`);
 	}
-	const repo =
+	const own =
 		input.context.repo ??
 		(input.context.org && input.loaded.resolved.name
 			? `${input.context.org}/${input.loaded.resolved.name}`
 			: undefined);
-	if (!repo)
+	if (!own)
 		return stop("fail", "cannot tell which repository this is; run it from a checkout with a name and an org");
-	if (exclude?.repos?.includes(repo)) return stop("skip", `\`feeds.prs.exclude\` leaves ${repo} out`);
+	const excludedRepos = new Set(exclude?.repos ?? []);
 	const excludedAuthors = new Set((exclude?.authors ?? []).map((a) => a.toLowerCase()));
 
-	const counts: SyncPrsCounts = { updated: 0, deleted: 0, unchanged: 0, reported: 0, failed: 0, left: 0 };
+	const counts: SyncPrsCounts = { updated: 0, deleted: 0, unchanged: 0, reported: 0, failed: 0, left: 0, skipped: 0 };
 	let posts: DiscussionPost[];
-	let open: PullRequest[];
 	let required: SourceRequiredChecks | undefined;
 	try {
 		// With no `ci / Required checks` aggregate, the pull request's "CI" is its required checks' verdict.
 		if (aggregatePoster({ ci: input.loaded.resolved.ci }) === "none") {
 			required = (await resolveRequiredChecks({ source, config: input.loaded.resolved })).required;
 		}
-		[posts, open] = await Promise.all([
-			notifications.listDiscussions(channel),
-			source.listPullRequests("open", repo),
-		]);
+		posts = await notifications.listDiscussions(channel);
 	} catch (err) {
 		return stop("fail", `reading the pull requests and #${channel}: ${describeError(err)}`);
 	}
 
-	// The posts of this repository's pull requests, by number. Another repository's posts are not ours to judge.
-	const prefix = prKey(repo, 0).slice(0, -1);
-	const mine = new Map<number, DiscussionPost>();
+	// The posts by repository and number: this repository plus every one a post's key names, less the excluded ones and,
+	// with `--repo`, those not named.
+	const named = input.repos && input.repos.length > 0 ? new Set(input.repos) : undefined;
+	const byRepo = new Map<string, Map<number, DiscussionPost>>();
+	for (const repo of named ?? [own]) byRepo.set(repo, new Map());
 	for (const post of posts) {
-		const rest = post.key?.startsWith(prefix) ? post.key.slice(prefix.length) : "";
-		if (/^\d+$/.test(rest)) mine.set(Number(rest), post);
+		const parsed = parsePrKey(post.key);
+		if (!parsed || (named && !named.has(parsed.repo))) continue;
+		const numbers = byRepo.get(parsed.repo) ?? new Map<number, DiscussionPost>();
+		numbers.set(parsed.number, post);
+		byRepo.set(parsed.repo, numbers);
 	}
-	for (const post of mine.values()) {
-		if (post.duplicates) {
-			counts.reported++;
-			row(
-				"skip",
-				post.key!,
-				`${post.duplicates} more post(s) carry this key; \`holocron cleanup posts\` removes them`
-			);
+	for (const repo of excludedRepos) byRepo.delete(repo);
+	if (byRepo.size === 0) return stop("skip", "`feeds.prs.exclude` leaves every repository out");
+	const repos = [...byRepo.keys()].sort();
+
+	for (const mine of byRepo.values()) {
+		for (const post of mine.values()) {
+			if (post.duplicates) {
+				counts.reported++;
+				row(
+					"skip",
+					post.key!,
+					`${post.duplicates} more post(s) carry this key; \`holocron cleanup posts\` removes them`
+				);
+			}
 		}
 	}
 
 	// A post already archived with its final tag needs no read of its pull request, unless `retainDays` may delete it.
 	const finished = (post: DiscussionPost) => post.closed && (post.state === "merged" || post.state === "closed");
-	const numbers = [...new Set([...open.map((p) => p.number), ...mine.keys()])].filter((n) => {
-		if (open.some((p) => p.number === n) || retainDays !== undefined) return true;
-		if (finished(mine.get(n)!)) {
-			counts.unchanged++;
-			return false;
-		}
-		return true;
-	});
-
 	let limited = false;
-	const looked = await mapInBatches(numbers, BATCH, async (number): Promise<Looked> => {
+	const targets: { repo: string; number: number; post: DiscussionPost | undefined }[] = [];
+	for (const repo of repos) {
+		const mine = byRepo.get(repo)!;
+		if (limited) {
+			counts.left += mine.size;
+			continue;
+		}
+		let open: PullRequest[];
+		try {
+			open = await source.listPullRequests("open", repo);
+		} catch (err) {
+			// A rate limit is not about this repository: the rest are left for the next run.
+			if (rateLimitedFor(err) !== undefined) {
+				limited = true;
+				counts.left += mine.size;
+				continue;
+			}
+			// One row for the repository, not one for each of its posts; the other repositories go on.
+			const unreadable = err instanceof ProviderApiError && (err.status === 404 || err.status === 403);
+			counts.skipped += unreadable ? 1 : 0;
+			counts.failed += unreadable ? 0 : 1;
+			row(
+				unreadable ? "skip" : "fail",
+				repo,
+				unreadable
+					? `its pull requests cannot be read with this token (${describeError(err)}); its posts are left alone`
+					: `reading its pull requests: ${describeError(err)}`
+			);
+			continue;
+		}
+		if (repo !== own && (open.length > 0 || mine.size > 0)) {
+			row("skip", repo, "its required checks are not read; each pull request's CI is the aggregate check's");
+		}
+		const openNumbers = new Set(open.map((p) => p.number));
+		for (const number of new Set([...openNumbers, ...mine.keys()])) {
+			if (!openNumbers.has(number) && retainDays === undefined && finished(mine.get(number)!)) {
+				counts.unchanged++;
+			} else {
+				targets.push({ repo, number, post: mine.get(number) });
+			}
+		}
+	}
+
+	const looked = await mapInBatches(targets, BATCH, async ({ repo, number, post }): Promise<Looked> => {
 		const key = prKey(repo, number);
 		if (limited) return { kind: "left" };
 		try {
-			const state: PullRequestState | undefined = await source.readPullRequestState!(number, repo, required);
+			const state: PullRequestState | undefined = await source.readPullRequestState!(
+				number,
+				repo,
+				repo === own ? required : undefined
+			);
 			if (!state) return { kind: "gone", key };
 			if (excludedAuthors.has(state.author.toLowerCase())) return { kind: "excluded" };
-			const post = mine.get(number);
 			if (!post) return { kind: "no-post", key };
 			if (state.closed && pullRequestPostExpired(state.closedAt, retainDays, now)) {
 				return {
@@ -286,7 +332,7 @@ export async function runSyncPrs(input: RunSyncPrsInput): Promise<SyncPrsReport>
 
 	row(
 		counts.failed > 0 ? "fail" : "ok",
-		`#${channel}: updated ${counts.updated}, deleted ${counts.deleted}, unchanged ${counts.unchanged}, reported ${counts.reported}, failed ${counts.failed}, left ${counts.left}`
+		`#${channel}: updated ${counts.updated}, deleted ${counts.deleted}, unchanged ${counts.unchanged}, reported ${counts.reported}, failed ${counts.failed}, left ${counts.left}${counts.skipped > 0 ? `, repositories skipped ${counts.skipped}` : ""}`
 	);
 	return { status: counts.failed > 0 ? "fail" : "ok", counts };
 }

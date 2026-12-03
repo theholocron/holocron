@@ -9,6 +9,8 @@ export interface RunSyncPrsInput {
 	context: RuntimeContext;
 	/** Make the changes without asking (a scheduled run needs it). */
 	yes?: boolean;
+	/** Only these repositories (`owner/name`); empty or absent means this one and every one the forum has posts of. */
+	repos?: string[];
 	/** The `notifications` provider to use, when several are configured. */
 	provider?: string;
 	/** Builds the loader; tests pass one. */
@@ -37,6 +39,8 @@ export interface SyncPrsCounts {
 	failed: number;
 	/** Posts not reached because a service rate limited the run; the next run continues. */
 	left: number;
+	/** Repositories whose pull requests could not be read (404 or 403), left alone with one row each. */
+	skipped: number;
 }
 
 /** What a run did. */

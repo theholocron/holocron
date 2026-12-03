@@ -26,6 +26,7 @@ import { runSyncPrs } from "./run-sync-prs.js";
 
 const NOW = new Date("2026-12-01T12:00:00Z");
 const REPO = "theholocron/holocron";
+const OTHER = "theholocron/other";
 const LAYOUT: NotificationsLayout = {
 	categories: [{ name: "DEV", channels: [{ name: "prs", kind: "forum", feeds: { prs: true } }] }],
 };
@@ -311,14 +312,13 @@ describe("runSyncPrs", () => {
 		expect(f.notifications.updateDiscussion).not.toHaveBeenCalled();
 	});
 
-	it("ignores another repository's posts, a key that is no pull request and an excluded author", async () => {
-		const other = { url: "u", key: "theholocron/other#1", state: "draft" };
+	it("ignores a key that is no pull request and an excluded author", async () => {
 		const odd = { url: "u", key: `${REPO}#abc`, state: "draft" };
 		const mine = inStep(state(1), { state: "draft" }).post;
 		const f = fakes({
 			layout: layoutWith({ exclude: { authors: ["LUKE"] } }),
 			open: [1],
-			posts: [other, odd, mine],
+			posts: [odd, mine],
 		});
 		const { counts } = await run(f).promise;
 		expect(counts).toMatchObject({ updated: 0, unchanged: 0, reported: 0 });
@@ -326,10 +326,133 @@ describe("runSyncPrs", () => {
 		expect(f.notifications.updateDiscussion).not.toHaveBeenCalled();
 	});
 
-	it("skips a repository that feeds.prs.exclude leaves out", async () => {
+	it("skips the run when feeds.prs.exclude leaves every repository out", async () => {
 		const f = fakes({ layout: layoutWith({ exclude: { repos: [REPO] } }) });
-		expect((await run(f).promise).status).toBe("skip");
+		const r = run(f);
+		expect(await r.promise).toMatchObject({ status: "skip", reason: expect.stringContaining("every repository") });
 		expect(f.source.listPullRequests).not.toHaveBeenCalled();
+	});
+
+	it("keeps the posts of other repositories in step too, in order, and says their CI is the aggregate's", async () => {
+		const a = state(1, { repo: OTHER });
+		const b = state(2);
+		const pa = inStep(a, { state: "ready" });
+		const pb = inStep(b, { state: "ready" });
+		resolveRequiredChecks.mockResolvedValue({
+			required: { expected: ["typecheck"], statuses: [] },
+			from: "config",
+		});
+		const f = fakes({
+			posts: [pa.post, pb.post],
+			messages: { [pa.post.key!]: pa.messages, [pb.post.key!]: pb.messages },
+			source: {
+				listPullRequests: vi.fn(async (_s: string, repo?: string) => [{ number: repo === OTHER ? 1 : 2 }]),
+				readPullRequestState: vi.fn(async (n: number, repo?: string) => state(n, { repo })),
+			} as unknown as Partial<Source>,
+		});
+		const r = run(f, {
+			loaded: { resolved: { name: "holocron", ci: { aggregate: "none" } } } as unknown as LoadedConfig,
+		});
+		const { counts } = await r.promise;
+		expect(counts).toMatchObject({ updated: 2, failed: 0 });
+		expect(vi.mocked(f.source.listPullRequests!).mock.calls.map((c) => c[1])).toEqual([REPO, OTHER]);
+		expect(f.source.readPullRequestState).toHaveBeenCalledWith(2, REPO, { expected: ["typecheck"], statuses: [] });
+		expect(f.source.readPullRequestState).toHaveBeenCalledWith(1, OTHER, undefined);
+		expect(f.notifications.updateDiscussion).toHaveBeenCalledWith("prs", `${OTHER}#1`, { state: "in review" });
+		expect(r.text()).toMatch(/theholocron\/other\s+its required checks are not read/);
+	});
+
+	it("leaves out an excluded repository's posts but keeps judging the others", async () => {
+		const pa = inStep(state(1, { repo: OTHER }), { state: "ready" });
+		const pb = inStep(state(2, { repo: "theholocron/skipped" }), { state: "ready" });
+		const f = fakes({
+			layout: layoutWith({ exclude: { repos: [REPO, "theholocron/skipped"] } }),
+			posts: [pa.post, pb.post],
+			messages: { [pa.post.key!]: pa.messages },
+			source: {
+				listPullRequests: vi.fn(async () => [{ number: 1 }]),
+				readPullRequestState: vi.fn(async (n: number, repo?: string) => state(n, { repo })),
+			} as unknown as Partial<Source>,
+		});
+		await run(f).promise;
+		expect(vi.mocked(f.source.listPullRequests!).mock.calls.map((c) => c[1])).toEqual([OTHER]);
+	});
+
+	it("takes only the repositories --repo names, even one with no posts, and says nothing of one with nothing", async () => {
+		const pa = inStep(state(1, { repo: OTHER }), { state: "ready" });
+		const pb = inStep(state(2), { state: "ready" });
+		const f = fakes({
+			posts: [pa.post, pb.post],
+			source: { listPullRequests: vi.fn(async () => []) } as unknown as Partial<Source>,
+		});
+		const r = run(f, { repos: ["theholocron/empty", OTHER] });
+		await r.promise;
+		expect(vi.mocked(f.source.listPullRequests!).mock.calls.map((c) => c[1])).toEqual(["theholocron/empty", OTHER]);
+		expect(r.text()).not.toContain("theholocron/empty  ");
+		expect(f.source.readPullRequestState).toHaveBeenCalledTimes(1);
+	});
+
+	it("skips a repository whose pull requests cannot be read with one row, and goes on with the rest", async () => {
+		const posts = [1, 2, 3].map((n) => inStep(state(n, { repo: OTHER }), { state: "ready" }).post);
+		const mine = inStep(state(4), { state: "ready" });
+		const f = fakes({
+			posts: [...posts, mine.post],
+			messages: { [mine.post.key!]: mine.messages },
+			source: {
+				listPullRequests: vi.fn(async (_s: string, repo?: string) => {
+					if (repo === OTHER) throw new ProviderApiError("Not Found", 404, "{}");
+					return [{ number: 4 }];
+				}),
+			} as unknown as Partial<Source>,
+		});
+		const r = run(f);
+		const { status, counts } = await r.promise;
+		expect(status).toBe("ok");
+		expect(counts).toMatchObject({ updated: 1, skipped: 1, failed: 0 });
+		expect(r.lines.filter((l) => l.includes(OTHER) && l.includes("cannot be read with this token"))).toHaveLength(
+			1
+		);
+		expect(r.text()).toContain("repositories skipped 1");
+		const forbidden = fakes({
+			posts,
+			source: {
+				listPullRequests: vi.fn(async () => Promise.reject(new ProviderApiError("Forbidden", 403, "{}"))),
+			} as unknown as Partial<Source>,
+		});
+		expect((await run(forbidden).promise).counts).toMatchObject({ skipped: 2 });
+	});
+
+	it("fails a repository whose pull requests error otherwise, and goes on", async () => {
+		const f = fakes({
+			posts: [inStep(state(1, { repo: OTHER })).post],
+			source: {
+				listPullRequests: vi.fn(async (_s: string, repo?: string) => {
+					if (repo === OTHER) throw new Error("boom");
+					return [];
+				}),
+			} as unknown as Partial<Source>,
+		});
+		const r = run(f);
+		const { status, counts } = await r.promise;
+		expect(status).toBe("fail");
+		expect(counts).toMatchObject({ failed: 1, skipped: 0 });
+		expect(r.text()).toContain("reading its pull requests: boom");
+	});
+
+	it("stops listing at a rate limit and counts the posts of the repositories not reached", async () => {
+		const limit = new ProviderApiError("Too Many Requests", 429, "{}");
+		const f = fakes({
+			posts: [inStep(state(1, { repo: OTHER })).post, inStep(state(2, { repo: "theholocron/zed" })).post],
+			source: {
+				listPullRequests: vi.fn(async (_s: string, repo?: string) => {
+					if (repo === OTHER) throw limit;
+					return [];
+				}),
+			} as unknown as Partial<Source>,
+		});
+		const { counts } = await run(f).promise;
+		expect(counts).toMatchObject({ left: 2, failed: 0 });
+		expect(f.source.listPullRequests).toHaveBeenCalledTimes(2);
 	});
 
 	it("uses the required checks when the repo posts no aggregate", async () => {
