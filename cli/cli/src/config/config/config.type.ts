@@ -498,6 +498,14 @@ export interface RepoConfig {
 	views?: Record<string, RepoView>;
 	/** The deployment Environments `holocron setup` makes, with their reviewers (#2674). */
 	environments?: RepoEnvironment[];
+	/**
+	 * Branches other than the default one that `holocron setup` protects (#2894, spec `tech-protected-branches`): the
+	 * prerelease branch of a `main`/`alpha` split, a long-lived release branch. Plain branch names, none by default, each
+	 * once and no wildcard. Each gets a ruleset `holocron-branch-<name>` with the default branch's rules, required checks
+	 * and bypass; `holocron doctor repo` compares each. Only with a `protection` preset. A branch is never unprotected by
+	 * leaving it out: setup deletes no ruleset.
+	 */
+	protectedBranches?: string[];
 }
 
 /** An application in the repo. */

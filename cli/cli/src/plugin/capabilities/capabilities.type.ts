@@ -148,6 +148,8 @@ export interface SourceRulesetDetail {
 	ruleTypes: string[];
 	/** The status check contexts the ruleset requires. */
 	requiredChecks: string[];
+	/** The refs it applies to (`ref_name.include`: `~DEFAULT_BRANCH`, or `refs/heads/<name>`); left out when not reported. */
+	includes?: string[];
 	/**
 	 * For each required context that names a source app, that app's integration id (GitHub's `integration_id`). A context
 	 * that any app may satisfy has no entry; the field is left out when no context names one.

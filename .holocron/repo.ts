@@ -41,6 +41,10 @@ export default {
 	// who starts a deploy may approve it, because the maintainer is the only reviewer.
 	// `sentinel-preview` has no reviewer: the preview deploy runs by itself after an `alpha` release, and the Environment
 	// only holds that instance's own Vercel token, written from the `preview` layer by `holocron sync secrets --env preview`.
+	// Branches besides the default one that `holocron setup` protects (#2894): `alpha` is the prerelease branch, so it
+	// gets a ruleset `holocron-branch-alpha` with the default branch's rules, required checks and bypass, and
+	// `holocron doctor repo` compares it. Plain names only; the default branch is always protected.
+	protectedBranches: ["alpha"],
 	environments: [
 		{
 			name: "sentinel-production",

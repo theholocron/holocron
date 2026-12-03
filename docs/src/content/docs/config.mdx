@@ -130,6 +130,10 @@ export default defineConfig({
       { name: "sentinel-production", reviewers: [{ type: "User", id: 5769156 }], preventSelfReview: false },
     ],
 
+    // Branches besides the default one that `holocron setup` protects (#2894): a ruleset `holocron-branch-<name>` each,
+    // with the default branch's rules, required checks and bypass. Plain names, none by default, no wildcard.
+    protectedBranches: ["alpha"],
+
     // GitHub org-level custom properties synced by `holocron setup`.
     properties: {
       lifecycle: "active", // "active" | "experimental" | "deprecated"

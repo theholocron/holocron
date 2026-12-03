@@ -6,6 +6,9 @@ import type { SetupStepResult } from "./run-step/index.js";
 /** The name of the ruleset `holocron setup` makes for the default branch. */
 export const RULESET_NAME = "holocron-default-branch";
 
+/** The name of the ruleset `setup` makes for one more protected branch (`repo.protectedBranches`, #2894). */
+export const branchRulesetName = (branch: string): string => `holocron-branch-${branch}`;
+
 export function buildClassicProtectionPayload(requiredChecks: string[] = []): Record<string, unknown> {
 	return {
 		required_status_checks: requiredChecks.length > 0 ? { strict: false, contexts: requiredChecks } : null,
@@ -24,10 +27,13 @@ export function buildClassicProtectionPayload(requiredChecks: string[] = []): Re
 /**
  * The ruleset `setup` writes. `pins` maps a required context to the integration id of the one GitHub App whose check
  * may satisfy it (written as `integration_id` on that entry); a context with no entry may be satisfied by any app.
+ * With `branch` it is the ruleset of that one branch (`repo.protectedBranches`): the same rules, required checks and
+ * bypass, under `branchRulesetName()`, aimed at `refs/heads/<branch>` instead of the default branch.
  */
 export function buildRulesetPayload(
 	requiredChecks: string[] = [],
-	pins: Readonly<Record<string, number>> = {}
+	pins: Readonly<Record<string, number>> = {},
+	branch?: string
 ): Record<string, unknown> {
 	const rules: Record<string, unknown>[] = [
 		{ type: "deletion" },
@@ -61,13 +67,15 @@ export function buildRulesetPayload(
 		});
 	}
 	return {
-		name: RULESET_NAME,
+		name: branch === undefined ? RULESET_NAME : branchRulesetName(branch),
 		target: "branch",
 		enforcement: "active",
 		// Repository admins (role 4) can bypass — required for semantic-release
 		// and other automation that pushes directly to the default branch.
 		bypass_actors: [{ actor_id: 4, actor_type: "RepositoryRole", bypass_mode: "always" }],
-		conditions: { ref_name: { include: ["~DEFAULT_BRANCH"], exclude: [] } },
+		conditions: {
+			ref_name: { include: [branch === undefined ? "~DEFAULT_BRANCH" : `refs/heads/${branch}`], exclude: [] },
+		},
 		rules,
 	};
 }
@@ -79,7 +87,8 @@ export async function upsertBranchProtection(
 	source: Source,
 	dryRun: boolean,
 	requiredChecks: string[],
-	pins: Readonly<Record<string, number>> = {}
+	pins: Readonly<Record<string, number>> = {},
+	protectedBranches: readonly string[] = []
 ): Promise<SetupStepResult> {
 	const step = `upsert ruleset ${RULESET_NAME}`;
 	if (dryRun) return { capability: "source", step, status: "dry-run" };
@@ -108,8 +117,10 @@ export async function upsertBranchProtection(
 	// Attempt 2: classic branch protection (free-plan fallback)
 	try {
 		const repo = await source.getRepo();
-		await source.protectBranch(repo.defaultBranch, buildClassicProtectionPayload(requiredChecks));
-		return { capability: "source", step, status: "ok", message: `classic protection on ${repo.defaultBranch}` };
+		const branches = [repo.defaultBranch, ...protectedBranches];
+		for (const branch of branches)
+			await source.protectBranch(branch, buildClassicProtectionPayload(requiredChecks));
+		return { capability: "source", step, status: "ok", message: `classic protection on ${branches.join(", ")}` };
 	} catch (err) {
 		if (err instanceof ProviderApiError && err.status === 403) {
 			return {

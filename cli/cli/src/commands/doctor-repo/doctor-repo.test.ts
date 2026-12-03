@@ -972,3 +972,127 @@ describe("doctor repo — issue Types", () => {
 		expect(row.problems[0]).toContain("Epic");
 	});
 });
+
+describe("doctor repo — protected branches", () => {
+	const DEFAULT = { id: 7, name: "holocron-default-branch", enforcement: "active" as const };
+	const ALPHA = { id: 8, name: "holocron-branch-alpha", enforcement: "active" as const };
+	const balanced = loadedWith({ repo: { protection: "balanced", protectedBranches: ["alpha"] } });
+	const RULES = ["deletion", "non_fast_forward", "pull_request"];
+	const sourceWith = (detail: Record<string, unknown>, rulesets: unknown[] = [DEFAULT, ALPHA]) => ({
+		listLabels: async () => labels(),
+		getSecurity: async () => ALL_ON,
+		getProperties: async () => ({}),
+		listRulesets: async () => rulesets,
+		getRulesetDetail: async (id: number) =>
+			id === ALPHA.id
+				? {
+						name: ALPHA.name,
+						enforcement: "active",
+						ruleTypes: RULES,
+						requiredChecks: [],
+						includes: ["refs/heads/alpha"],
+						...detail,
+					}
+				: { name: DEFAULT.name, enforcement: "active", ruleTypes: RULES, requiredChecks: [] },
+	});
+	const row = (report: { rows: CheckRow[] }) => byId(report.rows, "repo-protected-branch-alpha");
+
+	it("is no row without the list or without a protection preset", async () => {
+		const none = await run(loadedWith({ repo: { protection: "balanced" } }), sourceWith({}));
+		expect(none.report.rows.map((r) => r.id).join()).not.toContain("protected-branch");
+		const noPreset = await run(loadedWith({ repo: { protectedBranches: ["alpha"] } }), sourceWith({}));
+		expect(noPreset.report.rows.map((r) => r.id).join()).not.toContain("protected-branch");
+	});
+
+	it("passes when the ruleset is what setup writes", async () => {
+		const { report } = await run(balanced, sourceWith({}));
+		expect(row(report).status).toBe("ok");
+	});
+
+	it("passes when the provider does not report the refs", async () => {
+		const { report } = await run(balanced, sourceWith({ includes: undefined }));
+		expect(row(report).status).toBe("ok");
+	});
+
+	it("says the ruleset is missing", async () => {
+		const { report } = await run(balanced, sourceWith({}, [DEFAULT]));
+		expect(row(report).problems).toEqual(["missing ruleset holocron-branch-alpha"]);
+	});
+
+	it("names a ruleset that is not active, aims at another branch or lacks a rule", async () => {
+		const { report } = await run(
+			balanced,
+			sourceWith({ enforcement: "evaluate", ruleTypes: ["deletion"], includes: ["~DEFAULT_BRANCH"] })
+		);
+		const problems = row(report).problems;
+		expect(problems).toContain('ruleset enforcement: declared "active", found "evaluate"');
+		expect(problems).toContain(
+			"ruleset holocron-branch-alpha applies to ~DEFAULT_BRANCH, expected refs/heads/alpha"
+		);
+		expect(problems).toContain("missing ruleset rule non_fast_forward");
+		const empty = await run(balanced, sourceWith({ includes: [] }));
+		expect(row(empty.report).problems[0]).toMatch(/applies to no branch/);
+	});
+
+	it("compares the required checks and the pins of a strict preset", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "doctor-protected-"));
+		mkdirSync(join(dir, "ci"));
+		writeFileSync(join(dir, "ci", "package.json"), JSON.stringify({ name: "@theholocron/ci" }));
+		const strict = loadedWith({
+			tasks: ["verification.unitTests"],
+			ci: { pin: { integrationId: 42 } },
+			repo: { protection: "strict", protectedBranches: ["alpha"] },
+		});
+		const { report } = await run(strict, sourceWith({ requiredChecks: ["Old / Check"] }), dir);
+		rmSync(dir, { recursive: true, force: true });
+		const problems = row(report).problems;
+		expect(problems).toContain("missing ruleset rule required_status_checks");
+		expect(problems).toContain("stale context Old / Check (not in the derived required checks)");
+		expect(problems).toContain("ci / Required checks is not pinned (declared app 42; any app may satisfy it)");
+	});
+
+	it("passes a pin the ruleset holds, and names a second ref or another branch's ref", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "doctor-protected-pin-"));
+		mkdirSync(join(dir, "ci"));
+		writeFileSync(join(dir, "ci", "package.json"), JSON.stringify({ name: "@theholocron/ci" }));
+		const strict = loadedWith({
+			tasks: ["verification.unitTests"],
+			ci: { pin: { integrationId: 42 } },
+			repo: { protection: "strict", protectedBranches: ["alpha"] },
+		});
+		const required = [DCO_CHECK, "ci / Required checks"];
+		const full = {
+			ruleTypes: [...RULES, "required_status_checks"],
+			requiredChecks: required,
+			requiredCheckSources: { "ci / Required checks": 42 },
+		};
+		const { report } = await run(
+			strict,
+			sourceWith({ ...full, includes: ["refs/heads/alpha", "refs/heads/next"] }),
+			dir
+		);
+		rmSync(dir, { recursive: true, force: true });
+		expect(row(report).problems).toEqual([
+			"ruleset holocron-branch-alpha applies to refs/heads/alpha, refs/heads/next, expected refs/heads/alpha",
+		]);
+		const other = await run(balanced, sourceWith({ includes: ["refs/heads/next"] }));
+		expect(row(other.report).problems[0]).toMatch(/applies to refs\/heads\/next/);
+	});
+
+	it("skips when rulesets are not available and fails on another error", async () => {
+		const forbidden = await run(balanced, {
+			...sourceWith({}),
+			listRulesets: async () => {
+				throw new ProviderApiError("no", 403);
+			},
+		});
+		expect(row(forbidden.report).status).toBe("skip");
+		const broken = await run(balanced, {
+			...sourceWith({}),
+			listRulesets: async () => {
+				throw new ProviderApiError("boom", 500);
+			},
+		});
+		expect(row(broken.report).status).toBe("fail");
+	});
+});

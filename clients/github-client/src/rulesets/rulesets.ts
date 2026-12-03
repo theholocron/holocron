@@ -15,6 +15,8 @@ export interface GitHubRuleset {
 export interface GitHubRulesetDetail extends GitHubRuleset {
 	/** What the ruleset applies to, e.g. `branch`. */
 	target?: string;
+	/** Which refs it applies to (`ref_name.include`: `~DEFAULT_BRANCH` or `refs/heads/<name>`). */
+	conditions?: { ref_name?: { include?: string[]; exclude?: string[] } };
 	/** Each rule has a `type`; some carry `parameters`. */
 	rules?: Array<{ type: string; parameters?: Record<string, unknown> }>;
 }

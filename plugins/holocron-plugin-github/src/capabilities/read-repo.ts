@@ -47,6 +47,7 @@ export function toRulesetDetail(data: GitHubRulesetDetail): SourceRulesetDetail 
 		enforcement: data.enforcement as SourceRulesetDetail["enforcement"],
 		ruleTypes: rules.map((r) => r.type),
 		requiredChecks: entries.map((c) => String(c.context)),
+		...(data.conditions?.ref_name?.include ? { includes: data.conditions.ref_name.include } : {}),
 		...(Object.keys(sources).length > 0 ? { requiredCheckSources: sources } : {}),
 	};
 }

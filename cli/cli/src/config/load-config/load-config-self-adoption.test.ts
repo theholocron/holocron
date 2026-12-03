@@ -88,7 +88,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 
 	it("keeps defaultBranch, tasks, protection, properties and the other providers inline", async () => {
 		const raw = await rawConfig();
-		expect(raw.repo.defaultBranch).toBe("alpha");
+		expect(raw.repo.defaultBranch).toBe("main");
 		// `protection` and `properties` come from the preset spread, still in this file's evaluated export.
 		expect(raw.repo).toHaveProperty("protection");
 		expect(raw.repo).toHaveProperty("properties");
@@ -106,7 +106,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		expect(options.layout?.webhookAvatar).toBe(".holocron/media/webhook-avatar.png");
 		const repo = resolved.repo as Record<string, unknown>;
 		for (const key of MOVED_REPO_KEYS) expect(repo[key]).toBeDefined();
-		expect(repo.defaultBranch).toBe("alpha");
+		expect(repo.defaultBranch).toBe("main");
 	});
 
 	it("relays Sentinel's failed Vercel builds, scoped to the project Sentinel's own config names (#2519)", async () => {
@@ -634,6 +634,14 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			{ name: "sentinel-preview" },
 		]);
 		(expected as { repo: { environments?: unknown } }).repo.environments = resolved.repo?.environments;
+		// And (#2894): the default branch is `main` since 5.0.0, where the snapshot says `alpha`.
+		expect((expected as { repo: { defaultBranch?: unknown } }).repo.defaultBranch).toBe("alpha");
+		(expected as { repo: { defaultBranch?: unknown } }).repo.defaultBranch = "main";
+		// And (#2894): `alpha`, the prerelease branch, is protected with the default branch's rules.
+		expect((expected as { repo: { protectedBranches?: unknown } }).repo.protectedBranches).toBeUndefined();
+		expect(resolved.repo?.protectedBranches).toEqual(["alpha"]);
+		(expected as { repo: { protectedBranches?: unknown } }).repo.protectedBranches =
+			resolved.repo?.protectedBranches;
 		// And (#2733): the saved views of the Issues page are new since the snapshot.
 		expect(Object.keys(resolved.repo?.views ?? {})).toContain("blocked");
 		expect(Object.keys(resolved.repo?.views ?? {})).toEqual(
