@@ -1,0 +1,65 @@
+---
+title: "doctor environments"
+description: Check that the deployment environments the config relies on exist. Read-only.
+---
+
+```bash
+holocron doctor environments
+```
+
+Compares the environments the config relies on with the ones the `environments` provider holds, and prints one row. It changes nothing and exits non-zero while an expected environment is missing.
+
+[`setup`](/holocron/commands/setup/) creates the environments `repo.environments` declares, and a secret can only be set on an environment that exists ([`new secret --scope env=<name>`](/holocron/commands/new-secret/)). A missing environment is otherwise found when a deploy job or that command fails. A repository that declares none, and names none in `repo.secrets.environments`, has nothing to check: the row says `none declared`.
+
+```text
+  ✗ environments exist  2 problem(s)
+      - missing environment sentinel-production
+      - missing environment qa
+
+0 ok, 1 fail, 0 skipped
+```
+
+## What must exist
+
+| Environment                              | Why it is expected                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------- |
+| each entry of `repo.environments`        | the config declares it, with the protection it should have             |
+| each name in `repo.secrets.environments` | a secret is declared for it, and it can only be set on an existing one |
+
+An environment that exists but is not expected is never a problem. Names are compared without regard to case.
+
+**Environments nothing declares.** When the provider holds an environment that is neither declared nor named, the run adds an information row (shown as skipped, never a failure) that lists them, so one that is no longer used gets noticed:
+
+```text
+  - environments nothing declares  2 not declared: staging, github-pages
+```
+
+`setup` never deletes an environment, so deleting one is by hand (`gh api -X DELETE repos/<owner>/<repo>/environments/<name>`, which also removes its secrets and variables). An environment that exists on purpose with no declaration (a job posts its deployments to it through the deployments API, or GitHub makes it, like `github-pages`) goes in `doctor.manualEnvironments` (names only, beside `doctor.manualSecrets`) and is left out of the list:
+
+```ts
+doctor: { manualEnvironments: ["github-pages", "wiki (Preview)"] },
+```
+
+A repository that declares no environment and names none has nothing that can fail, so the first row says `none declared`; the provider is still read for the list, and one that cannot be read (no token, no provider) leaves that row alone.
+
+**Declared protection** (`repo.environments`, #2674). For an Environment the config declares, the row also compares what the declaration writes: the required reviewers (a missing one is a problem, and so is one the config does not declare), the wait timer and "prevent self-review". A setting the declaration leaves out is not compared. A job that names the Environment waits for its reviewers, so a gate someone removed in the settings page shows up here:
+
+```text
+  ✗ environments exist  1 problem(s)
+      - sentinel-production: required reviewers lack User:5769156
+```
+
+`holocron setup` writes the declared settings (`upsertEnvironment`), so the fix is to run it. Branch rules are not compared.
+
+## Skips
+
+- **Nothing declared in `repo.environments`, and none named in `repo.secrets.environments`**: the row says `none declared`, whether or not there is a provider, since `setup` would create nothing.
+- **No provider, but some are declared or named**: a **skip** with the reason (or, if the plugin could not load, why).
+- **The provider has no token for the read**: a skip with the message.
+- Any other error from the provider fails the row with its message.
+
+## Authentication
+
+The read uses the same token as `setup`'s environment step (`github.admin`, with environments read access).
+
+Related: [`doctor secrets`](/holocron/commands/doctor-secrets/), [`doctor`](/holocron/commands/doctor/).

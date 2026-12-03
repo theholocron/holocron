@@ -3,8 +3,8 @@ title: Neon Plugin
 description: Implements the storage capability against Neon's serverless Postgres REST API.
 ---
 
-import { PluginHeader, Installation, CapabilitiesTable } from "@theholocron/components-doc";
-import { getPlugins } from "@theholocron/registry-doc";
+import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
+import { getPlugins } from "../../../lib/registry.ts";
 
 <PluginHeader entry={getPlugins()["holocron-plugin-neon"]} capability="storage" />
 
@@ -17,17 +17,13 @@ import { getPlugins } from "@theholocron/registry-doc";
 ```ts
 providers: {
   storage: ["neon", {
-    // Required: Neon project id
+    // Neon project id; the `storage` capability needs it
     projectId: "aged-bar-12345678",
   }],
 }
 ```
 
-### Options
-
-| Option      | Required | Description                                          |
-| ----------- | -------- | ---------------------------------------------------- |
-| `projectId` | Yes      | Neon project id (found in the Neon dashboard or API) |
+`holocron provider neon whoami` and `holocron provider neon token --env <layer>` need no project and run with no Neon block in the config.
 
 ## Authentication
 
@@ -36,7 +32,7 @@ providers: {
 3. Click **Generate new API key**, give it a name, and copy the key
 
 ```bash
-holocron auth set neon <api-key>
+holocron new token neon <api-key>
 ```
 
 Or via env var:
@@ -44,6 +40,24 @@ Or via env var:
 ```bash
 export HOLOCRON_NEON_API_KEY=<api-key>
 ```
+
+## Who the key is, and making a new one
+
+`holocron provider neon whoami` shows whose key is in use (`GET /users/me`) and what the plugin declares for it (held in
+`local` and `dev`). Neon has no call that describes the key in use, so the expiry and age rows say the provider does not
+expose them.
+
+`holocron provider neon token --env <layer>` makes a personal API key through `POST /api_keys` with the key already
+resolved, and hands the value to the private import file (never printed). It refuses a layer the plugin does not declare
+(`prod`, `ci`). Neon cannot limit a key by permission or give it an expiry, so the new key reaches everything the user
+does; the run says so and names the old key to revoke in the Neon console.
+
+## Revoking a key
+
+`holocron provider neon revoke <id>` deletes a personal API key through `DELETE /api_keys/{key_id}`, with the id that
+`token` printed. A key Neon does not have is reported as already gone, not a failure. Neon has no call that says which
+key a request is made with, so the plugin cannot refuse the key it is using: do not revoke the key the run resolves, or
+the next call fails. Anything still using the revoked key stops working.
 
 ## What `storage` provides
 
@@ -64,4 +78,6 @@ NEON_URL=$(holocron storage get-connection-string preview)
 holocron storage reset-branch --branch preview --from main
 ```
 
-These operations are run programmatically via the `storage` capability — commands like `secrets sync` can use the storage plugin to set `DATABASE_URL` env vars on deployment platforms.
+These operations are run programmatically via the `storage` capability — commands like `sync secrets` can use the storage plugin to set `DATABASE_URL` env vars on deployment platforms.
+
+The full [API reference](/holocron/plugins/holocron-plugin-neon/api/readme/) is generated from the package's TSDoc comments.

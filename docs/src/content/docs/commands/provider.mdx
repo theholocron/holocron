@@ -1,0 +1,159 @@
+---
+title: "provider"
+description: Set up or check what only one provider has, from its own block of holocron.config.
+---
+
+```bash
+holocron provider                                   # list the providers that offer setup, doctor, whoami or token
+holocron provider <name>                            # list what one provider offers
+holocron provider <name> doctor                     # compare the provider's block with the provider (read-only)
+holocron provider <name> setup [--dry-run] [--yes]  # make what the block declares
+holocron provider <name> whoami                     # who the provider's token is and when it expires (read-only)
+holocron provider <name> token --env <layer> [--name <name>] [--expires-in <days>] [--yes]  # make a token through its API
+holocron provider <name> revoke <token-id> [--yes]    # delete a token through its API (irreversible: asks first)
+holocron provider <name> doctor --with <file or key=value>...  # a provider the config does not name
+```
+
+Some things exist in one vendor only: a Linear team's auto-close, a Discord server's roles. They have no provider-neutral vocabulary, so they do not belong in [`setup project`](/holocron/commands/project/) or [`setup notifications`](/holocron/commands/setup-notifications/), which keep their neutral templates and layouts. `provider` is the command that names the provider, so the generic ones stay generic.
+
+A plugin offers them by returning a `setup`, a `doctor` or a `whoami` from `createPlugin`, next to its `capabilities` and `probes`. `holocron provider` lists the configured providers that did; one with none is not listed. Both read the provider's own options in `holocron.config` (for Linear, the block under the `issues` entry), never flags only.
+
+A provider only a workspace package names (`vercel`, which `apps/sentinel` uses for its `deployment` while the root deploys with Cloudflare) is found too: `provider` reads the packages' own `holocron.config` files the way [`probe`](/holocron/commands/probe/) does, lists the provider, and loads it with the options that package gave it. So `holocron provider vercel whoami` needs no `--with`. The root config's providers win, and nothing is written to any config.
+
+A provider the config names under more than one capability (Linear under both `issues` and `projects`) takes its options from the **first** of those entries in the config's `providers`. Put the full block, with the labels, project and automation, in that first entry, or give it with [`--with`](#a-provider-that-is-not-in-the-config).
+
+## A provider that is not in the config
+
+`--with` runs a provider the config does not name, with its options given on the command line, and changes nothing in the config. Each value is a `key=value` pair (text, the syntax of [`migrate`](/holocron/commands/migrate/)'s `linear:team=ENG`) or the path of a file, and the flag repeats:
+
+```bash
+holocron provider linear doctor --with team=ENG --with linear-trial.json
+holocron provider linear setup --with linear-trial.json --dry-run
+```
+
+- **A file** is `.json`, or `.ts`, `.js`, `.mjs` or `.cjs` with the options object as its default export, relative to the working directory. It holds what the provider's block would hold: lists and nested objects are fine. Names only, never a token.
+- **Later values win**, one top-level key at a time; a nested object in a later value replaces the earlier one whole.
+- **Where the config does name the provider**, its first entry's options are the base and `--with` goes over them.
+- **The options are checked as the config's are**, by the plugin's own parser, so a wrong shape is a `ConfigError` naming the path (the path reads as it would in the config, for example `providers.issues.labels`).
+- **The plugin package must still resolve** from where you run the command, as for every command that calls a provider; otherwise you get the same message about running it from a repo that has the plugin packages.
+- **The token** comes from the usual chain or `--token`, so a one-off admin key can be passed for one command (`--token linear=<KEY>`). It is never printed.
+
+## `provider <name> doctor`
+
+Read-only. One row per declared setting, printed through the same renderer as every `doctor <capability>`: `ok`, `fail` (with a line per difference) or `skipped`, then `N ok, N fail, N skipped`. Exit code 1 if any row fails. A block that declares nothing is one skipped row.
+
+## `provider <name> whoami`
+
+Read-only, and it asks nothing. One row per fact about the token the provider would use (`--token`, the environment, `.env`, a `credentials` provider or the keyring, as for every command):
+
+- **`identity`**: who the vendor says the token belongs to (`user @ me@example.com`), or why it refused it. A refused token fails the run.
+- **`expiry` and `age`**: when the token stops working and how old it is, judged by the rotation policy the plugin declares for the token (90 days, warning 14 days ahead, unless it says otherwise). A vendor that does not say gets one skipped `rotation` row, and a token that cannot read its own description (a Cloudflare account or zone token cannot) is a skipped row too, never a failure.
+- **`permissions`**: what the plugin _declares_ each layer's token needs and must not have (`PluginToken.expect`), with the probe that proves it against the vendor (`holocron probe <provider> token --environment <layer>`). A vendor's API rarely says what a token may do, so this row is the declaration, not something read from the vendor, and it is always skipped.
+
+The token's value is never printed. `whoami` is built with `whoamiAction()` from `@theholocron/cli`, which takes the plugin's `verifyToken`, its `tokens` and an optional reader for the lifetime. Every plugin that holds a token offers it; `bruno` and `obsidian` use none.
+
+## `provider <name> token`
+
+Makes a token through the provider's own API and hands it to the private import file. Tokens used to be made by hand: a visit to the vendor's page for each plugin and each layer. [`new token`](/holocron/commands/new-token/) is a different command: it stores a token you already have in the keyring.
+
+```bash
+holocron provider cloudflare token --env ci --dry-run   # what it would make; nothing is called
+holocron provider cloudflare token --env ci             # asks, makes the token, waits for the import
+holocron provider cloudflare whoami                     # check the new one (once it is in place)
+```
+
+1. **Asks the provider to make the token**, named `holocron-<provider>-<layer>-<yyyymmdd>` unless `--name` says otherwise. It asks first unless `--yes` or `--dry-run`; without a terminal it refuses to run without one of them.
+2. **Scopes it by the declaration.** What a token may do comes from the plugin's own `tokens` declaration for the layer (`PluginToken.expect`), not from a flag. A layer the plugin declares no permissions for is refused and nothing is made: a token with no declared scope is never made. A vendor that cannot scope a token says so in a note under the row.
+3. **Hands the value over, and never shows it.** The value goes to `.holocron/.private/.credentials` (mode 0600, never overwritten, git must ignore it, deleted once you have imported it into the layer's 1Password Environment). It is not printed, logged or returned, and the output is scrubbed of it. If the hand-off fails after the token exists, the row names the token's id: its value cannot be shown again, so delete it at the vendor and run the command again.
+4. **Revokes nothing itself** (the old one goes with [`revoke`](#provider-name-revoke)). After the import, send the value where it runs with `holocron sync secrets --env <layer>` (or `holocron sync <app> --env <layer>`), then delete the token it replaces at the vendor.
+
+A token expires after the rotation the plugin declares for it (90 days unless the plugin says otherwise), or after `--expires-in` days, where the vendor enforces an expiry. A provider that cannot mint is a failing row that names `new token`; a plugin adds minting by returning `mintToken` from `createPlugin`. The provider is found the way `whoami` finds it, including one only a workspace package names.
+
+| Provider     | How                    | Scoped by the declaration                                                  | The calling token needs |
+| ------------ | ---------------------- | -------------------------------------------------------------------------- | ----------------------- |
+| `cloudflare` | `POST /user/tokens`    | yes: the layer's `required` permissions, on the account (and its zones)    | `API Tokens: Edit`      |
+| `vercel`     | `POST /v3/user/tokens` | no: Vercel cannot limit an account token by permission, and a note says so | any account token       |
+
+Both need a more powerful token than the one they make: the one the command resolves (`--token`, the environment, `.env`, the keyring) is that bootstrap token, held on a maintainer's machine and never in `ci`. It stays manual.
+
+Not verified against the live APIs: that Cloudflare accepts the policy built from the declaration (its permission group names are looked up in `GET /user/tokens/permission_groups`, and a name that is not there stops the run naming the near ones) and that Vercel returns the value in `bearerToken` once.
+
+## `provider <name> revoke`
+
+```bash
+holocron provider <name> revoke <token-id> --dry-run   # what it would delete; nothing is called
+holocron provider <name> revoke <token-id>             # asks, then deletes the token at the vendor
+```
+
+Deletes a token through the provider's own API: the last step of a rotation, after [`token`](#provider-name-token) made the replacement, you imported it and `sync secrets` sent it where it runs. It takes the vendor's **id** for the token (what `token` printed, or what the vendor's page shows), never its value.
+
+- **Always asks**, because a deleted token cannot be brought back: `--yes` skips the question, `--dry-run` calls nothing, and without a terminal it refuses to run without one of them.
+- **Refuses anything that is not a plain id** (letters, digits and `. _ : -`, at most 128) before a provider is even loaded, so an id can never change the request it is put in.
+- **Refuses the token the call is made with** where the plugin can tell, because deleting it would lock the run out.
+- **A token the vendor no longer has is done**, not an error, so running it twice is safe.
+- **Fails for a provider that cannot delete a token** and says to delete it in the vendor's dashboard.
+
+A plugin adds it by returning `revokeToken` from `createPlugin`. The providers that make a token, `cloudflare`, `vercel`, `neon` and `axiom`, are the ones that delete one:
+
+| Provider     | Route                                                                           | The calling token needs                                  | Refuses its own token                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `cloudflare` | `DELETE /user/tokens/{token_id}`                                                | `API Tokens: Write`                                      | yes, through `GET /user/tokens/verify`; an account or zone token cannot verify itself, so a note says it could not tell             |
+| `vercel`     | `DELETE /v3/user/tokens/{tokenId}`                                              | any account token                                        | yes: refuses `current`, refuses its own id from `GET /v5/user/tokens/current`, and deletes nothing if that read fails               |
+| `neon`       | `DELETE /api_keys/{key_id}`                                                     | the key itself                                           | cannot: Neon says nothing about which key a call is made with, so a note warns that the next call fails if it was it                |
+| `axiom`      | `DELETE /v2/tokens/{id}`                                                        | `HOLOCRON_AXIOM_PERSONAL_TOKEN` and `HOLOCRON_AXIOM_ORG` | not needed: the call uses the personal token, which the plugin never minted                                                         |
+| `doppler`    | `DELETE /v3/configs/config/tokens/token` (project, config and slug in the body) | the personal token                                       | not needed: the personal token is never a service token; a config that answers 404 is skipped, and none having it is "already gone" |
+
+In each, a 404 is "already gone". Not verified live: that the vendors answer 404 for an unknown id (Cloudflare's and Neon's pages document no error statuses), that Cloudflare's `API Tokens: Write` is what the call needs, and that Axiom accepts the `X-Axiom-Org-Id` header on this route.
+
+## `provider <name> setup`
+
+Makes what the block declares:
+
+- **Idempotent.** What is already right is `ok`; a second run changes nothing.
+- **Never deletes.** It does not remove or reorder anything it was not told about.
+- **`--dry-run`** reports each step as what it would do, and changes nothing.
+- **Asks first** unless `--dry-run` or `--yes`. Without a terminal it refuses to run without one of them.
+- **A step that fails is a row, not the end of the run.** The next step still runs, and the exit code is 1 at the end.
+
+## Options
+
+| Option         | Default   | Description                                                                    |
+| -------------- | --------- | ------------------------------------------------------------------------------ |
+| `--dry-run`    | `false`   | `setup`: show what it would change, without changing it                        |
+| `--yes`        | `false`   | `setup`, `token`: do not ask first (required without a terminal)               |
+| `--env`        |           | `token`: the layer that will hold it (`local`, `dev`, `ci`, `prod`, `preview`) |
+| `--name`       | generated | `token`: the name the vendor shows                                             |
+| `--expires-in` | declared  | `token`: days until it stops working, where the vendor enforces one            |
+| `--with`       |           | The provider's options: a `key=value` pair or an options file; repeatable      |
+
+No token is ever printed: what a provider reports passes through the same filter as [`probe`](/holocron/commands/probe/).
+
+## Providers
+
+| Provider     | `setup`, `doctor`, `whoami` and `token` cover                                                                          |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `linear`     | the team's labels, a project, and its auto-close and auto-archive. See the [Linear plugin](/holocron/plugins/linear/)  |
+| `vercel`     | `whoami`: the user, the token's age and expiry; `token`                                                                |
+| `cloudflare` | `whoami`: the token, its expiry and the permissions each layer declares; `token`                                       |
+| `1password`  | `whoami`: who `op` is signed in as (no expiry, no permissions)                                                         |
+| `axiom`      | `whoami`: the user or API token (no expiry); `token`: `POST /v2/tokens`, see below                                     |
+| `checkly`    | `whoami`: the accounts the key can see (no expiry)                                                                     |
+| `clerk`      | `whoami`: the instance the secret key belongs to (no expiry)                                                           |
+| `codecov`    | `whoami`: the API token through the repository read (no expiry); the upload token only says Codecov cannot identify it |
+| `turbo`      | `whoami`: the team and its remote-cache status, with expiry and age from Vercel's token read                           |
+| `discord`    | `whoami`: the bot's application name and id (no expiry)                                                                |
+| `doppler`    | `whoami`: the token's kind and workplace (no expiry); `token`: a service token, see below; `revoke`                    |
+| `github`     | `whoami`: the token chosen by the `whoamiToken` option (default `HOLOCRON_READ_TOKEN`), with its real expiry           |
+| `infisical`  | `whoami`: the workspaces the token reaches, or "scope-limited" (no expiry)                                             |
+| `linear`     | `whoami`: the viewer and workspace (no expiry)                                                                         |
+| `netlify`    | `whoami`: the user (no expiry)                                                                                         |
+| `posthog`    | `whoami`: the user and organization (no expiry)                                                                        |
+| `postman`    | `whoami`: the user (no expiry)                                                                                         |
+| `sentry`     | `whoami`: the organization the general token can list (no expiry)                                                      |
+| `slack`      | `whoami`: the bot and workspace from `auth.test` (no expiry)                                                           |
+
+`axiom` makes a dataset-scoped API token through `POST /v2/tokens`, which needs a personal access token (`HOLOCRON_AXIOM_PERSONAL_TOKEN`, the `local` layer only, never `ci`) and the organization id (`HOLOCRON_AXIOM_ORG`). It grants `ingest` on the plugin's dataset only, no organization capabilities, and expires after the declared rotation (90 days). `read` has no documented capability, so it is not requested and a note says so: a minted token may fail the `read` row of `probe axiom token` and `doctor logs`. Not verified live: the `datasetCapabilities` shape and the capability names, which come from Axiom's own token-tool schema, not its REST page.
+
+`doppler` makes a **service token**, which Doppler scopes to one project and one config: the read-only kind CI and a deployment hold to read their secrets. A personal token cannot make another personal token, so this is the one Doppler can make. It needs the plugin's `project` option and a `configs` map from layer to config (`configs: { ci: "ci", prod: "prd" }`), makes the token with `access: read` through `POST /v3/configs/config/tokens`, expires it after the declared rotation (90 days), and returns the value once under `HOLOCRON_DOPPLER_SERVICE_TOKEN` (the `ci` and `prod` layers; `read` required, `write` absent). It refuses before any call a layer with no declared permissions or no config, and `revoke` takes the token's slug and tries each distinct config in `configs`. Not verified live: the `expire_at` format (a wrong one fails loudly and makes no token), whether a personal token is accepted on these two routes, and what an unknown slug answers.
+
+Only `cloudflare`, `vercel`, `neon`, `axiom` and `doppler` can `token`: for every other provider the vendor has no API that makes a token with one of the plugin's own, or makes one the plugin cannot scope, so the token is made in the vendor's dashboard and stored with [`new token`](/holocron/commands/new-token/). Most of those calls come from the plugin authors' reading of each vendor's API, not a live check.

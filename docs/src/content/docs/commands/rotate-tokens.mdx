@@ -1,0 +1,31 @@
+---
+title: "rotate tokens"
+description: Replace the tokens doctor tokens reports as due, for the providers that can make one.
+---
+
+```bash
+holocron rotate tokens --dry-run          # the tokens that are due and which can be replaced; nothing is made
+holocron rotate tokens                    # asks once, then replaces each one it can
+holocron rotate tokens --env ci --yes     # only the ci layer, without asking
+```
+
+[`doctor tokens`](/holocron/commands/doctor-tokens/) says when a layer's token is past its rotation (90 days by default, or what the plugin declares), near its expiry or expired. `rotate tokens` acts on exactly those rows, so the two cannot disagree: it runs the same check and takes the tokens that fail for age or expiry. A token that fails only for a permission is not rotated.
+
+## What it does
+
+1. **Plans, read-only.** It lists each due token by layer, provider and variable, with why it is due, and says whether its provider can make a replacement.
+2. **A provider that cannot make a token is a failing row** that names the vendor's dashboard and [`new token`](/holocron/commands/new-token/), so the exit code still says something is due. Today `cloudflare`, `vercel`, `neon` and `axiom` can make one.
+3. **Asks once** for the whole run (`--yes` skips the question, `--dry-run` stops after the plan, and without a terminal it refuses to run without one of them), then runs [`provider <name> token`](/holocron/commands/provider/#provider-name-token) for each replaceable token, one at a time, because each waits for you to import the new value into the layer's 1Password Environment. A failure on one is a row, and the next still runs.
+4. **Revokes nothing and syncs nothing.** The CLI cannot write a 1Password Environment, so it cannot know the import and the sync happened. For each replaced token it ends with what is left, in order: `holocron sync secrets --env <layer>`, then [`holocron provider <name> revoke <old-id>`](/holocron/commands/provider/#provider-name-revoke). The old token's id is read for you, not guessed: the run reads the layer's Environment in memory, builds the provider's plugin again with the token the layer holds (the way [`doctor tokens`](/holocron/commands/doctor-tokens/) does) and asks it for that token's id, so the last row names the exact `holocron provider <name> revoke <id>`. Only Cloudflare and Vercel can say the id of their token today. When the id cannot be read (the Environment cannot be read, the layer does not hold the token, the provider cannot say, or it refuses) the row says why and sends you to the vendor's token page for it. The id is not a secret; the token's value is never printed.
+
+No token value is printed, logged or returned.
+
+## Options
+
+| Option      | Default     | Description                                                                          |
+| ----------- | ----------- | ------------------------------------------------------------------------------------ |
+| `--env`     | every layer | Only the tokens held in this layer (`local`, `dev`, `ci`, `prod`, `preview`); repeat |
+| `--yes`     | `false`     | Replace without asking (required without a terminal)                                 |
+| `--dry-run` | `false`     | Plan only: call no provider and write nothing                                        |
+
+Not verified against any live vendor: the flow is the existing doctor, mint and hand-off steps joined together.
