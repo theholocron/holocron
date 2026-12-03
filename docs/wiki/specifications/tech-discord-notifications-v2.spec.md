@@ -1,6 +1,6 @@
 ---
 id: SPEC-0121
-status: proposed
+status: accepted
 issue: theholocron/holocron#2847
 blocked-by: []
 related:
