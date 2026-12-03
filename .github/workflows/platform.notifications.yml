@@ -15,8 +15,8 @@
 #   `deployed` job's `if` to dial it back.
 #   When GitHub has a deployment of the run's commit with a successful status that carries an environment URL (the preview
 #   or the domain), the post ends with it in angle brackets (#2855); without one the post is unchanged.
-# - A release (the `release` run, `ci.release.yml`) that succeeds posts the tags it made to #releases. The tags
-#   come from git, not from GitHub releases: a package line (`clients-v*`, `utils-v*`) is tagged but has no release.
+# - A release is announced by the release job itself (`holocron sync releases` in `release.yml`: the message and its
+#   thread), not here; this workflow posts a `release` run only when it errors.
 #
 # The runs are named for their task id (`test:unit`, `release`, …), the workflow, job and file names being the id since
 # #1620, and a release is told from the other runs by its file. `holocron doctor notifications` fails on a listed name
@@ -182,40 +182,3 @@ jobs:
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS }}
           message: ${{ steps.message.outputs.text }}
-
-  released:
-    name: Notify of a release
-    if: >-
-      endsWith(github.event.workflow_run.path, 'ci.release.yml') &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    env:
-      STARTED: ${{ github.event.workflow_run.run_started_at }}
-      URL: ${{ github.event.workflow_run.html_url }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Find the tags this run made
-        id: tags
-        run: |
-          git fetch --quiet --tags --force origin
-          since=$(date -d "$STARTED" +%s)
-          # The newest first, and only those created after the run began.
-          list=$(git for-each-ref --sort=-creatordate --format='%(creatordate:unix) %(refname:short)' refs/tags |
-            awk -v since="$since" '$1 >= since { print $2 }' | head -10 | paste -sd ' ' -)
-          echo "list=$list" >> "$GITHUB_OUTPUT"
-          echo "Tags since $STARTED: ${list:-none}"
-
-      - uses: theholocron/.github/.github/actions/notify@main
-        name: "Notify #releases"
-        if: ${{ steps.tags.outputs.list != '' }}
-        with:
-          webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_RELEASES }}
-          message: "🚀 ${{ github.repository }}: released ${{ steps.tags.outputs.list }} — <${{ env.URL }}>"

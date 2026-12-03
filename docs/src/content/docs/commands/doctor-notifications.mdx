@@ -95,7 +95,7 @@ The steps use the tokens the providers already take, so nothing new is needed. T
 
 ## The Notifications workflow
 
-Three more steps check the workflow that posts failed runs and releases ([`platform.notifications.yml`](/holocron/server-as-code/#what-reaches-discord-on-its-own)). They appear only when the layout fills the alerts, deploys or releases webhook secret (`HOLOCRON_NOTIFY_WEBHOOK_ALERTS`, `_DEPLOYS`, `_RELEASES`), and they read one file through the `source` provider without posting anything.
+Three more steps check the workflow that posts failed runs and deploys ([`platform.notifications.yml`](/holocron/server-as-code/#what-reaches-discord-on-its-own)). They appear only when the layout fills the alerts or deploys webhook secret (`HOLOCRON_NOTIFY_WEBHOOK_ALERTS`, `_DEPLOYS`), and they read one file through the `source` provider without posting anything.
 
 | Step                            | Passes when                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
