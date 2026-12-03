@@ -11,6 +11,8 @@ Moves `<group>-v<major>` (`ci-v1`) to the commit of a stable release of the grou
 
 Without `<release>` it moves to the group's latest stable tag. A prerelease (`1.5.0-alpha.1`) is refused: the major tag follows stable releases only. The release's tag must exist in the clone, so fetch the tags first.
 
+With `GITHUB_TOKEN` set, the push sends it. A release job's checkout keeps no credential (`persist-credentials: false`), and semantic-release hands its plugins that token, so without this a plain `git push` has nothing to authenticate with. The token goes through git's environment config (`GIT_CONFIG_*`, an `http.extraheader`), never the argument list, `.git/config` or the output. Without `GITHUB_TOKEN` the push uses whatever git is configured with, as it does on a person's machine.
+
 A [tag-only group](/self-hosting/#a-group-that-publishes-nothing-tag-only) runs it as its `publishCmd`; run it by hand to repair a major tag.
 
 ## Options

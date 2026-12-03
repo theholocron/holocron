@@ -242,7 +242,7 @@ const report = await moveMajorTag({ group: "ci", dryRun: true }); // ci-v1 -> la
 // { status: "ok" | "dry-run" | "fail", tag: "ci-v1", target: "ci-v1.4.0", message? }
 ```
 
-`moveMajorTag` moves a version group's major tag to its latest stable release (or to `version`) and force-pushes it, so a caller that pins `ci-v1` follows the group. The release tags (`ci-v1.4.0`) are never touched and a prerelease is refused. `print`, `logger` and `git` are injectable; `runGit(args, cwd)` is the default, which spawns `git` without a shell so a group or version can only be an argument. No peer dependency.
+`moveMajorTag` moves a version group's major tag to its latest stable release (or to `version`) and force-pushes it, so a caller that pins `ci-v1` follows the group. The release tags (`ci-v1.4.0`) are never touched and a prerelease is refused. `print`, `logger` and `git` are injectable; `runGit(args, cwd, env?)` is the default, which spawns `git` without a shell so a group or version can only be an argument. Pass `token` when the checkout keeps no credential (a release job): the push sends it through `gitAuthEnv(token)`, an `http.extraheader` in git's environment config, so it is never in the arguments, `.git/config` or an error. No peer dependency.
 
 ## `/config`
 

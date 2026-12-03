@@ -19,6 +19,14 @@ describe("runGit", () => {
 		expect(runGit(["rev-parse", "--is-inside-work-tree"], dir)).toBe("true");
 	});
 
+	it("adds the variables it is given to git's environment for that run", () => {
+		const dir = mkdtempSync(join(tmpdir(), "run-git-"));
+		dirs.push(dir);
+		runGit(["init", "-q"], dir);
+		const env = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "user.name", GIT_CONFIG_VALUE_0: "from-env" };
+		expect(runGit(["config", "user.name"], dir, env)).toBe("from-env");
+	});
+
 	it("throws when git fails", () => {
 		const dir = mkdtempSync(join(tmpdir(), "run-git-"));
 		dirs.push(dir);

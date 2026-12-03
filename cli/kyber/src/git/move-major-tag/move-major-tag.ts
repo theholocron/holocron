@@ -1,4 +1,5 @@
 import { describeError } from "../../ui/describe-error/index.js";
+import { gitAuthEnv } from "../git-auth-env/index.js";
 import { runGit } from "../run-git/index.js";
 import type { MoveMajorTagInput, MoveMajorTagReport } from "./move-major-tag.type.js";
 
@@ -17,6 +18,9 @@ function compare(a: string, b: string): number {
  *
  * A prerelease is refused: the major tag follows stable releases only.
  *
+ * With a `token` the push carries it (`gitAuthEnv`), which a release job needs: its checkout keeps no credential, so a
+ * plain `git push` has nothing to authenticate with.
+ *
  * @param input - The group, and optionally the version, the working directory, the remote and `dryRun`; `print`, `logger`
  * and `git` stand in for the terminal, structured logging and the `git` binary.
  * @returns The outcome: `ok`, `dry-run` or `fail` (with `message`), and the tag names that were worked out.
@@ -26,7 +30,7 @@ export async function moveMajorTag(input: MoveMajorTagInput): Promise<MoveMajorT
 	const logger = input.logger;
 	const cwd = input.cwd ?? process.cwd();
 	const git = input.git ?? runGit;
-	const { group, dryRun = false, remote = "origin" } = input;
+	const { group, dryRun = false, remote = "origin", token } = input;
 
 	const fail = (message: string): MoveMajorTagReport => {
 		print(`  ✗ ${message}`);
@@ -66,7 +70,7 @@ export async function moveMajorTag(input: MoveMajorTagInput): Promise<MoveMajorT
 			return { status: "dry-run", tag, target };
 		}
 		git(["tag", "--force", tag, commit], cwd);
-		git(["push", "--force", remote, `refs/tags/${tag}`], cwd);
+		git(["push", "--force", remote, `refs/tags/${tag}`], cwd, token ? gitAuthEnv(token) : undefined);
 		print(`  ✓ ${tag} → ${commit.slice(0, 9)} (${target})`);
 		logger?.info({ group, tag, target, status: "ok" }, "move-major-tag: done");
 		return { status: "ok", tag, target };

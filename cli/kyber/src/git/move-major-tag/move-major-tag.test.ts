@@ -14,8 +14,10 @@ const COMMIT = "0123456789abcdef0123456789abcdef01234567";
 /** A fake git that knows these tags and records every call. */
 function fakeGit(tags: string[], failOn?: string) {
 	const calls: string[][] = [];
-	const git: RunGit = (args) => {
+	const envs: (Readonly<Record<string, string>> | undefined)[] = [];
+	const git: RunGit = (args, _cwd, env) => {
 		calls.push([...args]);
+		envs.push(env);
 		if (failOn && args[0] === failOn) throw new Error(`git ${failOn} failed`);
 		if (args[0] === "tag" && args[1] === "--list") return tags.join("\n");
 		if (args[0] === "rev-parse") {
@@ -27,11 +29,11 @@ function fakeGit(tags: string[], failOn?: string) {
 		}
 		return "";
 	};
-	return { git, calls };
+	return { git, calls, envs };
 }
 
 async function run(tags: string[], extra: Partial<Parameters<typeof moveMajorTag>[0]> = {}, failOn?: string) {
-	const { git, calls } = fakeGit(tags, failOn);
+	const { git, calls, envs } = fakeGit(tags, failOn);
 	const lines: string[] = [];
 	const report = await moveMajorTag({
 		group: "ci",
@@ -41,7 +43,7 @@ async function run(tags: string[], extra: Partial<Parameters<typeof moveMajorTag
 		git,
 		...extra,
 	});
-	return { report, lines, calls };
+	return { report, lines, calls, envs };
 }
 
 describe("moveMajorTag", () => {
@@ -90,6 +92,20 @@ describe("moveMajorTag", () => {
 		const { report, calls } = await run(["ci-v1.4.0"], { version: "1.9.0" });
 		expect(report).toMatchObject({ status: "fail", message: expect.stringContaining("no tag ci-v1.9.0") });
 		expect(calls.some((c) => c[0] === "tag" && c[1] === "--force")).toBe(false);
+	});
+
+	it("sends the token with the push only, through the environment and not the arguments", async () => {
+		const { report, calls, envs } = await run(["ci-v1.4.0"], { token: "s3cret" });
+		expect(report.status).toBe("ok");
+		const push = calls.findIndex((c) => c[0] === "push");
+		expect(envs[push]).toMatchObject({ GIT_CONFIG_KEY_0: "http.extraheader", GIT_TERMINAL_PROMPT: "0" });
+		expect(envs.filter((env, i) => env !== undefined && i !== push)).toEqual([]);
+		expect(JSON.stringify(calls)).not.toContain("s3cret");
+	});
+
+	it("pushes with no extra environment when it has no token", async () => {
+		const { calls, envs } = await run(["ci-v1.4.0"]);
+		expect(envs[calls.findIndex((c) => c[0] === "push")]).toBeUndefined();
 	});
 
 	it("reports a failed push as a failure", async () => {
