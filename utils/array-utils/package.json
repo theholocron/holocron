@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/array-utils",
-  "version": "1.17.0-alpha.9",
+  "version": "1.0.0",
   "description": "Convert or manipulate arrays.",
   "keywords": [
     "array",
