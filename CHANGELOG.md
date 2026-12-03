@@ -1,3 +1,9 @@
+## [5.0.0-alpha.597](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.596...v5.0.0-alpha.597) (2026-12-03)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 the CI logs link needs no dataset setting ([#2877](https://github.com/theholocron/holocron/issues/2877)) ([81b9521](https://github.com/theholocron/holocron/commit/81b95219bbe222f296867e20550ab7271f1c66df)), references [#2847](https://github.com/theholocron/holocron/issues/2847)
+
 ## [5.0.0-alpha.596](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.595...v5.0.0-alpha.596) (2026-12-02)
 
 ### Bug Fixes
