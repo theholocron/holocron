@@ -847,7 +847,7 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
 
 ## Keeping pull request posts in step
 
-- **`holocron sync prs [--provider <name>] [--yes]`** — reads the repository's open pull requests (`source`
+- **`holocron sync prs [--repo <owner/name>]... [--provider <name>] [--yes]`** — reads the open pull requests of every repository that has posts in the forum (`--repo` restricts it; the token must read them all, and a repository it cannot read is one skipped row) (`source`
   `readPullRequestState`) and the forum with `feeds.prs`, and puts each post's tag, title and first message right with the
   same `renderPullRequest()` Sentinel's feed uses, archiving the posts of closed or merged pull requests. A tag changed by
   hand is set back (Discord does not set a pull request's state). Reports a post whose pull request is gone and a key with

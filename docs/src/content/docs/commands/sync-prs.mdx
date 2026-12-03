@@ -4,12 +4,12 @@ description: Keep the pull request forum's posts in step with GitHub, and archiv
 ---
 
 ```bash
-holocron sync prs [--provider <name>] [--yes] [--dry-run]
+holocron sync prs [--repo <owner/name>]... [--provider <name>] [--yes] [--dry-run]
 ```
 
 Sentinel keeps one post in the pull request forum for each pull request, and writes to it when GitHub delivers a webhook. A missed delivery, an outage, or a tag someone changed by hand leaves a post wrong until the next event. This reads the repository's state instead of waiting for events, and puts each post right (#2853, spec `tech-discord-notifications-v2`, step 3).
 
-It reads the repository's open pull requests through the `source` provider, and the forum whose layout entry has [`feeds.prs`](/holocron/commands/setup-notifications/) through the `notifications` provider. For each pull request it decides what the post must look like with the same function Sentinel's feed uses (`renderPullRequest()`, exported from `@theholocron/cli`), so the two cannot disagree, and changes only what differs:
+It reads the open pull requests of each repository that has posts through the `source` provider, and the forum whose layout entry has [`feeds.prs`](/holocron/commands/setup-notifications/) through the `notifications` provider. For each pull request it decides what the post must look like with the same function Sentinel's feed uses (`renderPullRequest()`, exported from `@theholocron/cli`), so the two cannot disagree, and changes only what differs:
 
 - **the tag**: `draft`, `conflicts`, `failing`, `changes requested`, `ready`, `in review`, `merged` or `closed`;
 - **the title**;
@@ -24,7 +24,13 @@ What it leaves alone and reports:
 - a key with **more than one post**: `holocron cleanup posts` removes the extras;
 - an open pull request with **no post**: the feed makes it on the pull request's next event (the feed's `exclude` list decides which authors and repositories have none on purpose, and they are skipped without a row).
 
-Only this repository's posts are read (their key is `owner/repo#<number>`); another repository's posts in the same forum are not touched.
+## Every repository in the forum
+
+The forum takes the posts of every repository of the organization, so one run keeps all of them in step. The repositories are this one and every one a post's key names (a key is `owner/repo#<number>`). `--repo owner/name` (repeat it for more) restricts the run to the repositories named; with none, all of them are read. `feeds.prs.exclude` leaves out its repositories and authors in every repository, and a run whose every repository is excluded is a skip.
+
+**The token must be able to read the pull requests of every repository** (the pull request, its reviews and its checks). The `sync-prs` task reads GitHub with `HOLOCRON_PULLS_TOKEN` or else the run's own `GITHUB_TOKEN`, which reads only this repository. With the run's own token the other repositories' pull requests answer 404 or 403: each such repository is **one skipped row** (not one per post), its posts are left alone, the rest go on, and the run does not fail for it. The summary line then ends with `repositories skipped <n>`.
+
+A repository's own required checks are read for this repository only. For another repository the pull request's CI is the aggregate check's verdict, and a row says so.
 
 ## Deleting old posts
 
@@ -36,6 +42,7 @@ Only this repository's posts are read (their key is `owner/repo#<number>`); anot
 
 | Flag         | Meaning                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
+| `--repo`     | only this repository (`owner/name`); repeat for more; default is every repository that has posts       |
 | `--provider` | the `notifications` provider to write through, when several are configured                             |
 | `--yes`      | do not ask first (a scheduled run needs it; without a terminal the command refuses instead of hanging) |
 | `--dry-run`  | read GitHub and the forum and print what would be changed for each post                                |
@@ -44,10 +51,10 @@ A second run changes nothing. A rate limit stops the run cleanly, the last row n
 
 ## Cost
 
-One request lists the open pull requests; each open pull request is then read with three requests (the pull request, its reviews and the checks of its head commit), four at a time, and a closed one with one. A post already archived with its final tag (`merged` or `closed`) costs no GitHub request unless `retainDays` is set. In a repository with no `ci / Required checks` aggregate the checks read are the required ones, as `close work` reads them.
+One request per repository lists its open pull requests; each open pull request is then read with three requests (the pull request, its reviews and the checks of its head commit), four at a time, and a closed one with one. A post already archived with its final tag (`merged` or `closed`) costs no GitHub request unless `retainDays` is set. In a repository with no `ci / Required checks` aggregate the checks read are the required ones, as `close work` reads them.
 
 ## The task
 
 The `sync-prs` task (`ci/workflows/sync-prs.yml`, a thin caller on `schedule` every fifteen minutes and `workflow_dispatch`) runs `holocron sync prs --yes` with `HOLOCRON_DISCORD_BOT_TOKEN`, and reads GitHub with `HOLOCRON_PULLS_TOKEN` or else the run's own token. This repository lists `sync-prs` in its `tasks:`, and Sentinel starts it every fifteen minutes (`*/15 * * * *` in `apps/sentinel/vercel.json`, the `SCHEDULED_TASKS` row `ci.sync-prs.yml`, #2868), as it does `sync-incidents`; the caller's own `schedule` stays as a fallback. A `sync-prs` Checkly heartbeat (every 15 minutes, 30 minutes of grace, tag `scheduled`) is pinged by the workflow's last step from the `HOLOCRON_HEARTBEAT_SYNC_PRS` secret and does nothing until that secret exists. A repository that lists the task without a Sentinel deploy that knows it fails Sentinel's `validate:config` check until the deploy.
 
-Not verified against the live server: a run against a real forum and repository, and that listing a forum of this size stays within Discord's limits.
+Not verified against the live server: a run across several real repositories (three GitHub requests per open pull request, so the quota grows with the number of repositories), a token that reads them all, and that listing a forum of this size stays within Discord's limits.

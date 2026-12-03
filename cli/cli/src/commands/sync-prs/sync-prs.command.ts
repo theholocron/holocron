@@ -7,7 +7,7 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runSyncPrs } from "./run-sync-prs/index.js";
 
-type Args = GlobalArgs & { provider?: string; yes?: boolean };
+type Args = GlobalArgs & { provider?: string; yes?: boolean; repo?: string[] };
 
 export const syncPrsCommand: CommandModule<GlobalArgs, Args> = {
 	command: "prs",
@@ -19,6 +19,12 @@ export const syncPrsCommand: CommandModule<GlobalArgs, Args> = {
 				type: "string",
 				describe: "The `notifications` provider to write through, when several are configured",
 			})
+			.option("repo", {
+				type: "string",
+				array: true,
+				describe:
+					"Only this repository (owner/name); repeat for more. Default: every repository that has posts",
+			})
 			.option("yes", { type: "boolean", describe: "Change the posts without asking (a scheduled run needs it)" }),
 	handler: async (argv) => {
 		const tokens = tokenContext(argv.token);
@@ -29,6 +35,7 @@ export const syncPrsCommand: CommandModule<GlobalArgs, Args> = {
 			loaded,
 			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
 			...(argv.provider ? { provider: argv.provider } : {}),
+			...(argv.repo && argv.repo.length > 0 ? { repos: argv.repo } : {}),
 			...(argv.yes ? { yes: true } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

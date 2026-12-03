@@ -23,12 +23,18 @@ one decision, like `sync roles`: Sentinel's feed and the command both decide wha
 - **Tag set back.** Discord never sets a pull request's state (spec decision), so a hand-changed tag is corrected, and the
   row says `tag set back to <tag> (was <other>)`. A post's first message is rewritten whatever replies it has (the feed does
   the same on every event); only deleting is guarded by replies.
-- **Scope.** Only posts whose key starts with this repository's `owner/repo#` are read. A post already archived with its final
-  tag is not looked up, unless `retainDays` is set.
+- **Scope.** The repositories are this one and every one a post's key names (`parsePrKey()`, the inverse of `prKey()`, in
+  `pull-request-post/`), less `feeds.prs.exclude.repos`; `--repo` (`RunSyncPrsInput.repos`) narrows them. Each repository's
+  open pull requests are listed with `Source.listPullRequests("open", repo)` and each post is read with
+  `readPullRequestState(number, repo, required)`; `required` (the ruleset's checks) is resolved for this repository only, so
+  another repository's CI is the aggregate's, and a row says so. A repository that answers 404 or 403 is one skipped row
+  (`counts.skipped`, never a failure; with the run's own `GITHUB_TOKEN` that is every other repository), any other error is
+  one failing row, and a 429 stops the run. A post already archived with its final tag is not looked up, unless
+  `retainDays` is set. The token must read the pull requests of every repository.
 - **Task.** `sync-prs` (registry, `ci/workflows/sync-prs.yml`, the thin caller template). **This repo does not list it in `tasks:` yet and declares no heartbeat**:
   Sentinel's config check reads the deployed registry, so listing a new task fails `validate:config` until a deploy knows it,
   and a heartbeat needs a person to create its ping URL. The follow-up that lists it in `tasks:` (after a Sentinel deploy that
   knows the task) also adds the `SCHEDULED_TASKS` row and the `vercel.json` cron in the same change; until then the task runs
   from its own `schedule` and `workflow_dispatch` only.
-- **Not verified live.** The command against a real forum and repository, and the quota of a run in a repository with many
-  open pull requests.
+- **Not verified live.** The command against a real forum and several repositories with a token that reads them all, and the
+  quota of a run (three reads per open pull request, over every repository).

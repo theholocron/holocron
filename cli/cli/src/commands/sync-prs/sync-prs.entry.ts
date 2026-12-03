@@ -5,6 +5,6 @@ export const syncPrsEntry: MenuEntry = {
 	description: "Keep the pull request forum's posts in step with GitHub",
 	positionals: [],
 	options: [],
-	skipOptions: ["provider", "yes"],
+	skipOptions: ["provider", "yes", "repo"],
 	supportsDryRun: true,
 };
