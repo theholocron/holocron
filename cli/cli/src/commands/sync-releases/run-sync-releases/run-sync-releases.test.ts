@@ -85,7 +85,8 @@ describe("runSyncReleases", () => {
 		expect(f.full.findMessage).toHaveBeenCalledWith("releases", releaseMarker(TAG));
 		const message = (f.full.sendWithId.mock.calls[0] as unknown as [string, string])[1];
 		expect(message.split("\n").at(-1)).toBe(releaseMarker(TAG));
-		expect(message).toContain("https://github.com/theholocron/holocron/releases/tag/");
+		expect(message).toContain("<https://github.com/theholocron/holocron/releases/tag/");
+		expect(f.full.sendWithId).toHaveBeenCalledWith("releases", message, { suppressEmbeds: false });
 		expect(f.full.startThread).toHaveBeenCalledWith({ id: "m1", channelId: "c1" }, TAG);
 		expect(f.full.postToThread).toHaveBeenCalledWith("t1", LINES);
 	});
@@ -96,7 +97,7 @@ describe("runSyncReleases", () => {
 		const f = fakes();
 		await run(f);
 		const message = (f.full.sendWithId.mock.calls[0] as unknown as [string, string])[1];
-		expect(message).toContain("- feat(cli): add x [#7](https://github.com/theholocron/holocron/issues/7)");
+		expect(message).toContain("- feat(cli): add x [#7](<https://github.com/theholocron/holocron/issues/7>)");
 		expect(message.split("\n").at(-1)).toBe(releaseMarker(TAG));
 		expect(releaseChanges).toHaveBeenLastCalledWith("/repo", "aaa", "bbb");
 	});

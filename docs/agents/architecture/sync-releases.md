@@ -11,13 +11,14 @@
   subject less a trailing `(#N)` plus the numbers on `Closes`/`Fixes`/`Resolves`/`Refs` body lines, `chore(release):` commits left
   out, none without `from` or when git fails) and `change-line/` (`- subject [#N](https://github.com/<repo>/issues/N)`,
   an `@` and `://` broken and Markdown characters escaped). `renderRelease()` puts up to eight lines between the link and the marker, adds `- and N more` when some
-  are left out or do not fit, and keeps the message under 2,000 characters on a line boundary (a headline that alone is too long loses its link and is cut); the marker stays last.
+  are left out or do not fit, and writes the release link `<https://...>` and each ticket link `[#N](<https://...>)` so Discord draws no card (the `<>` count toward the 2,000), and keeps the message under 2,000 characters on a line boundary (a headline that alone is too long loses its link and is cut); the marker stays last.
   Read from local git, not the GitHub release body, because the release job's checkout already has the history and
   git needs no token or call; the body is built from the same commits.
 - **Idempotence.** `findMessage(channel, marker)` first; the message is reused, a thread is started only when it has no
   `threadId`, `readThread()` is split into lines and only the lines not already there are passed to `postToThread()`.
   Never a second message. A half-done earlier run is finished by running it again. Chunking to the provider's limit is the
   provider's job.
+- **No flag on the announcement.** `runSyncReleases()` calls `sendWithId(channel, message, { suppressEmbeds: false })`: the message has no suppress-embeds flag, because the flag appears to hide the thread bar under it (the thread exists but the channel does not show it; unverified, a live test, #2847). Check the next release shows the thread bar; revert to the flag if not. The thread's package lines keep the flag.
 - **Provider.** Built only against the optional `Notifications` methods `sendWithId`, `findMessage`, `startThread`,
   `postToThread` and `readThread`; a provider without them is a failing row ("the notifications provider cannot start a
   thread"). `--dry-run` loads no provider and posts nothing; no changed package is a success row that posts nothing.

@@ -231,6 +231,18 @@ describe("webhooks.executeAndWait and deleteMessage", () => {
 		});
 	});
 
+	it("leaves the suppress-embeds flag off when asked, and on when the option says true", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { id: "1", channel_id: "5" } },
+			{ body: { id: "2", channel_id: "5" } },
+		]);
+		const client = createDiscordClient({ baseUrl: "https://d.test/api", fetch });
+		await client.webhooks.executeAndWait("1", "tok", "hi", { suppressEmbeds: false });
+		await client.webhooks.executeAndWait("1", "tok", "hi", { suppressEmbeds: true });
+		expect(calls[0]?.body).toMatchObject({ flags: 0 });
+		expect(calls[1]?.body).toMatchObject({ flags: 4 });
+	});
+
 	it("executeAndWait: a refusal and a transport failure are ProviderApiErrors", async () => {
 		const refused = createDiscordClient({ fetch: stubFetch([{ status: 404 }]).fetch });
 		await expect(refused.webhooks.executeAndWait("1", "t", "x")).rejects.toMatchObject({ status: 404 });

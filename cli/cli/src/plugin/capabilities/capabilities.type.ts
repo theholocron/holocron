@@ -3644,6 +3644,15 @@ export interface NotificationsPostedMessage {
 	threadId?: string;
 }
 
+/** What {@link Notifications.sendWithId} may be asked for besides the text. */
+export interface NotificationsSendOptions {
+	/**
+	 * Whether the provider hides the link cards under the message (Discord's suppress-embeds flag). Default `true`.
+	 * `false` leaves the message with no flag; a link that should show no card is then written `<https://...>`.
+	 */
+	suppressEmbeds?: boolean;
+}
+
 /** A member of the server, as {@link Notifications.roleMembers} reports it. */
 export interface NotificationsMember {
 	/** The provider's id for them; for Discord, the user id. */
@@ -3666,8 +3675,13 @@ export interface Notifications extends ProviderIdentity {
 	/**
 	 * Like {@link Notifications.send}, but waits for the provider and returns the message it made, so a caller can
 	 * thread on it or find it again. Optional: a provider that cannot read its own post back omits it.
+	 * `options.suppressEmbeds` (default `true`) lets a caller keep the link cards' flag off one message.
 	 */
-	sendWithId?(channel: string, message: string): Promise<NotificationsPostedMessage>;
+	sendWithId?(
+		channel: string,
+		message: string,
+		options?: NotificationsSendOptions
+	): Promise<NotificationsPostedMessage>;
 
 	/**
 	 * Find the newest message in `channel` whose text contains `marker`, and the thread started on it when it has one.

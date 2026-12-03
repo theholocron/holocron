@@ -15,8 +15,8 @@ describe("renderRelease with changes", () => {
 		});
 		expect(message.split("\n")).toEqual([
 			"**v1** released: 1 package on latest",
-			"https://github.com/o/r/releases/tag/v1",
-			"- feat(cli): change number 1 [#1](https://github.com/o/r/issues/1) [#2](https://github.com/o/r/issues/2)",
+			"<https://github.com/o/r/releases/tag/v1>",
+			"- feat(cli): change number 1 [#1](<https://github.com/o/r/issues/1>) [#2](<https://github.com/o/r/issues/2>)",
 			"- fix: no ticket",
 			releaseMarker("v1"),
 		]);
@@ -47,7 +47,7 @@ describe("renderRelease with changes", () => {
 		expect(message).toContain(`- and ${8 - kept} more`);
 		// Each kept line still ends in its whole ticket link.
 		for (const line of message.split("\n").filter((l) => l.startsWith("- feat"))) {
-			expect(line).toMatch(/\[#\d+\]\(https:\/\/github\.com\/o\/r\/issues\/\d+\)$/);
+			expect(line).toMatch(/\[#\d+\]\(<https:\/\/github\.com\/o\/r\/issues\/\d+>\)$/);
 		}
 		expect(message.split("\n").at(-1)).toBe(releaseMarker("v1"));
 	});

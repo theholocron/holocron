@@ -8,7 +8,7 @@ separate.
 
 All five are optional on `Notifications` (`cli/cli/src/plugin/capabilities/capabilities.type.ts`); `send()` is unchanged.
 
-- `sendWithId(channel, message)` posts through the channel's webhook (`webhooks.executeAndWait`, `?wait=true`) and returns
+- `sendWithId(channel, message, options?)` (`options.suppressEmbeds`, default `true`; `false` sends no flag, which `sync releases` uses for the announcement and writes its links `<...>` instead, #2847) posts through the channel's webhook (`webhooks.executeAndWait`, `?wait=true`) and returns
   `{ id, channelId }`. The channel resolves as `send` resolves it (alias, raw URL, `defaultChannel`, the default webhook).
   The bot token is never involved on that path, so it cannot reach a custom `baseUrl` through this call. When no webhook
   can be found at all (the `AuthError` the default webhook throws, and a channel was named), it posts as the bot in the
