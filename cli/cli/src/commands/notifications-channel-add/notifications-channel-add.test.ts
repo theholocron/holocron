@@ -450,6 +450,85 @@ describe("runNotificationsChannelAdd", () => {
 		expect((await result).message).toMatch(/webhook alerts was found but storing its URL/);
 	});
 
+	describe("a webhook whose secret could not be stored", () => {
+		const failing = (secretError = "403 Resource not accessible") => ({
+			calls: [],
+			impl: {
+				providerName: "github",
+				listSecrets: async () => [] as string[],
+				setSecret: async (_scope: unknown, name: string) => {
+					if (!name.startsWith(PREFLIGHT_PREFIX)) throw new Error(secretError);
+				},
+				deleteSecret: async () => {},
+			},
+		});
+		const made = { created: true, id: "7001", url: "https://hook/secret" };
+
+		it("deletes the webhook it created and says so", async () => {
+			const deleteWebhook = vi.fn(async () => {});
+			const n = fakeNotifications({ ensureWebhook: vi.fn(async () => made), deleteWebhook });
+			const { result } = run(n, failing() as unknown as ReturnType<typeof fakeSecrets>, { withWebhook: true });
+			const report = await result;
+			expect(report.status).toBe("fail");
+			expect(deleteWebhook).toHaveBeenCalledWith("7001");
+			expect(report.message).toMatch(/was created but storing its URL .*403.*the webhook it created was deleted/);
+			expect(report.message).not.toContain("https://hook/secret");
+		});
+
+		it("names the orphan by id, never its URL, when the delete fails too", async () => {
+			const deleteWebhook = vi.fn(async () => {
+				throw new Error("429 rate limited");
+			});
+			const n = fakeNotifications({ ensureWebhook: vi.fn(async () => made), deleteWebhook });
+			const { result } = run(n, failing() as unknown as ReturnType<typeof fakeSecrets>, { withWebhook: true });
+			const report = await result;
+			expect(report.status).toBe("fail");
+			expect(report.message).toMatch(
+				/403.*deleting the webhook it created failed too \(.*429.*webhook id 7001 is left/
+			);
+			expect(report.message).not.toContain("https://hook/secret");
+		});
+
+		it("deletes nothing when the webhook already existed", async () => {
+			const deleteWebhook = vi.fn(async () => {});
+			const n = fakeNotifications({
+				ensureWebhook: vi.fn(async () => ({ ...made, created: false })),
+				deleteWebhook,
+			});
+			const { result } = run(n, failing() as unknown as ReturnType<typeof fakeSecrets>, { withWebhook: true });
+			expect((await result).message).toMatch(
+				/was found but storing its URL .*delete the webhook in the provider/
+			);
+			expect(deleteWebhook).not.toHaveBeenCalled();
+		});
+
+		it("falls back to the manual advice when the provider cannot delete a webhook", async () => {
+			const n = fakeNotifications({ ensureWebhook: vi.fn(async () => made) });
+			const { result } = run(n, failing() as unknown as ReturnType<typeof fakeSecrets>, { withWebhook: true });
+			expect((await result).message).toMatch(/delete the webhook in the provider and re-run/);
+		});
+
+		it("deletes nothing after a successful store", async () => {
+			const deleteWebhook = vi.fn(async () => {});
+			const n = fakeNotifications({ ensureWebhook: vi.fn(async () => made), deleteWebhook });
+			const { result } = run(n, fakeSecrets(), { withWebhook: true });
+			expect((await result).status).toBe("ok");
+			expect(deleteWebhook).not.toHaveBeenCalled();
+		});
+
+		it("creates and deletes nothing in a dry run", async () => {
+			const deleteWebhook = vi.fn(async () => {});
+			const n = fakeNotifications({ deleteWebhook });
+			const { result } = run(n, undefined, {
+				withWebhook: true,
+				context: { repoRoot: "/tmp/test", org: "theholocron", dryRun: true },
+			});
+			expect((await result).status).toBe("dry-run");
+			expect(n.ensureWebhook).not.toHaveBeenCalled();
+			expect(deleteWebhook).not.toHaveBeenCalled();
+		});
+	});
+
 	it("prints to the console when no print function is given", async () => {
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
 		const loaded = loadedDemo();

@@ -3022,6 +3022,8 @@ export interface DiscussionPatch {
 export interface EnsureWebhookResult {
 	/** Whether the webhook was made now rather than already existing. */
 	created: boolean;
+	/** The webhook's id, so a caller that made it can delete it again (`Notifications.deleteWebhook`). Never a credential. */
+	id?: string;
 	/**
 	 * The posting URL — a credential. Absent when the webhook already existed and
 	 * the provider will not reveal it again (Discord returns the token only to
@@ -3763,6 +3765,11 @@ export interface Notifications extends ProviderIdentity {
 		/** An image as a `data:` URI, set when the webhook has none. */
 		avatar?: string;
 	}): Promise<EnsureWebhookResult>;
+	/**
+	 * Deletes a webhook by the `id` `ensureWebhook` returned, so a caller can undo one it made in this run when it
+	 * could not store the URL. A webhook that is already gone counts as deleted.
+	 */
+	deleteWebhook?(id: string): Promise<void>;
 	/**
 	 * Proves a channel's webhook delivers: posts `text` through it, reads the post back from the channel and
 	 * removes it again, unless `keep` is true, in which case the post is left in the channel (and the result

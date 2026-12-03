@@ -1177,6 +1177,7 @@ describe("DiscordNotifications.ensureWebhook", () => {
 		]);
 		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({
 			created: true,
+			id: "7001",
 			url: "https://discord.com/api/webhooks/w1/tk",
 		});
 		expect(calls[2]).toMatchObject({
@@ -1188,8 +1189,17 @@ describe("DiscordNotifications.ensureWebhook", () => {
 
 	it("reports an existing webhook it cannot read back (no token) without a url", async () => {
 		const { notifs, calls } = makeProvisioner([{ body: [text("2001", "sync")] }, { body: [hook] }]);
-		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({ created: false });
+		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({
+			created: false,
+			id: "7001",
+		});
 		expect(calls).toHaveLength(2);
+	});
+
+	it("deletes a webhook by id", async () => {
+		const { notifs, calls } = makeProvisioner([{ body: {} }]);
+		await notifs.deleteWebhook("7001");
+		expect(calls[0]).toMatchObject({ method: "DELETE", url: `${BASE}/webhooks/7001` });
 	});
 
 	it("sets the picture on a webhook it creates, and says so", async () => {
@@ -1203,6 +1213,7 @@ describe("DiscordNotifications.ensureWebhook", () => {
 			await notifs.ensureWebhook({ channel: "sync", name: "repo-sync", avatar: "data:image/png;base64,AA" })
 		).toEqual({
 			created: true,
+			id: "7001",
 			url: "https://discord.com/api/webhooks/w1/tk",
 			updated: ["avatar"],
 		});
@@ -1221,11 +1232,13 @@ describe("DiscordNotifications.ensureWebhook", () => {
 		]);
 		expect(await bare.notifs.ensureWebhook({ channel: "sync", name: "repo-sync", avatar: "data:x" })).toEqual({
 			created: false,
+			id: "7001",
 			updated: ["avatar"],
 		});
 		const has = makeProvisioner([{ body: [text("2001", "sync")] }, { body: [{ ...hook, avatar: "h" }] }]);
 		expect(await has.notifs.ensureWebhook({ channel: "sync", name: "repo-sync", avatar: "data:x" })).toEqual({
 			created: false,
+			id: "7001",
 		});
 		expect(has.calls).toHaveLength(2);
 	});
@@ -1247,13 +1260,17 @@ describe("DiscordNotifications.ensureWebhook", () => {
 		const { notifs } = makeProvisioner([{ body: [text("2001", "sync")] }, { body: [{ ...hook, token: "tk" }] }]);
 		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({
 			created: false,
+			id: "7001",
 			url: "https://discord.com/api/webhooks/7001/tk",
 		});
 	});
 
 	it("creates a webhook that comes back without a url", async () => {
 		const { notifs } = makeProvisioner([{ body: [text("2001", "sync")] }, { body: [] }, { body: hook }]);
-		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({ created: true });
+		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({
+			created: true,
+			id: "7001",
+		});
 	});
 });
 
@@ -1377,7 +1394,10 @@ describe("DiscordNotifications — reconciling and resolving existing channels",
 			{ body: [text("2001", "sync")] },
 			{ body: [{ id: "w1", name: "Repo-Sync", channel_id: "2001" }] },
 		]);
-		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({ created: false });
+		expect(await notifs.ensureWebhook({ channel: "sync", name: "repo-sync" })).toEqual({
+			created: false,
+			id: "w1",
+		});
 		expect(calls).toHaveLength(2);
 	});
 

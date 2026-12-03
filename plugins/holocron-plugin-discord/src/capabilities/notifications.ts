@@ -2629,6 +2629,7 @@ export class DiscordNotifications implements Notifications {
 		// Discord holds a hash, not the image, so a picture cannot be compared: set it only where there is none.
 		const result: EnsureWebhookResult = {
 			created: !existing,
+			id: hook.id,
 			// `url` is only present for webhooks this bot created; otherwise Discord will not say it again.
 			...(hook.url ? { url: hook.url } : {}),
 		};
@@ -2642,6 +2643,11 @@ export class DiscordNotifications implements Notifications {
 			}
 		}
 		return result;
+	}
+
+	/** Deletes a webhook by id (a 404 counts as done); used to undo one this run created. */
+	async deleteWebhook(id: string): Promise<void> {
+		await this.bot().webhooks.delete(id);
 	}
 
 	async checkDelivery(input: {
