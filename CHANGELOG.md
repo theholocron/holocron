@@ -1,3 +1,10 @@
+## [5.0.0-alpha.600](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.599...v5.0.0-alpha.600) (2026-12-03)
+
+### Bug Fixes
+
+* **cli:** 🐛 the release announcement hides its link cards with <...>, not the embed flag ([#2886](https://github.com/theholocron/holocron/issues/2886)) ([cb6ede2](https://github.com/theholocron/holocron/commit/cb6ede269d55cf790c743b02b99c4a727b8bc2b7)), references [#2847](https://github.com/theholocron/holocron/issues/2847)
+* **deps:** 🐛 require storybook 10 in vitest-config and drop storybook 9 ([#2885](https://github.com/theholocron/holocron/issues/2885)) ([b51aa01](https://github.com/theholocron/holocron/commit/b51aa01054637cddc0cb471461e81806297def2b)), references [#2873](https://github.com/theholocron/holocron/issues/2873)
+
 ## [5.0.0-alpha.599](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.598...v5.0.0-alpha.599) (2026-12-03)
 
 ### Bug Fixes
