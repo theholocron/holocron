@@ -6,15 +6,11 @@ import { layoutSecretNames } from "../notifications-channel-add/index.js";
 import { workflowNameProblems } from "../workflow-name-problems/index.js";
 import type { NotificationsWorkflowChecksInput } from "./notifications-workflow-checks.type.js";
 
-/** Where the workflow that posts failed runs and releases lives, on the default branch. */
+/** Where the workflow that posts failed runs and deploys lives, on the default branch. */
 export const NOTIFICATIONS_WORKFLOW_PATH = ".github/workflows/platform.notifications.yml";
 
-/** The webhook secrets the workflow posts through: failed runs, deploys and releases. */
-const WEBHOOK_SECRETS = [
-	"HOLOCRON_NOTIFY_WEBHOOK_ALERTS",
-	"HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS",
-	"HOLOCRON_NOTIFY_WEBHOOK_RELEASES",
-];
+/** The webhook secrets the workflow posts through: failed runs and deploys. A release is announced by the release job. */
+const WEBHOOK_SECRETS = ["HOLOCRON_NOTIFY_WEBHOOK_ALERTS", "HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS"];
 
 const PRESENT_ID = "notifications-workflow";
 const PRESENT_TITLE = "Notifications workflow is on the default branch";
@@ -27,10 +23,10 @@ const shown = (s: string) => sanitizeDetail(s);
 const upper = (names: string[]) => new Set(names.map((n) => n.toUpperCase()));
 
 /**
- * The steps of `doctor notifications` that check the workflow which posts failed runs and releases: the file is on
+ * The steps of `doctor notifications` that check the workflow which posts failed runs and deploys: the file is on
  * the default branch, and the `HOLOCRON_NOTIFY_*` secrets it reads are the ones the layout fills (so every channel it
  * writes to is in the layout, and a channel the layout wires for it is one it posts to). Read-only. No rows when the
- * layout fills none of the alerts, deploys or releases webhooks, because then nothing is meant to reach those channels.
+ * layout fills neither the alerts nor the deploys webhook, because then nothing is meant to reach those channels.
  */
 export async function notificationsWorkflowChecks(
 	input: NotificationsWorkflowChecksInput
@@ -68,7 +64,7 @@ export async function notificationsWorkflowChecks(
 				PRESENT_ID,
 				PRESENT_TITLE,
 				[
-					`${NOTIFICATIONS_WORKFLOW_PATH} is missing: without it a failed run or a release posts nothing to Discord`,
+					`${NOTIFICATIONS_WORKFLOW_PATH} is missing: without it a failed run or a deploy posts nothing to Discord`,
 				],
 				""
 			),

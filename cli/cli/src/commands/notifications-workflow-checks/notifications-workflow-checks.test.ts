@@ -11,7 +11,6 @@ const WORKFLOW = [
 	"webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS }}",
 	"webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_ALERTS }}",
 	"mention: ${{ secrets.HOLOCRON_NOTIFY_ALERT_ROLE }}",
-	"webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_RELEASES }}",
 ].join("\n");
 const source = (read: () => Promise<{ content: string; version: string } | null>) => ({
 	providerName: "github",
@@ -22,7 +21,7 @@ const run = (src: ReturnType<typeof source> | undefined, over: NotificationsLayo
 	notificationsWorkflowChecks({ layout: over, source: src, sourceMissingReason: "no `source` provider" });
 
 describe("notificationsWorkflowChecks", () => {
-	it("has no rows when the layout wires none of the alerts, deploys or releases webhooks", async () => {
+	it("has no rows when the layout wires neither the alerts nor the deploys webhook", async () => {
 		expect(await run(source(file(WORKFLOW)), layout(["general"]))).toEqual([]);
 	});
 
@@ -31,7 +30,7 @@ describe("notificationsWorkflowChecks", () => {
 		const rows = await run(src);
 		expect(rows.map((r) => [r.id, r.status, r.detail])).toEqual([
 			["notifications-workflow", "pass", "found"],
-			["notifications-workflow-wiring", "pass", "3 of 3 wired"],
+			["notifications-workflow-wiring", "pass", "2 of 2 wired"],
 			["notifications-workflow-names", "pass", "task ids"],
 		]);
 		expect(src.readFile).toHaveBeenCalledExactlyOnceWith(NOTIFICATIONS_WORKFLOW_PATH);
@@ -53,9 +52,9 @@ describe("notificationsWorkflowChecks", () => {
 	});
 
 	it("names a webhook the layout fills that the workflow never posts through", async () => {
-		const rows = await run(source(file(WORKFLOW.replace("HOLOCRON_NOTIFY_WEBHOOK_RELEASES", "OTHER"))));
+		const rows = await run(source(file(WORKFLOW.replace("HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS", "OTHER"))));
 		expect(rows[1]!.problems).toEqual([
-			"HOLOCRON_NOTIFY_WEBHOOK_RELEASES: the layout fills it but the workflow never posts through it",
+			"HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS: the layout fills it but the workflow never posts through it",
 		]);
 	});
 
@@ -71,7 +70,6 @@ describe("notificationsWorkflowChecks", () => {
 		expect(rows[1]!.problems).toEqual([
 			"HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS: the workflow reads it but the layout fills no such secret",
 			"HOLOCRON_NOTIFY_ALERT_ROLE: the workflow reads it but the layout fills no such secret",
-			"HOLOCRON_NOTIFY_WEBHOOK_RELEASES: the workflow reads it but the layout fills no such secret",
 		]);
 	});
 
