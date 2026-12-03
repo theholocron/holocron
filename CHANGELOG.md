@@ -1,3 +1,13 @@
+## [5.0.0-alpha.598](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.597...v5.0.0-alpha.598) (2026-12-03)
+
+### Features
+
+* **cli:** ✨ sync prs keeps the posts of every repository in step ([#2880](https://github.com/theholocron/holocron/issues/2880)) ([6002531](https://github.com/theholocron/holocron/commit/60025313c057be5fe13da2c40f345650ba22e619))
+
+### Bug Fixes
+
+* **cli:** 🐛 an agent's command record loads only the plugins it posts with, and starts early ([#2881](https://github.com/theholocron/holocron/issues/2881)) ([b04c251](https://github.com/theholocron/holocron/commit/b04c25182e8dee0ce14d8a4acb79d4258eb32bae)), references [#2856](https://github.com/theholocron/holocron/issues/2856)
+
 ## [5.0.0-alpha.597](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.596...v5.0.0-alpha.597) (2026-12-03)
 
 ### Bug Fixes
