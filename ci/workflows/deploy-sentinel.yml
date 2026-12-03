@@ -1,0 +1,50 @@
+name: Deploy Sentinel
+
+# Sentinel's production deploy (holocron#800): `pnpm run deploy` in `apps/sentinel` (build, stage, `holocron deploy`),
+# the command a person runs from a checkout. The caller runs it on demand; `deploy-sentinel-production.yml` runs it after
+# a stable release on `main`. The job waits for an approval: it declares the `sentinel-production` Environment, whose
+# required reviewers decide, and whose secret holds the Vercel token, so no other job can read it (#2665). `alpha` code is
+# never deployed here: the preview instance has its own workflow, project and secrets (spec `tech-sentinel-preview-instance`).
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to deploy. Empty means the commit the calling workflow ran on.
+        required: false
+        default: ""
+        type: string
+    secrets:
+      HOLOCRON_VERCEL_TOKEN:
+        description: The Vercel token the deploy uses. `VERCEL_TOKEN` is the fallback.
+        required: false
+      VERCEL_TOKEN:
+        required: false
+
+jobs:
+  deploy-sentinel:
+    name: Build, stage and deploy Sentinel
+    # Waits for a reviewer of the Environment before it starts.
+    environment: sentinel-production
+    # One deploy at a time, and a running one is never cancelled halfway.
+    concurrency:
+      group: sentinel-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERCEL_TOKEN: ${{ secrets.HOLOCRON_VERCEL_TOKEN || secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: theholocron/.github/.github/actions/setup@main
+        name: Setup
+
+      - name: Build, stage, and deploy
+        working-directory: apps/sentinel
+        run: pnpm run deploy

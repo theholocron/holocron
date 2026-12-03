@@ -1,0 +1,44 @@
+---
+title: sync releases
+description: Announce a release in the releases channel, with a thread of the packages it published.
+---
+
+```bash
+holocron sync releases --from <sha> --to <sha> [--tag <tag>] [--channel releases] [--provider <name>] [--yes] [--dry-run]
+```
+
+npm sends one email per package, so a release of forty packages is forty emails. This posts the release once, where the people who follow it will see it (#2777, spec `tech-npm-token-and-release-announcements`, part 2).
+
+- **What was published.** The public packages whose `version` differs between `--from` and `--to`, read from each commit's `package.json` with git. Private packages and apps are left out. In the release workflow the two are the release job's `previous` and `commit` outputs; with no `--from` every public package counts.
+- **The post.** One message in `#releases` (the release's tag or the two commits, the number of packages and the dist-tags, a link to the GitHub release, written `<https://...>`, when `--tag` is given), ending with a small marker line, `-# release [<id>]`.
+- **What changed.** Between the link and the marker, up to eight lines of the release's changes, newest first: each a conventional commit subject (type, scope and emoji kept) with its tickets written `[#123](<https://github.com/<repo>/issues/123>)`, taken from a trailing `(#123)` of the subject and the `Closes`, `Fixes`, `Resolves` and `Refs` lines of the commit body (nothing else of a body is read). A change with no ticket still shows. `chore(release)` commits and merge commits are left out. The message stays under 2,000 characters and is cut on a line, never inside a link, with an `and N more` line when changes are left out. The changes are read with `git log <from>..<to>` in the checkout, so the post needs no extra network call; with no `--from`, or when `git log` fails after the two revisions have resolved (the package list reads them first, and a revision it cannot resolve fails the command before any post), the message has no list and reads as before. A subject is shown as text: Markdown characters are escaped, `@` and `://` are broken so it cannot mention anyone or make a link, and a commit message cannot add a change of its own (the log is read with NUL framing, which no message can hold). A rerun that finds the post leaves it alone, so the list is never edited afterwards.
+- **The thread.** The bot starts a thread on the message, named after the release, with one list item per package that links to that version on npm (`- [@theholocron/cli 5.0.0-alpha.577](https://www.npmjs.com/package/@theholocron/cli/v/5.0.0-alpha.577)`), in chunks the provider keeps under its message limit. Discord shows the items as a list, and the thread's messages carry no link previews.
+- **Idempotent.** A rerun finds the message by its marker, starts a thread only if it has none, reads the thread and posts only the lines it lacks. It never posts a second message, so a run that died between the message and the thread is finished by running it again.
+- **Nothing published** is a success that posts nothing.
+
+| Flag         | Meaning                                                                                             |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `--from`     | the commit the release started from; empty or absent counts every public package                    |
+| `--to`       | the release commit (default `HEAD`)                                                                 |
+| `--tag`      | the release's tag; names the release and links its GitHub release                                   |
+| `--channel`  | the channel to post in (default `releases`)                                                         |
+| `--provider` | the `notifications` provider to post through, when several are configured                           |
+| `--yes`      | do not ask first (the workflow needs it; without a terminal the command refuses instead of hanging) |
+| `--dry-run`  | print the message and the thread lines; read and post nothing                                       |
+
+It needs a `notifications` provider that implements `sendWithId`, `findMessage`, `startThread`, `postToThread` and `readThread` (Discord does). The announcement is the one message posted without the suppress-embeds flag: its links are written `<...>`, which Discord shows with no preview card, because the flag appears to hide the thread bar under the message (a live test, #2847; the package lines in the thread keep the flag). A provider without them is a failing row, "the notifications provider cannot start a thread", not a crash. The bot needs Create Public Threads in `#releases`.
+
+## In the release workflow
+
+The reusable `release.yml` has an `announce` job after `release`. It runs only when the release published and the run is not a dry run, and its failure fails only that job: the release is already on npm. It reads two secrets and warns, doing nothing, when either is missing:
+
+| Secret                             | Use                                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `HOLOCRON_DISCORD_BOT_TOKEN`       | the Holonet bot: finds the earlier post and starts the thread                                  |
+| `HOLOCRON_NOTIFY_WEBHOOK_RELEASES` | the `releases` channel's webhook, passed to the Discord provider as `HOLOCRON_DISCORD_WEBHOOK` |
+
+## Run by hand
+
+On a machine, `sync releases` needs only the bot token (`HOLOCRON_DISCORD_BOT_TOKEN`, from your `local` or `dev` Environment) and the server id from the config. The `releases` webhook is a GitHub secret and cannot be read back, so when no webhook is configured for the channel the first post is made as the bot, in the server's channel of that name. A webhook that is configured (an alias, `HOLOCRON_DISCORD_WEBHOOK`) is used as before.
+
+Not verified live: that a webhook post made this way returns an id the bot can thread on.

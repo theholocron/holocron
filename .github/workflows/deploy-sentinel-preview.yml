@@ -1,0 +1,55 @@
+# HAND-MAINTAINED
+#
+# The preview Sentinel (spec `tech-sentinel-preview-instance`, #2665): `alpha` code deployed to a project, GitHub App and
+# secrets of its own, so it never runs on the production servers. It runs once the `release` workflow has finished a push
+# to `alpha`, so the release has published every package the deploy installs (and `deploy stage` looks the `alpha` tags up
+# again if they still disagree, #2657). Production is `deploy-sentinel-production.yml`, behind an approval; this one has none.
+#
+# `holocron deploy sentinel --env preview` checks that the `sentinel-preview` project serves its domain before it writes
+# anything, builds, stages with the crons (this instance runs them: its App holds the installation, `crons: "preview"`) and deploys as that project's production target.
+
+name: deploy-sentinel-preview
+
+run-name: "Deploy Sentinel preview (release ${{ github.event.workflow_run.head_sha }})"
+
+on: # yamllint disable-line rule:truthy
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [alpha]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-sentinel-preview:
+    name: Build, stage and deploy the preview Sentinel
+    # A dry run is a manual dispatch of the release workflow, and a failed release has nothing to deploy.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    # One at a time, and a running deploy is never cancelled halfway.
+    concurrency:
+      group: sentinel-preview-deploy
+      cancel-in-progress: false
+    # No reviewer: the preview deploys by itself. The Environment only holds this instance's own Vercel token, which takes
+    # the place of the repository's one for this job.
+    environment: sentinel-preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.HOLOCRON_VERCEL_TOKEN || secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout the release commit
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: theholocron/.github/.github/actions/setup@main
+        name: Setup
+
+      - uses: theholocron/.github/.github/actions/holocron@main
+        name: Deploy the preview instance
+        with:
+          command: deploy sentinel
+          args: --env preview
