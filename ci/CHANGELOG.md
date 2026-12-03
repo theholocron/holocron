@@ -1,3 +1,9 @@
+## [1.0.2](https://github.com/theholocron/holocron/compare/ci-v1.0.1...ci-v1.0.2) (2026-12-03)
+
+### Refactoring
+
+* **ci:** 🧭 flip CI_HOME to ci-v1 and drop the legacy-name gate ([#1693](https://github.com/theholocron/holocron/issues/1693)) ([c7959b0](https://github.com/theholocron/holocron/commit/c7959b0c83655d24220b526b7cd136998897de37)), references [#1623](https://github.com/theholocron/holocron/issues/1623)
+
 ## [1.0.1](https://github.com/theholocron/holocron/compare/ci-v1.0.0...ci-v1.0.1) (2026-12-03)
 
 ### Bug Fixes
