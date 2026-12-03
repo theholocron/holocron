@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { ProviderApiError } from "../../plugin/index.js";
-import { buildClassicProtectionPayload, buildRulesetPayload, upsertBranchProtection } from "./branch-protection.js";
+import {
+	branchRulesetName,
+	buildClassicProtectionPayload,
+	buildRulesetPayload,
+	upsertBranchProtection,
+} from "./branch-protection.js";
 
 describe("buildRulesetPayload", () => {
 	it("includes deletion and non_fast_forward rules always", () => {
@@ -134,6 +139,21 @@ describe("upsertBranchProtection", () => {
 		expect(result.message).toContain("classic protection");
 	});
 
+	it("protects the listed branches too under classic protection", async () => {
+		const protectedNames: string[] = [];
+		const source = makeSource({
+			listRulesets: async () => {
+				throw new ProviderApiError("Forbidden", 403);
+			},
+			protectBranch: async (branch: string) => {
+				protectedNames.push(branch);
+			},
+		});
+		const result = await upsertBranchProtection(source as never, false, [], {}, ["alpha"]);
+		expect(protectedNames).toEqual(["main", "alpha"]);
+		expect(result.message).toBe("classic protection on main, alpha");
+	});
+
 	it("returns fail for non-403 ProviderApiError thrown by listRulesets", async () => {
 		const source = makeSource({
 			listRulesets: async () => {
@@ -195,5 +215,18 @@ describe("upsertBranchProtection", () => {
 		const result = await upsertBranchProtection(source as never, false, []);
 		expect(result.status).toBe("fail");
 		expect(result.message).toBe("raw string");
+	});
+});
+
+describe("buildRulesetPayload for a protected branch", () => {
+	it("is the default branch's ruleset aimed at the one branch under its own name", () => {
+		const base = buildRulesetPayload(["DCO"], { DCO: 3 });
+		const branch = buildRulesetPayload(["DCO"], { DCO: 3 }, "alpha");
+		expect(branch).toEqual({
+			...base,
+			name: "holocron-branch-alpha",
+			conditions: { ref_name: { include: ["refs/heads/alpha"], exclude: [] } },
+		});
+		expect(branchRulesetName("release/5")).toBe("holocron-branch-release/5");
 	});
 });

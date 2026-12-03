@@ -72,14 +72,10 @@ export default defineConfig({
 	},
 	repo: {
 		...repo,
-		// GitHub's default branch was still main while all v2 alpha work lands
-		// on alpha (CLAUDE.md's Releases section) -- Sentinel's validateConfig()
-		// only ever reads a repo's default branch (D6, a security boundary),
-		// so it's been silently validating main's stale pre-#675-vocabulary
-		// holocron.config.ts instead of what's actually being developed.
-		// Revert to "main" (or drop this field) once alpha merges to main for
-		// the v2.0.0 stable cut and stops being the active branch.
-		defaultBranch: "alpha",
+		// The default branch is main again since 5.0.0 (alpha, the prerelease branch, is `repo.protectedBranches` in
+		// `.holocron/repo.ts`). Sentinel's validateConfig() only ever reads a repo's default branch (D6, a security
+		// boundary), so this field must name the branch GitHub serves as the default.
+		defaultBranch: "main",
 		// teams, topics, variables and secrets live in .holocron/repo.ts; the loader adds them to `repo` here.
 	},
 	// Required status checks not backed by a `{ required: true }` task, appended to the task-derived contexts by

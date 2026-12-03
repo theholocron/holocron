@@ -10,7 +10,7 @@ import { aggregatePin } from "../aggregate-pin/index.js";
 import { declaredRequiredChecks } from "../declared-required-checks/index.js";
 import { hostsReusables } from "../repo-files/hosted-reusables.js";
 import { CAPABILITIES_PROPERTY, capabilityValues } from "../repo-properties/capability-property/index.js";
-import { RULESET_NAME } from "../setup/branch-protection.js";
+import { branchRulesetName, RULESET_NAME } from "../setup/branch-protection.js";
 import { deriveCapabilities } from "../setup/derived-properties/index.js";
 import { CANONICAL_LABELS, STALE_LABELS } from "../setup/labels.js";
 import { BALANCED_REPO_SETTINGS } from "../setup/repo-settings.js";
@@ -300,6 +300,67 @@ export function repoChecks(
 				return { problems, checked: 1 + rules.length + required.length };
 			},
 		});
+	}
+
+	// One row per branch of `repo.protectedBranches` (#2894): its ruleset exists and is what `setup` would write.
+	if (preset) {
+		for (const branch of repo?.protectedBranches ?? []) {
+			const name = branchRulesetName(branch);
+			checks.push({
+				id: `repo-protected-branch-${branch}`,
+				title: `branch ${branch} is protected`,
+				needs: "getRulesetDetail",
+				async run(source) {
+					let rulesets;
+					try {
+						rulesets = await source.listRulesets();
+					} catch (err) {
+						if (err instanceof ProviderApiError && err.status === 403) {
+							return {
+								skip: "rulesets are not available on this plan (classic branch protection is not read)",
+							};
+						}
+						throw err;
+					}
+					const found = rulesets.find((r) => r.name === name);
+					if (!found) return { problems: [`missing ruleset ${name}`], checked: 1 };
+					const detail = await source.getRulesetDetail!(found.id);
+					const required = preset === "strict" ? strictChecks(config, repoRoot, statusContexts) : [];
+					const rules = [
+						"deletion",
+						"non_fast_forward",
+						"pull_request",
+						...(required.length > 0 ? ["required_status_checks"] : []),
+					];
+					const target = `refs/heads/${branch}`;
+					const problems = [
+						...declaredVsActual(
+							new Map([["enforcement", "active"]]),
+							new Map([["enforcement", detail.enforcement]]),
+							{ noun: "ruleset", show: quote }
+						),
+						// A ruleset that is not reported with its refs is not compared on them.
+						...(detail.includes !== undefined &&
+						!(detail.includes.length === 1 && detail.includes[0] === target)
+							? [
+									`ruleset ${name} applies to ${detail.includes.join(", ") || "no branch"}, expected ${target}`,
+								]
+							: []),
+						...declaredVsActual(
+							new Map(rules.map((r) => [r, true])),
+							new Map(detail.ruleTypes.map((r) => [r, true])),
+							{ noun: "ruleset rule" }
+						),
+						...compareRequiredContexts(required, detail.requiredChecks),
+						...comparePinnedSources(
+							aggregatePin(config.ci, required).pins,
+							detail.requiredCheckSources ?? {}
+						),
+					];
+					return { problems, checked: 2 + rules.length + required.length };
+				},
+			});
+		}
 	}
 
 	if (preset === "strict") {

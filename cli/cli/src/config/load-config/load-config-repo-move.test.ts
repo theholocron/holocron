@@ -39,7 +39,7 @@ const INLINE_REPO = new URL("./repo-block.inline.fixture.txt", import.meta.url);
 const MOVED_REPO = fileURLToPath(new URL("../../../../../.holocron/repo.ts", import.meta.url));
 
 /** What stays in the config: `defaultBranch` (and, here standing in for the preset, `protection`). */
-const STAYS = `defaultBranch: "alpha", protection: "strict"`;
+const STAYS = `defaultBranch: "main", protection: "strict"`;
 const base = (inlineRepo: string) =>
 	`export default {
 	name: "demo",
@@ -106,7 +106,10 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(after?.environments?.map((entry) => entry.name)).toEqual(["sentinel-production", "sentinel-preview"]);
 		// And (#2733): the saved views of the Issues page are new, so the old inline text has none.
 		expect(Object.keys(after?.views ?? {})).toContain("blocked");
+		// And (#2894): `alpha` is protected beside the default branch; the old text had no such list.
+		expect(after?.protectedBranches).toEqual(["alpha"]);
 		const {
+			protectedBranches: _protectedBranches,
 			variables: _movedVariables,
 			labels: _labels,
 			views: _views,
@@ -183,7 +186,7 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(afterRest).toEqual(beforeRest);
 		// Guard against a vacuous pass: the moved keys are really there on both sides, and the kept ones too.
 		expect(before).toMatchObject({
-			defaultBranch: "alpha",
+			defaultBranch: "main",
 			protection: "strict",
 			teams: [{ slug: "gatekeepers", permission: "maintain" }],
 			topics: expect.arrayContaining(["holocron"]),

@@ -1560,6 +1560,37 @@ describe("runSetup", () => {
 		expect(settingsApplied).not.toHaveProperty("default_branch");
 	});
 
+	it("makes one more ruleset per branch in repo.protectedBranches, beside the default branch's", async () => {
+		const created: string[] = [];
+		const loaded = loadedFrom({
+			name: "demo",
+			repo: { name: "theholocron/demo", protection: "balanced", protectedBranches: ["alpha"] },
+			providers: { vault: "1password", source: "github" },
+		});
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", {
+				vault: { list: async () => [] },
+			}),
+			"@theholocron/holocron-plugin-github": makePlugin("gh", {
+				source: {
+					enableVulnerabilityAlerts: async () => {},
+					enableAutomatedSecurityFixes: async () => {},
+					enableSecretScanning: async () => {},
+					enablePrivateVulnerabilityReporting: async () => {},
+					updateRepoSettings: async () => {},
+					listRulesets: async () => [],
+					createRuleset: async (p: Record<string, unknown>) => {
+						created.push(String(p.name));
+						return { id: 1, name: String(p.name), enforcement: "active" };
+					},
+				},
+			}),
+		});
+		const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+		expect(created).toEqual(["holocron-default-branch", "holocron-branch-alpha"]);
+		expect(report.steps.find((s) => s.step === "upsert ruleset holocron-branch-alpha")?.status).toBe("ok");
+	});
+
 	it("passes repo.defaultBranch through as default_branch -- a repo using a main/alpha prerelease-channel split can point Sentinel's default-branch-only read at the actively-developed branch", async () => {
 		let settingsApplied: Record<string, unknown> | null = null;
 		const loaded = loadedFrom({

@@ -88,6 +88,16 @@ describe("toRulesetDetail", () => {
 		expect(detail.requiredCheckSources).toEqual({ "ci / Required checks": 42 });
 	});
 
+	it("reports the refs the ruleset applies to, when GitHub does", () => {
+		const detail = toRulesetDetail({
+			id: 1,
+			name: "r",
+			enforcement: "active",
+			conditions: { ref_name: { include: ["refs/heads/alpha"], exclude: [] } },
+		});
+		expect(detail.includes).toEqual(["refs/heads/alpha"]);
+	});
+
 	it("has no rules and no checks when there are none", () => {
 		expect(toRulesetDetail({ id: 1, name: "r", enforcement: "disabled" })).toEqual({
 			name: "r",

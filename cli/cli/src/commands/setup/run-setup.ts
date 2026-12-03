@@ -69,6 +69,7 @@ import { BALANCED_REPO_SETTINGS } from "./repo-settings.js";
 import { formatStep, type RunSetupInput, runStep, type SetupReport, type SetupStepResult } from "./run-step/index.js";
 import { AGENT_SYMLINK_PATHS, installSkills } from "./skills/index.js";
 import { statusPagesStep } from "./status-pages-step/index.js";
+import { upsertProtectedBranches } from "./upsert-protected-branches/index.js";
 import { viewSteps } from "./view-steps/index.js";
 
 export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
@@ -182,8 +183,19 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						}).requiredChecks(hostsReusables(input.context.repoRoot)))
 					: [];
 			const pinPlan = aggregatePin(config.ci, requiredChecks);
-			steps.push(await upsertBranchProtection(source, dryRun, requiredChecks, pinPlan.pins));
+			const protectedBranches = repo?.protectedBranches ?? [];
+			steps.push(await upsertBranchProtection(source, dryRun, requiredChecks, pinPlan.pins, protectedBranches));
 			print(formatStep(steps[steps.length - 1]));
+			for (const result of await upsertProtectedBranches(
+				source,
+				dryRun,
+				protectedBranches,
+				requiredChecks,
+				pinPlan.pins
+			)) {
+				steps.push(result);
+				print(formatStep(result));
+			}
 			if (pinPlan.problem) {
 				steps.push({
 					capability: "source",

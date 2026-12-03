@@ -17,6 +17,7 @@ import { validateEnvironmentChoice } from "../validate-environment-choice/index.
 import { validateIssueTypes } from "../validate-issue-types/index.js";
 import { validateRepoEnvironments } from "../validate-repo-environments/index.js";
 import { validateRepoLabels } from "../validate-repo-labels/index.js";
+import { validateRepoProtectedBranches } from "../validate-repo-protected-branches/index.js";
 import { validateRepoViews } from "../validate-repo-views/index.js";
 import { validateRequiredChecks } from "../validate-required-checks/index.js";
 import { validateSecretsDeploy } from "../validate-secrets-deploy/index.js";
@@ -298,6 +299,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateCommandLog(raw.notifications);
 	validateCommandThreads(raw.notifications);
 	validateRepoEnvironments(raw.repo?.environments);
+	validateRepoProtectedBranches(raw.repo?.protectedBranches, raw.repo?.defaultBranch);
 	validateRequiredChecks(raw.repo?.requiredChecks);
 	validateVariablesSync(raw.repo?.variables);
 	validateSecretsDeploy(raw.repo?.secrets);
