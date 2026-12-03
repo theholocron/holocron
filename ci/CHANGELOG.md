@@ -1,0 +1,53 @@
+## 1.0.0 (2026-12-03)
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** HOLOCRON_GH_TOKEN and GITHUB_TOKEN are no longer
+  accepted as token sources. Set per-feature env vars or store tokens via
+  `holocron auth set github.<feature> <PAT>`. See docs/tokens.md and
+  NEXT_STEPS.md for migration steps.
+* promote 2.0.0-alpha to stable ([#217](https://github.com/theholocron/holocron/issues/217))
+* the task vocabulary is the flat verb-first one (typecheck, test:unit, lint:code, deploy-preview, ...) and the
+  dotted names (verification.unitTests, sourceQuality.staticAnalysis, ...) are deprecated aliases; capabilities and the config
+  loader changed with the task manifest rename ([#442](https://github.com/theholocron/holocron/issues/442)). The shareable config packages are TypeScript built with tsdown
+  ([#242](https://github.com/theholocron/holocron/issues/242)), the tsconfig package drops the node14, node18 and node-next presets for node-lts ([#218](https://github.com/theholocron/holocron/issues/218)) and the configs were
+  modernised ([#213](https://github.com/theholocron/holocron/issues/213)). @theholocron/semantic-release-config needs semantic-release 26, @semantic-release/release-notes-generator 15
+  and conventional-changelog-conventionalcommits 10. The docs preset declares the coverage provider, so a repo that spreads it
+  needs @theholocron/holocron-plugin-codecov and `coverage` in the organization's holocron_capabilities property. A repo can
+  write its required checks in repo.requiredChecks and drop the ci aggregate with ci.aggregate none. Every package line
+  moves to a new major.
+
+### Features
+
+* 🚀 promote alpha to main for 5.0.0 ([#2651](https://github.com/theholocron/holocron/issues/2651)) ([30afe59](https://github.com/theholocron/holocron/commit/30afe593b8d873803976f4010da27ad3b61729cf)), references [#1101](https://github.com/theholocron/holocron/issues/1101) [#442](https://github.com/theholocron/holocron/issues/442) [#242](https://github.com/theholocron/holocron/issues/242) [#218](https://github.com/theholocron/holocron/issues/218) [#213](https://github.com/theholocron/holocron/issues/213)
+* **auth:** per-feature GitHub token env vars with fine-grained scopes ([#237](https://github.com/theholocron/holocron/issues/237)) ([a5a50c4](https://github.com/theholocron/holocron/commit/a5a50c4dc16339b423871fd643257d36fec68891)), closes [#231](https://github.com/theholocron/holocron/issues/231), references [#238](https://github.com/theholocron/holocron/issues/238) [#49635](https://github.com/theholocron/holocron/issues/49635)
+* **deploy:** replace per-type reusable workflows with unified deploy.yml ([#353](https://github.com/theholocron/holocron/issues/353)) ([ba5443a](https://github.com/theholocron/holocron/commit/ba5443a273e44b5915282f30c6657f4419c13be7)), closes [#341](https://github.com/theholocron/holocron/issues/341)
+* **holocron-plugin-cloudflare:** ✨ wire Cloudflare Pages preview deploy to holocron ([#423](https://github.com/theholocron/holocron/issues/423)) ([8a8c2c2](https://github.com/theholocron/holocron/commit/8a8c2c2faf89b85d0c4908754ac5f227dca53391))
+* move Sentry release tracking into workflow ([#256](https://github.com/theholocron/holocron/issues/256)) ([122ffc5](https://github.com/theholocron/holocron/commit/122ffc5c3c87d40d0d44eb67cf436dfe9de5bd5c))
+* promote 2.0.0-alpha to stable ([#217](https://github.com/theholocron/holocron/issues/217)) ([ec8b802](https://github.com/theholocron/holocron/commit/ec8b8025300d037ba0e2729ebe24e94c0adf160c)), closes [#81](https://github.com/theholocron/holocron/issues/81) [#75](https://github.com/theholocron/holocron/issues/75) [#75](https://github.com/theholocron/holocron/issues/75) [#108](https://github.com/theholocron/holocron/issues/108) [#110](https://github.com/theholocron/holocron/issues/110) [#111](https://github.com/theholocron/holocron/issues/111) [#112](https://github.com/theholocron/holocron/issues/112) [#117](https://github.com/theholocron/holocron/issues/117), references [configs#202](https://github.com/configs/issues/202) [#202](https://github.com/theholocron/holocron/issues/202) [#115](https://github.com/theholocron/holocron/issues/115) [#115](https://github.com/theholocron/holocron/issues/115) [#75](https://github.com/theholocron/holocron/issues/75) [#75](https://github.com/theholocron/holocron/issues/75) [#81](https://github.com/theholocron/holocron/issues/81) [#117](https://github.com/theholocron/holocron/issues/117) [#112](https://github.com/theholocron/holocron/issues/112) [#112](https://github.com/theholocron/holocron/issues/112) [#112](https://github.com/theholocron/holocron/issues/112) [#120](https://github.com/theholocron/holocron/issues/120)
+* v2 release line — capability-based plugin architecture ([#83](https://github.com/theholocron/holocron/issues/83)) ([d9211ad](https://github.com/theholocron/holocron/commit/d9211ade3253e3689b968d8d03913c76b289622a)), closes [#74](https://github.com/theholocron/holocron/issues/74), references [#74](https://github.com/theholocron/holocron/issues/74) [#75](https://github.com/theholocron/holocron/issues/75) [#75](https://github.com/theholocron/holocron/issues/75) [#75](https://github.com/theholocron/holocron/issues/75) [theholocron/configs#197](https://github.com/theholocron/configs/issues/197) [#77](https://github.com/theholocron/holocron/issues/77) [#77](https://github.com/theholocron/holocron/issues/77) [#78](https://github.com/theholocron/holocron/issues/78) [#78](https://github.com/theholocron/holocron/issues/78) [#79](https://github.com/theholocron/holocron/issues/79) [#80](https://github.com/theholocron/holocron/issues/80) [#79](https://github.com/theholocron/holocron/issues/79) [#80](https://github.com/theholocron/holocron/issues/80) [#79](https://github.com/theholocron/holocron/issues/79) [#80](https://github.com/theholocron/holocron/issues/80) [#81](https://github.com/theholocron/holocron/issues/81) [#75](https://github.com/theholocron/holocron/issues/75) [#81](https://github.com/theholocron/holocron/issues/81) [#15](https://github.com/theholocron/holocron/issues/15) [#16-20](https://github.com/theholocron/holocron/issues/16-20)
+
+### Bug Fixes
+
+* 🐛 add deployments: write to deploy-preview workflow permissions ([#427](https://github.com/theholocron/holocron/issues/427)) ([f35f88d](https://github.com/theholocron/holocron/commit/f35f88dca044f69512872fa5b93bc48e2a59e2ad))
+
+### Chores
+
+* ⬆️  update deps; run sync ([#481](https://github.com/theholocron/holocron/issues/481)) ([40784d8](https://github.com/theholocron/holocron/commit/40784d821ac21c68638c8f2c0e4baab4dcf8f307)), references [theholocron/cloudflare-client#310](https://github.com/theholocron/cloudflare-client/issues/310)
+* **deps:** bump pnpm/action-setup in the all-actions group ([#354](https://github.com/theholocron/holocron/issues/354)) ([5e8353b](https://github.com/theholocron/holocron/commit/5e8353b84c65a1b2377e35e478e1fe7ac53aa4a1))
+* **deps:** bump pnpm/action-setup in the all-actions group ([#616](https://github.com/theholocron/holocron/issues/616)) ([fdee7de](https://github.com/theholocron/holocron/commit/fdee7de4f12867ffc26a2e06fa5c7122ff6a4cd1))
+* **deps:** bump the all-actions group with 3 updates ([#218](https://github.com/theholocron/holocron/issues/218)) ([3479fcf](https://github.com/theholocron/holocron/commit/3479fcf09cd3c4796dc03027c761aa2b49380d83))
+* sync README and repo metadata ([#550](https://github.com/theholocron/holocron/issues/550)) ([4a96cc1](https://github.com/theholocron/holocron/commit/4a96cc1ea228431957d88cbda936760f7fa3487c))
+
+### CI
+
+* 👷 add cleanup job and closed type to deploy workflow ([#436](https://github.com/theholocron/holocron/issues/436)) ([03b3acb](https://github.com/theholocron/holocron/commit/03b3acbdd29b1f1fdde79857cd79ccb3891f336e))
+* **release:** add main to push trigger branches for stable releases ([fd7c8fd](https://github.com/theholocron/holocron/commit/fd7c8fdac33780572e724657199e7523f2335fe2))
+* **release:** flip to alpha-prerelease branch + main-stable ([#89](https://github.com/theholocron/holocron/issues/89)) ([5891a41](https://github.com/theholocron/holocron/commit/5891a41e5ce86c87763203d33a8e67a4c6e5d5e2)), references [#84](https://github.com/theholocron/holocron/issues/84)
+* **release:** install npm 11+ so pnpm's publish delegate does OIDC ([#92](https://github.com/theholocron/holocron/issues/92)) ([d2c1eef](https://github.com/theholocron/holocron/commit/d2c1eef61fd3033de5c1e0cffde55eb11c2a562b))
+* **release:** pause push trigger + OIDC fix [clean apply] ([bc79aae](https://github.com/theholocron/holocron/commit/bc79aaeb004df0afdae5ff7a0e35392de24411ee)), references [#91](https://github.com/theholocron/holocron/issues/91)
+* **release:** re-enable push trigger now that OIDC works end-to-end ([#93](https://github.com/theholocron/holocron/issues/93)) ([a12d1ed](https://github.com/theholocron/holocron/commit/a12d1ed59fbe1a60fdb864903a6bd89038d6ae33))
+* **release:** remove main from push trigger — v2 feat commits would republish as v1.1.0 ([b2051c7](https://github.com/theholocron/holocron/commit/b2051c7189732126999a0c7316c07b14e2802ce2)), references [#93](https://github.com/theholocron/holocron/issues/93)
+* **release:** use GH_TOKEN for semantic-release git push ([#222](https://github.com/theholocron/holocron/issues/222)) ([e4dbe43](https://github.com/theholocron/holocron/commit/e4dbe4392e26a53110ee0d232ff8ee578c158409))
+* **release:** use RELEASE_TOKEN for semantic-release git push ([#223](https://github.com/theholocron/holocron/issues/223)) ([d2fce32](https://github.com/theholocron/holocron/commit/d2fce323a191d6bff7e7993315999e35e727bbdc))
+* **workflows:** split into separated workflows + super-linter for lint ([#86](https://github.com/theholocron/holocron/issues/86)) ([cda0095](https://github.com/theholocron/holocron/commit/cda00950a9719c8674470fa738e66404d4fdf72c)), references [#85](https://github.com/theholocron/holocron/issues/85) [#74](https://github.com/theholocron/holocron/issues/74)
