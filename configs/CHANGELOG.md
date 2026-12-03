@@ -1,3 +1,9 @@
+## [8.9.0-alpha.25](https://github.com/theholocron/holocron/compare/configs-v8.9.0-alpha.24...configs-v8.9.0-alpha.25) (2026-12-03)
+
+### Bug Fixes
+
+* **deps:** 🐛 require storybook 10 in vitest-config and drop storybook 9 ([#2885](https://github.com/theholocron/holocron/issues/2885)) ([b51aa01](https://github.com/theholocron/holocron/commit/b51aa01054637cddc0cb471461e81806297def2b)), references [#2873](https://github.com/theholocron/holocron/issues/2873)
+
 ## [8.9.0-alpha.24](https://github.com/theholocron/holocron/compare/configs-v8.9.0-alpha.23...configs-v8.9.0-alpha.24) (2026-11-28)
 
 ### Bug Fixes
