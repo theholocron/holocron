@@ -1,21 +1,3 @@
-## 1.0.0 (2026-12-03)
-
-### ⚠ BREAKING CHANGES
-
-* the task vocabulary is the flat verb-first one (typecheck, test:unit, lint:code, deploy-preview, ...) and the
-  dotted names (verification.unitTests, sourceQuality.staticAnalysis, ...) are deprecated aliases; capabilities and the config
-  loader changed with the task manifest rename ([#442](https://github.com/theholocron/holocron/issues/442)). The shareable config packages are TypeScript built with tsdown
-  ([#242](https://github.com/theholocron/holocron/issues/242)), the tsconfig package drops the node14, node18 and node-next presets for node-lts ([#218](https://github.com/theholocron/holocron/issues/218)) and the configs were
-  modernised ([#213](https://github.com/theholocron/holocron/issues/213)). @theholocron/semantic-release-config needs semantic-release 26, @semantic-release/release-notes-generator 15
-  and conventional-changelog-conventionalcommits 10. The docs preset declares the coverage provider, so a repo that spreads it
-  needs @theholocron/holocron-plugin-codecov and `coverage` in the organization's holocron_capabilities property. A repo can
-  write its required checks in repo.requiredChecks and drop the ci aggregate with ci.aggregate none. Every package line
-  moves to a new major.
-
-### Features
-
-* 🚀 promote alpha to main for 5.0.0 ([#2651](https://github.com/theholocron/holocron/issues/2651)) ([30afe59](https://github.com/theholocron/holocron/commit/30afe593b8d873803976f4010da27ad3b61729cf)), references [#1101](https://github.com/theholocron/holocron/issues/1101) [#442](https://github.com/theholocron/holocron/issues/442) [#242](https://github.com/theholocron/holocron/issues/242) [#218](https://github.com/theholocron/holocron/issues/218) [#213](https://github.com/theholocron/holocron/issues/213)
-
 ## [1.17.0-alpha.9](https://github.com/theholocron/holocron/compare/utils-v1.17.0-alpha.8...utils-v1.17.0-alpha.9) (2026-11-30)
 
 ### Features
