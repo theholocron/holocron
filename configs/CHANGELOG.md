@@ -262,13 +262,13 @@
 
 ### Bug Fixes
 
-* **turbo:** 🐛 watch every *.ts file for build/test tasks, not only src/** ([#483](https://github.com/theholocron/configs/issues/483)) ([8910c82](https://github.com/theholocron/configs/commit/8910c82b630c85cae89ed19e2c7beda12d5f0a65)), closes [holocron#672](https://github.com/theholocron/holocron/issues/672) [holocron#680](https://github.com/theholocron/holocron/issues/680) [holocron#681](https://github.com/theholocron/holocron/issues/681) [holocron#845](https://github.com/theholocron/holocron/issues/845)
+- **turbo:** 🐛 watch every _.ts file for build/test tasks, not only src/_* ([#483](https://github.com/theholocron/configs/issues/483)) ([8910c82](https://github.com/theholocron/configs/commit/8910c82b630c85cae89ed19e2c7beda12d5f0a65)), closes [holocron#672](https://github.com/theholocron/holocron/issues/672) [holocron#680](https://github.com/theholocron/holocron/issues/680) [holocron#681](https://github.com/theholocron/holocron/issues/681) [holocron#845](https://github.com/theholocron/holocron/issues/845)
 
 ## [8.5.1](https://github.com/theholocron/configs/compare/v8.5.0...v8.5.1) (2026-09-28)
 
 ### Bug Fixes
 
-* **tsdown-config:** 🐛 externalize all dependencies in library(), not only @theholocron/* ([#482](https://github.com/theholocron/configs/issues/482)) ([4466501](https://github.com/theholocron/configs/commit/4466501cc1c43670137fce0fca4e2a0ca8a29e46)), closes [#481](https://github.com/theholocron/configs/issues/481)
+- **tsdown-config:** 🐛 externalize all dependencies in library(), not only @theholocron/* ([#482](https://github.com/theholocron/configs/issues/482)) ([4466501](https://github.com/theholocron/configs/commit/4466501cc1c43670137fce0fca4e2a0ca8a29e46)), closes [#481](https://github.com/theholocron/configs/issues/481)
 
 ## [8.5.0](https://github.com/theholocron/configs/compare/v8.4.8...v8.5.0) (2026-09-27)
 
