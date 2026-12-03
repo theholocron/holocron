@@ -188,9 +188,10 @@ jobs:
           # the default (the triggering commit) is unchanged, unless `from-branch-tip`
           # says the groups ran first.
           ref: ${{ (inputs.group != '' || inputs.from-branch-tip) && github.ref || github.sha }}
-          # Use HOLOCRON_RELEASE_TOKEN when available — git push (tags, release commits)
-          # uses the checkout credential, not GITHUB_TOKEN env var. The
-          # built-in github.token cannot push through branch protection rulesets.
+          # Use HOLOCRON_RELEASE_TOKEN when available: the built-in github.token cannot push through
+          # branch protection rulesets. The checkout keeps no credential (persist-credentials: false), so
+          # semantic-release pushes its tags and release commits with GITHUB_TOKEN from the step's env, and
+          # `publish tag` sends that same token with its own push of the major tag (ci-v1).
           token: ${{ secrets.HOLOCRON_RELEASE_TOKEN || secrets.HOLOCRON_SYNC_TOKEN || github.token }}
 
       # semantic-release 26 needs Node 26.13 or later. The frozen setup action ignores `.node-version` (its expression

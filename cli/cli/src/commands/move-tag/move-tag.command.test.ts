@@ -27,6 +27,17 @@ describe("publish tag command", () => {
 		expect("version" in input).toBe(false);
 	});
 
+	it("hands the push the release job's GITHUB_TOKEN, and nothing when it is not set", async () => {
+		vi.stubEnv("GITHUB_TOKEN", "tok");
+		await runCommand(moveTagCommand, ["tag", "ci"]);
+		expect(runMoveTag.mock.calls[0]![0]).toMatchObject({ token: "tok" });
+
+		vi.stubEnv("GITHUB_TOKEN", "");
+		await runCommand(moveTagCommand, ["tag", "ci"]);
+		expect("token" in runMoveTag.mock.calls[1]![0]).toBe(false);
+		vi.unstubAllEnvs();
+	});
+
 	it("passes the release, the remote and --dry-run through", async () => {
 		await runCommand(moveTagCommand, ["tag", "ci", "1.4.0", "--remote", "upstream", "--dry-run"]);
 		expect(runMoveTag.mock.calls[0]![0]).toMatchObject({

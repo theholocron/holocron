@@ -1,3 +1,4 @@
+import { createEnvLookup } from "@theholocron/env-utils/lookup";
 import { promptForPositionals } from "@theholocron/kyber/prompts";
 import type { CommandModule } from "yargs";
 
@@ -5,6 +6,12 @@ import { getEntry } from "../../interactive-menu/index.js";
 import { type GlobalArgs } from "../global-args/index.js";
 import { runMoveTag } from "./index.js";
 import { type MoveTagArgs, moveTagArgs } from "./move-tag.args.js";
+
+/** The release job's `GITHUB_TOKEN`, as the push's token; nothing when it is not set (a person's own git works). */
+function tokenOption(): { token?: string } {
+	const token = createEnvLookup().get("GITHUB_TOKEN");
+	return token ? { token } : {};
+}
 
 export const moveTagCommand: CommandModule<GlobalArgs, MoveTagArgs> = {
 	command: "tag [group] [release]",
@@ -17,6 +24,9 @@ export const moveTagCommand: CommandModule<GlobalArgs, MoveTagArgs> = {
 			cwd: argv.cwd,
 			dryRun: argv.dryRun,
 			remote: argv.remote,
+			// A release job's checkout keeps no credential (`persist-credentials: false`); semantic-release hands its
+			// plugins `GITHUB_TOKEN`, so the push sends that.
+			...tokenOption(),
 			...(argv.release ? { version: argv.release } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

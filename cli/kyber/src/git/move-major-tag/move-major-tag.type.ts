@@ -1,7 +1,10 @@
 import type { Logger } from "@theholocron/observability/core";
 
-/** Runs `git` with `args` in `cwd` and returns its trimmed stdout; throws when git fails. */
-export type RunGit = (args: readonly string[], cwd: string) => string;
+/**
+ * Runs `git` with `args` in `cwd` and returns its trimmed stdout; throws when git fails. `env` is added to the
+ * environment of this one run.
+ */
+export type RunGit = (args: readonly string[], cwd: string, env?: Readonly<Record<string, string>>) => string;
 
 /** What `moveMajorTag` needs, and the seams that stand in for the terminal, logging and `git`. */
 export interface MoveMajorTagInput {
@@ -15,7 +18,11 @@ export interface MoveMajorTagInput {
 	dryRun?: boolean;
 	/** The remote to push to. Defaults to `origin`. */
 	remote?: string;
-	/** Where progress lines go. Defaults to `console.log`. */
+	/**
+	 * A GitHub token the push sends (`gitAuthEnv`), for a checkout that keeps no credential. Without one the push uses
+	 * whatever git is configured with.
+	 */
+	token?: string;
 	/** Where progress lines go. Defaults to `console.log`. */
 	print?: (line: string) => void;
 	/** Structured-logging sink, sibling of `print`. Nothing is logged without one. */
