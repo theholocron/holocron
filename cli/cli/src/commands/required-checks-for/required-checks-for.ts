@@ -9,7 +9,7 @@ import { hostsReusables } from "../repo-files/hosted-reusables.js";
 /**
  * The status checks a `strict` ruleset requires for the repo at `repoRoot`, as `holocron setup` writes them and
  * `holocron doctor repo` compares them. A list the repo writes down (`repo.requiredChecks`) is the whole list.
- * Otherwise it comes from the task manifest. Only the repo that hosts the reusables has the `ci` aggregate (polling for
+ * Otherwise it comes from the task manifest. Only the repo that serves the reusables has the `ci` aggregate (polling for
  * every check costs GitHub quota, so no other repo gets one): there the list is `ci / Required checks` and `DCO`, unless
  * `ci.aggregate` is `none`. Every other repo lists `DCO`, each `{ required: true }` task's check and
  * `extraRequiredChecks` one by one.

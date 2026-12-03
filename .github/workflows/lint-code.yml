@@ -79,7 +79,7 @@ jobs:
         run: actionlint
 
       # prettier's check is the `format` action, not a workflow
-      # of its own. It is called by the hosted reference, like the other actions; the repo that hosts it runs its own
+      # of its own. It is called by the hosted reference, like the other actions; the repo that serves it runs its own
       # copy from the checkout (`./ci/actions/format`), see `hostedReusableWorkflows` in astromech.
       - uses: ./ci/actions/format
         name: Run prettier

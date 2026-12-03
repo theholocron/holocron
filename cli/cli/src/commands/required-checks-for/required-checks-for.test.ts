@@ -16,7 +16,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** A repo root; one that hosts the reusables has the `ci` package. */
+/** A repo root; one that serves the reusables has the `ci` package. */
 function repo(hosting: boolean): string {
 	const dir = mkdtempSync(join(tmpdir(), "required-checks-for-"));
 	dirs.push(dir);
@@ -42,7 +42,7 @@ describe("requiredChecksFor", () => {
 		expect(checks).toContain("Other / Check");
 	});
 
-	it("requires the ci aggregate and DCO in the repo that hosts the reusables", () => {
+	it("requires the ci aggregate and DCO in the repo that serves the reusables", () => {
 		expect(requiredChecksFor(config(REQUIRED), repo(true))).toEqual(["ci / Required checks", DCO_CHECK]);
 	});
 

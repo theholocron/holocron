@@ -96,7 +96,7 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 	// Written once, by the root config; a package's config would stamp them with its own `# Source package:`.
 	if (hosting && pkgRelPath === ".") {
 		// The `ci` aggregate (#1613): one caller that waits on everything the manifest marks required. Only here, in the
-		// repo that hosts `ci.yml`: polling for every check costs GitHub quota, so another repo lists its checks one by
+		// repo that serves `ci.yml`: polling for every check costs GitHub quota, so another repo lists its checks one by
 		// one in its ruleset (spec `ci-flat-task-vocabulary`; holocron itself sets `ci.aggregate: none`, #2636).
 		const aggregate = astromech.aggregateCaller();
 		if (aggregate !== null) {
