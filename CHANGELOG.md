@@ -1,3 +1,9 @@
+## [5.1.1](https://github.com/theholocron/holocron/compare/v5.1.0...v5.1.1) (2026-12-03)
+
+### Bug Fixes
+
+* **ci:** 🐛 send the release token with the push that moves the major tag ([#2898](https://github.com/theholocron/holocron/issues/2898)) ([6f30600](https://github.com/theholocron/holocron/commit/6f30600772db51261938dd6758f8a45dad871ba6)), closes [#2897](https://github.com/theholocron/holocron/issues/2897), references [#2897](https://github.com/theholocron/holocron/issues/2897) [#1478](https://github.com/theholocron/holocron/issues/1478)
+
 ## [5.1.0](https://github.com/theholocron/holocron/compare/v5.0.0...v5.1.0) (2026-12-03)
 
 ### Features
