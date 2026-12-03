@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/theholocron/holocron/compare/clients-v2.0.0...clients-v2.1.0) (2026-12-03)
+
+### Features
+
+* **cli:** ✨ protect more than the default branch ([#2896](https://github.com/theholocron/holocron/issues/2896)) ([4fdd312](https://github.com/theholocron/holocron/commit/4fdd31209a04b4251cafb78c6bf60cd4ecf9707e)), closes [#2894](https://github.com/theholocron/holocron/issues/2894), references [#2894](https://github.com/theholocron/holocron/issues/2894)
+
 ## [2.0.0](https://github.com/theholocron/holocron/compare/clients-v1.58.0...clients-v2.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
