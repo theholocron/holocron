@@ -78,12 +78,17 @@ export function webhooks(
 		/**
 		 * Posts and waits (`?wait=true`) for Discord to answer with the message, so a check can read it back or
 		 * delete it, or a bot can start a thread on it. `channel_id` is the channel the webhook posts to. Like
-		 * `execute`, it draws no preview card under a link.
+		 * `execute`, it draws no preview card under a link, unless `options.suppressEmbeds` is `false`: the message then
+		 * carries no flag, and a link that should show no card is written `<https://...>` by the caller.
 		 */
 		executeAndWait: async (
 			id: string,
 			token: string,
-			content: string
+			content: string,
+			options?: {
+				/** `false` leaves the suppress-embeds flag off the message. Default `true`. */
+				suppressEmbeds?: boolean;
+			}
 		): Promise<{ id: string; channel_id: string }> => {
 			let res: Response;
 			try {
@@ -92,7 +97,7 @@ export function webhooks(
 					headers: { "content-type": "application/json" },
 					body: JSON.stringify({
 						content,
-						flags: MessageFlag.SuppressEmbeds,
+						flags: options?.suppressEmbeds === false ? 0 : MessageFlag.SuppressEmbeds,
 						allowed_mentions: { parse: [] },
 					}),
 				});

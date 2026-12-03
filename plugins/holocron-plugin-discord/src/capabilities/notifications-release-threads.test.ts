@@ -59,6 +59,20 @@ describe("DiscordNotifications release threads", () => {
 		expect(calls[0]?.body).toMatchObject({ content: "Release v1" });
 	});
 
+	it("sendWithId leaves the suppress-embeds flag off through a webhook when asked", async () => {
+		const { notifs, calls } = make([{ body: { id: "88", channel_id: "2001" } }], {
+			webhooks: { releases: WEBHOOK },
+		});
+		await notifs.sendWithId("releases", "Release v1", { suppressEmbeds: false });
+		expect(calls[0]?.body).toMatchObject({ flags: 0 });
+	});
+
+	it("sendWithId leaves the suppress-embeds flag off as the bot when asked", async () => {
+		const { notifs, calls } = makeWithoutWebhook([channels, { body: { id: "77", channel_id: "2001" } }]);
+		await notifs.sendWithId("releases", "Release v1", { suppressEmbeds: false });
+		expect(calls[1]?.body).toMatchObject({ flags: 0 });
+	});
+
 	it("sendWithId falls back to the default channel when none is named", async () => {
 		const { notifs, calls } = make([{ body: { id: "1", channel_id: "2" } }], { defaultChannel: WEBHOOK });
 		await notifs.sendWithId("", "x");

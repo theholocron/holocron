@@ -5,7 +5,7 @@ import { changeLine } from "./change-line.js";
 describe("changeLine", () => {
 	it("links each ticket", () => {
 		expect(changeLine({ subject: "feat(cli): ✨ x", issues: [1, 2] }, "o/r")).toBe(
-			"- feat(cli): ✨ x [#1](https://github.com/o/r/issues/1) [#2](https://github.com/o/r/issues/2)"
+			"- feat(cli): ✨ x [#1](<https://github.com/o/r/issues/1>) [#2](<https://github.com/o/r/issues/2>)"
 		);
 	});
 	it("shows a line with no ticket", () => {

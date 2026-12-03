@@ -11,7 +11,7 @@ const MESSAGE_LIMIT = 2000;
 const MAX_CHANGES = 8;
 
 /**
- * The text of a release's announcement: a message with the headline, the link to the GitHub release (when a tag and
+ * The text of a release's announcement: a message with the headline, the link to the GitHub release, written `<...>` so Discord shows no preview card (when a tag and
  * the repository are known) and the marker last, a thread name, and one list item per package that links to the
  * version's page on npm. With `changes`, up to eight of them follow the link (an `and N more` line when some are left
  * out or do not fit), and the whole message stays under Discord's 2,000 characters, cut on a line, never inside a link. Chunking the lines to the provider's limit is the provider's job.
@@ -22,7 +22,7 @@ export function renderRelease(input: RenderReleaseInput): RenderedRelease {
 	const tags = [...new Set(packages.map((p) => p.distTag))].join(", ");
 	const head = [
 		`**${tag ?? id}** released: ${count} package${count === 1 ? "" : "s"} on ${tags}`,
-		...(tag && repo ? [`https://github.com/${repo}/releases/tag/${tag}`] : []),
+		...(tag && repo ? [`<https://github.com/${repo}/releases/tag/${tag}>`] : []),
 	];
 	const marker = releaseMarker(id);
 	const candidates = changes.slice(0, MAX_CHANGES).map((c) => changeLine(c, repo));

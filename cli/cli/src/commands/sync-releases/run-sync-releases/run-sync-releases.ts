@@ -124,7 +124,7 @@ export async function runSyncReleases(input: RunSyncReleasesInput): Promise<Sync
 		}
 
 		if (!message) {
-			message = await notifications.sendWithId!(channel, rendered.message);
+			message = await notifications.sendWithId!(channel, rendered.message, { suppressEmbeds: false });
 			posted.message = true;
 			row("ok", id, `posted to #${channel}`);
 		}

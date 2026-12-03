@@ -12,7 +12,7 @@ describe("renderRelease", () => {
 	it("ends the message with the marker, links the release and lists a linked list item per package", () => {
 		const r = renderRelease({ id: "v5.0.0-alpha.577", tag: "v5.0.0-alpha.577", repo: "o/r", packages });
 		expect(r.message.split("\n").at(-1)).toBe(releaseMarker("v5.0.0-alpha.577"));
-		expect(r.message).toContain("https://github.com/o/r/releases/tag/v5.0.0-alpha.577");
+		expect(r.message).toContain("<https://github.com/o/r/releases/tag/v5.0.0-alpha.577>");
 		expect(r.message).toContain("2 packages on alpha, latest");
 		expect(r.threadName).toBe("v5.0.0-alpha.577");
 		expect(r.lines).toEqual([

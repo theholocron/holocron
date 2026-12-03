@@ -24,6 +24,7 @@ import {
 	type NotificationsPinnedLayout,
 	type NotificationsPostedMessage,
 	type NotificationsReaction,
+	type NotificationsSendOptions,
 	type NotificationsServerLayout,
 	type NotificationsSignIn,
 	type NotificationsWelcomeLayout,
@@ -337,9 +338,15 @@ export class DiscordNotifications implements Notifications {
 	 * It posts through the channel's webhook, resolved as `send` does. When no webhook can be found for it (no alias, no
 	 * URL, no `defaultChannel` and no default webhook: the `AuthError` the default webhook throws), it posts as the bot in
 	 * the server's channel of that name instead, which is what a machine without the channel's webhook (a GitHub secret
-	 * cannot be read back) has. Any other failure is not caught.
+	 * cannot be read back) has. Any other failure is not caught. The message carries the suppress-embeds flag unless
+	 * `options.suppressEmbeds` is `false`.
 	 */
-	async sendWithId(channel: string, message: string): Promise<NotificationsPostedMessage> {
+	async sendWithId(
+		channel: string,
+		message: string,
+		options?: NotificationsSendOptions
+	): Promise<NotificationsPostedMessage> {
+		const flags = options?.suppressEmbeds === false ? 0 : MessageFlag.SuppressEmbeds;
 		const target = channel || this.opts.defaultChannel || "";
 		let webhookUrl: string | undefined;
 		try {
@@ -349,7 +356,9 @@ export class DiscordNotifications implements Notifications {
 		}
 		if (webhookUrl) {
 			const { id, token } = parseWebhookUrl(webhookUrl);
-			const posted = await this.client.webhooks.executeAndWait(id, token, message);
+			const posted = await this.client.webhooks.executeAndWait(id, token, message, {
+				suppressEmbeds: flags !== 0,
+			});
 			return { id: posted.id, channelId: posted.channel_id };
 		}
 		// Discord refuses a longer message, and cutting it would drop the marker line a rerun finds it by.
@@ -359,7 +368,7 @@ export class DiscordNotifications implements Notifications {
 		const channelId = DiscordNotifications.pickChannelId(await this.channelList(), target, "a posted message");
 		const posted = await this.bot().channels.createMessage(channelId, {
 			content: message,
-			flags: MessageFlag.SuppressEmbeds,
+			flags,
 		});
 		return { id: posted.id, channelId: posted.channel_id };
 	}
