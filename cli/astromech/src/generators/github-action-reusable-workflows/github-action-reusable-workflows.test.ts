@@ -1103,36 +1103,17 @@ describe("delivery.publish.yml version groups", () => {
 describe("REUSABLE_WORKFLOWS['reconcile-projects'] — the scheduled project board job", () => {
 	const wf = REUSABLE_WORKFLOWS["reconcile-projects"]!;
 
-	it("is a reusable workflow that takes the GitHub App's id and private key under the new and the old name, both optional", () => {
+	it("is a reusable workflow that takes the GitHub App's private key as an optional secret, and its id as a variable", () => {
 		expect(wf).toContain("workflow_call:");
-		for (const name of [
-			"SENTINEL_GITHUB_APP_ID",
-			"SENTINEL_GITHUB_APP_PRIVATE_KEY",
-			"SENTINEL_APP_ID",
-			"SENTINEL_APP_PRIVATE_KEY",
-		]) {
-			expect(wf).toMatch(new RegExp(`${name}:\\n\\s+description: .+\\n\\s+required: false`));
-		}
-		expect(wf).toContain(
-			"app-id: ${{ vars.SENTINEL_GITHUB_APP_ID || secrets.SENTINEL_GITHUB_APP_ID || secrets.SENTINEL_APP_ID }}"
-		);
-		expect(wf).toContain(
-			"private-key: ${{ secrets.SENTINEL_GITHUB_APP_PRIVATE_KEY || secrets.SENTINEL_APP_PRIVATE_KEY }}"
-		);
+		expect(wf).toMatch(/SENTINEL_GITHUB_APP_PRIVATE_KEY:\n\s+description: .+\n\s+required: false/);
+		expect(wf).toContain("app-id: ${{ vars.SENTINEL_GITHUB_APP_ID }}");
+		expect(wf).toContain("private-key: ${{ secrets.SENTINEL_GITHUB_APP_PRIVATE_KEY }}");
 	});
 
-	it("never reads the old App secret names without the new one first", () => {
-		for (const [oldName, newName] of [
-			["SENTINEL_APP_ID", "SENTINEL_GITHUB_APP_ID"],
-			["SENTINEL_APP_PRIVATE_KEY", "SENTINEL_GITHUB_APP_PRIVATE_KEY"],
-		] as const) {
-			for (const text of Object.values(REUSABLE_WORKFLOWS)) {
-				for (const m of text.matchAll(new RegExp(`secrets\\.${oldName}\\b`, "g"))) {
-					expect(text.slice(Math.max(0, m.index - `secrets.${newName} || `.length), m.index)).toBe(
-						`secrets.${newName} || `
-					);
-				}
-			}
+	it("never reads or declares the old App secret names, in any reusable workflow", () => {
+		for (const text of Object.values(REUSABLE_WORKFLOWS)) {
+			expect(text).not.toMatch(/\bSENTINEL_APP_ID\b/);
+			expect(text).not.toMatch(/\bSENTINEL_APP_PRIVATE_KEY\b/);
 		}
 	});
 
@@ -1163,15 +1144,12 @@ describe("REUSABLE_WORKFLOWS['reconcile-projects'] — the scheduled project boa
 describe("REUSABLE_WORKFLOWS['reconcile-ci'] — the scheduled sweep of the ci aggregate (SPEC-0099)", () => {
 	const wf = REUSABLE_WORKFLOWS["reconcile-ci"]!;
 
-	it("is a reusable workflow that takes the App's id and key, and the heartbeat URL, all optional", () => {
+	it("is a reusable workflow that takes the App's key and the heartbeat URL, both optional, and reads the App's id as a variable", () => {
 		expect(wf).toContain("workflow_call:");
-		for (const name of [
-			"SENTINEL_GITHUB_APP_ID",
-			"SENTINEL_GITHUB_APP_PRIVATE_KEY",
-			"HOLOCRON_HEARTBEAT_RECONCILE_CI",
-		]) {
+		for (const name of ["SENTINEL_GITHUB_APP_PRIVATE_KEY", "HOLOCRON_HEARTBEAT_RECONCILE_CI"]) {
 			expect(wf).toMatch(new RegExp(`${name}:\\n\\s+description: .+\\n\\s+required: false`));
 		}
+		expect(wf).toContain("app-id: ${{ vars.SENTINEL_GITHUB_APP_ID }}");
 	});
 
 	it("mints an installation token narrowed to checks: write, pull_requests: read and statuses: read, and no other permission", () => {
