@@ -1,3 +1,9 @@
+## [5.0.0-alpha.601](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.600...v5.0.0-alpha.601) (2026-12-03)
+
+### Features
+
+* **cli:** ✨ setup notifications hands a channel's webhook to the private credentials file ([#2889](https://github.com/theholocron/holocron/issues/2889)) ([9a7037b](https://github.com/theholocron/holocron/commit/9a7037bae9d6b85d1cf7a5c7bd2d60acf5f810e5)), closes [#2887](https://github.com/theholocron/holocron/issues/2887), references [#2887](https://github.com/theholocron/holocron/issues/2887)
+
 ## [5.0.0-alpha.600](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.599...v5.0.0-alpha.600) (2026-12-03)
 
 ### Bug Fixes
