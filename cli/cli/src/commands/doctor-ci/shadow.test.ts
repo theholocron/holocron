@@ -151,7 +151,6 @@ describe("doctor ci --shadow", () => {
 				loaded: loadedWith({ source: "github" }),
 				context: { repoRoot: "/tmp/repo" },
 				io: { workflows: () => [] },
-				legacyGate: false,
 				print: (line: string) => lines.push(stripVTControlCharacters(line)),
 				shadow: true,
 				...over,

@@ -261,37 +261,33 @@ describe("homeRow", () => {
 	const at = (file: string, uses: string) => caller(file, { name: "x", jobs: [{ id: "x", uses }] });
 
 	it("is a skip without callers", () => {
-		expect(homeRow([], true).status).toBe("skip");
+		expect(homeRow([]).status).toBe("skip");
 	});
 
-	it("says the legacy home is frozen, and whether sync still writes its names", () => {
+	it("says the legacy home is frozen, and that sync writes flat names", () => {
 		const callers = [at("a.yml", `${LEGACY_HOME}/a.yml@main`)];
-		expect(homeRow(callers, true)).toMatchObject({
+		expect(homeRow(callers)).toMatchObject({
 			status: "ok",
-			detail: "theholocron/.github (frozen copies, legacy names); sync still writes these names",
+			detail: "theholocron/.github (frozen copies, legacy names); sync writes flat names",
 		});
-		expect(homeRow(callers, false).detail).toContain("sync now writes flat names");
 	});
 
 	it("passes for ci-v1, for this repo's own reusables and for somewhere else", () => {
-		expect(homeRow([at("a.yml", `${FLAT_HOME}/a.yml@ci-v1`)], true).detail).toBe(
+		expect(homeRow([at("a.yml", `${FLAT_HOME}/a.yml@ci-v1`)]).detail).toBe(
 			"theholocron/holocron at ci-v1 (flat names)"
 		);
-		expect(homeRow([at("a.yml", "./.github/workflows/a.yml")], true).detail).toBe(
+		expect(homeRow([at("a.yml", "./.github/workflows/a.yml")]).detail).toBe(
 			"this repo's own reusables (flat names)"
 		);
-		expect(homeRow([at("a.yml", "x/y/.github/workflows/a.yml@v1")], true).detail).toBe("somewhere else");
+		expect(homeRow([at("a.yml", "x/y/.github/workflows/a.yml@v1")]).detail).toBe("somewhere else");
 	});
 
 	it("fails when the callers are split between homes", () => {
-		const row = homeRow(
-			[
-				at("a.yml", `${LEGACY_HOME}/a.yml@main`),
-				at("b.yml", `${FLAT_HOME}/b.yml@ci-v1`),
-				at("c.yml", `${LEGACY_HOME}/c.yml@main`),
-			],
-			true
-		);
+		const row = homeRow([
+			at("a.yml", `${LEGACY_HOME}/a.yml@main`),
+			at("b.yml", `${FLAT_HOME}/b.yml@ci-v1`),
+			at("c.yml", `${LEGACY_HOME}/c.yml@main`),
+		]);
 		expect(row.status).toBe("fail");
 		expect(row.problems).toEqual([
 			"theholocron/.github (frozen copies, legacy names): a.yml, c.yml",
@@ -360,7 +356,7 @@ describe("runDoctorCi", () => {
 				}),
 			},
 		];
-		const { report, lines } = await run(["delivery.build"], old, { legacyGate: true });
+		const { report, lines } = await run(["delivery.build"], old);
 		expect(report.status).toBe("fail");
 		expect(report.rows.map((r) => `${r.id}:${r.status}`)).toEqual([
 			"tasks:fail",
@@ -373,7 +369,7 @@ describe("runDoctorCi", () => {
 	});
 
 	it("skips the rows that need callers, and still passes, when there is nothing to read", async () => {
-		const { report } = await run(undefined, [], { legacyGate: false });
+		const { report } = await run(undefined, []);
 		expect(report.rows.map((r) => r.status)).toEqual(["ok", "skip", "skip", "skip"]);
 		expect(report.rows[0]!.detail).toBe("0 of 0 use flat ids");
 		expect(report.status).toBe("ok");
@@ -453,7 +449,6 @@ describe("runDoctorCi with ci.aggregate set", () => {
 			},
 			context: { repoRoot: "/tmp/repo" },
 			io: { workflows: () => [] },
-			legacyGate: false,
 			print: (line) => lines.push(line),
 		});
 		expect(report.rows.find((r) => r.id === "aggregate")).toMatchObject({ status: "ok" });

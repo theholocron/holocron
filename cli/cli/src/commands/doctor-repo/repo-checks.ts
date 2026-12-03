@@ -1,15 +1,12 @@
-import { createAstromech, isTask, type StatusContext } from "@theholocron/astromech";
-import type { TasksConfig } from "@theholocron/astromech/config";
+import { isTask, type StatusContext } from "@theholocron/astromech";
 import { declaredVsActual } from "@theholocron/kyber/ui";
 
 import { AREA_PREFIX, areaLabelDefs } from "../../area-labels/index.js";
 import type { ResolvedHolocronConfig } from "../../config/index.js";
-import { getLogger } from "../../observability/logger/index.js";
 import { ProviderApiError, type SourceSecurity, type TeamEntry } from "../../plugin/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
-import { declaredRequiredChecks } from "../declared-required-checks/index.js";
-import { hostsReusables } from "../repo-files/hosted-reusables.js";
 import { CAPABILITIES_PROPERTY, capabilityValues } from "../repo-properties/capability-property/index.js";
+import { requiredChecksFor } from "../required-checks-for/index.js";
 import { branchRulesetName, RULESET_NAME } from "../setup/branch-protection.js";
 import { deriveCapabilities } from "../setup/derived-properties/index.js";
 import { CANONICAL_LABELS, STALE_LABELS } from "../setup/labels.js";
@@ -272,7 +269,7 @@ export function repoChecks(
 				const found = rulesets.find((r) => r.name === RULESET_NAME);
 				if (!found) return { problems: [`missing ruleset ${RULESET_NAME}`], checked: 1 };
 				const detail = await source.getRulesetDetail!(found.id);
-				const required = preset === "strict" ? strictChecks(config, repoRoot, statusContexts) : [];
+				const required = preset === "strict" ? requiredChecksFor(config, repoRoot, statusContexts) : [];
 				const rules = [
 					"deletion",
 					"non_fast_forward",
@@ -325,7 +322,7 @@ export function repoChecks(
 					const found = rulesets.find((r) => r.name === name);
 					if (!found) return { problems: [`missing ruleset ${name}`], checked: 1 };
 					const detail = await source.getRulesetDetail!(found.id);
-					const required = preset === "strict" ? strictChecks(config, repoRoot, statusContexts) : [];
+					const required = preset === "strict" ? requiredChecksFor(config, repoRoot, statusContexts) : [];
 					const rules = [
 						"deletion",
 						"non_fast_forward",
@@ -369,7 +366,7 @@ export function repoChecks(
 			title: "ci / Required checks is pinned to the declared app",
 			needs: "getRulesetDetail",
 			async run(source) {
-				const plan = aggregatePin(config.ci, strictChecks(config, repoRoot, statusContexts));
+				const plan = aggregatePin(config.ci, requiredChecksFor(config, repoRoot, statusContexts));
 				if (plan.problem) return { problems: [plan.problem], checked: 1 };
 				let rulesets;
 				try {
@@ -443,23 +440,4 @@ function declaredProperties(config: ResolvedHolocronConfig): Map<string, string>
 	if (manual.uses_external_packages !== undefined)
 		out.set("uses_external_packages", String(manual.uses_external_packages));
 	return out;
-}
-
-/** The status checks a `strict` ruleset requires, derived from the task manifest exactly as `setup` does. */
-function strictChecks(
-	config: ResolvedHolocronConfig,
-	repoRoot: string,
-	statusContexts: readonly StatusContext[] | undefined
-): string[] {
-	const declared = declaredRequiredChecks(config.repo);
-	if (declared !== undefined) return declared;
-	const tasksConfig: TasksConfig = { tasks: config.tasks };
-	if (config.extraRequiredChecks) tasksConfig.extraRequiredChecks = config.extraRequiredChecks;
-	if (config.ci) tasksConfig.ci = config.ci;
-	return createAstromech({
-		cwd: repoRoot,
-		config: tasksConfig,
-		logger: getLogger(),
-		...(statusContexts ? { statusContexts } : {}),
-	}).requiredChecks(hostsReusables(repoRoot));
 }

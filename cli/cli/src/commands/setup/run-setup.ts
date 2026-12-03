@@ -21,8 +21,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
-import { createAstromech, isTask, readWorkspacePackages } from "@theholocron/astromech";
-import type { TasksConfig } from "@theholocron/astromech/config";
+import { isTask, readWorkspacePackages } from "@theholocron/astromech";
 import { holocronEnv } from "@theholocron/env-utils/lookup";
 import { findRootSync, isWorkspaceRoot } from "@theholocron/fs-utils";
 import { stringifyJson } from "@theholocron/json-utils";
@@ -36,12 +35,11 @@ import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
-import { declaredRequiredChecks } from "../declared-required-checks/index.js";
 import { handOffHeartbeats, type HeartbeatPing } from "../heartbeat-handoff/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import { previewInstance } from "../preview-instance/index.js";
-import { hostsReusables } from "../repo-files/hosted-reusables.js";
 import { generateRepoFiles } from "../repo-files/index.js";
+import { requiredChecksFor } from "../required-checks-for/index.js";
 import { assertNoPackageCollision, resolvePkgRelPath } from "../workflow-source-marker/index.js";
 import { installAgentPrompts } from "./agent-prompts.js";
 import { upsertBranchProtection } from "./branch-protection.js";
@@ -168,20 +166,9 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			);
 			print(formatStep(steps[steps.length - 1]));
 
-			const tasksConfig: TasksConfig = { tasks: config.tasks };
-			if (config.extraRequiredChecks) tasksConfig.extraRequiredChecks = config.extraRequiredChecks;
-			if (config.ci) tasksConfig.ci = config.ci;
 			// A list the repo writes down is the whole list; otherwise it is derived from the tasks.
 			const requiredChecks =
-				effectivePreset === "strict"
-					? (declaredRequiredChecks(config.repo) ??
-						createAstromech({
-							cwd: input.context.repoRoot,
-							config: tasksConfig,
-							logger,
-							...(statusContexts ? { statusContexts } : {}),
-						}).requiredChecks(hostsReusables(input.context.repoRoot)))
-					: [];
+				effectivePreset === "strict" ? requiredChecksFor(config, input.context.repoRoot, statusContexts) : [];
 			const pinPlan = aggregatePin(config.ci, requiredChecks);
 			const protectedBranches = repo?.protectedBranches ?? [];
 			steps.push(await upsertBranchProtection(source, dryRun, requiredChecks, pinPlan.pins, protectedBranches));
