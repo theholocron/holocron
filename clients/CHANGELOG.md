@@ -1,3 +1,9 @@
+## [1.58.0-alpha.78](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.77...clients-v1.58.0-alpha.78) (2026-12-03)
+
+### Bug Fixes
+
+* **cli:** 🐛 the release announcement hides its link cards with <...>, not the embed flag ([#2886](https://github.com/theholocron/holocron/issues/2886)) ([cb6ede2](https://github.com/theholocron/holocron/commit/cb6ede269d55cf790c743b02b99c4a727b8bc2b7)), references [#2847](https://github.com/theholocron/holocron/issues/2847)
+
 ## [1.58.0-alpha.77](https://github.com/theholocron/holocron/compare/clients-v1.58.0-alpha.76...clients-v1.58.0-alpha.77) (2026-12-02)
 
 ### Bug Fixes
