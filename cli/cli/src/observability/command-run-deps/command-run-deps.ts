@@ -1,3 +1,6 @@
+import { PREFIX } from "@theholocron/env-utils/lookup";
+import { resolveValue } from "@theholocron/kyber/secrets";
+
 import { resolveOrg } from "../../commands/resolve-org/index.js";
 import { loadConfig, type LoadedConfig } from "../../config/index.js";
 import type { Notifications } from "../../plugin/index.js";
@@ -12,6 +15,9 @@ import type { CommandRunDepsInput } from "./command-run-deps.type.js";
 
 /** The channel a command run is posted to; the layout declares it (`.holocron/notifications.ts`). */
 export const AGENT_LOG_CHANNEL = "agent-log";
+
+/** The name of the channel's webhook secret, less the `HOLOCRON_` prefix: `NOTIFY_WEBHOOK_AGENT_LOG`. */
+const AGENT_LOG_WEBHOOK_NAME = `NOTIFY_WEBHOOK_${AGENT_LOG_CHANNEL.toUpperCase().replaceAll("-", "_")}`;
 
 /** A notifications provider that can post to a thread: it has all three of the methods a thread needs. */
 type ThreadingProvider = Notifications & Required<Pick<Notifications, "sendWithId" | "startThread" | "postToThread">>;
@@ -30,8 +36,8 @@ function canThread(provider: Notifications): provider is ThreadingProvider {
  * while the command runs. The config is read at most once, and only when the recorder or the thread asks for a setting
  * (a run that is left out for CI, test or the skip list never does); the plugin loader is built only when a post or a
  * thread is due, so a human run in the default modes never builds one. The post goes to every configured
- * `notifications` provider through its `send`, which reads its own webhook (`HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`) and
- * throws when there is none: the recorder swallows that. A thread is opened on the first provider that has `sendWithId`,
+ * `notifications` provider through its `send`, given the channel's webhook (`HOLOCRON_NOTIFY_WEBHOOK_AGENT_LOG`, read through `resolveValue()`); with none, nothing
+ * is sent. A thread is opened on the first provider that has `sendWithId`,
  * `startThread` and `postToThread`, and the CLI logger's lines are copied into it through the log tap. Provider tokens
  * given with `--token` are not passed on.
  */
@@ -78,7 +84,11 @@ export function createCommandRunDeps(input: CommandRunDepsInput): CommandRunDeps
 		thread,
 		mode: async () => (await load()).resolved.notifications?.commandLog ?? "agents",
 		post: async (line) => {
-			await Promise.all((await notifications()).map((provider) => provider.send(AGENT_LOG_CHANNEL, line)));
+			// The channel's own webhook, by the name `setup notifications` gives it: a provider's `send` reads only its one
+			// default webhook, and given a URL it posts there. With none (an environment that does not list it) nothing is sent.
+			const url = resolveValue([AGENT_LOG_WEBHOOK_NAME], undefined, { prefix: PREFIX });
+			if (!url) return;
+			await Promise.all((await notifications()).map((provider) => provider.send(url, line)));
 		},
 	};
 }
