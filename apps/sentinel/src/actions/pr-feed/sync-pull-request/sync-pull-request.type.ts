@@ -17,7 +17,7 @@ export interface SyncPullRequestInput {
 	now: Date;
 	/** Reads "CI" for a pull request with no aggregate run on its head commit (holocron#2757). */
 	requiredCi?: RequiredCiReader;
-	/** The settings the logs link reads (`HOLOCRON_AXIOM_ORG`, `SENTINEL_CI_LOGS_DATASET`); the process environment when unset. */
+	/** The settings the logs link reads (`HOLOCRON_AXIOM_ORG`, and optionally `SENTINEL_CI_LOGS_DATASET` or `HOLOCRON_AXIOM_DATASET`); the process environment when unset. */
 	env?: EnvLookup;
 }
 

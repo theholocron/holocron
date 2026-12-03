@@ -13,18 +13,22 @@ describe("sentinelAxiomRunLogsUrl", () => {
 		expect(sentinelAxiomRunLogsUrl("9", env)).toContain("https://app.axiom.co/acme-org/query?initForm=");
 	});
 
-	it("is undefined when either setting is missing", () => {
-		expect(sentinelAxiomRunLogsUrl("9", createEnvLookup({ HOLOCRON_AXIOM_ORG: "o" }))).toBeUndefined();
+	it("falls back to the CLI's dataset when no dataset is set, and is undefined without the organization", () => {
+		expect(sentinelAxiomRunLogsUrl("9", createEnvLookup({ HOLOCRON_AXIOM_ORG: "o" }))).toContain(
+			"https://app.axiom.co/o/query?initForm="
+		);
 		expect(sentinelAxiomRunLogsUrl("9", createEnvLookup({ SENTINEL_CI_LOGS_DATASET: "d" }))).toBeUndefined();
 	});
 
-	it("makes no link from Sentinel's own dataset when the CI logs one is not set", () => {
+	it("uses the CLI's dataset, not Sentinel's own, when the override is not set", () => {
 		const env = createEnvLookup({
 			HOLOCRON_AXIOM_ORG: "o",
 			SENTINEL_AXIOM_DATASET: "sentinel",
 			AXIOM_DATASET: "cli",
 		});
-		expect(sentinelAxiomRunLogsUrl("9", env)).toBeUndefined();
+		const url = sentinelAxiomRunLogsUrl("9", env)!;
+		expect(decodeURIComponent(url)).toContain("['holocron']");
+		expect(decodeURIComponent(url)).not.toContain("sentinel");
 	});
 
 	it("reads the process environment when none is passed", () => {
