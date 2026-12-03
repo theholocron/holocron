@@ -121,7 +121,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout repository
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       - run: pnpm build
@@ -154,9 +154,10 @@ jobs:
         env:
           PRIMARY_REPO: ${{ inputs.primary-repo || format('{0}/.github', github.repository_owner) }}
 
-      # By path: the action is new and `theholocron/.github` is frozen (see the `format` action in lint/code.yml).
+      # The hosted reference, like the other actions: the action is new, so `theholocron/.github` has no copy and the reference
+      # is rewritten to `theholocron/holocron/ci/actions/git-identity@ci-v1` (a `./` path would resolve in the caller's checkout).
       # `scope: none` leaves git's own config alone: the identity only goes into the Signed-off-by trailer below.
-      - uses: ./ci/actions/git-identity
+      - uses: theholocron/holocron/ci/actions/git-identity@ci-v1
         name: Resolve git identity
         id: identity
         with:

@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 
 import { legacyFile } from "../../vocabulary/index.js";
 import { WORKFLOW_TEMPLATES } from "../github-action-thin-callers/index.js";
-import { hostedActionRefs } from "../hosted-action-refs/index.js";
 import {
 	frozenReusablePaths,
 	hostedReusableWorkflows,
@@ -103,17 +102,21 @@ describe("hostedReusableWorkflows()", () => {
 		expect(left.filter((name) => hosted.has(name))).toEqual([]);
 	});
 
-	it("takes its text from the same map `holocron sync github` pushes, but for the action references", () => {
-		const hostedRefs = (text: string) => hostedActionRefs(text);
-		expect([...hosted].filter(([name, text]) => text !== hostedRefs(REUSABLE_WORKFLOWS[name]!))).toEqual([]);
+	it("takes its text from the same map `holocron sync github` pushes", () => {
+		expect([...hosted].filter(([name, text]) => text !== REUSABLE_WORKFLOWS[name])).toEqual([]);
 	});
 
-	it("runs `format` from its own checkout, and every other action from the frozen copy, until `ci-v1` exists", () => {
+	it("no reusable workflow calls an action by a path into the caller's checkout", () => {
+		const local = Object.entries(REUSABLE_WORKFLOWS).filter(([, text]) => /uses: \.\/ci\/actions\//.test(text));
+		expect(local.map(([id]) => id)).toEqual([]);
+	});
+
+	it("calls every action in the hosted copies by its `ci-v1` reference", () => {
+		const local = [...hosted].filter(([, text]) => /uses: \.\/ci\/actions\//.test(text));
+		expect(local.map(([name]) => name)).toEqual([]);
 		const code = hosted.get("lint:code")!;
-		expect(code).toContain("uses: ./ci/actions/format");
-		expect(code).toContain("uses: theholocron/.github/.github/actions/setup@main");
-		const refs = [...hosted.values()].filter((text) => text.includes("theholocron/holocron/ci/actions/"));
-		expect(refs).toEqual([]);
+		expect(code).toContain("uses: theholocron/holocron/ci/actions/format@ci-v1");
+		expect(code).toContain("uses: theholocron/holocron/ci/actions/setup@ci-v1");
 	});
 
 	it("leaves the copy other repos call on the ci-v1 references", () => {
@@ -765,7 +768,7 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 			"41898282+github-actions[bot]@users.noreply.github.com"
 		);
 		for (const id of ["release", "sync-templates"]) {
-			expect(REUSABLE_WORKFLOWS[id]).toContain("uses: ./ci/actions/git-identity");
+			expect(REUSABLE_WORKFLOWS[id]).toContain("uses: theholocron/holocron/ci/actions/git-identity@ci-v1");
 			expect(REUSABLE_WORKFLOWS[id]).not.toContain("41898282");
 		}
 	});

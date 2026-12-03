@@ -67,7 +67,7 @@ jobs:
         name: Checkout repository
         if: env.HOLOCRON_CHECKLY_TOKEN != '' && env.HOLOCRON_DISCORD_BOT_TOKEN != ''
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
         if: env.HOLOCRON_CHECKLY_TOKEN != '' && env.HOLOCRON_DISCORD_BOT_TOKEN != ''
 

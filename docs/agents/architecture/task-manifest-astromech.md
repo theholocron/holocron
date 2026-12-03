@@ -15,10 +15,10 @@ file: `test-unit.yml`) are the only place that mapping lives, exported from `@th
 (spec `ci-flat-task-vocabulary`, #1619). The reusables a repo contains are written to `.github/workflows` under the flat
 names. The frozen copies in `theholocron/.github` keep the old ones: `legacyFile()` spells their paths, and
 `flatFile()` names what replaces one in its deprecation notice. Every generated caller calls the flat names at `CI_HOME`,
-`theholocron/holocron` at `ci-v1` (phase K, #1623); the holocron repo itself calls them by path (`localize`), and runs the
-copies it writes to `.github/workflows` with `hostedActionRefs()`: the `format` action from its checkout and the other
-actions from the frozen copies, until the tag exists to resolve `ci/actions/*@ci-v1`.
-This repo's own copy of a reusable runs the `codecov-upload` composite action from its checkout (`./ci/actions/codecov-upload`, `hostedActionRefs()`, which does the same for `format`), because the action in `theholocron/.github` is a frozen copy that `holocron sync github` no longer updates: a change to the action takes effect on the PR that makes it. The Codecov test-results uploads (`report_type: test_results`, test analytics no required status reads) use `fail_ci_if_error: false`, so a Codecov outage there is logged and does not fail `test:unit`; the coverage uploads still fail the job. The other actions are still the frozen copies until `CI_HOME` moves to `ci-v1`.
+`theholocron/holocron` at `ci-v1` (phase K, #1623); the holocron repo itself calls the reusables by path (`localize`), but its copies call every action by
+`theholocron/holocron/ci/actions/<name>@ci-v1`, never by a `./ci/actions/` path: those files are also what other repos call, and a
+`./` path resolves in the caller's checkout (#2901). So a change to an action takes effect after a `ci` release moves `ci-v1`, not on the
+pull request that makes it. The Codecov test-results uploads (`report_type: test_results`, test analytics no required status reads) use `fail_ci_if_error: false`, so a Codecov outage there is logged and does not fail `test:unit`; the coverage uploads still fail the job.
 Root `package.json` scripts and `turbo.json` come from one function, `scriptsFor()` (spec `ci-flat-task-vocabulary`,
 #1616): in a pnpm workspace each script calls turbo directly (`"test": "turbo run test"`, because the `holocron` bin is
 built from this repo and does not exist on a fresh clone), a repo-scoped leaf holds its tool's own command, a suite

@@ -25,9 +25,8 @@ export function hostsReusables(gitRoot: string): boolean {
 
 /**
  * The text of a reusable workflow written to the hosting repo's own `.github/workflows`: the AUTO-GENERATED header,
- * the `# Source package:` marker `generated check` reads, and the workflow itself (its local actions are already
- * called by path, `hostedActionRefs()`). Its source is `ci/workflows/<suite>/<leaf>.yml` (or `ci/workflows/<id>.yml`), the id with each colon
- * a folder.
+ * the `# Source package:` marker `generated check` reads, and the workflow itself. Its source is
+ * `ci/workflows/<suite>/<leaf>.yml` (or `ci/workflows/<id>.yml`), the id with each colon a folder.
  */
 export function hostedReusableFile(id: string, content: string): string {
 	const { workflowHeader } = createHeader({

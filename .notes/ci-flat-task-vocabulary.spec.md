@@ -1083,18 +1083,17 @@ leaves are unrelated (and `deploy` is already a task of its own).
   one by one. `requiredChecksFor()` (one function for `setup` and `doctor repo`) is that rule, together with
   `repo.requiredChecks` and the coverage provider's statuses.
 - **`format` action.** `ci/workflows/lint/code.yml` calls `theholocron/.github/.github/actions/format@main` in the template
-  spelling, which `rehome` turns into `theholocron/holocron/ci/actions/format@ci-v1`. The copy holocron writes to its own
-  `.github/workflows` goes through `hostedActionRefs()`: `format` becomes `./ci/actions/format` (it has no frozen copy) and
-  every other action keeps the frozen reference in `theholocron/.github`, so holocron's own checks pass before the tag
-  exists. That function is the thing to delete once `ci-v1` resolves (see "After the tag").
+  spelling, which `rehome` turns into `theholocron/holocron/ci/actions/format@ci-v1`. Until `ci-v1` existed, the copy
+  holocron wrote to its own `.github/workflows` went through `hostedActionRefs()` (`format` as `./ci/actions/format`, the other
+  actions on the frozen reference). That function is deleted (#2901): those files are also what other repos call at
+  `ci-v1`, and a `./` path resolves in the caller's checkout, so it would have broken `lint:code` everywhere else.
 - **Starters** `sync github` pushes are the thin callers under their flat names (`test-unit.yml`, `label.yml` with the old
   `bookkeeping` properties), calling `ci-v1`. Starters pushed earlier under old names stay in `.github` until removed there.
 - **Not changed:** the frozen reusables and actions in `theholocron/.github`; `reusableTemplates()` still lists them under
   their old names for `frozenReusablePaths()`; `probe ci refs` (it already counts references outside holocron only); the
   hand-written workflows that call `.github/.github/...@main`; the nested `uses:` inside `ci/actions/*/action.yml`, which
   still name the frozen `setup-node`, `install` and `notify` copies.
-- **After the tag:** delete `hostedActionRefs()` (holocron then also calls its actions by `ci-v1`, or by path), and rewrite
-  the nested action references of `ci/actions` to `@ci-v1` in a commit that follows the tag, since a reference to a tag
+- **After the tag:** `hostedActionRefs()` is deleted (#2901), and the nested action references of `ci/actions` to `@ci-v1` in a commit that follows the tag, since a reference to a tag
   that does not exist fails the run.
 
 ## Open questions
