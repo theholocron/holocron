@@ -961,7 +961,7 @@ export async function runNotificationsSetup(input: RunNotificationsSetupInput): 
 			base: dirname(input.loaded.filepath),
 			print: (line) => print(`    ${line}`),
 			interactive: input.interactive ?? Boolean(process.stdin.isTTY),
-			...(input.handOffWebhooks ?? {}),
+			...input.handOffWebhooks,
 		});
 		if (handed.status === "ok") {
 			print(`  ${style.success(`${step}: ${handed.written.join(", ")} written for import, not printed`)}`);
