@@ -1,3 +1,17 @@
+## [5.0.0-alpha.599](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.598...v5.0.0-alpha.599) (2026-12-03)
+
+### Bug Fixes
+
+* **cli:** 🐛 post a command record through the channel's own webhook ([#2884](https://github.com/theholocron/holocron/issues/2884)) ([a888470](https://github.com/theholocron/holocron/commit/a888470c5ef35419ea6235a68aceeae57876673b)), references [#2856](https://github.com/theholocron/holocron/issues/2856)
+
+### Documentation
+
+* **specs:** 📚️ 📝 record that an archived post leaves the forum's default view ([#2883](https://github.com/theholocron/holocron/issues/2883)) ([3483cd2](https://github.com/theholocron/holocron/commit/3483cd2b35ec8299a716c43bdc4ebf1a54b3eba0)), references [#2847](https://github.com/theholocron/holocron/issues/2847)
+
+### CI
+
+* **notifications:** 👷 drop the old release line, the release job announces it ([#2882](https://github.com/theholocron/holocron/issues/2882)) ([c2869eb](https://github.com/theholocron/holocron/commit/c2869eb1b436081ff04ac7a87ca7cf46c58c3f51)), references [#releases](https://github.com/theholocron/holocron/issues/releases) [#2847](https://github.com/theholocron/holocron/issues/2847)
+
 ## [5.0.0-alpha.598](https://github.com/theholocron/holocron/compare/v5.0.0-alpha.597...v5.0.0-alpha.598) (2026-12-03)
 
 ### Features
