@@ -1,3 +1,13 @@
+## [5.1.0](https://github.com/theholocron/holocron/compare/v5.0.0...v5.1.0) (2026-12-03)
+
+### Features
+
+* **cli:** ✨ protect more than the default branch ([#2896](https://github.com/theholocron/holocron/issues/2896)) ([4fdd312](https://github.com/theholocron/holocron/commit/4fdd31209a04b4251cafb78c6bf60cd4ecf9707e)), closes [#2894](https://github.com/theholocron/holocron/issues/2894), references [#2894](https://github.com/theholocron/holocron/issues/2894)
+
+### Chores
+
+* 🔧 sync from holocron.config ([#2900](https://github.com/theholocron/holocron/issues/2900)) ([b0ef046](https://github.com/theholocron/holocron/commit/b0ef046317d7eb61b6e086d41ec48e714ce587c1))
+
 ## [5.0.0](https://github.com/theholocron/holocron/compare/v4.19.3...v5.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
