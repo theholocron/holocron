@@ -287,12 +287,26 @@ export async function provisionChannel(deps: ProvisionDeps, spec: ChannelSpec): 
 		try {
 			await secrets!.setSecret(scope, secretName, hook.url);
 		} catch (err) {
+			const stored = `webhook ${webhookName} was ${hook.created ? "created" : "found"} but storing its URL in ${secretName} failed (${describeError(err)})`;
+			// Only a webhook made in this run is undone; an existing one may be in use.
+			if (hook.created && hook.id && notifications.deleteWebhook) {
+				try {
+					await notifications.deleteWebhook(hook.id);
+				} catch (deleteErr) {
+					throw new Error(
+						`${stored}; deleting the webhook it created failed too (${describeError(deleteErr)}) — ` +
+							`webhook id ${hook.id} is left in the provider, delete it and re-run`,
+						{ cause: deleteErr }
+					);
+				}
+				throw new Error(`${stored} — the webhook it created was deleted, so re-run once that is fixed`, {
+					cause: err,
+				});
+			}
 			// The URL is shown once and is now lost; say how to get unstuck.
-			throw new Error(
-				`webhook ${webhookName} was ${hook.created ? "created" : "found"} but storing its URL in ${secretName} failed ` +
-					`(${describeError(err)}) — delete the webhook in the provider and re-run to get a fresh URL`,
-				{ cause: err }
-			);
+			throw new Error(`${stored} — delete the webhook in the provider and re-run to get a fresh URL`, {
+				cause: err,
+			});
 		}
 		print(
 			`  ${style.success(`${hook.created ? "created" : "found  "} webhook ${webhookName}; URL stored in ${secretName}`)}`
