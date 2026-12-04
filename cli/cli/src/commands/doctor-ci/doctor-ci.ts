@@ -16,9 +16,11 @@ import { getLogger } from "../../observability/logger/index.js";
 import { aggregateRow } from "./aggregate-row.js";
 import { callersRow } from "./callers-row.js";
 import type { DoctorCiReport, RunDoctorCiInput } from "./doctor-ci.type.js";
+import { fetchText } from "./fetch-text.js";
 import { homeRow } from "./home-row.js";
 import { parseCaller } from "./parse-caller.js";
 import { realCiIo } from "./real-ci-io.js";
+import { remoteRows } from "./remote-rows.js";
 import { shadowRows } from "./shadow-rows.js";
 import { tasksRow } from "./tasks-row.js";
 
@@ -40,6 +42,7 @@ export async function runDoctorCi(input: RunDoctorCiInput): Promise<DoctorCiRepo
 		callersRow(callers),
 		aggregateRow(callers, aggregateChecks(tasksConfig).expected, aggregatePoster(tasksConfig)),
 		homeRow(callers),
+		...(input.remote ? await remoteRows(io.workflows(), input.fetchText ?? fetchText) : []),
 		...(input.shadow ? await shadowRows(input) : []),
 	];
 

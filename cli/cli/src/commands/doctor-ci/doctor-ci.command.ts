@@ -7,7 +7,7 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runDoctorCi } from "./doctor-ci.js";
 
-type Args = GlobalArgs & { shadow?: boolean; limit?: number };
+type Args = GlobalArgs & { shadow?: boolean; limit?: number; remote?: boolean };
 
 export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 	command: "ci",
@@ -19,6 +19,11 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 				type: "boolean",
 				describe:
 					"Also compare Sentinel's shadow aggregate (ci / Required checks (sentinel)) with the Actions one on the newest pull requests (reads through `source`)",
+			})
+			.option("remote", {
+				type: "boolean",
+				describe:
+					"Also check the hosted files over the network: the ci-v1 tag, every file and action the workflows name at it, and the frozen copies in theholocron/.github (public URLs, no token)",
 			})
 			.option("limit", {
 				type: "number",
@@ -38,6 +43,7 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 				...(argv.shadow ? { org: resolveOrg(argv, loaded.resolved) } : {}),
 			},
 			...(argv.shadow ? { shadow: true } : {}),
+			...(argv.remote ? { remote: true } : {}),
 			...(argv.limit !== undefined ? { shadowLimit: Number(argv.limit) } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

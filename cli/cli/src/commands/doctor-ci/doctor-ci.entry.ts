@@ -12,6 +12,13 @@ export const doctorCiEntry: MenuEntry = {
 			type: "confirm",
 			message: "Also compare Sentinel's shadow aggregate with the Actions one?",
 		},
+		{
+			key: "remote",
+			flag: "--remote",
+			type: "confirm",
+			message:
+				"Also check the hosted files over the network (the ci-v1 tag, what callers name at it, the frozen copies)?",
+		},
 	],
 	skipOptions: ["all", "repo", "limit"],
 	supportsDryRun: false,

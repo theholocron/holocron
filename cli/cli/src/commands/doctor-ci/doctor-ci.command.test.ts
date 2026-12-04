@@ -45,6 +45,12 @@ describe("doctor ci command", () => {
 		});
 	});
 
+	it("passes --remote and needs no token for it", async () => {
+		await run({ remote: true });
+		expect(runDoctorCi.mock.calls[0]![0]).toMatchObject({ remote: true });
+		expect(tokenContext).not.toHaveBeenCalled();
+	});
+
 	it("does nothing when the token flags are unusable", async () => {
 		tokenContext.mockReturnValueOnce(undefined);
 		await run({ shadow: true });
@@ -57,7 +63,7 @@ describe("doctor ci command", () => {
 		expect(process.exitCode).toBe(1);
 	});
 
-	it("declares --shadow and --limit", () => {
+	it("declares --shadow, --remote and --limit", () => {
 		const declared: string[] = [];
 		const y = {
 			option: vi.fn((name: string) => {
@@ -66,11 +72,11 @@ describe("doctor ci command", () => {
 			}),
 		};
 		(doctorCiCommand.builder as (y: unknown) => unknown)(y);
-		expect(declared).toEqual(["shadow", "limit"]);
+		expect(declared).toEqual(["shadow", "remote", "limit"]);
 	});
 
-	it("is the `ci` subcommand, with the shadow offered in the menu", () => {
+	it("is the `ci` subcommand, with the shadow and remote checks offered in the menu", () => {
 		expect(doctorCiCommand.command).toBe("ci");
-		expect(doctorCiEntry.options?.map((o) => o.key)).toEqual(["shadow"]);
+		expect(doctorCiEntry.options?.map((o) => o.key)).toEqual(["shadow", "remote"]);
 	});
 });

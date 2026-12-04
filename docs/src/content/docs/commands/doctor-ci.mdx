@@ -4,7 +4,7 @@ description: Check a repository against the flat task vocabulary - aliases, call
 ---
 
 ```bash
-holocron doctor ci [--shadow [--limit <n>]]
+holocron doctor ci [--remote] [--shadow [--limit <n>]]
 ```
 
 Answers one question for the repository you are in: has it moved to the flat task vocabulary (spec `ci-flat-task-vocabulary`)? It reads `holocron.config.ts` and `.github/workflows`, needs no provider or token, changes nothing, and exits non-zero while any row fails. Run it before and after repointing a repository's callers.
@@ -28,6 +28,16 @@ Answers one question for the repository you are in: has it moved to the flat tas
 | `home`      | every caller calls reusables from one home: `theholocron/.github` (frozen copies, legacy names), holocron at `ci-v1` (flat names) or the repo's own reusables (the repo that contains them)            |
 
 A job name may carry a suffix after the id (`release ${{ matrix.group }}`). Only generated callers are read (the `AUTO-GENERATED` header and a job that calls a reusable workflow); hand-written workflows and the reusables themselves are left alone.
+
+## Checking the hosted files (`--remote`)
+
+`--remote` adds three rows that read public URLs (no token, no provider; a request that fails or is rate limited makes the row a skip, never a failure):
+
+- **`tag`:** `theholocron/holocron` has the `ci-v1` tag every generated caller pins the hosted files to.
+- **`refs`:** each workflow file and action that this repository's workflows name at `ci-v1` (`theholocron/holocron/<path>@ci-v1`, in a job or a step) exists at the tag. A missing one fails the row with the files that name it.
+- **`frozen`:** every workflow still in `theholocron/.github` carries the `DEPRECATED — frozen copy` notice. A file without it fails the row by name, since a repo may still call it unmarked.
+
+It does not list the other repositories still on the old refs: `holocron probe ci refs` scans the org for that.
 
 ## Comparing Sentinel's shadow (`--shadow`)
 
