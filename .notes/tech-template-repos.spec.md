@@ -52,21 +52,26 @@ This also makes `holocron probe generated check` the test of a template: generat
 
 `new repo` reads its types from one place. The eight repos are `base`, `node`, `cli`, `react`, `nextjs`, `monorepo`, `monorepo-react`, `monorepo-nextjs`; either `new repo` lists all eight, or the two that nothing can create are archived (see Open decisions).
 
+### The templates are one release group
+
+`templates/` is a tag-only release group, the same kind as `ci` (`release.config.ts`, `tagOnly`): a private package, a release that tags `templates-v1.4.0` and moves the major tag `templates-v1`, from `main` only, so an alpha never changes what `new repo` copies. Only a change under `templates/` counts. On each release the sync publishes `templates/<type>/` to `theholocron/<type>-template` and tags that repo with the same version, so a template repo always matches a tag, and `new repo` can take `--ref templates-v1.3.0` for a scaffold that can be made again. All templates share one version line, as `clients` and `configs` do; a change to one bumps all of them.
+
 ### Versions come from the catalog
 
 A template pins no `@theholocron/*` version of its own. It takes the CLI and plugins from the `catalogs.holocron` block the org doc already names, and the template's own dependabot entry (generated) keeps them moving. `@theholocron/holocron-config` is removed from every template, replaced by `@theholocron/cli/presets`.
 
 ## Open decisions
 
-Each needs an answer before the rollout is written; a recommendation is marked.
+Each needs an answer before the rollout is written; a recommendation is marked. The template repos stay (`gh repo create --template` needs them) as sync targets; deleting them and copying from `templates/` directly is a third option for decision 1, not recommended because `new repo` would need its own copy-and-push.
 
 1. **Where the templates live.** The groups `configs`, `clients`, `utils` and `observability` moved into this repo as folders. Options:
    - **A (recommended): a `templates/` folder in this repo**, one folder per type, published to the template repos by a sync (like `holocron sync github` does for `.github`). The template and the CLI that generates its files change in one pull request, and `probe generated check` can run against every template in CI.
-   - **B: keep eight repos** and add a scheduled check that opens a sync pull request in each. Less to move, but the drift problem stays and needs a watcher.
+   - **B: keep eight repos as the source** and add a scheduled check that opens a sync pull request in each. Less to move, but the drift problem stays and needs a watcher.
 2. **How many templates.** `monorepo-react` and `monorepo-nextjs` are a monorepo plus a framework. Options: keep both and list them in `new repo`; fold them into `monorepo` with a `--with react|nextjs` choice; or archive them (recommended, because no command reaches them and nobody has changed them since 2026-10-30).
 3. **Which CLI line a new repo starts on.** The v5 alpha, or the last stable. (Recommended: whatever `main` publishes as `latest` at the time, so a template never asks a person for an alpha.)
 4. **`base-template`'s release tool.** release-please there, semantic-release everywhere else. Recommended: semantic-release, so one convention.
-5. **`theholocron.github.io` and `components`.** They are repos, not templates. `theholocron.github.io` has 9 `.github@main` references and 7 of `holocron-config`; it is repointed with `holocron sync` like any repo, outside this spec.
+5. **One version line or one per template.** Recommended: one (`templates-v*`), like the other groups. Eight lines would let `node` stay still while `react` moves, at the cost of eight tag families and eight release configs.
+6. **`theholocron.github.io` and `components`.** They are repos, not templates. `theholocron.github.io` has 9 `.github@main` references and 7 of `holocron-config`; it is repointed with `holocron sync` like any repo, outside this spec.
 
 ## Rollout
 
