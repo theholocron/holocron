@@ -1,3 +1,9 @@
+## [5.2.1](https://github.com/theholocron/holocron/compare/v5.2.0...v5.2.1) (2026-12-04)
+
+### Bug Fixes
+
+* **cli:** 🐛 make probe ci refs fail while a workflow still calls the frozen copies ([#2917](https://github.com/theholocron/holocron/issues/2917)) ([a1e8aa1](https://github.com/theholocron/holocron/commit/a1e8aa12a64154aa01d7a8166beced8fff1e5936)), closes [#2915](https://github.com/theholocron/holocron/issues/2915), references [#2906](https://github.com/theholocron/holocron/issues/2906)
+
 ## [5.2.0](https://github.com/theholocron/holocron/compare/v5.1.5...v5.2.0) (2026-12-04)
 
 ### Features
