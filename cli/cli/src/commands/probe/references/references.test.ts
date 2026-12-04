@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ProbeContext, ProbeRow } from "../../../plugin/index.js";
 import { cloneArgs, removeScratch, textFiles } from "./clone-org.js";
-import { findReferences, kindOf } from "./find-references.js";
+import { findReferences, isCall, kindOf } from "./find-references.js";
 import type { ScannedRepo } from "./references.type.js";
 import { ciProbes } from "./references-probes.js";
 
@@ -47,6 +47,22 @@ describe("kindOf", () => {
 	});
 });
 
+describe("isCall", () => {
+	const ref = (file: string, text: string) => ({ repo: "app", file, line: 1, kind: "workflow" as const, text });
+
+	it("is a `uses:` line in a YAML file, with or without a list dash", () => {
+		expect(isCall(ref(".github/workflows/a.yml", `uses: ${NEEDLE}workflows/x.yml@main`))).toBe(true);
+		expect(isCall(ref("action.yaml", `- uses: ${NEEDLE}actions/x@main`))).toBe(true);
+	});
+
+	it("is not a mention in a test, a doc, a spec or a comment", () => {
+		expect(isCall(ref("a.test.ts", `uses: ${NEEDLE}workflows/x.yml@main`))).toBe(false);
+		expect(isCall(ref("docs/a.md", `uses: ${NEEDLE}workflows/x.yml@main`))).toBe(false);
+		expect(isCall(ref(".github/workflows/a.yml", `# was uses: ${NEEDLE}workflows/x.yml@main`))).toBe(false);
+		expect(isCall(ref(".github/workflows/a.yml", `name: ${NEEDLE}`))).toBe(false);
+	});
+});
+
 describe("findReferences", () => {
 	it("returns each matching line with its file, line number and kind", () => {
 		expect(findReferences(REPOS[1]!, NEEDLE)).toEqual([
@@ -76,31 +92,51 @@ describe("findReferences", () => {
 describe("ci probes", () => {
 	const probes = ciProbes("acme", () => REPOS);
 
-	it("refs counts per repository and separates the host from the callers", async () => {
+	it("refs counts per repository, separates the host from the callers and fails on a live call (#2915)", async () => {
 		const { ctx, rows } = context();
 		await probes["refs"]!.run(ctx);
 		expect(rows).toEqual([
 			{ status: "heading", label: `References to ${NEEDLE}` },
-			{ status: "info", label: ".github (host)", detail: "1 files: 1 workflow, 0 action, 0 other" },
-			{ status: "info", label: "app", detail: "2 files: 1 workflow, 1 action, 1 other" },
-			{ status: "info", label: "quiet", detail: "0 files: 0 workflow, 0 action, 0 other" },
-			{ status: "ok", label: "3 outside .github", detail: "1 more inside .github" },
+			{ status: "info", label: ".github (host)", detail: "1 files: 1 workflow, 0 action, 0 other; 1 live calls" },
+			{ status: "info", label: "app", detail: "2 files: 1 workflow, 1 action, 1 other; 2 live calls" },
+			{ status: "info", label: "quiet", detail: "0 files: 0 workflow, 0 action, 0 other; 0 live calls" },
+			{
+				status: "fail",
+				label: "2 live calls outside .github",
+				detail: "more than the 0 allowed; 3 references in all (tests, docs and specs may name the path on purpose), 1 more inside .github",
+			},
 		]);
 	});
 
-	it("refs fails above the allowed maximum and passes at it", async () => {
-		const over = context(["2"]);
+	it("refs passes at the allowed maximum and fails above it", async () => {
+		const over = context(["1"]);
 		await probes["refs"]!.run(over.ctx);
-		expect(over.rows.at(-1)).toMatchObject({ status: "fail", label: "3 outside .github" });
-		const at = context(["3"]);
+		expect(over.rows.at(-1)).toMatchObject({ status: "fail", label: "2 live calls outside .github" });
+		const at = context(["2"]);
 		await probes["refs"]!.run(at.ctx);
-		expect(at.rows.at(-1)).toMatchObject({ status: "ok" });
+		expect(at.rows.at(-1)).toMatchObject({ status: "ok", label: "2 live calls outside .github" });
+	});
+
+	it("refs passes with no live call, even when a doc or a test still names the path", async () => {
+		const named = ciProbes("acme", () => [
+			repo(".github", { ".github/workflows/x.yml": `uses: ${NEEDLE}workflows/x.yml@main\n` }),
+			repo("docs", {
+				"README.md": `uses: ${NEEDLE}workflows/x.yml@main\n`,
+				"a.test.ts": `"uses: ${NEEDLE}actions/y@main"\n`,
+			}),
+		]);
+		const { ctx, rows } = context();
+		await named["refs"]!.run(ctx);
+		expect(rows.at(-1)).toMatchObject({ status: "ok", label: "0 live calls outside .github" });
 	});
 
 	it("refs rejects a maximum that is not a number", async () => {
 		const { ctx, rows } = context(["lots"]);
 		await probes["refs"]!.run(ctx);
 		expect(rows).toEqual([{ status: "fail", label: "`lots` is not a number", detail: "usage: ci refs [max]" }]);
+		const negative = context(["-1"]);
+		await probes["refs"]!.run(negative.ctx);
+		expect(negative.rows[0]).toMatchObject({ status: "fail", label: "`-1` is not a number" });
 	});
 
 	it("ref-list prints every reference", async () => {

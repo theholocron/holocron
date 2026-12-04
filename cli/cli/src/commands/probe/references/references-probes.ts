@@ -1,6 +1,6 @@
 import type { PluginProbes, ProbeContext } from "../../../plugin/index.js";
 import { cloneOrg } from "./clone-org.js";
-import { findReferences, HOST_REPO } from "./find-references.js";
+import { findReferences, HOST_REPO, isCall } from "./find-references.js";
 import type { Reference, ScannedRepo } from "./references.type.js";
 
 /** The group of probes that look at the CI files the org shares. */
@@ -10,7 +10,7 @@ function scan(repos: ScannedRepo[], needle: string): { repos: ScannedRepo[]; fou
 	return { repos, found: repos.flatMap((repo) => findReferences(repo, needle)) };
 }
 
-function summarise(ctx: ProbeContext, repos: ScannedRepo[], found: Reference[], needle: string, max?: number): void {
+function summarise(ctx: ProbeContext, repos: ScannedRepo[], found: Reference[], needle: string, max: number): void {
 	ctx.say({ status: "heading", label: `References to ${needle}` });
 	for (const repo of repos) {
 		const own = found.filter((ref) => ref.repo === repo.name);
@@ -19,27 +19,29 @@ function summarise(ctx: ProbeContext, repos: ScannedRepo[], found: Reference[], 
 		ctx.say({
 			status: "info",
 			label: repo.name === HOST_REPO ? `${repo.name} (host)` : repo.name,
-			detail: `${files} files: ${count("workflow")} workflow, ${count("action")} action, ${count("other")} other`,
+			detail: `${files} files: ${count("workflow")} workflow, ${count("action")} action, ${count("other")} other; ${own.filter(isCall).length} live calls`,
 		});
 	}
-	const outside = found.filter((ref) => ref.repo !== HOST_REPO).length;
-	const detail = `${found.length - outside} more inside ${HOST_REPO}`;
-	if (max !== undefined && outside > max) {
+	const outside = found.filter((ref) => ref.repo !== HOST_REPO);
+	const calls = outside.filter(isCall).length;
+	const inside = found.length - outside.length;
+	const detail = `${outside.length} references in all (tests, docs and specs may name the path on purpose), ${inside} more inside ${HOST_REPO}`;
+	if (calls > max) {
 		ctx.say({
 			status: "fail",
-			label: `${outside} outside ${HOST_REPO}`,
+			label: `${calls} live calls outside ${HOST_REPO}`,
 			detail: `more than the ${max} allowed; ${detail}`,
 		});
 	} else {
-		ctx.say({ status: "ok", label: `${outside} outside ${HOST_REPO}`, detail });
+		ctx.say({ status: "ok", label: `${calls} live calls outside ${HOST_REPO}`, detail });
 	}
 }
 
 /**
  * `ci refs` counts the references to the reusable workflows and composite actions hosted in `<org>/.github` across
  * every active repository of the org. It is the exit test for removing the forwarding shims there: they can go when
- * the count outside `.github` is zero. `ci refs <max>` fails above `<max>`. `ci ref-list` prints each reference with
- * its file and line.
+ * no live call outside `.github` is left (a `uses:` line in a YAML file; see {@link isCall}). It fails above `<max>`,
+ * which defaults to 0, so the exit code is the test (#2915). `ci ref-list` prints each reference with its file and line.
  */
 export function ciProbes(org: string | undefined, clone: (org: string) => ScannedRepo[] = cloneOrg): PluginProbes {
 	const needle = (name: string) => `${name}/.github/.github/`;
@@ -53,13 +55,13 @@ export function ciProbes(org: string | undefined, clone: (org: string) => Scanne
 	return {
 		refs: {
 			summary:
-				"Count references to the reusable workflows and actions hosted in the org's .github repo (arg: max).",
+				"Count references to the reusable workflows and actions hosted in the org's .github repo; fails on a live call outside it (arg: max, default 0).",
 			writes: false,
 			async run(ctx) {
 				const result = read(ctx);
 				if (!result) return;
-				const max = ctx.args?.[0] === undefined ? undefined : Number(ctx.args[0]);
-				if (max !== undefined && !Number.isInteger(max)) {
+				const max = ctx.args?.[0] === undefined ? 0 : Number(ctx.args[0]);
+				if (!Number.isInteger(max) || max < 0) {
 					ctx.say({
 						status: "fail",
 						label: `\`${ctx.args![0]}\` is not a number`,
