@@ -6,6 +6,7 @@ import { defineConfig } from "@theholocron/cli";
 import { docsPreset } from "@theholocron/cli/presets";
 
 import monitoring from "./.holocron/monitoring.js";
+import notificationsWorkflows from "./.holocron/notifications-workflows.js";
 import orgArea from "./.holocron/org.js";
 
 // docsPreset() provides: org, docs, strict repo protection, the base
@@ -97,6 +98,8 @@ export default defineConfig({
 	repoValidation: { docsCoverage: "required" },
 	// No `ci / Required checks` aggregate (#2636): it cost too much GitHub quota in a burst, so each check is required on its own.
 	ci: { aggregate: "none" },
+	// The runs the generated notifications workflow watches (#1579); a repo that sets none watches every task's.
+	notifications: { workflows: notificationsWorkflows },
 	// The decomposed intent vocabulary (epic #672, D3/#675) — what used to be
 	// `docsPreset()`'s bundled `lint` (8 linters) is now 5 separately-gated
 	// tasks; `typecheck`/`test`/`deploy` are renamed 1:1. `security`/`review`/

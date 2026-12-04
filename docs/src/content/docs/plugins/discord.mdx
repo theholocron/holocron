@@ -193,7 +193,7 @@ It is a different check from `holocron doctor notifications`: the doctor compare
 `workflow_run` only starts a run from the **default branch**, which is `alpha` here. Editing `platform.notifications.yml` in a pull request changes nothing until it is merged, and the run you see is always the version on `alpha`. Because of the same rule, a failure on a branch other than `alpha` or `main` is never reported.
 :::
 
-This workflow is hand-maintained in this repository. It is not part of the generated workflow set and is not copied to other repositories.
+This workflow is generated (#1579), by `holocron setup` and `holocron sync`, from the same code as the other callers, so `validate:generated` fails on a hand edit. The runs it watches are the workflow of every task in the repository's `tasks`, or the names `notifications.workflows` lists instead; this repository lists its own, because its deploys belong to a package's config and a lint run on a push would only add noise. `notifications.workflow: false` writes none, and a copy written earlier is removed on the next `sync`. A repository with no `HOLOCRON_NOTIFY_WEBHOOK_*` secret gets a file whose posts are skipped, never a failure. Only the repository root's config writes it, and no other repository gets it until it runs `holocron sync`.
 
 ## Forum channels
 

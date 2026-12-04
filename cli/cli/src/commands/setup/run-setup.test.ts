@@ -2519,6 +2519,7 @@ describe("runSetup", () => {
 		const loaded = loadedFrom({
 			name: "demo",
 			tasks: ["sourceQuality.staticAnalysis", "verification.unitTests", "verification.typeSafety"],
+			notifications: { workflow: false },
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {

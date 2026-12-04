@@ -74,6 +74,20 @@ export interface NotificationsConfig {
 	 * thread is open, the `commandLog` line is its last post instead of a second message.
 	 */
 	commandThreads?: CommandThreadsMode;
+	/**
+	 * Whether `setup` and `sync` write `.github/workflows/platform.notifications.yml` (#1579): the workflow that posts a
+	 * failed run on the default branch and a deploy to Discord through the org's `HOLOCRON_NOTIFY_WEBHOOK_*` secrets
+	 * (a missing secret skips the post and never fails the run). Default `true`; `false` writes none, and a copy
+	 * written earlier is removed as an obsolete generated workflow.
+	 */
+	workflow?: boolean;
+	/**
+	 * The workflows the generated notifications workflow watches, by their `name:` (a task id). When set it replaces the
+	 * default, which is the workflow of every task in the manifest, so a repo can watch fewer runs (or one that is not
+	 * generated, such as a package's own deploy). Each must be a workflow name, with no space, so a typo is caught at
+	 * load.
+	 */
+	workflows?: string[];
 }
 
 // ───────────────────────────────────────────────────────────────────────

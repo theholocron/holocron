@@ -13,6 +13,7 @@ import {
 import { splitAgent } from "../split-agent/index.js";
 import { validateCommandLog } from "../validate-command-log/index.js";
 import { validateCommandThreads } from "../validate-command-threads/index.js";
+import { validateNotificationsWorkflow } from "../validate-notifications-workflow/index.js";
 import { validateEnvironmentChoice } from "../validate-environment-choice/index.js";
 import { validateIssueTypes } from "../validate-issue-types/index.js";
 import { validateRepoEnvironments } from "../validate-repo-environments/index.js";
@@ -298,6 +299,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateRepoViews(raw.repo?.views);
 	validateCommandLog(raw.notifications);
 	validateCommandThreads(raw.notifications);
+	validateNotificationsWorkflow(raw.notifications);
 	validateRepoEnvironments(raw.repo?.environments);
 	validateRepoProtectedBranches(raw.repo?.protectedBranches, raw.repo?.defaultBranch);
 	validateRequiredChecks(raw.repo?.requiredChecks);

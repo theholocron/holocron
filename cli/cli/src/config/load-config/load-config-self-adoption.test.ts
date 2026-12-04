@@ -648,6 +648,11 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			expect.arrayContaining(["no-epic", "no-pr", "no-assignee", "no-type", "no-label", "no-project"])
 		);
 		(expected as { repo: { views?: unknown } }).repo.views = resolved.repo?.views;
+		// And (#1579): the runs the generated notifications workflow watches are new since the snapshot.
+		expect(resolved.notifications?.workflows).toEqual(
+			expect.arrayContaining(["release", "deploy-sentinel", "test:unit"])
+		);
+		(expected as { notifications?: unknown }).notifications = resolved.notifications;
 		expect(normalise(resolved)).toEqual(expected);
 	});
 
