@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -649,5 +649,13 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		);
 		(expected as { repo: { views?: unknown } }).repo.views = resolved.repo?.views;
 		expect(normalise(resolved)).toEqual(expected);
+	});
+
+	it("serves the status page logo as a real JPEG, not text-mangled bytes (#2355)", async () => {
+		// Checkly fetches this image by URL. A file saved through a text step starts with the replacement character
+		// (`ef bf bd`) and shows as a blank logo, which the config and a 200 from the docs site cannot tell apart.
+		const logo = await readFile(new URL("docs/public/logos/profile.v2.jpeg", pathToFileURL(REPO_ROOT)));
+		expect([...logo.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+		expect([...logo.subarray(-2)]).toEqual([0xff, 0xd9]);
 	});
 });
