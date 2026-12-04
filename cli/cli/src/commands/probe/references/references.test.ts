@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ProbeContext, ProbeRow } from "../../../plugin/index.js";
-import { textFiles } from "./clone-org.js";
+import { cloneArgs, removeScratch, textFiles } from "./clone-org.js";
 import { findReferences, kindOf } from "./find-references.js";
 import type { ScannedRepo } from "./references.type.js";
 import { ciProbes } from "./references-probes.js";
@@ -140,5 +140,40 @@ describe("textFiles", () => {
 		const files = [...textFiles(root)].map((f) => f.path).sort();
 		rmSync(root, { recursive: true, force: true });
 		expect(files).toEqual(["a.txt", join("sub", "b.txt")]);
+	});
+});
+
+describe("cloneArgs", () => {
+	it("clones shallow and quiet, and runs none of the user's git hooks (#2913)", () => {
+		const args = cloneArgs("acme", "app", "/tmp/refs-x/app");
+		expect(args.slice(0, 4)).toEqual(["repo", "clone", "acme/app", "/tmp/refs-x/app"]);
+		expect(args.slice(4)).toEqual(["--", "--depth", "1", "--quiet", "-c", "core.hooksPath=/dev/null"]);
+	});
+});
+
+describe("removeScratch", () => {
+	it("removes the directory, a tree and all", () => {
+		const root = mkdtempSync(join(tmpdir(), "scratch-"));
+		mkdirSync(join(root, "repo", ".git"), { recursive: true });
+		writeFileSync(join(root, "repo", ".git", "tags"), "x");
+		removeScratch(root);
+		expect(() => rmSync(root)).toThrow(/ENOENT/);
+	});
+
+	it("asks for retries, so a file written back while it deletes does not fail the run (#2913)", () => {
+		const remove = vi.fn();
+		removeScratch("/tmp/refs-x", remove as never);
+		expect(remove).toHaveBeenCalledWith(
+			"/tmp/refs-x",
+			expect.objectContaining({
+				recursive: true,
+				force: true,
+				maxRetries: expect.any(Number),
+				retryDelay: expect.any(Number),
+			})
+		);
+		const options = remove.mock.calls[0]?.[1] as { maxRetries: number; retryDelay: number };
+		expect(options.maxRetries).toBeGreaterThan(0);
+		expect(options.retryDelay).toBeGreaterThan(0);
 	});
 });
