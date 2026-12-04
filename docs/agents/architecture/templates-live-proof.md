@@ -177,7 +177,7 @@ gh pr checks --watch
 gh api repos/theholocron/<throwaway>/rulesets --jq '.[].rules[]|select(.type=="required_status_checks")|.parameters.required_status_checks[].context'
 ```
 
-Expect: every context in the last command appears green in `gh pr checks`, no context pending forever (a required check whose workflow does not exist would hang), `DCO` among them, `scan:secrets` among them. A red or missing required check is a finding; write down which and whether a hand edit would have fixed it. Do not make that edit.
+Expect: every context in the last command appears green in `gh pr checks`, no context pending forever (a required check whose workflow does not exist would get stuck), `DCO` among them, `scan:secrets` among them. A red or missing required check is a finding; write down which and whether a hand edit would have fixed it. Do not make that edit.
 
 Tokens: `gh` only (its own login). The workflows use the repository's own Actions secrets, which `setup` writes; a check that fails for a missing secret is a finding about `setup`.
 
