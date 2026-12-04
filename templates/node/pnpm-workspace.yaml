@@ -1,0 +1,56 @@
+packages:
+  - "docs"
+
+# Shared dep versions for this repo.
+catalog:
+  "@astrojs/starlight": ^0.42.4
+  "@commitlint/cli": ^21.2.1
+  "@commitlint/types": ^21.2.0
+  "@eslint/js": ^10.0.0
+  "@semantic-release/changelog": ^7.0.0
+  "@semantic-release/exec": ^7.1.0
+  "@semantic-release/git": ^11.0.1
+  "@semantic-release/github": ^12.0.9
+  "@theholocron/docs-theme": ^2.0.0
+  "@theholocron/skills": ^2.0.0
+  "@types/node": ^26.1.2
+  "@vitest/coverage-v8": ^4.1.10
+  astro: ^7.1.5
+  conventional-changelog-conventionalcommits: ^10.2.1
+  eslint: ^10.8.0
+  eslint-plugin-n: ^18.2.2
+  eslint-plugin-simple-import-sort: ^14.0.0
+  globals: ^17.8.0
+  husky: ^9.1.7
+  knip: ^6.29.0
+  lint-staged: ^16.2.6
+  prettier: ^3.6.2
+  semantic-release: ^25.0.8
+  sort-package-json: ^4.0.0
+  tsdown: ^0.23.0
+  typescript: ^5.9.3
+  typescript-eslint: ^8.65.0
+  vitest: ^4.1.10
+
+# Shared configs — release in lockstep; bump all entries together.
+catalogs:
+  configs:
+    "@theholocron/astro-config": ^9.0.0
+    "@theholocron/commitlint-config": ^9.0.0
+    "@theholocron/eslint-config": ^9.0.0
+    "@theholocron/lint-staged-config": ^9.0.0
+    "@theholocron/prettier-config": ^9.0.0
+    "@theholocron/semantic-release-config": ^9.0.0
+    "@theholocron/tsconfig": ^9.0.0
+    "@theholocron/tsdown-config": ^9.0.0
+    "@theholocron/vitest-config": ^9.0.0
+
+  holocron:
+    "@theholocron/cli": ^5.4.0
+    "@theholocron/holocron-plugin-cloudflare": ^5.4.0
+    "@theholocron/holocron-plugin-codecov": ^5.4.0
+    "@theholocron/holocron-plugin-fern": ^5.4.0
+    "@theholocron/holocron-plugin-github": ^5.4.0
+
+overrides:
+  "@eslint/json": ^1.2.0

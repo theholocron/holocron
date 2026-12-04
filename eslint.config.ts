@@ -1,3 +1,5 @@
+import { fileURLToPath } from "node:url";
+
 import { library } from "@theholocron/eslint-config/bundles/library";
 import { vitest } from "@theholocron/eslint-config/vitest";
 import type { Linter } from "eslint";
@@ -36,6 +38,12 @@ export const noProcessEnv = {
 export default [
 	...library(),
 	...vitest(),
+	{
+		// ESLint 10 picks the nearest config per file, and a template under `templates/` has its own, so one run (the
+		// pre-commit hook passes staged files from both) sees two configs; without a root here the type-aware parser
+		// cannot tell which tsconfig directory is this one.
+		languageOptions: { parserOptions: { tsconfigRootDir: fileURLToPath(new URL(".", import.meta.url)) } },
+	},
 	{
 		// eslint-plugin-n defaults to Node >=16 when engines.node is absent from
 		// a package — override at workspace level to match our engines requirement.
@@ -117,6 +125,9 @@ export default [
 			"configs/*/coverage/**",
 			"themes/*/dist/**",
 			"themes/*/coverage/**",
+			// A template is copied into a new repo, which lints it with its own config and installed dependencies; here
+			// its files have no tsconfig the type-aware rules can use and no dependencies to resolve.
+			"templates/*/**",
 			"**/node_modules/**",
 		],
 	},

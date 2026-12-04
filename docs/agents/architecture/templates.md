@@ -1,0 +1,26 @@
+# Templates
+
+**A template is source plus a config** (#2927, spec `tech-template-repos`, epic #2906). `templates/<type>/` is what `holocron new repo <type>` copies (until the sync to `theholocron/<type>-template` exists, the template repos stay the copy source). The first, `templates/node`, is the pilot for the other types.
+
+## What a template keeps
+
+- `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `src/`, `docs/` (Starlight content and `docs/wiki/` seeds).
+- `holocron.config.ts`: `compose(withNode(), withTypecheck(), withDocs(), withWiki())` from `@theholocron/cli/presets` (never `@theholocron/holocron-config`), `scan:secrets` listed in `tasks`, `description: "<description>"` and `homepage: "<homepage>"`. `new repo` rewrites this file from the wizard's answers (`generateHolocronConfig()`), so the placeholders matter to the file's readers and to `package.json`, not to the rewrite.
+- `README.md` (with the `holocron:description` marker block and a `holocron:template-only` block that `new repo` strips), `LICENSE`, the `AGENTS.md` text above the org block and the `CLAUDE.md` symlink (`generateAgentFiles()` never makes it and does nothing without an `AGENTS.md`).
+- Tool configs that no generator owns: ESLint, Prettier, tsdown, Vitest, knip, commitlint, Astro, semantic-release, `.gitignore` (without the managed skills and prompts blocks), `.gitattributes`, `.npmrc`, `.node-version`, `.devcontainer/`.
+
+## What it must not keep
+
+Whatever `generateRepoFiles()` returns as a file the template does not already merge into (`AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore` and `.claude/settings.json` are merged, not added): the thin-caller workflows, `turbo.json`, `codecov.yml`, `.github/dependabot.yml`, `.github/labeler.yml`, `.yamllint.yml`, `.yamlignore`, `.editorconfig`, `.editorconfig-checker.json`, `devmoji.config.cjs` and `.husky/*`. Also not kept: files `setup` writes through the provider (`CODEOWNERS`, `.github/dco.yml`, `.github/config.yml`), the Fern wiki config (`fern/`, written by `sync wiki`), the obsolete `.alexrc.json` and `.alexignore`, a lockfile, `CHANGELOG.md` and `.git`.
+
+## Versions
+
+No `@theholocron/*` version of its own: the CLI and plugins are `catalog:holocron` entries, the shareable configs `catalog:configs`, and the versions sit in the template's `pnpm-workspace.yaml` (a template is a standalone repo, so it carries its own catalog; dependabot, generated, keeps it moving).
+
+## In this repo
+
+A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, the group's package, not `templates/*`) and nothing installs it. The root ESLint config ignores `templates/*/**` (no tsconfig for the type-aware rules, no installed dependencies) and the root knip config sets `ignore: ["templates/*/**"]` (nothing imports a template's files). Prettier, EditorConfig, markdownlint and the secret scan still read the files.
+
+## The test
+
+`cli/cli/src/commands/templates/node-template.test.ts` copies the template outside the checkout (so the config loader finds no `.holocron/` above it), links the built CLI and `@theholocron/tsconfig` into its `node_modules`, then: loads the config and runs `generateRepoFiles()`, expecting no returned file in the copy (and `dependabot.yml` and `turbo.json` among those returned, so the check is not empty); checks the presets import, the `scan:secrets` task and that every `@theholocron/*` dependency is a `catalog:` entry; runs `runNew()` with a fake `gh` that copies the template, and checks the rename (package name, description, homepage, README, `AGENTS.md`, the `CLAUDE.md` symlink). Not covered: `holocron sync` after the rename (step 2 of the spec, in `new repo` itself) and `pnpm install` in a copy.

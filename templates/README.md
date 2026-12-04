@@ -8,5 +8,29 @@ A release tags `templates-v1.x.y` and moves the major tag `templates-v1`, from `
 [the template repos spec](../docs/wiki/specifications/tech-template-repos.spec.md) and
 [`AGENTS.md`](../AGENTS.md).
 
-The template content itself is added in follow-up pull requests (epic #2906); this folder holds the group's package
-until then.
+The template content is added one type per pull request (epic #2906). So far: `node/`.
+
+## How a template is shaped
+
+A template is source plus a config. Each `templates/<type>/` folder keeps only what a person writes:
+
+- `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, and the source tree (`src/`, `docs/`);
+- `holocron.config.ts`, which imports `@theholocron/cli/presets`, lists `scan:secrets` in `tasks` and keeps
+  `<description>` and `<homepage>` placeholders;
+- `README.md`, `LICENSE`, and the `AGENTS.md` text above the generated org block (`CLAUDE.md` is a symlink to it, because
+  `holocron sync` writes `AGENTS.md` only when it exists and never makes the symlink);
+- the tool configs that nothing generates (`eslint.config.ts`, `prettier.config.ts`, `tsdown.config.ts`,
+  `vitest.config.ts`, `knip.config.ts`, `commitlint.config.ts`, `astro.config.ts`, `release.config.ts`), `.gitignore`,
+  `.gitattributes`, `.npmrc`, `.node-version` and `.devcontainer/`.
+
+It keeps no file that `holocron sync` or `holocron setup` writes: no thin-caller workflows, `turbo.json`,
+`codecov.yml`, dependabot file, `CODEOWNERS`, git hooks, `.editorconfig`, linter configs for YAML and the editor, the
+Fern wiki config, or the org `AGENTS.md` block. It has no lockfile, `CHANGELOG.md` or `.git`.
+
+A template pins no `@theholocron/*` version of its own: the dependencies are `catalog:`, `catalog:configs` or
+`catalog:holocron` entries, and the versions are in the template's own `pnpm-workspace.yaml`.
+
+A template is not a workspace package of this repo and is not installed, linted, type-checked or tested here (the root
+ESLint and knip configs ignore `templates/*/`). Its test is
+`cli/cli/src/commands/templates/node-template.test.ts`: it loads the config, generates every repo file and expects none
+of them in the template, then runs `holocron new repo` with a fake `gh` and checks the rename.

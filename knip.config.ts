@@ -261,6 +261,9 @@ const config: KnipConfig = {
 		"cli/astromech/src/templates/configs/yamllint/.yamllint.yml.d.ts",
 		"cli/astromech/src/templates/configs/yamllint/.yamlignore.d.ts",
 	],
+	// The templates are copied into new repos, each of which runs knip with its own `knip.config.ts` and installed
+	// dependencies (the template's own knip.config.ts is part of what it ships); here they are files nothing imports.
+	ignore: ["templates/*/**"],
 };
 
 export default config;
