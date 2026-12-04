@@ -12,7 +12,8 @@ The repository templates live in `templates/<type>/` in this repo. This publishe
 - **What is a template.** Each subfolder of `templates/`. The group's own `package.json` and `README.md` at the root of `templates/` are not templates. `.git` and `node_modules` inside a template are not published, and neither is a binary file: the `source` provider writes text, so a template with one is a failing row.
 - **The difference only.** The folder is compared with the repo's default branch. A file the repo lacks is created, one whose text differs is replaced, and one the repo has and the folder no longer has is removed. A file that is already right is not written.
 - **The tag.** After the files, the repo is tagged `templates-v<version>`, the version being the `templates` group's, read from `templates/package.json`. A tag already at the same content (the same commit, or another commit with the same tree) is a success and is not made again. A tag at other content is a failing row that asks for a version bump: a version tag is never moved.
-- **Idempotent.** A rerun on an unchanged folder writes nothing and says `already there`.
+- **The major tag.** The repo's `templates-v<major>` (`templates-v1`) is then pointed at the same commit: made when missing, moved when it sits elsewhere, left when it is already there. It is the one tag that moves, so a caller that follows it gets the newest minor; `ensureTag` still never moves a version tag.
+- **Idempotent.** A rerun on an unchanged folder writes nothing and says `already there` for both tags.
 - **Never deletes a repo.** A missing template repo is a failing row, not a creation.
 - **One row per template.** Each is `ok`, `fail` or `skip` (a dry run), with an `ok / fail / skipped` summary. One failing template does not stop the others; the exit code is non-zero when any failed.
 
@@ -21,6 +22,12 @@ The repository templates live in `templates/<type>/` in this repo. This publishe
 | `--yes`     | do not ask first (a workflow needs it; without a terminal the command refuses instead of hanging)  |
 | `--dry-run` | list what would be created, replaced and removed in each repo, and the tag; read and write nothing |
 
-It needs a `source` provider that can read, write, list and delete files and tag a repository: the GitHub plugin does, through the user-sync token, then the org token. Its write is one commit per file. Not yet run by the release workflow: that is a follow-up, so today it is run by hand.
+It needs a `source` provider that can read, write, list and delete files and tag a repository: the GitHub plugin does, through the user-sync token, then the org token. Its write is one commit per file.
+
+## Run by the release
+
+The `templates` release group runs `node cli/cli/dist/cli.mjs sync templates --yes` as a step of the reusable `release` workflow after `publish tag templates` has tagged this repository (#2934), whether or not that run made a release, so a sync that failed after its tag is finished by the next run. A `dry_run=true` run runs `sync templates --dry-run` instead and writes nothing. The step reads `HOLOCRON_TEMPLATES_TOKEN`, a fine-grained PAT with **Contents: read/write** on the `*-template` repositories only (listed in [Token Reference](/holocron/tokens/)), and hands it to the command as `HOLOCRON_USER_SYNC_TOKEN`, the token the `source` provider uses for files outside this repository.
+
+**Read the first release before trusting it.** Run the `release` workflow by hand with `group` set to `templates` and `dry_run=true`, and check the version it computes. A group with no tag that the branch can reach (a squash promotion leaves the old `templates-v*` tags off `main`) computes `1.0.0`, and the sync would publish and tag that. Plant a stand-in tag for the group on `main` before the first real run.
 
 Not verified live: a run against the real template repos.

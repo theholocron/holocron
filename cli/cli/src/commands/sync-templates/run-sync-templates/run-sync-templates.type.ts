@@ -37,6 +37,8 @@ export interface TemplateSyncResult {
 	removed: number;
 	/** `true` when this run made the tag, `false` when it was already there. Absent when it did not get that far. */
 	tagged?: boolean;
+	/** `true` when this run made or moved the major tag (`templates-v1`), `false` when it was already at the same commit. Absent when it did not get that far. */
+	majorMoved?: boolean;
 	/** Why it failed, when that is so. */
 	reason?: string;
 }

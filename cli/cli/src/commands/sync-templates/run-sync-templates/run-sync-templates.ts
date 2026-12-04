@@ -4,8 +4,9 @@
  *
  * Each folder is compared with its repo's default branch; only the difference is written through the `source`
  * capability (files made, replaced, and removed when the repo has them and the folder no longer does), then the repo is
- * tagged with the `templates` group's version from `templates/package.json`. A rerun writes nothing and a tag already at
- * the same content is left alone. It never creates or deletes a repository: a missing template repo is a failing row.
+ * tagged with the `templates` group's version from `templates/package.json`, and the major tag (`templates-v1`) is moved
+ * to the same commit, so a caller that follows it gets the newest minor. A rerun writes nothing, a version tag already
+ * at the same content is left alone and a major tag already there stays. It never creates or deletes a repository: a missing template repo is a failing row.
  * One template failing does not stop the others. It writes, so it asks first; `--yes` skips the question and, without a
  * terminal, a run with neither `--yes` nor `--dry-run` refuses.
  */
@@ -63,13 +64,21 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 	const org = input.context.org;
 	if (!org) return stop("fail", "no organization to publish to: set `org` in the config or pass --org");
 	const tag = `templates-v${version}`;
+	const majorTag = `templates-v${version.split(".")[0]}`;
 
 	/* v8 ignore next -- the real loader is only built outside tests, which always inject one */
 	const loader = input.loader ?? new PluginLoader(input.loaded.resolved, input.context);
 	await loader.load();
 	assertPluginsResolvable(loader, "sync templates");
 	const source: Source | undefined = loader.has("source") ? loader.get("source") : undefined;
-	if (!source?.readFile || !source.writeFile || !source.listFiles || !source.deleteFile || !source.ensureTag) {
+	if (
+		!source?.readFile ||
+		!source.writeFile ||
+		!source.listFiles ||
+		!source.deleteFile ||
+		!source.ensureTag ||
+		!source.moveTag
+	) {
 		return stop(
 			"fail",
 			whyMissing(
@@ -79,7 +88,7 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 			)
 		);
 	}
-	const { readFile, writeFile, listFiles, deleteFile, ensureTag } = source;
+	const { readFile, writeFile, listFiles, deleteFile, ensureTag, moveTag } = source;
 
 	// Read first: what differs decides what is written, and nothing is written until it is asked.
 	const results: TemplateSyncResult[] = [];
@@ -111,7 +120,12 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 
 	if (dryRun) {
 		for (const p of planned) {
-			row("skip", p.name, p.repo, `dry run, nothing written: ${counts(p.plan)}; would tag ${tag}`);
+			row(
+				"skip",
+				p.name,
+				p.repo,
+				`dry run, nothing written: ${counts(p.plan)}; would tag ${tag} and move ${majorTag}`
+			);
 			results.push({
 				name: p.name,
 				repo: p.repo,
@@ -133,7 +147,7 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 			);
 		}
 		const proceed = await (input.confirm ?? ((q) => confirm({ message: q, default: false })))(
-			`Publish ${planned.length} template(s) as ${tag}?`
+			`Publish ${planned.length} template(s) as ${tag} (and ${majorTag})?`
 		);
 		if (!proceed) {
 			for (const p of planned) {
@@ -162,13 +176,14 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 				result.removed++;
 			}
 			result.tagged = await ensureTag.call(source, tag, repo);
+			result.majorMoved = await moveTag.call(source, majorTag, repo);
 			row(
 				"ok",
 				name,
 				repo,
 				`${result.created} created, ${result.updated} replaced, ${result.removed} removed; ${
 					result.tagged ? `tagged ${tag}` : `${tag} already there`
-				}`
+				}; ${result.majorMoved ? `${majorTag} moved here` : `${majorTag} already here`}`
 			);
 		} catch (err) {
 			result.status = "fail";

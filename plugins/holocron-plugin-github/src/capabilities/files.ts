@@ -97,6 +97,20 @@ export async function deleteRepoFile(
 }
 
 /**
+ * The commit a tag reference ends at. A lightweight tag points at the commit; an annotated one points at a tag object
+ * (which can point at another), so its SHA is never the commit's and has to be followed.
+ */
+async function tagCommit(
+	client: GitHubClient,
+	repo: string,
+	ref: { object: { sha: string; type?: string } }
+): Promise<string> {
+	let object = ref.object;
+	while (object.type === "tag") object = (await client.git.getTag(repo, object.sha)).object;
+	return object.sha;
+}
+
+/**
  * Tags the default branch's head `tag`. A tag already there at the same content (the same commit, or another commit
  * with the same tree) is left alone and answers `false`; one at other content throws, because a version tag is never
  * moved. `true` when it made the tag.
@@ -113,8 +127,30 @@ export async function ensureRepoTag(client: GitHubClient, repo: string, tag: str
 		await client.git.createRef(repo, `refs/tags/${tag}`, head.commit);
 		return true;
 	}
-	if (existing.object.sha === head.commit) return false;
-	const tagged = await client.git.getCommit(repo, existing.object.sha);
+	const target = await tagCommit(client, repo, existing);
+	if (target === head.commit) return false;
+	const tagged = await client.git.getCommit(repo, target);
 	if (tagged.tree.sha === head.tree) return false;
 	throw new Error(`${repo} already has the tag ${tag} at other content: bump the version instead of moving the tag`);
+}
+
+/**
+ * Points `tag`, a tag that moves (a major tag such as `templates-v1`), at the default branch's head: made when it is
+ * missing, moved when it is elsewhere. `true` when it made or moved the tag, `false` when it was already at the head.
+ */
+export async function moveRepoTag(client: GitHubClient, repo: string, tag: string): Promise<boolean> {
+	const head = await defaultHead(client, repo);
+	let existing;
+	try {
+		existing = await client.git.getTagRef(repo, tag);
+	} catch (err) {
+		if (!(err instanceof ProviderApiError && err.status === 404)) throw err;
+	}
+	if (!existing) {
+		await client.git.createRef(repo, `refs/tags/${tag}`, head.commit);
+		return true;
+	}
+	if ((await tagCommit(client, repo, existing)) === head.commit) return false;
+	await client.git.updateRef(repo, `tags/${tag}`, head.commit, true);
+	return true;
 }

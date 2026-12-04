@@ -390,6 +390,16 @@ describe("git.deleteContents", () => {
 	});
 });
 
+describe("git.getTag", () => {
+	it("GET /git/tags/:sha", async () => {
+		const { fetch, calls } = stubFetch([{ body: { sha: "t9", object: { sha: "c1", type: "commit" } } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const tag = await client.git.getTag(REPO, "t9");
+		expect(calls[0]?.url).toContain(`/repos/${REPO}/git/tags/t9`);
+		expect(tag.object).toEqual({ sha: "c1", type: "commit" });
+	});
+});
+
 describe("git.getTagRef", () => {
 	it("GET /git/ref/tags/:tag", async () => {
 		const { fetch, calls } = stubFetch([{ body: { ref: "refs/tags/v1", object: { sha: "abc", type: "commit" } } }]);

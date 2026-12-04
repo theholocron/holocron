@@ -66,6 +66,7 @@ export type {
 	GitDirectoryEntry,
 	GitPull,
 	GitRef,
+	GitTag,
 	GitTree,
 	GitTreeItem,
 	ListDirectoryOptions,

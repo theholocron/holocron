@@ -148,7 +148,8 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			{ ...org, keys: readByBoth, repos: ["theholocron/holocron", "theholocron/.github"] },
 			{
 				...org,
-				keys: org.keys!.filter((key) => ONLY_HOLOCRON.includes(key)),
+				// And (#2934): the `templates` release reads the token that writes the template repos.
+				keys: [...org.keys!.filter((key) => ONLY_HOLOCRON.includes(key)), "HOLOCRON_TEMPLATES_TOKEN"].sort(),
 				repos: ["theholocron/holocron"],
 			}
 		);
