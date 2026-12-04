@@ -237,6 +237,17 @@ describe("runStartWork", () => {
 		expect(a.text).toContain("could not read the default branch");
 	});
 
+	it("falls back to the config's default branch when the provider answers an empty one", async () => {
+		const loaded = loadedWith({ issues: "github", source: "github" });
+		loaded.resolved.repo = { ...loaded.resolved.repo, defaultBranch: "trunk" };
+		const source = sourceFake({
+			getRepo: vi.fn(async () => ({ owner: "acme", name: "demo", defaultBranch: "  " })),
+		});
+		const a = await run({ loaded, source });
+		expect(a.io.calls).toContain("/r: fetch origin trunk");
+		expect(a.text).not.toContain("the config says");
+	});
+
 	it("falls back to main with no config value and no provider answer (--no-pr)", async () => {
 		const a = await run({ noPr: true });
 		expect(a.io.calls).toContain("/r: fetch origin main");
