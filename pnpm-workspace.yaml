@@ -2,6 +2,7 @@ packages:
   - "docs"
   - "apps/*"
   - "ci"
+  - "templates"
   - "cli/*"
   - "clients/*"
   - "plugins/*"

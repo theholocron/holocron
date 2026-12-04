@@ -110,6 +110,8 @@ A group whose release left packages off npm is finished without a new release by
 
 Moving to a new major (`ci-v2`) is a breaking change to the workflows' inputs or secrets. The first release after a `feat!`/`BREAKING CHANGE` commit tags `ci-v2.0.0` and creates `ci-v2`. `ci-v1` stays where it was, so callers pinned to it keep working until they change it on purpose.
 
+`templates` (`@theholocron/templates`, private, tags `templates-v1.x.y` and the moving `templates-v1`) is the second tag-only group, set up the same way (`{ name: "templates", "run-build": false }`). Only a change under `templates/` releases it; unlike `ci`, no generated copies count.
+
 To repair or move a major tag by hand: `git fetch --tags && holocron publish tag ci` (`--dry-run` first).
 
 #### Releasing every group in CI

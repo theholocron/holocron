@@ -184,6 +184,7 @@ export default {
 			docs: ["docs/**", "!docs/wiki/**", "fern/**"],
 			specs: ["docs/wiki/**", ".notes/**"],
 			ci: ["ci/**", ".github/workflows/**"],
+			templates: ["templates/**"],
 			// The root's own config: this file and its siblings in `.holocron/`, and the files the workspace is built from.
 			tooling: [".holocron/**", "holocron.config.ts", "turbo.json", "pnpm-workspace.yaml", "eslint.config.ts"],
 		},
@@ -209,6 +210,7 @@ export default {
 			docs: "docs",
 			specs: "specs",
 			ci: "ci",
+			templates: "templates",
 			tooling: "tooling",
 		},
 	},

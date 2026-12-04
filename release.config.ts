@@ -20,17 +20,20 @@ const exclude = groups.map((name) => ` --exclude-group ${name}`).join("");
 // Groups that publish nothing to npm: a release bumps the group's private package, records the release, tags it
 // (`ci-v1.4.0`) and moves the major tag (`ci-v1`) that callers pin. They release from `main` only, so an alpha
 // never moves a tag that outside callers follow.
-const tagOnly = new Set(["ci"]);
+const tagOnly = new Set(["ci", "templates"]);
 
 // What counts as a change to `ci`: its folder, and the reusables generated from it into `.github/workflows` under the
 // flat names (`workflowFile`; a commit that changes only those still changes what callers get). Not the repo's own `ci.<name>.yml` callers or its
 // hand-written workflows, which are not the group's.
 const ciPaths = ["ci", ...[...hostedReusableWorkflows().keys()].map((id) => `.github/workflows/${workflowFile(id)}`)];
 
+// `templates` counts only its own folder: the copies published to the template repos are not in this one.
+const tagOnlyPaths: Record<string, string[]> = { ci: ciPaths, templates: ["templates"] };
+
 export default group && tagOnly.has(group)
 	? groupReleaseConfig({
 			group,
-			paths: ciPaths,
+			paths: tagOnlyPaths[group],
 			branches: ["main"],
 			exec: {
 				prepareCmd: `${holocron} publish bump-versions \${nextRelease.version} --group ${group} --include-private`,
