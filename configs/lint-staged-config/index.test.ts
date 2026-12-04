@@ -2,6 +2,9 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const IGNORE = "--ignore-pattern 'templates/**'";
+const ESLINT_TAIL = `--no-warn-ignored ${IGNORE}`;
+
 describe("lint-staged-config", () => {
 	afterEach(() => {
 		vi.resetModules();
@@ -31,10 +34,16 @@ describe("lint-staged-config", () => {
 		}
 	});
 
+	it("keeps templates/ out of the local eslint and stylelint runs", async () => {
+		const { default: config } = await import("./index.js");
+		expect(config["*.css"]).toBe(`stylelint --allow-empty-input ${IGNORE} --fix`);
+		expect(config["*.scss"]).toBe(`stylelint --allow-empty-input ${IGNORE} --syntax=scss --fix`);
+	});
+
 	it("falls back to bare prettier/eslint when the shared config packages aren't installed", async () => {
 		vi.doMock("node:fs", () => ({ existsSync: () => false }));
 		const { default: config } = await import("./index.js");
-		expect(config["*.{ts,tsx}"]).toEqual(["prettier --write", "eslint"]);
+		expect(config["*.{ts,tsx}"]).toEqual(["prettier --write", `eslint ${ESLINT_TAIL}`]);
 	});
 
 	it("points --config at the shared packages' built entry points when installed — required for astromech's --config resolution to survive a deleted local prettier.config.ts/eslint.config.ts (theholocron/holocron#749)", async () => {
@@ -44,7 +53,7 @@ describe("lint-staged-config", () => {
 		const eslintConfig = resolve(process.cwd(), "node_modules/@theholocron/eslint-config/dist/bundles/library.js");
 		expect(config["*.{ts,tsx}"]).toEqual([
 			`prettier --config ${prettierConfig} --write`,
-			`eslint --config ${eslintConfig}`,
+			`eslint --config ${eslintConfig} ${ESLINT_TAIL}`,
 		]);
 	});
 
@@ -52,8 +61,8 @@ describe("lint-staged-config", () => {
 		vi.doMock("node:fs", () => ({ existsSync: () => true }));
 		const { default: config } = await import("./index.js");
 		const prettierConfig = resolve(process.cwd(), "node_modules/@theholocron/prettier-config/dist/index.js");
-		expect(config["*.{ts,tsx}"]).toEqual([`prettier --config ${prettierConfig} --write`, "eslint"]);
-		expect(config["*.{js,jsx}"]).toEqual([`prettier --config ${prettierConfig} --write`, "eslint"]);
+		expect(config["*.{ts,tsx}"]).toEqual([`prettier --config ${prettierConfig} --write`, `eslint ${ESLINT_TAIL}`]);
+		expect(config["*.{js,jsx}"]).toEqual([`prettier --config ${prettierConfig} --write`, `eslint ${ESLINT_TAIL}`]);
 	});
 
 	it("resolves --config to an absolute path — a relative one silently fails to resolve under lint-staged's own spawn context (theholocron/clients#348)", async () => {

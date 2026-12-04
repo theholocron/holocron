@@ -36,11 +36,16 @@ otherwise with ESLint's own discovery.
 
 ## What runs on staged files
 
-| File pattern   | Commands                        |
-| -------------- | ------------------------------- |
-| `*.{js,jsx}`   | `prettier --write`, `eslint`    |
-| `*.{ts,tsx}`   | `prettier --write`, `eslint`    |
-| `*.css`        | `stylelint --fix`               |
-| `*.scss`       | `stylelint --syntax=scss --fix` |
-| `*.{md,mdx}`   | `prettier --write`              |
-| `package.json` | `sort-package-json`             |
+| File pattern   | Commands                                    |
+| -------------- | ------------------------------------------- |
+| `*.{js,jsx}`   | `prettier --write`, `eslint`                |
+| `*.{ts,tsx}`   | `prettier --write`, `eslint`                |
+| `*.css`        | `stylelint --fix` (see below)               |
+| `*.scss`       | `stylelint --syntax=scss --fix` (see below) |
+| `*.{md,mdx}`   | `prettier --write`                          |
+| `package.json` | `sort-package-json`                         |
+
+ESLint and stylelint skip anything under `templates/` (`--ignore-pattern 'templates/**'`): a template ships its own
+config and has no installed dependencies in the repo that holds it, so linting its staged files locally fails on every
+import. Prettier still formats those files, and CI and Sentinel's checks still read them. A repo with no `templates/`
+folder is unaffected.
