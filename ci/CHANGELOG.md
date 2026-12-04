@@ -1,3 +1,9 @@
+## [1.0.5](https://github.com/theholocron/holocron/compare/ci-v1.0.4...ci-v1.0.5) (2026-12-04)
+
+### Refactoring
+
+* **ci:** 🧭 spell the ci-v1 reference in the templates and drop rehome ([#2909](https://github.com/theholocron/holocron/issues/2909)) ([b4b1552](https://github.com/theholocron/holocron/commit/b4b1552e83daaf4e25e437c07a19d311e75083a9)), references [#2904](https://github.com/theholocron/holocron/issues/2904)
+
 ## [1.0.4](https://github.com/theholocron/holocron/compare/ci-v1.0.3...ci-v1.0.4) (2026-12-04)
 
 ### Bug Fixes
