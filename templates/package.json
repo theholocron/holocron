@@ -16,6 +16,7 @@
   },
   "license": "MIT",
   "author": "Newton Koumantzelis",
+  "type": "module",
   "engines": {
     "node": ">=22"
   }
