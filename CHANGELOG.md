@@ -1,3 +1,9 @@
+## [5.3.0](https://github.com/theholocron/holocron/compare/v5.2.1...v5.3.0) (2026-12-04)
+
+### Features
+
+* **cli:** 🩺 doctor ci --remote checks the hosted reusables resolve ([#2916](https://github.com/theholocron/holocron/issues/2916)) ([03495bd](https://github.com/theholocron/holocron/commit/03495bd79a3302a04b7afbd3b4599f319eea1c93)), references [#1564](https://github.com/theholocron/holocron/issues/1564)
+
 ## [5.2.1](https://github.com/theholocron/holocron/compare/v5.2.0...v5.2.1) (2026-12-04)
 
 ### Bug Fixes
