@@ -1,3 +1,13 @@
+## [1.0.3](https://github.com/theholocron/holocron/compare/ci-v1.0.2...ci-v1.0.3) (2026-12-04)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 call every hosted action by its ci-v1 reference ([#2903](https://github.com/theholocron/holocron/issues/2903)) ([08e975e](https://github.com/theholocron/holocron/commit/08e975e2802e84a612bb0639d2a0d80d6f7f9cb1)), closes [#2901](https://github.com/theholocron/holocron/issues/2901), references [#1478](https://github.com/theholocron/holocron/issues/1478)
+
+### Chores
+
+* **ci:** 🔧 👷 drop the old Sentinel App secret names from the reusables ([#2091](https://github.com/theholocron/holocron/issues/2091)) ([daf5ed8](https://github.com/theholocron/holocron/commit/daf5ed8902cdfafb7a4e8f5cebdd8207652e1382)), references [#2058](https://github.com/theholocron/holocron/issues/2058)
+
 ## [1.0.2](https://github.com/theholocron/holocron/compare/ci-v1.0.1...ci-v1.0.2) (2026-12-03)
 
 ### Refactoring
