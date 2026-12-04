@@ -17,7 +17,6 @@ import { ACTIONS, workflowFile, WORKFLOWS } from "@theholocron/ci";
 import { flatFile, legacyFile } from "../../vocabulary/index.js";
 import { CI_TARGET, rehomeAll } from "../ci-ref/index.js";
 import { WORKFLOW_TEMPLATES, workflowTriggers } from "../github-action-thin-callers/index.js";
-import { hostedActionRefs } from "../hosted-action-refs/index.js";
 
 /**
  * The workflows by task id (`test:unit`): a hosting repo writes one as `.github/workflows/<workflowFile(id)>` and
@@ -33,13 +32,10 @@ export const REUSABLE_WORKFLOWS: Record<string, string> = rehomeAll(WORKFLOWS);
  */
 export function hostedReusableWorkflows(): Map<string, string> {
 	return new Map(
-		Object.entries(REUSABLE_WORKFLOWS)
-			.filter(([, text]) => {
-				const triggers = workflowTriggers(text);
-				return triggers.length === 1 && triggers[0] === "workflow_call";
-			})
-			// The copy this repo runs resolves its actions without `ci-v1` (see `hostedActionRefs`).
-			.map(([id, text]) => [id, hostedActionRefs(text)] as const)
+		Object.entries(REUSABLE_WORKFLOWS).filter(([, text]) => {
+			const triggers = workflowTriggers(text);
+			return triggers.length === 1 && triggers[0] === "workflow_call";
+		})
 	);
 }
 

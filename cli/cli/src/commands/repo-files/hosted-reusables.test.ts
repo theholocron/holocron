@@ -9,7 +9,7 @@ describe("hostedReusableFile", () => {
 		"",
 	].join("\n");
 
-	it("writes the text it is given, whose actions are already resolved (hostedActionRefs)", () => {
+	it("writes the text it is given", () => {
 		expect(hostedReusableFile("test:unit", content)).toContain(content);
 	});
 

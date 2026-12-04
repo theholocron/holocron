@@ -73,7 +73,7 @@ jobs:
         run: actionlint
 
       # prettier's check is the `format` action, not a workflow
-      # of its own. It is called by the hosted reference, like the other actions; the repo that serves it runs its own
-      # copy from the checkout (`./ci/actions/format`), see `hostedReusableWorkflows` in astromech.
+      # of its own. It is called by the hosted reference, like the other actions (a `./` path would resolve in the
+      # caller's checkout, which only holocron has).
       - uses: theholocron/.github/.github/actions/format@main
         name: Run prettier

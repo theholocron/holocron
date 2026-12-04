@@ -106,7 +106,7 @@ jobs:
           # later step in this job needs to push or pull authenticated.
           persist-credentials: false
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       - name: Resolve author trust
@@ -170,7 +170,7 @@ jobs:
         # VERCEL_PROTECTION_BYPASS_SECRET live only on the step below,
         # which never loads this repo's config and so never runs a
         # single line of PR-authored code.
-        uses: theholocron/.github/.github/actions/holocron@main
+        uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: resolve checks
           args: --cwd=${{ inputs.cwd }} --out=${{ runner.temp }}/monitoring-checks.json
@@ -206,7 +206,7 @@ jobs:
           # (`check resolved` loads none), so a PR cannot change it.
           HOLOCRON_VERCEL_TEAM_ID: ${{ vars.HOLOCRON_VERCEL_TEAM_ID || vars.VERCEL_TEAM_ID }}
           VERCEL_TEAM_ID: ${{ vars.HOLOCRON_VERCEL_TEAM_ID || vars.VERCEL_TEAM_ID }}
-        uses: theholocron/.github/.github/actions/holocron@main
+        uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: check resolved
           # vercel-project is NOT gated on trust (sourcery review on

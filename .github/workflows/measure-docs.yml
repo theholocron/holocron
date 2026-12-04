@@ -40,12 +40,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       # One TypeDoc pass over every package writes the report for the upload below. It does not fail on an
       # undocumented export: the Codecov status does.
-      - uses: theholocron/.github/.github/actions/holocron@main
+      - uses: theholocron/holocron/ci/actions/holocron@ci-v1
         name: Measure the documentation coverage
         with:
           command: probe docs coverage
@@ -56,6 +56,6 @@ jobs:
         if: >-
           ${{ !cancelled() && hashFiles('coverage/docs.lcov') != '' &&
           (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: ./ci/actions/codecov-upload
+        uses: theholocron/holocron/ci/actions/codecov-upload@ci-v1
         with:
           uploads: '[{"flag":"documentation","files":"coverage/docs.lcov"}]'
