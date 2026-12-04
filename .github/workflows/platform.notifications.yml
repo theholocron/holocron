@@ -111,14 +111,14 @@ jobs:
             echo "HOLOCRON_EOF"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: "Notify #deploys"
         if: ${{ contains(fromJSON('["deploy","deploy-docs","deploy-components","preview","deploy-sentinel"]'), github.event.workflow_run.name) || endsWith(github.event.workflow_run.path, 'ci.deploy-preview.yml') || endsWith(github.event.workflow_run.path, 'ci.check-preview.yml') }}
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS }}
           message: ${{ steps.message.outputs.text }}
 
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: "Notify #alerts"
         if: ${{ !(contains(fromJSON('["deploy","deploy-docs","deploy-components","preview","deploy-sentinel"]'), github.event.workflow_run.name) || endsWith(github.event.workflow_run.path, 'ci.deploy-preview.yml') || endsWith(github.event.workflow_run.path, 'ci.check-preview.yml')) }}
         with:
@@ -177,7 +177,7 @@ jobs:
           fi
           echo "text=$text" >> "$GITHUB_OUTPUT"
 
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: "Notify #deploys"
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS }}

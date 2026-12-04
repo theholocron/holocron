@@ -11,11 +11,11 @@ runs:
   using: composite
 
   steps:
-    - uses: theholocron/.github/.github/actions/setup-node@main
+    - uses: theholocron/holocron/ci/actions/setup-node@ci-v1
       with:
         node-version: ${{ inputs.node-version }}
 
-    - uses: theholocron/.github/.github/actions/install@main
+    - uses: theholocron/holocron/ci/actions/install@ci-v1
 
     # Restored before the bootstrap build below so `pnpm build` replays from the cache instead of running cold.
     # The key names the workflow and job: actions/cache never overwrites an existing key, so with one key per commit only
