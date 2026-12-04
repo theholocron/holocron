@@ -34,10 +34,11 @@ describe("lint-staged-config", () => {
 		}
 	});
 
-	it("keeps templates/ out of the local eslint and stylelint runs", async () => {
+	it("keeps the root templates/ out of the local eslint and stylelint runs, with no command built from a file name", async () => {
 		const { default: config } = await import("./index.js");
-		expect(config["*.css"]).toBe(`stylelint --allow-empty-input ${IGNORE} --fix`);
-		expect(config["*.scss"]).toBe(`stylelint --allow-empty-input ${IGNORE} --syntax=scss --fix`);
+		expect(config["{*.css,!(templates)/**/*.css}"]).toBe("stylelint --fix");
+		expect(config["{*.scss,!(templates)/**/*.scss}"]).toBe("stylelint --syntax=scss --fix");
+		expect(Object.values(config).every((value) => typeof value !== "function")).toBe(true);
 	});
 
 	it("falls back to bare prettier/eslint when the shared config packages aren't installed", async () => {
