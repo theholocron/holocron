@@ -31,6 +31,8 @@ Each step prints a row and is safe to run twice.
 
 ## The first commit and the pull request title
 
+The base is the repository's real default branch, asked of the `source` provider, because a checkout's own config can be out of date. When the config's `repo.defaultBranch` differs, the run says so in a `base` row and still uses the provider's. Only when the provider cannot answer does the config's value (then `main`) apply.
+
 GitHub refuses a pull request with no commits beyond its base, so the work starts with a commit.
 
 - **With `--spec <file>`:** the first commit is the spec file (copied into the worktree, the original left where it is). By default the pull request carries only the spec: its title is `docs(specs): <title>`, the branch is `docs/...` and the body says `Refs`, so the issue stays open. Run `start work` again, without `--spec`, once the spec has merged to start the implementation. `--one-pr` instead makes one pull request for the spec and the code: the spec is still the first commit, the title is the code's and the body says `Closes`.
@@ -53,22 +55,22 @@ The pull request mirrors the issue's assignee and boards. The assignee is the is
 
 ## Options
 
-| Option                   | Description                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `--name <slug>`          | The branch and worktree name, kebab-case (default: the issue's title)           |
-| `--title <text>`         | The pull request's title (default: made from the issue, see above)              |
-| `--base <branch>`        | Where to start from and merge into (default `repo.defaultBranch`, else `alpha`) |
-| `--no-worktree`          | Make no worktree: only make the branch and switch the repo to it                |
-| `--worktree-path <path>` | Where the worktree goes (default `.claude/worktrees/<name>`)                    |
-| `--spec <file>`          | The work's spec file, the first commit                                          |
-| `--one-pr`               | With `--spec`: one pull request for the spec and the code                       |
-| `--type <kind>`          | `bug`, `feature` or `task`, deciding the commit type                            |
-| `--effort <size>`        | Set the issue's Effort with its start date                                      |
-| `--assignee <login>`     | Assign the pull request, besides the issue's own assignee; repeat for more      |
-| `--project <board>`      | Put the pull request on this board, besides the declared boards the issue is on |
-| `--no-pr`                | Stop after the push                                                             |
-| `--dry-run`              | Show what would be done, change nothing                                         |
-| `--yes`                  | Start without asking (required without a terminal)                              |
+| Option                   | Description                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--name <slug>`          | The branch and worktree name, kebab-case (default: the issue's title)                                                        |
+| `--title <text>`         | The pull request's title (default: made from the issue, see above)                                                           |
+| `--base <branch>`        | Where to start from and merge into (default: the `source` provider's default branch, else `repo.defaultBranch`, else `main`) |
+| `--no-worktree`          | Make no worktree: only make the branch and switch the repo to it                                                             |
+| `--worktree-path <path>` | Where the worktree goes (default `.claude/worktrees/<name>`)                                                                 |
+| `--spec <file>`          | The work's spec file, the first commit                                                                                       |
+| `--one-pr`               | With `--spec`: one pull request for the spec and the code                                                                    |
+| `--type <kind>`          | `bug`, `feature` or `task`, deciding the commit type                                                                         |
+| `--effort <size>`        | Set the issue's Effort with its start date                                                                                   |
+| `--assignee <login>`     | Assign the pull request, besides the issue's own assignee; repeat for more                                                   |
+| `--project <board>`      | Put the pull request on this board, besides the declared boards the issue is on                                              |
+| `--no-pr`                | Stop after the push                                                                                                          |
+| `--dry-run`              | Show what would be done, change nothing                                                                                      |
+| `--yes`                  | Start without asking (required without a terminal)                                                                           |
 
 ## Tokens
 

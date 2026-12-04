@@ -75,6 +75,7 @@ const issuesFake = (over: Record<string, unknown> = {}) => ({
 });
 const sourceFake = (over: Record<string, unknown> = {}) => ({
 	providerName: "github",
+	getRepo: vi.fn(async () => ({ owner: "acme", name: "demo", defaultBranch: "main" })),
 	createPullRequest: vi.fn(async () => ({
 		pullRequest: { number: 99, url: "https://x/pull/99", title: "", state: "open", merged: false, branch: BRANCH },
 		created: true,
@@ -120,9 +121,9 @@ describe("runStartWork", () => {
 		});
 		expect(io.calls).toEqual([
 			`/r: rev-parse --verify --quiet refs/heads/${BRANCH}`,
-			"/r: fetch origin alpha",
-			`/r: worktree add --no-track -b ${BRANCH} /r/.claude/worktrees/do-the-thing origin/alpha`,
-			`/r: rev-list --count origin/alpha..${BRANCH}`,
+			"/r: fetch origin main",
+			`/r: worktree add --no-track -b ${BRANCH} /r/.claude/worktrees/do-the-thing origin/main`,
+			`/r: rev-list --count origin/main..${BRANCH}`,
 			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): Do the thing -m Refs #12",
 			"/r/.claude/worktrees/do-the-thing: rev-parse --short HEAD",
 			`/r/.claude/worktrees/do-the-thing: push -u origin ${BRANCH}`,
@@ -131,7 +132,7 @@ describe("runStartWork", () => {
 		expect(source.createPullRequest).toHaveBeenCalledWith({
 			title: "feat(cli): Do the thing",
 			head: BRANCH,
-			base: "alpha",
+			base: "main",
 			draft: true,
 			body: expect.stringContaining("- [ ] Green checks"),
 			link: { issue: "#12", keyword: "Closes" },
@@ -139,7 +140,7 @@ describe("runStartWork", () => {
 			milestone: "v5",
 			assignees: ["octo"],
 		});
-		expect(text).toContain("a feat to alpha publishes a prerelease");
+		expect(text).not.toContain("publishes a prerelease");
 		expect(text).toContain("the open pull request moves the issue to In Progress");
 		expect(text).toContain("#99 (draft) https://x/pull/99");
 	});
@@ -195,7 +196,7 @@ describe("runStartWork", () => {
 	it("only makes the branch and switches to it with --no-worktree, and commits in the repo", async () => {
 		const { report, io } = await run({ worktree: false });
 		expect(report.directory).toBe("/r");
-		expect(io.calls).toContain(`/r: switch --no-track -c ${BRANCH} origin/alpha`);
+		expect(io.calls).toContain(`/r: switch --no-track -c ${BRANCH} origin/main`);
 		expect(io.calls.some((c) => c.includes("worktree add"))).toBe(false);
 		expect(io.calls).toContain(`/r: push -u origin ${BRANCH}`);
 	});
@@ -210,6 +211,42 @@ describe("runStartWork", () => {
 		expect(a.io.calls).toContain("/r: fetch origin main");
 		expect(a.text).not.toContain("publishes a prerelease");
 		expect(a.source.createPullRequest).toHaveBeenCalledWith(expect.objectContaining({ base: "main" }));
+	});
+
+	it("starts from the provider's default branch, not a stale config's (#2907)", async () => {
+		const loaded = loadedWith({ issues: "github", source: "github" });
+		loaded.resolved.repo = { ...loaded.resolved.repo, defaultBranch: "alpha" };
+		const a = await run({ loaded });
+		expect(a.io.calls).toContain("/r: fetch origin main");
+		expect(a.io.calls.some((c) => c.includes("origin/alpha"))).toBe(false);
+		expect(a.source.createPullRequest).toHaveBeenCalledWith(expect.objectContaining({ base: "main" }));
+		expect(a.text).toContain("the config says `alpha`");
+		expect(a.report.status).toBe("ok");
+	});
+
+	it("falls back to the config's default branch when the provider cannot answer", async () => {
+		const loaded = loadedWith({ issues: "github", source: "github" });
+		loaded.resolved.repo = { ...loaded.resolved.repo, defaultBranch: "trunk" };
+		const source = sourceFake({
+			getRepo: vi.fn(async () => {
+				throw new Error("offline");
+			}),
+		});
+		const a = await run({ loaded, source });
+		expect(a.io.calls).toContain("/r: fetch origin trunk");
+		expect(a.text).toContain("could not read the default branch");
+	});
+
+	it("falls back to main with no config value and no provider answer (--no-pr)", async () => {
+		const a = await run({ noPr: true });
+		expect(a.io.calls).toContain("/r: fetch origin main");
+	});
+
+	it("--base wins over the provider, and a prerelease base says so", async () => {
+		const a = await run({ base: "alpha" });
+		expect(a.io.calls).toContain("/r: fetch origin alpha");
+		expect(a.source.getRepo).not.toHaveBeenCalled();
+		expect(a.text).toContain("a feat to alpha publishes a prerelease");
 	});
 
 	it("is a second run that carries on: reuses the branch and its worktree, makes no commit, leaves the start date", async () => {
@@ -303,8 +340,8 @@ describe("runStartWork", () => {
 		expect(io.calls).toEqual([`/r: rev-parse --verify --quiet refs/heads/${BRANCH}`]);
 		expect(issues.update).not.toHaveBeenCalled();
 		expect(source.createPullRequest).not.toHaveBeenCalled();
-		expect(text).toContain(`would make ${BRANCH} from origin/alpha`);
-		expect(text).toContain("would open a draft pull request against alpha, Closes #12");
+		expect(text).toContain(`would make ${BRANCH} from origin/main`);
+		expect(text).toContain("would open a draft pull request against main, Closes #12");
 		expect(text).toContain("(dry-run)");
 	});
 

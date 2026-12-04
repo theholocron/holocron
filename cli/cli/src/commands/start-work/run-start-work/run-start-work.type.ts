@@ -27,7 +27,7 @@ export interface RunStartWorkInput {
 	name?: string;
 	/** The pull request's title, a Conventional Commit line. Default: made from the issue (see `workTitle()`). */
 	title?: string;
-	/** The branch to start from and open the pull request against. Default `repo.defaultBranch`, else `alpha`. */
+	/** The branch to start from and open the pull request against. Default: the default branch the `source` provider reports, else `repo.defaultBranch`, else `main`. */
 	base?: string;
 	/** Make a worktree. Default `true`; `false` only makes the branch and switches to it. */
 	worktree?: boolean;
