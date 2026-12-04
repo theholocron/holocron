@@ -45,7 +45,7 @@ export interface RunNewInput {
 	 */
 	selfCommand?: readonly string[];
 	/** Injectable subprocess runner for testing. */
-	exec?: (cmd: string, args: string[], opts: { cwd: string; stdio: "inherit"; env?: Record<string, string> }) => void;
+	exec?: (cmd: string, args: string[], opts: NewExecOptions) => void;
 	/** Injectable file writer for testing. */
 	writeFile?: (filepath: string, content: string) => void;
 	/** Injectable file reader for testing (returns utf-8 string). */
@@ -80,4 +80,14 @@ export interface HolocronConfigOptions {
 	usesExternalPackages?: boolean;
 	topics?: string[];
 	skills?: string[];
+} /** How `new repo` runs a subprocess. */
+export interface NewExecOptions {
+	/** The directory to run it in. */
+	cwd: string;
+	/** Its input and output are this terminal's. */
+	stdio: "inherit";
+	/** Variables to add to the environment. */
+	env?: Record<string, string>;
+	/** Remove the credential variables (GitHub, Holocron, 1Password) from the environment first. */
+	cleanEnv?: boolean;
 }

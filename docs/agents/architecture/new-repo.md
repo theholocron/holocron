@@ -15,3 +15,9 @@ bootstrap, and unless `--no-verify` then runs `pnpm install`, `holocron sync` an
 - `--dry-run` prints `Would run holocron sync in <repoDir>` (not with `--no-verify`); the files the sync writes are
   not committed.
 - Tests inject `exec` and `selfCommand`; not verified against a real `gh repo create` and a real sync.
+
+**The install gets no credentials.** `pnpm install` runs the lifecycle scripts of every dependency, so `runNew()` starts
+it with `cleanEnv: true` and `defaultExec()` (`default-exec/`) removes from its environment the variables that
+`withoutTokens()` (`without-tokens/`) recognises: names that start with `HOLOCRON_`, `GITHUB_`, `GH_` or `OP_` and end in
+`TOKEN`, `SECRET` or `KEY`. `PATH`, `HOME` and proxy or registry settings stay. `sync` and `setup` run as before with the
+tokens they need (#2951, found in the review of #2939).
