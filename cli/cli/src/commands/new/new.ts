@@ -310,6 +310,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const readFn = input.readFile ?? defaultReadFile;
 	const writeFn = input.writeFile ?? defaultWriteFile;
 	const walkFn = input.walkFiles ?? defaultWalkFiles;
+	const self = input.selfCommand ?? [process.execPath, process.argv[1]];
 
 	preflight();
 
@@ -326,6 +327,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		if (input.homepage) print(`  Would replace <homepage> → "${input.homepage}"`);
 		if (input.runtimeEnvironment) print(`  Would replace <runtime_environment> → "${input.runtimeEnvironment}"`);
 		print(`  Would generate holocron.config.ts`);
+		if (!input.noVerify) print(`  Would run holocron sync in ${repoDir}`);
 		logger.info({ repo: newRepo, status: "dry-run" }, "new: done");
 		return { status: "dry-run" };
 	}
@@ -478,31 +480,47 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 			};
 		}
 
+		// Admin token: drives rulesets, repo settings, workflows, Pages.
+		// Prefer the value forwarded via --token; fall back to keychain.
+		const adminToken = input.token ?? keychainLookup("github.admin");
+		const tokenEnv: Record<string, string> = {};
+
+		// Org token: drives team assignments and custom properties.
+		// Skip keychain if already in env (subprocess inherits it anyway).
+		if (!env.get("HOLOCRON_ORG_TOKEN")) {
+			const orgToken = keychainLookup("github.org");
+			if (orgToken) tokenEnv["HOLOCRON_ORG_TOKEN"] = orgToken;
+		}
+
+		// Deploy token: drives GitHub Pages configuration.
+		if (!env.get("HOLOCRON_DEPLOY_TOKEN")) {
+			const deployToken = keychainLookup("github.deploy");
+			if (deployToken) tokenEnv["HOLOCRON_DEPLOY_TOKEN"] = deployToken;
+		}
+
+		const manualSync = `cd ${repoDir} && holocron sync`;
+		print("");
+		if (!adminToken) {
+			print(`  ✗ holocron sync skipped — no GitHub admin token found. Run it by hand: ${manualSync}`);
+		} else {
+			print("  Running holocron sync…");
+			try {
+				execFn(self[0], [...self.slice(1), "sync", "--token", adminToken], {
+					cwd: repoDir,
+					stdio: "inherit",
+					env: tokenEnv,
+				});
+			} catch (err) {
+				print(`  ✗ holocron sync failed (${errorMessage(err)}) — run it by hand: ${manualSync}`);
+			}
+		}
+
 		print("");
 		print("  Running holocron setup…");
 		try {
 			const setupArgs: string[] = ["setup"];
-			const setupEnv: Record<string, string> = {};
-
-			// Admin token: drives rulesets, repo settings, workflows, Pages.
-			// Prefer the value forwarded via --token; fall back to keychain.
-			const adminToken = input.token ?? keychainLookup("github.admin");
 			if (adminToken) setupArgs.push("--token", adminToken);
-
-			// Org token: drives team assignments and custom properties.
-			// Skip keychain if already in env (subprocess inherits it anyway).
-			if (!env.get("HOLOCRON_ORG_TOKEN")) {
-				const orgToken = keychainLookup("github.org");
-				if (orgToken) setupEnv["HOLOCRON_ORG_TOKEN"] = orgToken;
-			}
-
-			// Deploy token: drives GitHub Pages configuration.
-			if (!env.get("HOLOCRON_DEPLOY_TOKEN")) {
-				const deployToken = keychainLookup("github.deploy");
-				if (deployToken) setupEnv["HOLOCRON_DEPLOY_TOKEN"] = deployToken;
-			}
-
-			execFn("holocron", setupArgs, { cwd: repoDir, stdio: "inherit", env: setupEnv });
+			execFn("holocron", setupArgs, { cwd: repoDir, stdio: "inherit", env: tokenEnv });
 		} catch {
 			print("  ✗ holocron setup failed — run it manually after checking your config");
 		}
@@ -515,8 +533,9 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	print(`    1. cd ${repoDir}`);
 	if (input.noVerify) {
 		print(`    2. pnpm install`);
-		print(`    3. holocron setup  # wire up secrets, teams, labels, etc.`);
-		print(`    4. git push -u origin HEAD`);
+		print(`    3. holocron sync   # thin callers, org AGENTS.md block, generated files`);
+		print(`    4. holocron setup  # wire up secrets, teams, labels, etc.`);
+		print(`    5. git push -u origin HEAD`);
 	} else {
 		print(`    2. git push -u origin HEAD`);
 	}

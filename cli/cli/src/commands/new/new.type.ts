@@ -39,6 +39,11 @@ export interface RunNewInput {
 	print?: (line: string) => void;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */
 	logger?: Logger;
+	/**
+	 * The command that starts this CLI, used to run `sync` with the same version that is scaffolding.
+	 * Default: the Node binary and the entry file of this process (no PATH lookup).
+	 */
+	selfCommand?: readonly string[];
 	/** Injectable subprocess runner for testing. */
 	exec?: (cmd: string, args: string[], opts: { cwd: string; stdio: "inherit"; env?: Record<string, string> }) => void;
 	/** Injectable file writer for testing. */
