@@ -21,3 +21,9 @@ it with `cleanEnv: true` and `defaultExec()` (`default-exec/`) removes from its 
 `withoutTokens()` (`without-tokens/`) recognises: names that start with `HOLOCRON_`, `GITHUB_`, `GH_` or `OP_` and end in
 `TOKEN`, `SECRET` or `KEY`. `PATH`, `HOME` and proxy or registry settings stay. `sync` and `setup` run as before with the
 tokens they need (#2951, found in the review of #2939).
+
+**A package-less template** (`base`, #2953, found in the review of #2940). `runNew()` reads the clone through its injected
+`readFile`: with no `package.json` it prints `No package.json: skipping pnpm install` and goes on to `sync` and `setup`
+(pnpm fails on a directory with no manifest), and with a `holocron.config.json` it prints `Kept holocron.config.json` and
+writes no `holocron.config.ts` (the loader reads the TypeScript file first, so one next to the JSON would replace its tasks
+and settings). Every other template still gets the generated `holocron.config.ts`.

@@ -377,6 +377,52 @@ describe("runNew — happy path", () => {
 		expect(others.every((c) => c.cleanEnv === undefined)).toBe(true);
 	});
 
+	it("skips pnpm install for a template with no package.json, and still runs sync and setup", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs({
+			"/workspace/my-tool/README.md": { content: "# base-template" },
+			"/workspace/my-tool/holocron.config.json": { content: "{}" },
+		});
+		const lines: string[] = [];
+
+		const report = await runNew({
+			...BASE,
+			type: "base",
+			token: "admin",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (line) => lines.push(line),
+		});
+		expect(report.status).toBe("ok");
+		expect(calls.some((c) => c.cmd === "pnpm")).toBe(false);
+		expect(lines.join("\n")).toContain("No package.json: skipping pnpm install");
+		expect(calls.some((c) => c.cmd === "holocron" && c.args.includes("setup"))).toBe(true);
+	});
+
+	it("keeps a template's own holocron.config.json and writes no holocron.config.ts next to it", async () => {
+		const { exec } = makeExec();
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/holocron.config.json": { content: "{}" },
+		});
+		const lines: string[] = [];
+
+		await runNew({ ...BASE, type: "base", exec, readFile, writeFile, walkFiles, print: (l) => lines.push(l) });
+		expect(Object.keys(written).some((file) => file.endsWith("holocron.config.ts"))).toBe(false);
+		expect(lines.join("\n")).toContain("Kept holocron.config.json");
+	});
+
+	it("still generates holocron.config.ts for a template that has no JSON config", async () => {
+		const { exec } = makeExec();
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		expect(Object.keys(written).some((file) => file.endsWith("holocron.config.ts"))).toBe(true);
+	});
+
 	it("runs pnpm install and holocron setup unless --no-verify", async () => {
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = makeFs({
