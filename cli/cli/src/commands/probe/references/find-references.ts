@@ -1,5 +1,7 @@
 import type { Reference, ReferenceKind, ScannedRepo } from "./references.type.js";
 
+const CALL = /^-?\s*uses:\s/;
+
 /** The repository that hosts the files; its own references are the starters and shims, not callers. */
 export const HOST_REPO = ".github";
 
@@ -27,4 +29,13 @@ export function findReferences(repo: ScannedRepo, needle: string): Reference[] {
 		});
 	}
 	return found;
+}
+
+/**
+ * Whether a reference is a live call: a `uses:` line in a YAML file, which is what GitHub reads. Tests, docs and specs
+ * name the path on purpose (the legacy-path detection, a test that nothing spells it, a record of the move), so they are
+ * references to list but not calls to wait on.
+ */
+export function isCall(ref: Reference): boolean {
+	return /\.ya?ml$/.test(ref.file) && CALL.test(ref.text);
 }
