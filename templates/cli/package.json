@@ -1,0 +1,118 @@
+{
+  "name": "@theholocron/cli-template",
+  "version": "1.3.6",
+  "description": "<description>",
+  "keywords": [
+    "cli",
+    "template",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/cli-template/",
+  "bugs": "https://github.com/theholocron/cli-template/issues",
+  "repository": "theholocron/cli-template",
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./dist/cli.mjs"
+  },
+  "bin": {
+    "cli-template": "./dist/cli.mjs"
+  },
+  "man": "./man/cli-template.1",
+  "files": [
+    "dist/*",
+    "man/cli-template.1"
+  ],
+  "scripts": {
+    "audit": "knip",
+    "build": "tsdown",
+    "postbuild": "mkdir -p man && marked-man README.md > man/cli-template.1",
+    "dev": "tsx ./src/cli.ts",
+    "lint": "eslint .",
+    "prepare": "husky",
+    "release": "semantic-release",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "catalog:",
+    "@sentry/node": "catalog:",
+    "@theholocron/env-utils": "catalog:",
+    "chalk": "catalog:",
+    "conf": "catalog:",
+    "dotenv": "catalog:",
+    "ora": "catalog:",
+    "update-notifier": "catalog:",
+    "winston": "catalog:",
+    "yargs": "catalog:"
+  },
+  "devDependencies": {
+    "@astrojs/starlight": "catalog:",
+    "@commitlint/cli": "catalog:",
+    "@eslint/js": "catalog:",
+    "@semantic-release/changelog": "catalog:",
+    "@semantic-release/exec": "catalog:",
+    "@semantic-release/git": "catalog:",
+    "@semantic-release/github": "catalog:",
+    "@theholocron/astro-config": "catalog:configs",
+    "@theholocron/cli": "catalog:holocron",
+    "@theholocron/commitlint-config": "catalog:configs",
+    "@theholocron/docs-theme": "catalog:",
+    "@theholocron/eslint-config": "catalog:configs",
+    "@theholocron/holocron-plugin-cloudflare": "catalog:holocron",
+    "@theholocron/holocron-plugin-codecov": "catalog:holocron",
+    "@theholocron/holocron-plugin-fern": "catalog:holocron",
+    "@theholocron/holocron-plugin-github": "catalog:holocron",
+    "@theholocron/lint-staged-config": "catalog:configs",
+    "@theholocron/prettier-config": "catalog:configs",
+    "@theholocron/semantic-release-config": "catalog:configs",
+    "@theholocron/skills": "catalog:",
+    "@theholocron/tsconfig": "catalog:configs",
+    "@theholocron/tsdown-config": "catalog:configs",
+    "@theholocron/vitest-config": "catalog:configs",
+    "@types/node": "catalog:",
+    "@types/update-notifier": "catalog:",
+    "@types/yargs": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/eslint-plugin": "catalog:",
+    "alex": "catalog:",
+    "astro": "catalog:",
+    "conventional-changelog-conventionalcommits": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-n": "catalog:",
+    "eslint-plugin-simple-import-sort": "catalog:",
+    "globals": "catalog:",
+    "husky": "catalog:",
+    "knip": "catalog:",
+    "lint-staged": "catalog:",
+    "marked-man": "catalog:",
+    "prettier": "catalog:",
+    "semantic-release": "catalog:",
+    "sort-package-json": "catalog:",
+    "tsdown": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ],
+    "overrides": {
+      "conventional-changelog-conventionalcommits": "10.4.1"
+    }
+  },
+  "releases": "https://github.com/theholocron/cli-template/releases",
+  "wiki": "https://github.com/theholocron/cli-template/wiki"
+}
