@@ -139,7 +139,8 @@ export const DEEP_CHECKS: readonly DeepCheck[] = [
 		command: doctorCiCommand as never,
 		async run(input) {
 			// Never a skip: the tasks row always runs, so there is no reason to carry.
-			const report = await runDoctorCi(input);
+			// `--all` also reads the hosted files (public URLs, no token); the org scan (`doctor ci --scan`) clones every repo and stays out.
+			const report = await runDoctorCi({ ...input, remote: true });
 			return { status: report.status, summary: report.summary };
 		},
 	},

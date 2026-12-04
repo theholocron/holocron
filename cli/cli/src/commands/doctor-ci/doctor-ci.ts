@@ -21,6 +21,7 @@ import { homeRow } from "./home-row.js";
 import { parseCaller } from "./parse-caller.js";
 import { realCiIo } from "./real-ci-io.js";
 import { remoteRows } from "./remote-rows.js";
+import { reposRow } from "./repos-row.js";
 import { shadowRows } from "./shadow-rows.js";
 import { tasksRow } from "./tasks-row.js";
 
@@ -43,6 +44,7 @@ export async function runDoctorCi(input: RunDoctorCiInput): Promise<DoctorCiRepo
 		aggregateRow(callers, aggregateChecks(tasksConfig).expected, aggregatePoster(tasksConfig)),
 		homeRow(callers),
 		...(input.remote ? await remoteRows(io.workflows(), input.fetchText ?? fetchText) : []),
+		...(input.scan ? [reposRow(input.context.org ?? config.org, input.scanRepos)] : []),
 		...(input.shadow ? await shadowRows(input) : []),
 	];
 

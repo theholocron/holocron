@@ -6,6 +6,7 @@ export * from "./hosted-paths.js";
 export * from "./read-shadow-samples.js";
 export * from "./real-ci-io.js";
 export * from "./remote-rows.js";
+export * from "./repos-row.js";
 export * from "./shadow.type.js";
 export * from "./shadow-row.js";
 export * from "./shadow-verdict.js";

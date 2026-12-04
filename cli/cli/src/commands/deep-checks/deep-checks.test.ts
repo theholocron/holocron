@@ -305,6 +305,13 @@ describe("the ci entry", () => {
 		expect(await ci.run(input)).toEqual({ status: "ok", summary: { ok: 4, fail: 0, skip: 0 } });
 	});
 
+	it("runs the hosted-file rows (--remote) but not the org scan", async () => {
+		runDoctorCi.mockResolvedValue({ status: "ok", rows: [], summary: { ok: 1, fail: 0, skip: 0 } });
+		await ci.run(input);
+		expect(runDoctorCi).toHaveBeenLastCalledWith(expect.objectContaining({ remote: true }));
+		expect(runDoctorCi.mock.lastCall![0]).not.toHaveProperty("scan");
+	});
+
 	it("reports a failure", async () => {
 		runDoctorCi.mockResolvedValue({ status: "fail", rows: [], summary: { ok: 2, fail: 1, skip: 1 } });
 		expect(await ci.run(input)).toEqual({ status: "fail", summary: { ok: 2, fail: 1, skip: 1 } });

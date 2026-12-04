@@ -7,7 +7,7 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runDoctorCi } from "./doctor-ci.js";
 
-type Args = GlobalArgs & { shadow?: boolean; limit?: number; remote?: boolean };
+type Args = GlobalArgs & { shadow?: boolean; limit?: number; remote?: boolean; scan?: boolean };
 
 export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 	command: "ci",
@@ -25,6 +25,11 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 				describe:
 					"Also check the hosted files over the network: the ci-v1 tag, every file and action the workflows name at it, and the frozen copies in theholocron/.github (public URLs, no token)",
 			})
+			.option("scan", {
+				type: "boolean",
+				describe:
+					"Also list the org's repositories that still call the frozen theholocron/.github files (clones every repository with gh; not part of doctor --all)",
+			})
 			.option("limit", {
 				type: "number",
 				describe: "With --shadow: how many of the newest pull requests to read (default 40)",
@@ -40,10 +45,11 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 			context: {
 				repoRoot: argv.cwd,
 				...tokens,
-				...(argv.shadow ? { org: resolveOrg(argv, loaded.resolved) } : {}),
+				...(argv.shadow || argv.scan ? { org: resolveOrg(argv, loaded.resolved) } : {}),
 			},
 			...(argv.shadow ? { shadow: true } : {}),
 			...(argv.remote ? { remote: true } : {}),
+			...(argv.scan ? { scan: true } : {}),
 			...(argv.limit !== undefined ? { shadowLimit: Number(argv.limit) } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;
