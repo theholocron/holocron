@@ -866,6 +866,17 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
   `readThread` (Discord); the release workflow's `announce` job runs it. See the
   [command page](../../docs/src/content/docs/commands/sync-releases.mdx).
 
+## Publishing templates
+
+- **`holocron sync templates [--dry-run] [--yes]`** — publishes each `templates/<type>/` folder to
+  `<org>/<type>-template` (spec `tech-template-repos`, #2926): compares the folder with the repo's default branch,
+  writes only the difference through the `source` provider (files made, replaced, and removed when the folder no longer
+  has them), then tags the repo `templates-v<version>` with the version in `templates/package.json`. A rerun writes
+  nothing; a tag already at the same content is a success and one at other content is a failing row. It never creates
+  or deletes a repository (a missing one fails its row), and one failing template does not stop the others. Needs a
+  `source` provider with the optional `listFiles`, `deleteFile` and `ensureTag` beside `readFile` and `writeFile`
+  (GitHub). See the [command page](../../docs/src/content/docs/commands/sync-templates.mdx).
+
 ## Syncing issues
 
 - **`holocron sync issues --from <a> --to <b> [--since <time>] [--yes]`** — one direction of an issue sync between two

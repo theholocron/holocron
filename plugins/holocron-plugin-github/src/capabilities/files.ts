@@ -51,3 +51,70 @@ export async function writeRepoFile(
 		throw err;
 	}
 }
+
+/** The default branch's commit and tree, read from the branch the repository names. */
+async function defaultHead(client: GitHubClient, repo: string): Promise<{ commit: string; tree: string }> {
+	const { default_branch } = await client.repos.getRepo(repo);
+	const ref = await client.git.getRef(repo, default_branch);
+	const commit = await client.git.getCommit(repo, ref.object.sha);
+	return { commit: commit.sha, tree: commit.tree.sha };
+}
+
+/** Every file (not folder) on the default branch, as a path from the repository root, sorted. Throws when GitHub cut the tree short. */
+export async function listRepoFiles(client: GitHubClient, repo: string): Promise<string[]> {
+	let head: { commit: string; tree: string };
+	try {
+		head = await defaultHead(client, repo);
+	} catch (err) {
+		if (err instanceof ProviderApiError && err.status === 404) {
+			throw new Error(`${repo} was not found: it does not exist, or the token cannot see it`, { cause: err });
+		}
+		throw err;
+	}
+	const tree = await client.git.getTree(repo, head.tree, true);
+	if (tree.truncated) throw new Error(`${repo}: the file list is too large for GitHub to return whole`);
+	return tree.tree
+		.filter((item) => item.type === "blob")
+		.map((item) => item.path)
+		.sort();
+}
+
+/** Removes one file in a commit on the default branch; a file that is already gone is what was asked for. */
+export async function deleteRepoFile(
+	client: GitHubClient,
+	repo: string,
+	path: string,
+	opts: { message: string }
+): Promise<void> {
+	const file = await readRepoFile(client, repo, path);
+	if (!file) return;
+	try {
+		await client.git.deleteContents(repo, path, { message: opts.message, sha: file.version });
+	} catch (err) {
+		if (err instanceof ProviderApiError && err.status === 403) throw noAccess(repo, "write", err);
+		throw err;
+	}
+}
+
+/**
+ * Tags the default branch's head `tag`. A tag already there at the same content (the same commit, or another commit
+ * with the same tree) is left alone and answers `false`; one at other content throws, because a version tag is never
+ * moved. `true` when it made the tag.
+ */
+export async function ensureRepoTag(client: GitHubClient, repo: string, tag: string): Promise<boolean> {
+	const head = await defaultHead(client, repo);
+	let existing;
+	try {
+		existing = await client.git.getTagRef(repo, tag);
+	} catch (err) {
+		if (!(err instanceof ProviderApiError && err.status === 404)) throw err;
+	}
+	if (!existing) {
+		await client.git.createRef(repo, `refs/tags/${tag}`, head.commit);
+		return true;
+	}
+	if (existing.object.sha === head.commit) return false;
+	const tagged = await client.git.getCommit(repo, existing.object.sha);
+	if (tagged.tree.sha === head.tree) return false;
+	throw new Error(`${repo} already has the tag ${tag} at other content: bump the version instead of moving the tag`);
+}

@@ -1,0 +1,26 @@
+---
+title: sync templates
+description: Publish each templates/<type>/ folder to its template repo and tag the repo with the templates version.
+---
+
+```bash
+holocron sync templates [--yes] [--dry-run]
+```
+
+The repository templates live in `templates/<type>/` in this repo. This publishes each folder to `<org>/<type>-template` and tags that repo, so a template repo always matches a tag (#2926, spec `tech-template-repos`, rollout step 3).
+
+- **What is a template.** Each subfolder of `templates/`. The group's own `package.json` and `README.md` at the root of `templates/` are not templates. `.git` and `node_modules` inside a template are not published, and neither is a binary file: the `source` provider writes text, so a template with one is a failing row.
+- **The difference only.** The folder is compared with the repo's default branch. A file the repo lacks is created, one whose text differs is replaced, and one the repo has and the folder no longer has is removed. A file that is already right is not written.
+- **The tag.** After the files, the repo is tagged `templates-v<version>`, the version being the `templates` group's, read from `templates/package.json`. A tag already at the same content (the same commit, or another commit with the same tree) is a success and is not made again. A tag at other content is a failing row that asks for a version bump: a version tag is never moved.
+- **Idempotent.** A rerun on an unchanged folder writes nothing and says `already there`.
+- **Never deletes a repo.** A missing template repo is a failing row, not a creation.
+- **One row per template.** Each is `ok`, `fail` or `skip` (a dry run), with an `ok / fail / skipped` summary. One failing template does not stop the others; the exit code is non-zero when any failed.
+
+| Flag        | Meaning                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------- |
+| `--yes`     | do not ask first (a workflow needs it; without a terminal the command refuses instead of hanging)  |
+| `--dry-run` | list what would be created, replaced and removed in each repo, and the tag; read and write nothing |
+
+It needs a `source` provider that can read, write, list and delete files and tag a repository: the GitHub plugin does, through the user-sync token, then the org token. Its write is one commit per file. Not yet run by the release workflow: that is a follow-up, so today it is run by hand.
+
+Not verified live: a run against the real template repos.

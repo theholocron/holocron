@@ -432,6 +432,27 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	): Promise<void>;
 
 	/**
+	 * Every file (not folder) on a repository's default branch (default: this repository), as paths from the root,
+	 * sorted. Throws when the repository does not exist or the list is too large to read whole.
+	 * Optional — providers that cannot list file contents omit this.
+	 */
+	listFiles?(repo?: string): Promise<string[]>;
+
+	/**
+	 * Remove one file from a repository's default branch (default: this repository) in a single commit. A file that
+	 * is already gone is a success.
+	 * Optional — providers that cannot write file contents omit this.
+	 */
+	deleteFile?(path: string, opts: { message: string; repo?: string }): Promise<void>;
+
+	/**
+	 * Tag the head of a repository's default branch (default: this repository). `true` when it made the tag; `false`
+	 * when the tag is already there at the same content. A tag at other content throws: a version tag is never moved.
+	 * Optional — providers without tags omit this.
+	 */
+	ensureTag?(tag: string, repo?: string): Promise<boolean>;
+
+	/**
 	 * Set the repository description.
 	 * Optional — providers that don't support setting descriptions omit this.
 	 */

@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const loadConfig = vi.hoisted(() => vi.fn());
+const tokenContext = vi.hoisted(() => vi.fn());
+const runSyncTemplates = vi.hoisted(() => vi.fn());
+vi.mock("../../config/index.js", async (importActual) => ({
+	...(await importActual<typeof import("../../config/index.js")>()),
+	loadConfig,
+}));
+vi.mock("./run-sync-templates/index.js", () => ({ runSyncTemplates }));
+vi.mock("../token-context/index.js", () => ({ tokenContext }));
+vi.mock("../apply-resolved-config/index.js", () => ({ applyResolvedConfig: vi.fn() }));
+vi.mock("../resolve-org/index.js", () => ({ resolveOrg: (_a: unknown, c: { org?: string }) => c.org }));
+
+import { runCommand } from "../run-command.testing.js";
+import { syncCommand } from "../sync/sync.command.js";
+
+const go = (...args: string[]) => runCommand(syncCommand, ["sync", "templates", ...args]);
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	loadConfig.mockResolvedValue({ resolved: { org: "acme" }, filepath: "/x" });
+	tokenContext.mockReturnValue({ cliToken: "t" });
+	runSyncTemplates.mockResolvedValue({ status: "ok", templates: [] });
+});
+afterEach(() => void (process.exitCode = undefined));
+
+describe("sync templates", () => {
+	it("passes the org, the repo root and --yes", async () => {
+		await go("--yes");
+		expect(runSyncTemplates).toHaveBeenCalledWith(
+			expect.objectContaining({ yes: true, context: expect.objectContaining({ repoRoot: "/repo", org: "acme" }) })
+		);
+	});
+
+	it("leaves --yes out when it is not given", async () => {
+		await go();
+		expect(runSyncTemplates.mock.calls.at(-1)?.[0]).not.toHaveProperty("yes");
+	});
+
+	it("does nothing when there is no token context", async () => {
+		tokenContext.mockReturnValue(undefined);
+		await go();
+		expect(runSyncTemplates).not.toHaveBeenCalled();
+	});
+
+	it("exits 1 when the run fails", async () => {
+		runSyncTemplates.mockResolvedValue({ status: "fail", templates: [] });
+		await go();
+		expect(process.exitCode).toBe(1);
+	});
+});
