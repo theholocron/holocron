@@ -1,3 +1,13 @@
+## [5.1.4](https://github.com/theholocron/holocron/compare/v5.1.3...v5.1.4) (2026-12-04)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 call holocron's own hosted actions by their ci-v1 reference ([#2905](https://github.com/theholocron/holocron/issues/2905)) ([9969f1a](https://github.com/theholocron/holocron/commit/9969f1a219c11ee647e9c2ae7392d3fb3ba50814)), references [#2904](https://github.com/theholocron/holocron/issues/2904)
+
+### Refactoring
+
+* **ci:** 🧭 spell the ci-v1 reference in the templates and drop rehome ([#2909](https://github.com/theholocron/holocron/issues/2909)) ([b4b1552](https://github.com/theholocron/holocron/commit/b4b1552e83daaf4e25e437c07a19d311e75083a9)), references [#2904](https://github.com/theholocron/holocron/issues/2904)
+
 ## [5.1.3](https://github.com/theholocron/holocron/compare/v5.1.2...v5.1.3) (2026-12-04)
 
 ### Bug Fixes
