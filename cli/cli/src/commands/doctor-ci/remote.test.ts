@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runDoctorCi } from "./doctor-ci.js";
 import type { CiWorkflowFile, RemoteFetch, RunDoctorCiInput } from "./doctor-ci.type.js";
@@ -106,6 +106,17 @@ describe("refsRow", () => {
 		const row = await refsRow(callers, reader({ [`${HOLOCRON}/.github/workflows/test-unit.yml`]: 429 }));
 		expect(row).toMatchObject({ status: "skip", detail: expect.stringContaining("HTTP 429") });
 	});
+	it("skips when an action's action.yml cannot be read, and says so when nothing answered", async () => {
+		const action = [step("b.yml", "theholocron/holocron/ci/actions/notify@ci-v1")];
+		expect(await refsRow(action, reader({ [`${HOLOCRON}/ci/actions/notify/action.yml`]: 500 }))).toMatchObject({
+			status: "skip",
+			detail: "could not read ci/actions/notify (HTTP 500)",
+		});
+		expect(await refsRow(action, reader({ [`${HOLOCRON}/ci/actions/notify/action.yml`]: 0 }))).toMatchObject({
+			status: "skip",
+			detail: "could not read ci/actions/notify (HTTP no answer)",
+		});
+	});
 	it("skips when no workflow names a file at the tag", async () => {
 		expect(await refsRow([wf("a.yml", "./.github/workflows/x.yml")], reader({}))).toMatchObject({ status: "skip" });
 	});
@@ -140,6 +151,9 @@ describe("frozenRow", () => {
 			status: "skip",
 			detail: expect.stringContaining("HTTP 500"),
 		});
+		expect(await frozenRow(reader({ [LISTING]: 0 }))).toMatchObject({
+			detail: "could not list them (HTTP no answer)",
+		});
 		expect(await frozenRow(reader({ [LISTING]: { status: 200, text: "<html>" } }))).toMatchObject({
 			detail: "the listing was not JSON",
 		});
@@ -173,6 +187,15 @@ describe("doctor ci --remote", () => {
 		const on = await runDoctorCi(input({ remote: true, fetchText: read }));
 		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs", "frozen"]));
 		expect(on.status).toBe("fail");
+	});
+
+	afterEach(() => vi.unstubAllGlobals());
+	it("reads through fetch when no reader is injected", async () => {
+		const fetchMock = vi.fn(async () => new Response("", { status: 404 }));
+		vi.stubGlobal("fetch", fetchMock);
+		const on = await runDoctorCi(input({ remote: true }));
+		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs", "frozen"]));
+		expect(fetchMock).toHaveBeenCalled();
 	});
 
 	it("lists the three rows in order", async () => {
