@@ -19,7 +19,7 @@ export function hostedPaths(workflows: readonly CiWorkflowFile[]): HostedPath[] 
 	const found = new Map<string, Set<string>>();
 	for (const { file, text } of workflows) {
 		for (const match of text.matchAll(USES)) {
-			const path = match[1]!;
+			const path = match[1];
 			found.set(path, (found.get(path) ?? new Set()).add(file));
 		}
 	}

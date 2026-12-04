@@ -30,7 +30,7 @@ export async function refsRow(workflows: readonly CiWorkflowFile[], read: Remote
 	);
 	const unread = answers.filter(({ status }) => status !== 200 && status !== 404);
 	if (unread.length > 0) {
-		const first = unread[0]!;
+		const first = unread[0];
 		return {
 			id: ID,
 			title: TITLE,
