@@ -3,6 +3,7 @@ import type { Logger } from "@theholocron/observability/core";
 
 import type { LoadedConfig } from "../../config/index.js";
 import type { PluginLoader, RuntimeContext } from "../../plugin/index.js";
+import type { ScannedRepo } from "../probe/references/index.js";
 
 /** One file of `.github/workflows`, as `doctor ci` reads it. */
 export interface CiWorkflowFile {
@@ -69,6 +70,10 @@ export interface RunDoctorCiInput {
 	remote?: boolean;
 	/** With `remote`: how a public URL is read; defaults to `fetch` with a timeout. */
 	fetchText?: RemoteFetch;
+	/** Also list the repositories of the org that still call the frozen `.github` files (clones every repository, so never in `doctor --all`). */
+	scan?: boolean;
+	/** With `scan`: how the org's repositories are read; defaults to cloning them with `gh`. */
+	scanRepos?: (org: string) => ScannedRepo[];
 }
 
 /** How a `doctor ci` run ended. */
