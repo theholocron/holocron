@@ -1231,3 +1231,103 @@ describe("GitHubSource relay source webhooks", () => {
 		expect(new URL(calls[0]!.url).pathname).toBe("/orgs/theholocron/hooks");
 	});
 });
+
+describe("GitHubSource — listing, deleting and tagging another repository's files", () => {
+	const HEAD = [
+		{ body: { default_branch: "main" } },
+		{ body: { object: { sha: "c1" } } },
+		{ body: { sha: "c1", tree: { sha: "t1" } } },
+	];
+
+	it("listFiles lists the files, not the folders, of the default branch, sorted", async () => {
+		const { source, calls } = makeSource([
+			...HEAD,
+			{
+				body: {
+					sha: "t1",
+					truncated: false,
+					tree: [
+						{ path: "src", type: "tree", sha: "a" },
+						{ path: "src/b.ts", type: "blob", sha: "b" },
+						{ path: "a.md", type: "blob", sha: "c" },
+					],
+				},
+			},
+		]);
+		expect(await source.listFiles("theholocron/node-template")).toEqual(["a.md", "src/b.ts"]);
+		expect(calls[0]?.url).toContain("/repos/theholocron/node-template");
+		expect(calls[3]?.url).toContain("/git/trees/t1?recursive=1");
+	});
+
+	it("listFiles reads this repo by default, and refuses a tree GitHub cut short", async () => {
+		const { source, calls } = makeSource([...HEAD, { body: { sha: "t1", truncated: true, tree: [] } }]);
+		await expect(source.listFiles()).rejects.toThrow(/too large/);
+		expect(calls[0]?.url).toContain(`/repos/${REPO}`);
+	});
+
+	it("listFiles names a repo it cannot find, and passes any other failure through", async () => {
+		const hidden = makeSource([{ status: 404, body: {} }]);
+		await expect(hidden.source.listFiles("theholocron/missing-template")).rejects.toThrow(
+			/theholocron\/missing-template was not found/
+		);
+		const broken = makeSource([{ status: 500, body: {} }]);
+		await expect(broken.source.listFiles()).rejects.toMatchObject({ status: 500 });
+	});
+
+	it("deleteFile reads the file's sha and removes it from the repo it is given", async () => {
+		const { source, calls } = makeSource([
+			{ body: { content: "eA==", encoding: "base64", sha: "abc", name: "a", path: "a" } },
+			{ body: { commit: { sha: "c" } } },
+		]);
+		await source.deleteFile("old.md", { message: "m", repo: "theholocron/node-template" });
+		expect(calls[1]?.method).toBe("DELETE");
+		expect(calls[1]?.url).toContain("/repos/theholocron/node-template/contents/old.md");
+		expect(calls[1]?.body).toEqual({ message: "m", sha: "abc" });
+	});
+
+	it("deleteFile does nothing for a file that is already gone, and works on this repo by default", async () => {
+		const { source, calls } = makeSource([{ status: 404, body: {} }, { body: { full_name: REPO } }]);
+		await source.deleteFile("old.md", { message: "m" });
+		expect(calls).toHaveLength(2);
+		expect(calls[0]?.url).toContain(`/repos/${REPO}/contents/old.md`);
+	});
+
+	it("deleteFile says which permission is missing on a 403, and passes any other failure through", async () => {
+		const file = { body: { content: "eA==", encoding: "base64", sha: "abc", name: "a", path: "a" } };
+		const denied = makeSource([file, { status: 403, body: {} }]);
+		await expect(denied.source.deleteFile("a", { message: "m" })).rejects.toThrow(/cannot write files/);
+		const broken = makeSource([file, { status: 500, body: {} }]);
+		await expect(broken.source.deleteFile("a", { message: "m" })).rejects.toMatchObject({ status: 500 });
+	});
+
+	it("ensureTag makes the tag on the default branch's head", async () => {
+		const { source, calls } = makeSource([...HEAD, { status: 404, body: {} }, { body: { ref: "refs/tags/v1" } }]);
+		expect(await source.ensureTag("templates-v1.0.0", "theholocron/node-template")).toBe(true);
+		expect(calls[3]?.url).toContain("/git/ref/tags/templates-v1.0.0");
+		expect(calls[4]?.method).toBe("POST");
+		expect(calls[4]?.body).toEqual({ ref: "refs/tags/templates-v1.0.0", sha: "c1" });
+	});
+
+	it("ensureTag leaves a tag at the same commit or the same tree alone", async () => {
+		const same = makeSource([...HEAD, { body: { object: { sha: "c1" } } }]);
+		expect(await same.source.ensureTag("t")).toBe(false);
+		expect(same.calls[3]?.url).toContain(`/repos/${REPO}/git/ref/tags/t`);
+		const sameTree = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "c0" } } },
+			{ body: { sha: "c0", tree: { sha: "t1" } } },
+		]);
+		expect(await sameTree.source.ensureTag("t")).toBe(false);
+	});
+
+	it("ensureTag refuses to move a tag at other content, and passes any other failure through", async () => {
+		const other = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "c0" } } },
+			{ body: { sha: "c0", tree: { sha: "t0" } } },
+		]);
+		await expect(other.source.ensureTag("t")).rejects.toThrow(/already has the tag t at other content/);
+		const broken = makeSource([...HEAD, { status: 500, body: {} }]);
+		await expect(broken.source.ensureTag("t")).rejects.toMatchObject({ status: 500 });
+	});
+});

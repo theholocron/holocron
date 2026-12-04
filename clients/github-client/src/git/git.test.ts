@@ -371,3 +371,31 @@ describe("git.getTree without recursion", () => {
 		});
 	});
 });
+
+describe("git.deleteContents", () => {
+	it("DELETE /contents/:path with the message, the sha and the branch", async () => {
+		const { fetch, calls } = stubFetch([{ status: 200, body: { commit: { sha: "c" } } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.git.deleteContents(REPO, "dir/a.json", { message: "m", sha: "old", branch: "b" });
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toContain(`/repos/${REPO}/contents/dir/a.json`);
+		expect(calls[0]?.body).toEqual({ message: "m", sha: "old", branch: "b" });
+	});
+
+	it("leaves the branch out for the default branch", async () => {
+		const { fetch, calls } = stubFetch([{ status: 200, body: {} }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.git.deleteContents(REPO, "a.json", { message: "m", sha: "old" });
+		expect(calls[0]?.body).toEqual({ message: "m", sha: "old" });
+	});
+});
+
+describe("git.getTagRef", () => {
+	it("GET /git/ref/tags/:tag", async () => {
+		const { fetch, calls } = stubFetch([{ body: { ref: "refs/tags/v1", object: { sha: "abc", type: "commit" } } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const ref = await client.git.getTagRef(REPO, "templates-v1.0.0");
+		expect(calls[0]?.url).toContain("/git/ref/tags/templates-v1.0.0");
+		expect(ref.object.sha).toBe("abc");
+	});
+});

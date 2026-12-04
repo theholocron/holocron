@@ -14,20 +14,21 @@ holocron sync <app> --env <environment>... [--dry-run]
 
 `sync` on its own syncs this repo. The other things that are kept in step are subcommands:
 
-| Command                                                | What it syncs                                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------------- |
-| [`sync readme`](/holocron/commands/sync-readme/)       | The Installation and Usage block of `README.md`                      |
-| [`sync github`](/holocron/commands/sync-github/)       | The generated reusable workflows, pushed to `theholocron/.github`    |
-| [`sync issues`](/holocron/commands/sync-issues/)       | Issues from one tracker to another                                   |
-| [`sync incidents`](/holocron/commands/sync-incidents/) | A status page's incidents, mirrored into a forum                     |
-| [`sync prs`](/holocron/commands/sync-prs/)             | The pull request forum's posts, kept in step with GitHub             |
-| [`sync releases`](/holocron/commands/sync-releases/)   | A release announced in `#releases`, with a thread of its packages    |
-| [`sync ideas`](/holocron/commands/sync-ideas/)         | Idea notes, filed as issues                                          |
-| [`sync tooling`](/holocron/commands/sync-tooling/)     | Collections, environments and specs, pushed to a tool                |
-| [`sync requests`](/holocron/commands/sync-requests/)   | A tool's own workspace and the request files, kept in step both ways |
-| [`sync specs`](/holocron/commands/sync-specs/)         | ADRs and specs, with their forum posts                               |
-| [`sync secrets`](/holocron/commands/sync-secrets/)     | A vault environment, fanned out to CI secrets and deployments        |
-| [`sync roles`](/holocron/commands/sync-roles/)         | Who holds a server role, from a GitHub team                          |
+| Command                                                | What it syncs                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| [`sync readme`](/holocron/commands/sync-readme/)       | The Installation and Usage block of `README.md`                           |
+| [`sync github`](/holocron/commands/sync-github/)       | The generated reusable workflows, pushed to `theholocron/.github`         |
+| [`sync issues`](/holocron/commands/sync-issues/)       | Issues from one tracker to another                                        |
+| [`sync incidents`](/holocron/commands/sync-incidents/) | A status page's incidents, mirrored into a forum                          |
+| [`sync prs`](/holocron/commands/sync-prs/)             | The pull request forum's posts, kept in step with GitHub                  |
+| [`sync releases`](/holocron/commands/sync-releases/)   | A release announced in `#releases`, with a thread of its packages         |
+| [`sync templates`](/holocron/commands/sync-templates/) | Each `templates/<type>/` folder published to its template repo and tagged |
+| [`sync ideas`](/holocron/commands/sync-ideas/)         | Idea notes, filed as issues                                               |
+| [`sync tooling`](/holocron/commands/sync-tooling/)     | Collections, environments and specs, pushed to a tool                     |
+| [`sync requests`](/holocron/commands/sync-requests/)   | A tool's own workspace and the request files, kept in step both ways      |
+| [`sync specs`](/holocron/commands/sync-specs/)         | ADRs and specs, with their forum posts                                    |
+| [`sync secrets`](/holocron/commands/sync-secrets/)     | A vault environment, fanned out to CI secrets and deployments             |
+| [`sync roles`](/holocron/commands/sync-roles/)         | Who holds a server role, from a GitHub team                               |
 
 ## Syncing an app's secrets by name
 

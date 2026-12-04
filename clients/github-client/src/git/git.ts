@@ -132,6 +132,16 @@ export interface PutContentsInput {
 	branch?: string;
 }
 
+/** The body of a `deleteContents()` request. */
+export interface DeleteContentsInput {
+	/** The commit message. */
+	message: string;
+	/** The blob `sha` of the file being removed, from `getContents`. */
+	sha: string;
+	/** Defaults to the repo's default branch. */
+	branch?: string;
+}
+
 /** A git blob created in the repository. */
 export interface GitBlob {
 	/** The blob's SHA. */
@@ -273,6 +283,21 @@ export function git(rest: RestClient) {
 					...(input.branch ? { branch: input.branch } : {}),
 				},
 			}),
+
+		/**
+		 * `DELETE /repos/:repo/contents/:path` — removes one file in a single commit. `sha` is the file's blob SHA
+		 * from `getContents`, so a file changed since it was read is refused (409) and not deleted.
+		 */
+		deleteContents: (repo: string, path: string, input: DeleteContentsInput): Promise<void> =>
+			rest.request<void>(`${repoBase(repo)}/contents/${filePath(path)}`, {
+				method: "DELETE",
+				body: { message: input.message, sha: input.sha, ...(input.branch ? { branch: input.branch } : {}) },
+				expectNoContent: true,
+			}),
+
+		/** `GET /repos/:repo/git/ref/tags/:tag` — the tag's reference; a missing tag is a 404 `ProviderApiError`. */
+		getTagRef: (repo: string, tag: string): Promise<GitRef> =>
+			rest.request<GitRef>(`${repoBase(repo)}/git/ref/tags/${tag.split("/").map(encodeURIComponent).join("/")}`),
 
 		createBlob: (repo: string, content: string, encoding = "utf-8"): Promise<GitBlob> =>
 			rest.request<GitBlob>(`${repoBase(repo)}/git/blobs`, {

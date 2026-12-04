@@ -42,7 +42,7 @@ import {
 } from "@theholocron/github-client";
 
 import { patchCheckRun, postCheckRun, readCheckRuns, readCommitStatuses } from "./check-runs.js";
-import { readRepoFile, writeRepoFile } from "./files.js";
+import { deleteRepoFile, ensureRepoTag, listRepoFiles, readRepoFile, writeRepoFile } from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
@@ -410,6 +410,18 @@ export class GitHubSource implements Source {
 		required?: SourceRequiredChecks
 	): Promise<PullRequestState | undefined> {
 		return readPullRequestState(this.pullClient, repo ?? this.repo, number, required);
+	}
+
+	async listFiles(repo: string = this.repo): Promise<string[]> {
+		return listRepoFiles(this.userSyncClient ?? this.orgClient ?? this.client, repo);
+	}
+
+	async deleteFile(path: string, opts: { message: string; repo?: string }): Promise<void> {
+		return deleteRepoFile(this.userSyncClient ?? this.orgClient ?? this.client, opts.repo ?? this.repo, path, opts);
+	}
+
+	async ensureTag(tag: string, repo: string = this.repo): Promise<boolean> {
+		return ensureRepoTag(this.userSyncClient ?? this.orgClient ?? this.client, repo, tag);
 	}
 
 	async listBranches(repo?: string): Promise<SourceBranch[]> {

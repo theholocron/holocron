@@ -15,6 +15,7 @@ import { syncPrsCommand } from "../sync-prs/index.js";
 import { syncReadmeCommand } from "../sync-readme/sync-readme.command.js";
 import { syncReleasesCommand } from "../sync-releases/index.js";
 import { syncRequestsCommand } from "../sync-requests/index.js";
+import { syncTemplatesCommand } from "../sync-templates/index.js";
 import { syncToolingCommand } from "../sync-tooling/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runSync } from "./index.js";
@@ -32,6 +33,7 @@ export const syncCommand: CommandModule<GlobalArgs, SyncArgs> = {
 			.command(syncIncidentsCommand as never)
 			.command(syncPrsCommand as never)
 			.command(syncReleasesCommand as never)
+			.command(syncTemplatesCommand as never)
 			.command(syncReadmeCommand as never)
 			.command(ideasSyncCommand as never)
 			.command(syncToolingCommand as never)
