@@ -1,3 +1,16 @@
+## [5.5.0](https://github.com/theholocron/holocron/compare/v5.4.0...v5.5.0) (2026-12-04)
+
+### Features
+
+* **ci:** a templates release group and folder ([#2929](https://github.com/theholocron/holocron/issues/2929)) ([5b39db5](https://github.com/theholocron/holocron/commit/5b39db58ed93884c3c1915d26cca28c1f8197ec4)), references [#2925](https://github.com/theholocron/holocron/issues/2925)
+* **cli:** ✨ new repo runs sync after it renames the template ([#2928](https://github.com/theholocron/holocron/issues/2928)) ([e9cb27d](https://github.com/theholocron/holocron/commit/e9cb27d22777c36140b805acb3064b3a101b6fd6)), references [#2924](https://github.com/theholocron/holocron/issues/2924)
+* **cli:** sync templates publishes each template to its repo ([#2930](https://github.com/theholocron/holocron/issues/2930)) ([bb04675](https://github.com/theholocron/holocron/commit/bb04675840bda7b52f08dece83464ee9b4e60365)), references [#2926](https://github.com/theholocron/holocron/issues/2926)
+* **templates:** ✨ 📦️ node-template as templates/node, source and config only ([#2931](https://github.com/theholocron/holocron/issues/2931)) ([9f1f209](https://github.com/theholocron/holocron/commit/9f1f209b7f055c2ad3c22eb029bf88de44e9cd92)), references [#2927](https://github.com/theholocron/holocron/issues/2927)
+
+### Chores
+
+* **templates:** repoint .github@main and github-private references ([#2920](https://github.com/theholocron/holocron/issues/2920)) ([4cd83db](https://github.com/theholocron/holocron/commit/4cd83db2fb0659c43a2ff7ef5d6d723dbb6e0082)), references [#1229](https://github.com/theholocron/holocron/issues/1229) [#2906](https://github.com/theholocron/holocron/issues/2906) [#1229](https://github.com/theholocron/holocron/issues/1229)
+
 ## [5.4.0](https://github.com/theholocron/holocron/compare/v5.3.0...v5.4.0) (2026-12-04)
 
 ### Features
