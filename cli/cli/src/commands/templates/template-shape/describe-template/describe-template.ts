@@ -1,0 +1,170 @@
+import {
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	readlinkSync,
+	rmSync,
+	symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { fakeLogger } from "@theholocron/observability/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { loadConfig } from "../../../../config/config-system.js";
+import { runNew } from "../../../new/new.js";
+import { ORG_BLOCK_BEGIN } from "../../../repo-files/generate-agent-files.js";
+import { generateRepoFiles } from "../../../repo-files/generate-repo-files.js";
+import { copyTree } from "../copy-tree/index.js";
+import type { TemplateShapeOptions } from "./describe-template.type.js";
+
+/** Files `generateRepoFiles()` rewrites in a template that already has them (a merge), not ones it adds. */
+const MERGED = ["AGENTS.md", "package.json", "pnpm-workspace.yaml", ".gitignore", ".claude/settings.json"];
+
+/** Paths no template keeps, whatever its type. */
+const NEVER = ["pnpm-lock.yaml", "CHANGELOG.md", ".git", ".github", ".husky", "codecov.yml", "fern"];
+
+/** This package (`@theholocron/cli`), built: what a template's `holocron.config.ts` imports. */
+const CLI = resolve(fileURLToPath(new URL("../../../../..", import.meta.url)));
+
+/** `@theholocron/tsconfig`, which a template's `tsconfig.json` extends and the config loader reads. */
+const TSCONFIG = resolve(fileURLToPath(new URL("../../../../../../../configs/tsconfig", import.meta.url)));
+
+/**
+ * Registers the shape checks of `templates/<type>` (#2936, spec `tech-template-repos`): no file that `setup` or `sync`
+ * writes is kept, the config loads from a copy outside the checkout and lists `scan:secrets`, no `@theholocron/*`
+ * dependency has a version of its own, and `runNew()` with a fake `gh` renames the copy. The calling test file must
+ * mock `node:child_process` itself (`vi.mock` is hoisted per file, so it cannot be done here):
+ *
+ * ```ts
+ * vi.mock("node:child_process", () => ({ execFileSync: vi.fn(), spawnSync: vi.fn(() => ({ status: 0, error: undefined })) }));
+ * describeTemplate("base", { config: "json", packageJson: false });
+ * ```
+ */
+export function describeTemplate(type: string, options: TemplateShapeOptions = {}): void {
+	const shape = {
+		config: "ts",
+		packageJson: true,
+		required: [],
+		merged: [],
+		absent: [],
+		slug: `${type}-template`,
+		...options,
+	};
+	const configFile = `holocron.config.${shape.config}`;
+	const template = resolve(fileURLToPath(new URL(`../../../../../../../templates/${type}`, import.meta.url)));
+
+	let work: string;
+	let copy: string;
+
+	beforeEach(() => {
+		work = mkdtempSync(join(tmpdir(), `template-${type}-`));
+		// A copy outside this checkout, so the loader finds no `.holocron/` of this repo above it.
+		copy = join(work, "copy");
+		copyTree(template, copy);
+		if (shape.config === "ts") {
+			mkdirSync(join(copy, "node_modules", "@theholocron"), { recursive: true });
+			symlinkSync(CLI, join(copy, "node_modules", "@theholocron", "cli"));
+			symlinkSync(TSCONFIG, join(copy, "node_modules", "@theholocron", "tsconfig"));
+		}
+	});
+	afterEach(() => {
+		rmSync(work, { recursive: true, force: true });
+	});
+
+	describe(`templates/${type}`, () => {
+		it("keeps what it needs, and no file that setup or sync writes, and no lockfile, changelog or git directory", async () => {
+			for (const path of [configFile, "README.md", "AGENTS.md", "CLAUDE.md", ...shape.required]) {
+				expect(existsSync(join(template, path)), path).toBe(true);
+			}
+			expect(existsSync(join(template, "package.json"))).toBe(shape.packageJson);
+			expect(
+				existsSync(join(template, shape.config === "ts" ? "holocron.config.json" : "holocron.config.ts"))
+			).toBe(false);
+
+			const loaded = await loadConfig(copy);
+			const entries = await generateRepoFiles({ loaded, repoRoot: copy });
+			const written = entries.flatMap((entry) => (entry.kind === "file" ? [entry.path] : []));
+			expect(written).toContain(".github/dependabot.yml");
+			expect(written).toContain(".editorconfig");
+
+			const merged = new Set([...MERGED, ...shape.merged]);
+			const kept = written.filter((path) => !merged.has(path) && existsSync(join(copy, path)));
+			expect(kept).toEqual([]);
+			for (const path of [...NEVER, ...shape.absent]) {
+				expect(existsSync(join(copy, path)), path).toBe(false);
+			}
+			expect(readFileSync(join(template, "AGENTS.md"), "utf8")).not.toContain(ORG_BLOCK_BEGIN);
+			expect(readlinkSync(join(template, "CLAUDE.md"))).toBe("AGENTS.md");
+		});
+
+		it("loads its config and lists the secret scan, with no `holocron-config` package", async () => {
+			const loaded = await loadConfig(copy);
+			const tasks = loaded.resolved.tasks as Array<string | { name: string }>;
+			expect(tasks).toBeDefined();
+			const names = tasks.map((task) => (typeof task === "string" ? task : task.name));
+			expect(names).toContain("scan:secrets");
+			const source = readFileSync(join(template, configFile), "utf8");
+			expect(source).not.toContain("holocron-config");
+			if (shape.config === "ts") expect(source).toContain("@theholocron/cli/presets");
+			if (shape.packageJson)
+				expect(readFileSync(join(template, "package.json"), "utf8")).not.toContain("holocron-config");
+		});
+
+		it("pins no version of the CLI or a plugin of its own", () => {
+			if (!shape.packageJson) return;
+			const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8")) as {
+				dependencies?: Record<string, string>;
+				devDependencies?: Record<string, string>;
+			};
+			const own = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([name]) =>
+				name.startsWith("@theholocron/")
+			);
+			expect(own.length).toBeGreaterThan(0);
+			expect(own.filter(([, range]) => !range.startsWith("catalog:"))).toEqual([]);
+		});
+
+		it("is renamed by `new repo`: the slug, the description and the homepage reach the files", async () => {
+			const calls: string[][] = [];
+			const report = await runNew({
+				type,
+				name: "my-library",
+				description: "My library description",
+				homepage: "https://my-library.example.com",
+				cwd: work,
+				noVerify: true,
+				logger: fakeLogger(),
+				print: () => undefined,
+				exec: (cmd, args) => {
+					calls.push([cmd, ...args]);
+					// `gh repo create --template` clones the template; the copy stands in for it.
+					if (cmd === "gh" && args[0] === "repo" && args[1] === "create") {
+						copyTree(template, join(work, "my-library"));
+					}
+				},
+			});
+
+			expect(report.status).toBe("ok");
+			const dir = join(work, "my-library");
+			if (shape.packageJson) {
+				const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Record<string, string>;
+				expect(pkg["name"]).toBe("@theholocron/my-library");
+				expect(pkg["description"]).toBe("My library description");
+				expect(pkg["homepage"]).toBe("https://my-library.example.com");
+			}
+			const readme = readFileSync(join(dir, "README.md"), "utf8");
+			expect(readme).toContain("`@theholocron/my-library`");
+			expect(readme).toContain("My library description");
+			expect(readme).not.toContain(shape.slug);
+			expect(readme).not.toContain("Getting Started");
+			expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toContain("My library description");
+			expect(readFileSync(join(dir, configFile), "utf8")).toContain("My library description");
+			expect(lstatSync(join(dir, "CLAUDE.md")).isSymbolicLink()).toBe(true);
+			expect(calls).toContainEqual(["git", "commit", "-s", "-m", `chore: bootstrap from ${shape.slug}`]);
+		});
+	});
+}

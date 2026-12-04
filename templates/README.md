@@ -8,7 +8,7 @@ A release tags `templates-v1.x.y` and moves the major tag `templates-v1`, from `
 [the template repos spec](../docs/wiki/specifications/tech-template-repos.spec.md) and
 [`AGENTS.md`](../AGENTS.md).
 
-The template content is added one type per pull request (epic #2906). So far: `node/`.
+The template content is added one type per pull request (epic #2906). So far: `node/` and `base/`.
 
 ## How a template is shaped
 
@@ -31,6 +31,10 @@ A template pins no `@theholocron/*` version of its own: the dependencies are `ca
 `catalog:holocron` entries, and the versions are in the template's own `pnpm-workspace.yaml`.
 
 A template is not a workspace package of this repo and is not installed, linted, type-checked or tested here (the root
-ESLint and knip configs ignore `templates/*/`). Its test is
-`cli/cli/src/commands/templates/node-template.test.ts`: it loads the config, generates every repo file and expects none
-of them in the template, then runs `holocron new repo` with a fake `gh` and checks the rename.
+ESLint and knip configs ignore `templates/*/`). Its test is one call of `describeTemplate()`
+(`cli/cli/src/commands/templates/template-shape/`) in `cli/cli/src/commands/templates/<type>-template.test.ts`: it loads the
+config, generates every repo file and expects none of them in the template, then runs `holocron new repo` with a fake `gh`
+and checks the rename. Adding a type is one test file and one folder.
+
+`base/` is the one template with no `package.json`, so its config is `holocron.config.json` (its tasks are
+`scan:secrets`, `release` with `run-build: false` and `sync-repo`) and `.releaserc.json` configures semantic-release.

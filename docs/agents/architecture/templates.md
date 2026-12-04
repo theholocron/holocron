@@ -28,3 +28,7 @@ A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, 
 ## Live proof
 
 `sync templates` and `new repo` are proved only with fakes. The maintainer's runbook for the live run, with the gaps found by reading the code, is [templates-live-proof](templates-live-proof.md) (#2935); the status of each step is in the spec's Rollout section.
+
+## The shared test helper (#2936)
+
+`describeTemplate(type, options)` (`cli/cli/src/commands/templates/template-shape/`, with `copyTree()`) registers the four checks above for `templates/<type>`, so adding a type is one test file and one folder. The test file mocks `node:child_process` itself (`vi.mock` is hoisted per file) and calls the helper. Options, each optional, default to the `node` pilot: `config` (`"ts"` or `"json"`), `packageJson` (`false` expects none and skips the `catalog:` and package-rename checks), `required` (more paths that must exist), `merged` (more files `generateRepoFiles()` merges into), `absent` (more paths that must not exist) and `slug` (the template's name, default `<type>-template`). `templates/base` is the JSON case: `describeTemplate("base", { config: "json", packageJson: false, ... })`. It has no `package.json`, so no preset, `release` runs with `run-build: false` and `.releaserc.json` (semantic-release; base used release-please before) is its release config.

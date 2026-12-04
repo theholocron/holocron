@@ -1,0 +1,30 @@
+{
+  "description": "<description>",
+  "homepage": "<homepage>",
+  "repo": {
+    "name": "theholocron/base-template",
+    "teams": [
+      {
+        "slug": "gatekeepers",
+        "permission": "maintain"
+      }
+    ],
+    "protection": "strict",
+    "topics": ["template"],
+    "properties": {
+      "lifecycle": "active",
+      "open_source": true,
+      "runtime_environment": "<runtime_environment>",
+      "uses_external_packages": false
+    }
+  },
+  "tasks": [
+    { "name": "scan:secrets", "required": true },
+    { "name": "release", "with": { "run-build": false } },
+    "sync-repo"
+  ],
+  "providers": {
+    "source": "github"
+  },
+  "agent": "claude"
+}
