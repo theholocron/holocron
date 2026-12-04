@@ -212,7 +212,7 @@ CI runs the `measure:docs` workflow on every pull request and on pushes to `alph
 
 ## CI references
 
-The `ci` group is the CLI's own. `ci refs` counts the references to the reusable workflows and composite actions hosted in the org's `.github` repository, across every active repository of the org (templates and the org site included). It shallow-clones each one with `gh` and searches the files, because GitHub code search skips repositories that are not indexed. It is the exit test for removing the forwarding shims in `.github`: they can go when the count outside `.github` is zero.
+The `ci` group is the CLI's own. `ci refs` counts the references to the reusable workflows and composite actions hosted in the org's `.github` repository, across every active repository of the org (templates and the org site included). It shallow-clones each one with `gh` and searches the files, because GitHub code search skips repositories that are not indexed. The clones run none of your git hooks (`core.hooksPath` is switched off for them), so a global hook that writes into a fresh clone cannot fail the cleanup with `ENOTEMPTY` (#2913). It is the exit test for removing the forwarding shims in `.github`: they can go when the count outside `.github` is zero.
 
 | Probe                          | Changes things | What it does                                                                                                  |
 | ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------- |
