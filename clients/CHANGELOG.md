@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/theholocron/holocron/compare/clients-v2.1.0...clients-v2.2.0) (2026-12-04)
+
+### Features
+
+* **cli:** sync templates publishes each template to its repo ([#2930](https://github.com/theholocron/holocron/issues/2930)) ([bb04675](https://github.com/theholocron/holocron/commit/bb04675840bda7b52f08dece83464ee9b4e60365)), references [#2926](https://github.com/theholocron/holocron/issues/2926)
+
 ## [2.1.0](https://github.com/theholocron/holocron/compare/clients-v2.0.0...clients-v2.1.0) (2026-12-03)
 
 ### Features
