@@ -1,3 +1,9 @@
+## [1.0.4](https://github.com/theholocron/holocron/compare/ci-v1.0.3...ci-v1.0.4) (2026-12-04)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 call holocron's own hosted actions by their ci-v1 reference ([#2905](https://github.com/theholocron/holocron/issues/2905)) ([9969f1a](https://github.com/theholocron/holocron/commit/9969f1a219c11ee647e9c2ae7392d3fb3ba50814)), references [#2904](https://github.com/theholocron/holocron/issues/2904)
+
 ## [1.0.3](https://github.com/theholocron/holocron/compare/ci-v1.0.2...ci-v1.0.3) (2026-12-04)
 
 ### Bug Fixes
