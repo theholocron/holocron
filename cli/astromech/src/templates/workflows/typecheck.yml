@@ -15,5 +15,5 @@ permissions:
 jobs:
   typecheck:
     name: typecheck
-    uses: theholocron/.github/.github/workflows/typecheck.yml@main
+    uses: theholocron/holocron/.github/workflows/typecheck.yml@ci-v1
     secrets: inherit

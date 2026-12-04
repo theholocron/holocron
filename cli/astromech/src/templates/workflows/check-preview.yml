@@ -24,7 +24,7 @@ jobs:
       github.event.deployment_status.state == 'success' &&
       (github.event.deployment.environment == 'Preview' || github.event.deployment.environment == 'sentinel-pr-preview') &&
       github.event.deployment_status.environment_url != ''
-    uses: theholocron/.github/.github/workflows/check-preview.yml@main
+    uses: theholocron/holocron/.github/workflows/check-preview.yml@ci-v1
     with:
       preview-url: ${{ github.event.deployment_status.environment_url }}
       # GitHub evaluates which version of this workflow file to run

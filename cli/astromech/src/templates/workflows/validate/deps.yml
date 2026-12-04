@@ -9,5 +9,5 @@ permissions:
 jobs:
   validate-deps:
     name: validate:deps
-    uses: theholocron/.github/.github/workflows/validate-deps.yml@main
+    uses: theholocron/holocron/.github/workflows/validate-deps.yml@ci-v1
     secrets: inherit

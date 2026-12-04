@@ -12,5 +12,5 @@ permissions:
 jobs:
   measure-docs:
     name: measure:docs
-    uses: theholocron/.github/.github/workflows/measure-docs.yml@main
+    uses: theholocron/holocron/.github/workflows/measure-docs.yml@ci-v1
     secrets: inherit

@@ -16,5 +16,5 @@ permissions:
 jobs:
   lint-code:
     name: lint:code
-    uses: theholocron/.github/.github/workflows/lint-code.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-code.yml@ci-v1
     secrets: inherit

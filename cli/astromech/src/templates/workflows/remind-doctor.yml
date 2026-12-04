@@ -10,5 +10,5 @@ permissions: {}
 jobs:
   remind-doctor:
     name: remind-doctor
-    uses: theholocron/.github/.github/workflows/remind-doctor.yml@main
+    uses: theholocron/holocron/.github/workflows/remind-doctor.yml@ci-v1
     secrets: inherit

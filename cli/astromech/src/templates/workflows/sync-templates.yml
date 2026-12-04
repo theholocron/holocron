@@ -34,5 +34,5 @@ jobs:
     # and building that ref's own code with the sync token present, then
     # publishing that ref's templates to theholocron/.github.
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/alpha'
-    uses: theholocron/.github/.github/workflows/sync-templates.yml@main
+    uses: theholocron/holocron/.github/workflows/sync-templates.yml@ci-v1
     secrets: inherit

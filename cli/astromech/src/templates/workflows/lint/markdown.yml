@@ -15,5 +15,5 @@ permissions:
 jobs:
   lint-markdown:
     name: lint:markdown
-    uses: theholocron/.github/.github/workflows/lint-markdown.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-markdown.yml@ci-v1
     secrets: inherit

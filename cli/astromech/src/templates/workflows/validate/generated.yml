@@ -9,5 +9,5 @@ permissions:
 jobs:
   validate-generated:
     name: validate:generated
-    uses: theholocron/.github/.github/workflows/validate-generated.yml@main
+    uses: theholocron/holocron/.github/workflows/validate-generated.yml@ci-v1
     secrets: inherit

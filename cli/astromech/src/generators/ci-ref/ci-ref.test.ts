@@ -14,10 +14,7 @@ import {
 	DOT_GITHUB_REPO,
 	HOLOCRON_REPO,
 	localize,
-	rehome,
-	rehomeAll,
 	reusableWorkflowRef,
-	TEMPLATE_HOME,
 } from "./ci-ref.js";
 
 const MOVED: CiHome = {
@@ -26,7 +23,7 @@ const MOVED: CiHome = {
 	ref: "ci-v1",
 };
 
-/** What a template spells today; only this module may. */
+/** How the templates spelled a reference until #2904; no file may now. */
 const LITERAL = "theholocron/.github/.github/";
 
 describe("the org coordinates", () => {
@@ -36,9 +33,7 @@ describe("the org coordinates", () => {
 		expect(HOLOCRON_REPO).toBe("theholocron/holocron");
 	});
 
-	it("are what the template and target homes spell", () => {
-		expect(TEMPLATE_HOME.workflows).toBe(`${DOT_GITHUB_REPO}/.github/workflows`);
-		expect(TEMPLATE_HOME.actions).toBe(`${DOT_GITHUB_REPO}/.github/actions`);
+	it("are what the target home spells", () => {
 		expect(CI_TARGET.workflows).toBe(`${HOLOCRON_REPO}/.github/workflows`);
 		expect(CI_TARGET.actions).toBe(`${HOLOCRON_REPO}/ci/actions`);
 	});
@@ -59,56 +54,13 @@ describe("CI_HOME", () => {
 	});
 });
 
-describe("rehome", () => {
-	it("moves a workflow reference and an action reference, keeping the name", () => {
-		const text = [
-			"uses: theholocron/.github/.github/workflows/verification.unitTests.yml@main",
-			"uses: theholocron/.github/.github/actions/setup@main",
-		].join("\n");
-		expect(rehome(text, MOVED)).toBe(
-			[
-				"uses: acme/central/.github/workflows/verification.unitTests.yml@ci-v1",
-				"uses: acme/central/ci/actions/setup@ci-v1",
-			].join("\n")
-		);
-	});
-
-	it("keeps the flat file name, whatever the home: no dotted legacy name is ever spelled", () => {
-		const text = "uses: theholocron/.github/.github/workflows/test-unit.yml@main";
-		expect(rehome(text, TEMPLATE_HOME)).toBe(text);
-	});
-
-	it("keeps the flat file name at `ci-v1`, so no dotted legacy name carries that tag", () => {
-		const text = "uses: theholocron/.github/.github/workflows/test-unit.yml@main";
-		expect(rehome(text, { ...MOVED, ref: "ci-v1" })).toBe(
-			"uses: acme/central/.github/workflows/test-unit.yml@ci-v1"
-		);
-	});
-
+describe("reusableWorkflowRef", () => {
 	it("leaves no dotted legacy name in what a hosting repo calls", () => {
 		const calls = Object.values(WORKFLOW_TEMPLATES).flatMap(
 			(text) => localize(text).match(/workflows\/[\w.-]+/g) ?? []
 		);
 		expect(calls.length).toBeGreaterThan(20);
 		expect(calls.filter((call) => /^workflows\/[\w-]+\.[\w-]+\.yml$/.test(call))).toEqual([]);
-	});
-
-	it("leaves a local action and any other text alone", () => {
-		const text = "uses: ./.github/actions/setup\nuses: actions/checkout@v7\n# theholocron/.github is the org repo";
-		expect(rehome(text, MOVED)).toBe(text);
-	});
-
-	it("moves the templates' spelling to ci-v1 by default", () => {
-		expect(rehome("uses: theholocron/.github/.github/workflows/stale.yml@main")).toBe(
-			"uses: theholocron/holocron/.github/workflows/stale.yml@ci-v1"
-		);
-		expect(rehome("uses: theholocron/.github/.github/actions/setup@main")).toBe(
-			"uses: theholocron/holocron/ci/actions/setup@ci-v1"
-		);
-	});
-
-	it("rehomeAll keeps the keys", () => {
-		expect(Object.keys(rehomeAll({ a: "x", b: "y" }, MOVED))).toEqual(["a", "b"]);
 	});
 
 	it("builds a reusable workflow reference from the flat name", () => {
@@ -131,7 +83,9 @@ describe("localize", () => {
 	it("reads the home it is given, so a reference at the frozen home is left alone by default", () => {
 		const text = "uses: theholocron/.github/.github/workflows/verification.unitTests.yml@main";
 		expect(localize(text)).toBe(text);
-		expect(localize(text, TEMPLATE_HOME)).toBe("uses: ./.github/workflows/verification.unitTests.yml");
+		expect(localize(text, { workflows: `${DOT_GITHUB_REPO}/.github/workflows`, actions: "", ref: "main" })).toBe(
+			"uses: ./.github/workflows/verification.unitTests.yml"
+		);
 	});
 
 	it("leaves a composite action on its full ref, since a called reusable cannot see this checkout", () => {
@@ -155,17 +109,15 @@ describe("localize", () => {
 	});
 });
 
-describe("every template can be rehomed", () => {
+describe("no template spells the old home", () => {
 	const templates: Array<[string, string]> = [
 		...Object.entries(WORKFLOW_TEMPLATES),
 		...Object.entries(REUSABLE_WORKFLOWS),
 		...Object.entries(REUSABLE_ACTIONS),
 	];
 
-	it("leaves no reference to the old home once moved, so none is spelled in a way rehome misses", () => {
-		// While CI_HOME is the templates' own spelling, the built maps still hold it, so this moves it for real.
-		const survivors = templates.filter(([, text]) => rehome(text, MOVED).includes(LITERAL));
-		expect(survivors.map(([name]) => name)).toEqual([]);
+	it("calls every hosted file at the ref of CI_HOME, none in the frozen copies", () => {
+		expect(templates.filter(([, text]) => text.includes(LITERAL)).map(([name]) => name)).toEqual([]);
 	});
 
 	it("covers enough templates for the check above to mean something", () => {
@@ -188,9 +140,8 @@ describe("no other source spells the old home", () => {
 		}
 	}
 
-	it("keeps `theholocron/.github/.github/` out of every TypeScript source but ci-ref.ts", () => {
+	it("keeps `theholocron/.github/.github/` out of every TypeScript source", () => {
 		const offenders = [...sources(root)]
-			.filter((file) => !file.endsWith(join("ci-ref", "ci-ref.ts")))
 			.filter((file) => readFileSync(file, "utf8").includes(LITERAL))
 			.map((file) => relative(root, file));
 		expect(offenders).toEqual([]);

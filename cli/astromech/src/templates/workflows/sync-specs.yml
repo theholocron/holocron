@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: theholocron/.github/.github/workflows/sync-specs.yml@main
+    uses: theholocron/holocron/.github/workflows/sync-specs.yml@ci-v1
     with:
       dry-run: ${{ inputs.dry_run || false }}
     secrets: inherit

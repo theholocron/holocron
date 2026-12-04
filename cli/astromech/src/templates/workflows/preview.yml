@@ -16,5 +16,5 @@ permissions:
 jobs:
   preview:
     name: preview
-    uses: theholocron/.github/.github/workflows/preview.yml@main
+    uses: theholocron/holocron/.github/workflows/preview.yml@ci-v1
     secrets: inherit

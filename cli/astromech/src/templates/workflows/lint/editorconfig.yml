@@ -16,5 +16,5 @@ permissions:
 jobs:
   lint-editorconfig:
     name: lint:editorconfig
-    uses: theholocron/.github/.github/workflows/lint-editorconfig.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-editorconfig.yml@ci-v1
     secrets: inherit

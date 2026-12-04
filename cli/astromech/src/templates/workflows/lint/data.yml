@@ -15,5 +15,5 @@ permissions:
 jobs:
   lint-data:
     name: lint:data
-    uses: theholocron/.github/.github/workflows/lint-data.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-data.yml@ci-v1
     secrets: inherit

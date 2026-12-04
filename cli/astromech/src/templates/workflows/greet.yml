@@ -11,5 +11,5 @@ permissions:
 jobs:
   greet:
     name: greet
-    uses: theholocron/.github/.github/workflows/greet.yml@main
+    uses: theholocron/holocron/.github/workflows/greet.yml@ci-v1
     secrets: inherit

@@ -42,7 +42,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       - name: Build, stage, and deploy

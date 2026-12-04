@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       # actionlint has no npm distribution — install the prebuilt binary via
@@ -60,7 +60,7 @@ jobs:
             fi
           done
 
-      - uses: theholocron/.github/.github/actions/holocron@main
+      - uses: theholocron/holocron/ci/actions/holocron@ci-v1
         name: Run eslint and actionlint
         with:
           task: lint:code
@@ -75,5 +75,5 @@ jobs:
       # prettier's check is the `format` action, not a workflow
       # of its own. It is called by the hosted reference, like the other actions (a `./` path would resolve in the
       # caller's checkout, which only holocron has).
-      - uses: theholocron/.github/.github/actions/format@main
+      - uses: theholocron/holocron/ci/actions/format@ci-v1
         name: Run prettier

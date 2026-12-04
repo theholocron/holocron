@@ -24,7 +24,7 @@ permissions:
 jobs:
   deploy-preview:
     name: deploy-preview
-    uses: theholocron/.github/.github/workflows/deploy-preview.yml@main
+    uses: theholocron/holocron/.github/workflows/deploy-preview.yml@ci-v1
     with:
       cwd: "."
     secrets: inherit

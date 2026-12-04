@@ -10,5 +10,5 @@ permissions:
 jobs:
   update-deps:
     name: update-deps
-    uses: theholocron/.github/.github/workflows/update-deps.yml@main
+    uses: theholocron/holocron/.github/workflows/update-deps.yml@ci-v1
     secrets: inherit

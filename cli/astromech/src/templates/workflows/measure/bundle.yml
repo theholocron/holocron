@@ -11,5 +11,5 @@ permissions:
 jobs:
   measure-bundle:
     name: measure:bundle
-    uses: theholocron/.github/.github/workflows/measure-bundle.yml@main
+    uses: theholocron/holocron/.github/workflows/measure-bundle.yml@ci-v1
     secrets: inherit

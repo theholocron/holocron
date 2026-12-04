@@ -12,7 +12,7 @@ permissions:
 jobs:
   mark-stale:
     name: mark-stale
-    uses: theholocron/.github/.github/workflows/mark-stale.yml@main
+    uses: theholocron/holocron/.github/workflows/mark-stale.yml@ci-v1
     with:
       exempt-issue-labels: "in-progress,wip"
       exempt-all-issue-milestones: true

@@ -16,7 +16,7 @@ permissions:
 jobs:
   sync-incidents:
     name: sync-incidents
-    uses: theholocron/.github/.github/workflows/sync-incidents.yml@main
+    uses: theholocron/holocron/.github/workflows/sync-incidents.yml@ci-v1
     with:
       dry-run: ${{ inputs.dry_run || false }}
     secrets: inherit

@@ -18,5 +18,5 @@ permissions:
 jobs:
   build:
     name: build
-    uses: theholocron/.github/.github/workflows/build.yml@main
+    uses: theholocron/holocron/.github/workflows/build.yml@ci-v1
     secrets: inherit

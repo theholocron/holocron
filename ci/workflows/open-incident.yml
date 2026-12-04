@@ -85,7 +85,7 @@ jobs:
         name: Checkout repository
         if: env.HAS_TOKEN == 'true'
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
         if: env.HAS_TOKEN == 'true'
 

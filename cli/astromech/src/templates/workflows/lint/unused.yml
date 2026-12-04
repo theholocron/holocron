@@ -11,5 +11,5 @@ permissions:
 jobs:
   lint-unused:
     name: lint:unused
-    uses: theholocron/.github/.github/workflows/lint-unused.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-unused.yml@ci-v1
     secrets: inherit

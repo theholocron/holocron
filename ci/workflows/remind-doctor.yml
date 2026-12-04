@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: "Remind #alerts"
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_ALERTS }}

@@ -75,7 +75,7 @@ jobs:
           # request that added it, which the first commit's subject names.
           fetch-depth: 0
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
         if: env.HOLOCRON_DISCORD_BOT_TOKEN != ''
 
@@ -94,7 +94,7 @@ jobs:
 
       # The command changes the files and never commits. What it changed goes to one branch, force-updated each run, so
       # there is at most one open pull request for it.
-      - uses: theholocron/.github/.github/actions/git-identity@main
+      - uses: theholocron/holocron/ci/actions/git-identity@ci-v1
         name: Configure git identity
         if: env.HOLOCRON_DISCORD_BOT_TOKEN != '' && env.DRY_RUN != 'true'
 
