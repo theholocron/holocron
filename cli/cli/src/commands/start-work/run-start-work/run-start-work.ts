@@ -40,7 +40,10 @@ import type { RunStartWorkInput, StartWorkReport } from "./run-start-work.type.j
 
 /** The longest a commit subject or pull request title may be. */
 const MAX_TITLE = 100;
-const DEFAULT_BASE = "alpha";
+/** The last resort, when neither `--base`, the provider nor the config names a branch. */
+const DEFAULT_BASE = "main";
+/** The prerelease branch: a `feat` or `fix` merged there publishes a prerelease. */
+const PRERELEASE_BASE = "alpha";
 const WORKTREES = ".claude/worktrees";
 
 const row = (id: string, status: CheckRow["status"], detail: string): CheckRow => ({
@@ -87,8 +90,7 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 	if (!key) return fail("issue", "the issue is empty");
 
 	// The checks that need no service.
-	const base = (input.base ?? input.loaded.resolved.repo?.defaultBranch ?? DEFAULT_BASE).trim();
-	if (!base) return fail("base", "--base is empty");
+	if (input.base !== undefined && !input.base.trim()) return fail("base", "--base is empty");
 	if (input.onePr && !input.spec)
 		return fail("spec", "--one-pr needs --spec: it is one pull request for the spec and the code");
 	let spec: { abs: string; rel: string } | undefined;
@@ -145,6 +147,20 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 		);
 	}
 
+	// The base: `--base`, else the repository's real default branch from the `source` provider (a checkout's own config
+	// can be stale: #2907), else the config's, else `main`. A disagreement is a row, not a failure.
+	const configBase = input.loaded.resolved.repo?.defaultBranch?.trim() || undefined;
+	let providerBase: string | undefined;
+	let baseProblem: string | undefined;
+	if (input.base === undefined && source?.getRepo) {
+		try {
+			providerBase = (await source.getRepo()).defaultBranch.trim() || undefined;
+		} catch (err) {
+			baseProblem = `could not read the default branch from \`${source.providerName}\`: ${describeError(err)}`;
+		}
+	}
+	const base = (input.base ?? providerBase ?? configBase ?? DEFAULT_BASE).trim();
+
 	// Step 1: the issue.
 	let issue;
 	let record: IssueRecord | undefined;
@@ -155,6 +171,17 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 		return fail(key, `could not read the issue: ${describeError(err)}`);
 	}
 	rows.push(row(key, "ok", `${issue.summary} (${issue.status})`));
+	if (providerBase && configBase && providerBase !== configBase) {
+		rows.push(
+			row(
+				"base",
+				"skip",
+				`the config says \`${configBase}\` but \`${source?.providerName}\` says the default branch is \`${providerBase}\`; using \`${providerBase}\` (fix \`repo.defaultBranch\`)`
+			)
+		);
+	} else if (baseProblem) {
+		rows.push(row("base", "skip", `${baseProblem}; using \`${base}\``));
+	}
 
 	const named = workTitle({
 		issueTitle: issue.summary,
@@ -187,7 +214,7 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 
 	const commitSubject = spec ? `docs(specs): add the spec for ${named.subject}`.slice(0, MAX_TITLE) : title;
 	const releaseNote =
-		(named.type === "feat" || named.type === "fix") && base === DEFAULT_BASE
+		(named.type === "feat" || named.type === "fix") && base === PRERELEASE_BASE
 			? `; a ${named.type} to ${base} publishes a prerelease`
 			: "";
 	const summary = [

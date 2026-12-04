@@ -46,7 +46,8 @@ export const startWorkCommand: CommandModule<GlobalArgs, Args> = {
 			})
 			.option("base", {
 				type: "string",
-				describe: "The branch to start from and merge into (default: repo.defaultBranch)",
+				describe:
+					"The branch to start from and merge into (default: the source provider's default branch, else repo.defaultBranch)",
 			})
 			.option("worktree", {
 				type: "boolean",
