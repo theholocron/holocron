@@ -1,3 +1,10 @@
+## [5.1.5](https://github.com/theholocron/holocron/compare/v5.1.4...v5.1.5) (2026-12-04)
+
+### Bug Fixes
+
+* **cli:** 🐛 start work bases the branch on the repo's real default branch ([#2908](https://github.com/theholocron/holocron/issues/2908)) ([6266e7f](https://github.com/theholocron/holocron/commit/6266e7ff25b234c6f6e0059886f4d3ec9c0290aa)), closes [#2907](https://github.com/theholocron/holocron/issues/2907), references [#2907](https://github.com/theholocron/holocron/issues/2907)
+* **monitoring:** 🐛 replace the corrupt status page logo with the real JPEG ([#2910](https://github.com/theholocron/holocron/issues/2910)) ([c8f5155](https://github.com/theholocron/holocron/commit/c8f51551766589f9776968ed49b7f87a55e9e987)), references [#2355](https://github.com/theholocron/holocron/issues/2355)
+
 ## [5.1.4](https://github.com/theholocron/holocron/compare/v5.1.3...v5.1.4) (2026-12-04)
 
 ### Bug Fixes
