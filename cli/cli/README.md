@@ -1061,6 +1061,12 @@ named `holocron <command> — <timestamp>`, and streams the CLI logger's lines (
 fields only) into it in batches while it runs. The run's `commandLog` line is the thread's last post. It is best effort,
 bounded by the same two second deadline at the end, and never changes the exit code or the output.
 
+`holocron setup` and `holocron sync` also write `.github/workflows/platform.notifications.yml` (#1579), the workflow that
+tells Discord about a failed run on the default branch and about a deploy through the org's `HOLOCRON_NOTIFY_WEBHOOK_*`
+secrets (a missing secret skips the post). It watches the workflow of every task in `tasks`; `notifications.workflows`
+lists the names to watch instead, and `notifications.workflow: false` writes none (a copy written earlier is removed on
+the next `sync`). Only the repository root's config writes it.
+
 ### ESLint bundle options
 
 Most repos need nothing here — `@theholocron/eslint-config`'s `library()`

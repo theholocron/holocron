@@ -266,7 +266,9 @@ export default defineConfig({
   // "agents" (default): an agent's runs only; "all": human runs too; "off": none.
   // Every run is a "command_run" log event whatever this says.
   // commandThreads: also open a Discord thread per run and stream its log lines into it ("off" by default).
-  notifications: { commandLog: "agents", commandThreads: "off" },
+  // workflow: false: write no .github/workflows/platform.notifications.yml (it posts failed runs and deploys, #1579).
+  // workflows: the runs that workflow watches, by task id, instead of one per task in `tasks`.
+  notifications: { commandLog: "agents", commandThreads: "off", workflow: true, workflows: ["test:unit", "release"] },
 });
 ```
 

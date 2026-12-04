@@ -11,6 +11,7 @@ import {
 import { findRootSync } from "@theholocron/fs-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
+import { NOTIFICATIONS_WORKFLOW_PATH, renderNotificationsWorkflow } from "../notifications-workflow/index.js";
 import { withAutoPreviewDeployPaths } from "../preview-deploy-paths/index.js";
 import { thinCallerFile } from "../thin-caller-file/index.js";
 import { resolvePkgRelPath } from "../workflow-source-marker/index.js";
@@ -91,6 +92,25 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 			syncStep: `sync workflow ${name}${preview}`,
 			workflow: { task: key, filename },
 		});
+	}
+
+	// Written once, by the root config, like the aggregate below: the workflow that tells Discord about a failed run and
+	// a deploy (#1579). It watches the workflows of the manifest's tasks, or the `notifications.workflows` the config
+	// names instead (a repo that wants fewer runs, or a package's own tasks, which this config cannot see).
+	// `notifications.workflow: false` writes none.
+	if (pkgRelPath === "." && config.notifications?.workflow !== false) {
+		const watched = config.notifications?.workflows ?? wanted.map(({ key }) => key);
+		const content = renderNotificationsWorkflow({ workflows: watched });
+		if (content !== undefined) {
+			entries.push({
+				kind: "file",
+				path: NOTIFICATIONS_WORKFLOW_PATH,
+				content: thinCallerFile(pkgRelPath, content),
+				step: "write workflow notifications",
+				syncStep: "sync workflow notifications",
+				workflow: { task: "notifications", filename: "platform.notifications.yml" },
+			});
+		}
 	}
 
 	// Written once, by the root config; a package's config would stamp them with its own `# Source package:`.

@@ -3,11 +3,11 @@ import { describeError, sanitizeDetail } from "@theholocron/kyber/ui";
 import type { NotificationsCheck } from "../doctor-notifications/doctor-notifications.type.js";
 import { resultRow, skipRow } from "../notification-check-rows/index.js";
 import { layoutSecretNames } from "../notifications-channel-add/index.js";
+import { NOTIFICATIONS_WORKFLOW_PATH } from "../notifications-workflow/index.js";
 import { workflowNameProblems } from "../workflow-name-problems/index.js";
 import type { NotificationsWorkflowChecksInput } from "./notifications-workflow-checks.type.js";
 
-/** Where the workflow that posts failed runs and deploys lives, on the default branch. */
-export const NOTIFICATIONS_WORKFLOW_PATH = ".github/workflows/platform.notifications.yml";
+export { NOTIFICATIONS_WORKFLOW_PATH };
 
 /** The webhook secrets the workflow posts through: failed runs and deploys. A release is announced by the release job. */
 const WEBHOOK_SECRETS = ["HOLOCRON_NOTIFY_WEBHOOK_ALERTS", "HOLOCRON_NOTIFY_WEBHOOK_DEPLOYS"];

@@ -168,6 +168,64 @@ describe("generateWorkflowFiles", () => {
 	});
 });
 
+describe("generateWorkflowFiles writes the notifications workflow (#1579)", () => {
+	const notifications = (raw: Parameters<typeof loadedFrom>[0]) =>
+		generateWorkflowFiles({ loaded: loadedFrom(raw), repoRoot: root, logger: getLogger() }).find(
+			(entry) => entry.kind === "file" && entry.path === ".github/workflows/platform.notifications.yml"
+		);
+	const watched = (entry: ReturnType<typeof notifications>) =>
+		entry?.kind === "file"
+			? (entry.content.match(/ {4}workflows:\n((?: {6}- .*\n)+) {4}types:/)?.[1] ?? "")
+					.split("\n")
+					.filter(Boolean)
+					.map((line) => line.replace(/^ {6}- /, ""))
+			: [];
+
+	it("watches the workflow of each task by default and carries the generated header and package marker", () => {
+		const entry = notifications({ name: "x", tasks: ["stale", "verification.unitTests"] });
+		expect(entry).toMatchObject({
+			kind: "file",
+			step: "write workflow notifications",
+			syncStep: "sync workflow notifications",
+			workflow: { task: "notifications", filename: "platform.notifications.yml" },
+		});
+		expect(watched(entry)).toEqual(["mark-stale", "test:unit"]);
+		const content = (entry as { content: string }).content;
+		expect(content).toMatch(/^# AUTO-GENERATED/);
+		expect(content).toContain("# Source package: .");
+	});
+
+	it("watches the names notifications.workflows lists instead of the tasks", () => {
+		const entry = notifications({
+			name: "x",
+			tasks: ["stale"],
+			notifications: { workflows: ["deploy-sentinel", "release"] },
+		});
+		expect(watched(entry)).toEqual(["deploy-sentinel", "release"]);
+	});
+
+	it("writes none with notifications.workflow false, with no tasks, or with only a task that has no workflow of its own", () => {
+		expect(notifications({ name: "x", tasks: ["stale"], notifications: { workflow: false } })).toBeUndefined();
+		expect(notifications({ name: "x" })).toBeUndefined();
+		expect(notifications({ name: "x", tasks: ["format"] })).toBeUndefined();
+	});
+
+	it("is written by the root config only, not by a package's own config", () => {
+		mkdirSync(join(root, "apps", "web"), { recursive: true });
+		const entries = generateWorkflowFiles({
+			loaded: {
+				...loadedFrom({ name: "x", tasks: ["stale"] }),
+				filepath: join(root, "apps", "web", "holocron.config.json"),
+			},
+			repoRoot: root,
+			logger: getLogger(),
+		});
+		expect(
+			entries.some((entry) => entry.kind === "file" && entry.path.endsWith("platform.notifications.yml"))
+		).toBe(false);
+	});
+});
+
 describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 	function host(name = "@theholocron/ci") {
 		mkdirSync(join(root, "ci"));
@@ -175,7 +233,11 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 	}
 	const generate = () =>
 		generateWorkflowFiles({
-			loaded: loadedFrom({ name: "x", tasks: ["stale", "verification.unitTests"] }),
+			loaded: loadedFrom({
+				name: "x",
+				tasks: ["stale", "verification.unitTests"],
+				notifications: { workflow: false },
+			}),
 			repoRoot: root,
 			logger: getLogger(),
 		});
@@ -380,7 +442,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 	describe("the formatting split", () => {
 		const tasks = (list: unknown[]) =>
 			generateWorkflowFiles({
-				loaded: loadedFrom({ name: "x", tasks: list as never }),
+				loaded: loadedFrom({ name: "x", tasks: list as never, notifications: { workflow: false } }),
 				repoRoot: root,
 				logger: getLogger(),
 			}).map((entry) => (entry.kind === "file" ? entry.path : `skip ${entry.step}`));
@@ -416,7 +478,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 	describe("the validate suite", () => {
 		const paths = (tasks: string[], loadedTasks = tasks) =>
 			generateWorkflowFiles({
-				loaded: loadedFrom({ name: "x", tasks: loadedTasks }),
+				loaded: loadedFrom({ name: "x", tasks: loadedTasks, notifications: { workflow: false } }),
 				repoRoot: root,
 				logger: getLogger(),
 			})
