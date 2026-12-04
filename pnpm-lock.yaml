@@ -4276,6 +4276,8 @@ importers:
 
   skills: {}
 
+  templates: {}
+
   themes/docs-theme:
     dependencies:
       gray-matter:

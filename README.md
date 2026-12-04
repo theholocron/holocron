@@ -176,6 +176,7 @@ skills/                               — @theholocron/skills                   
 clients/                              — @theholocron/*-client                   (22 API clients: axiom, checkly, clerk, cloudflare, confluence, discord, doppler, github, google, http, infisical, jira, neon, netlify, npm, posthog, postman, sentry, slack, turbo, vercel and zendesk)
 utils/                                — @theholocron/*-utils                    (13 small utility libraries: array, date-time, env, fs, git, json, location, misc, object, pkg, storage, string and uri)
 configs/                              — @theholocron/*-config                   (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...)
+templates/                            — @theholocron/templates                  (the repository templates; a tag-only release group)
 themes/                               — @theholocron/docs-theme                 (the Starlight docs theme)
 plugins/                             — vendor capability providers                    (one package per provider)
   holocron-plugin-github/            — @theholocron/holocron-plugin-github            (source, ci, secrets, environments, issues)

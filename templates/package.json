@@ -1,0 +1,22 @@
+{
+  "name": "@theholocron/templates",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The repository templates `holocron new repo` copies, versioned and tagged as the templates group.",
+  "keywords": [
+    "templates",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "templates"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "engines": {
+    "node": ">=22"
+  }
+}

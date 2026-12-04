@@ -178,6 +178,10 @@
           {
             "name": "ci",
             "run-build": false
+          },
+          {
+            "name": "templates",
+            "run-build": false
           }
         ],
         "ungrouped": {
