@@ -1,8 +1,9 @@
 /**
  * Where the reusable workflows and composite actions that every generated workflow calls are hosted, and at which ref.
- * This is the only place that says so: the templates are written against the spelling in {@link TEMPLATE_HOME}, and
- * {@link rehome} rewrites it to {@link CI_HOME} once, where the template maps are built. Moving the home is a change
- * to {@link CI_HOME} alone (spec `tech-workflows-in-holocron`, issue #1474).
+ * The templates and the reusables' sources spell every reference as {@link CI_TARGET} does, so a reference is
+ * what the file says. {@link CI_HOME} is where the code that writes a reference itself (`reusableWorkflowRef`) and
+ * `localize` look; moving the home means changing it and the references in the sources (spec
+ * `tech-workflows-in-holocron`, issue #1474, #2904).
  */
 
 /** The base path of a hosted workflow or action, without its name: `<owner>/<repo>/<dir>`, and the ref to run it at. */
@@ -22,18 +23,11 @@ export interface CiHome {
  */
 export const DEFAULT_ORG = "theholocron";
 
-/** The `owner/repo` of the org's `.github` repo, which hosts the frozen reusable workflows (and Sentinel's dispatch target). */
+/** The `owner/repo` of the org's `.github` repo, which holds the frozen reusable workflows (and Sentinel's dispatch target). */
 export const DOT_GITHUB_REPO = `${DEFAULT_ORG}/.github`;
 
 /** The `owner/repo` of this monorepo, where the CLI, the reusables' sources and the Trusted Publisher config live. */
 export const HOLOCRON_REPO = `${DEFAULT_ORG}/holocron`;
-
-/** How the templates spell a reference. Never emitted as it is, and never to be changed: {@link rehome} reads it. */
-export const TEMPLATE_HOME: CiHome = {
-	workflows: `${DOT_GITHUB_REPO}/.github/workflows`,
-	actions: `${DOT_GITHUB_REPO}/.github/actions`,
-	ref: "main",
-};
 
 /**
  * Where the hosted files live and the tag generated callers pin them to: `theholocron/holocron` at `ci-v1`, the tag the
@@ -47,26 +41,10 @@ export const CI_TARGET: CiHome = {
 };
 
 /**
- * Where generated workflows call the hosted files: {@link CI_TARGET}. It was {@link TEMPLATE_HOME}, the frozen copies in
- * `theholocron/.github` at `main`, until the tag existed (spec `ci-flat-task-vocabulary`, phase K); moving the home is a
- * change to this constant alone (spec `tech-workflows-in-holocron`, issue #1474).
+ * Where generated workflows call the hosted files: {@link CI_TARGET}. It was the frozen copies in `theholocron/.github`
+ * at `main` until the tag existed (spec `ci-flat-task-vocabulary`, phase K).
  */
 export const CI_HOME: CiHome = { ...CI_TARGET };
-
-const REFERENCE = /theholocron\/\.github\/\.github\/(workflows|actions)\/([\w.-]+)@main/g;
-
-/** `text` with every hosted-workflow and hosted-action reference moved from the templates' spelling to `home`. */
-export function rehome(text: string, home: CiHome = CI_HOME): string {
-	return text.replace(
-		REFERENCE,
-		(_all, kind: "workflows" | "actions", name: string) => `${home[kind]}/${name}@${home.ref}`
-	);
-}
-
-/** {@link rehome} applied to every value of a map of templates. */
-export function rehomeAll<T extends Record<string, string>>(templates: T, home: CiHome = CI_HOME): T {
-	return Object.fromEntries(Object.entries(templates).map(([name, text]) => [name, rehome(text, home)])) as T;
-}
 
 /**
  * A `uses:` value for a hosted reusable workflow, for generated YAML that is not written in a template. `file` is the

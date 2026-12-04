@@ -11,5 +11,5 @@ permissions: {}
 jobs:
   check-notify:
     name: check-notify
-    uses: theholocron/.github/.github/workflows/check-notify.yml@main
+    uses: theholocron/holocron/.github/workflows/check-notify.yml@ci-v1
     secrets: inherit

@@ -12,5 +12,5 @@ permissions:
 jobs:
   sync-issues:
     name: sync-issues
-    uses: theholocron/.github/.github/workflows/sync-issues.yml@main
+    uses: theholocron/holocron/.github/workflows/sync-issues.yml@ci-v1
     secrets: inherit

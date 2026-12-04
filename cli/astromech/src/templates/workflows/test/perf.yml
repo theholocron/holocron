@@ -11,5 +11,5 @@ permissions:
 jobs:
   test-perf:
     name: test:perf
-    uses: theholocron/.github/.github/workflows/test-perf.yml@main
+    uses: theholocron/holocron/.github/workflows/test-perf.yml@ci-v1
     secrets: inherit

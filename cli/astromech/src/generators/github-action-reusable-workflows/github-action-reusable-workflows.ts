@@ -15,14 +15,14 @@
 import { ACTIONS, workflowFile, WORKFLOWS } from "@theholocron/ci";
 
 import { flatFile, legacyFile } from "../../vocabulary/index.js";
-import { CI_TARGET, rehomeAll } from "../ci-ref/index.js";
+import { CI_TARGET } from "../ci-ref/index.js";
 import { WORKFLOW_TEMPLATES, workflowTriggers } from "../github-action-thin-callers/index.js";
 
 /**
  * The workflows by task id (`test:unit`): a hosting repo writes one as `.github/workflows/<workflowFile(id)>` and
  * `theholocron/.github` holds the frozen copy under its old name ({@link legacyFile}).
  */
-export const REUSABLE_WORKFLOWS: Record<string, string> = rehomeAll(WORKFLOWS);
+export const REUSABLE_WORKFLOWS: Record<string, string> = WORKFLOWS;
 
 /**
  * The reusables a repo that hosts them keeps in its own `.github/workflows`, by id: the ones that only run when
@@ -48,8 +48,8 @@ function remotePath(id: string): string {
 }
 
 /** Composite actions → `.github/actions/<name>/action.yml` (key includes `/action`). */
-export const REUSABLE_ACTIONS: Record<string, string> = rehomeAll(
-	Object.fromEntries(Object.entries(ACTIONS).map(([name, text]) => [`${name}/action`, text]))
+export const REUSABLE_ACTIONS: Record<string, string> = Object.fromEntries(
+	Object.entries(ACTIONS).map(([name, text]) => [`${name}/action`, text])
 );
 
 /** GitHub starter-workflow metadata → `workflow-templates/<name>.properties.json`. */

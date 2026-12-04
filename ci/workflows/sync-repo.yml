@@ -93,7 +93,7 @@ jobs:
         with:
           token: ${{ secrets.HOLOCRON_SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
 
-      - uses: theholocron/.github/.github/actions/setup@main
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
 
       - name: Run holocron sync
@@ -102,7 +102,7 @@ jobs:
         # builds the workspace when it's an unbuilt checkout — the holocron repo
         # itself). `inputs.steps` is a space-separated list or empty; the
         # `--steps <list>` arg is omitted when empty.
-        uses: theholocron/.github/.github/actions/holocron@main
+        uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: sync
           args: ${{ inputs.steps != '' && format('--steps {0}', inputs.steps) || '' }}
@@ -115,7 +115,7 @@ jobs:
           # end — re-apply the canonical order the lint config enforces.
           pnpm exec eslint --fix --no-warn-ignored package.json 2>/dev/null || true
 
-      - uses: theholocron/.github/.github/actions/auto-commit@main
+      - uses: theholocron/holocron/ci/actions/auto-commit@ci-v1
         id: auto-commit
         name: Commit sync changes
         with:
@@ -200,7 +200,7 @@ jobs:
           echo "counts=$counts" >> "$GITHUB_OUTPUT"
           if [ -n "$counts" ]; then echo "Sync: $counts" >> "$GITHUB_STEP_SUMMARY"; fi
 
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: Notify of the sync PR
         if: steps.pr.outputs.url != '' && steps.pr.outputs.attention != 'true'
         with:
@@ -208,14 +208,14 @@ jobs:
           message: "🔄 ${{ github.repository }}: sync PR <${{ steps.pr.outputs.url }}> — ${{ steps.pr.outputs.result }}${{ steps.summary.outputs.counts != '' && format(' ({0})', steps.summary.outputs.counts) || '' }}${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
 
       # A run that changed nothing opens no PR, so without this post a successful sync is silent.
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: Notify that the sync had nothing to change
         if: steps.auto-commit.outputs.changes-detected != 'true' && steps.summary.outputs.counts != ''
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_SYNC }}
           message: "✅ ${{ github.repository }}: sync ran and found nothing to change (${{ steps.summary.outputs.counts }})${{ github.run_attempt > 1 && format(' (attempt {0})', github.run_attempt) || '' }}"
 
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: Notify that a sync PR needs attention
         if: steps.pr.outputs.attention == 'true'
         with:
@@ -251,7 +251,7 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: theholocron/.github/.github/actions/notify@main
+      - uses: theholocron/holocron/ci/actions/notify@ci-v1
         name: Notify of a failed sync
         with:
           webhook: ${{ secrets.HOLOCRON_NOTIFY_WEBHOOK_ALERTS }}

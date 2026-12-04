@@ -14,5 +14,5 @@ permissions:
 jobs:
   label:
     name: label
-    uses: theholocron/.github/.github/workflows/label.yml@main
+    uses: theholocron/holocron/.github/workflows/label.yml@ci-v1
     secrets: inherit

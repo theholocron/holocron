@@ -11,5 +11,5 @@ permissions:
 jobs:
   doctor-tokens:
     name: doctor-tokens
-    uses: theholocron/.github/.github/workflows/doctor-tokens.yml@main
+    uses: theholocron/holocron/.github/workflows/doctor-tokens.yml@ci-v1
     secrets: inherit

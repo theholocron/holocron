@@ -15,5 +15,5 @@ permissions:
 jobs:
   annotate:
     name: annotate
-    uses: theholocron/.github/.github/workflows/annotate.yml@main
+    uses: theholocron/holocron/.github/workflows/annotate.yml@ci-v1
     secrets: inherit

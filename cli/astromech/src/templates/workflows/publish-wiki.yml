@@ -18,13 +18,13 @@ jobs:
   publish-wiki:
     name: publish-wiki
     if: ${{ github.event_name != 'pull_request' }}
-    uses: theholocron/.github/.github/workflows/publish-wiki.yml@main
+    uses: theholocron/holocron/.github/workflows/publish-wiki.yml@ci-v1
     secrets: inherit
 
   publish-wiki-preview:
     name: publish-wiki
     if: ${{ github.event_name == 'pull_request' }}
-    uses: theholocron/.github/.github/workflows/publish-wiki.yml@main
+    uses: theholocron/holocron/.github/workflows/publish-wiki.yml@ci-v1
     with:
       preview: true
       preview-id: pr-${{ github.event.pull_request.number }}

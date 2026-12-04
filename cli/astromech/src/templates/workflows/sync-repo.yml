@@ -25,7 +25,7 @@ permissions:
 jobs:
   sync-repo:
     name: sync-repo
-    uses: theholocron/.github/.github/workflows/sync-repo.yml@main
+    uses: theholocron/holocron/.github/workflows/sync-repo.yml@ci-v1
     with:
       steps: ${{ inputs.steps }}
     secrets: inherit

@@ -17,5 +17,5 @@ permissions:
 jobs:
   deploy:
     name: deploy
-    uses: theholocron/.github/.github/workflows/deploy.yml@main
+    uses: theholocron/holocron/.github/workflows/deploy.yml@ci-v1
     secrets: inherit

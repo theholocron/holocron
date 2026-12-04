@@ -38,7 +38,7 @@ permissions:
 jobs:
   open-incident:
     name: open-incident
-    uses: theholocron/.github/.github/workflows/open-incident.yml@main
+    uses: theholocron/holocron/.github/workflows/open-incident.yml@ci-v1
     with:
       title: ${{ inputs.title }}
       page: ${{ inputs.page }}

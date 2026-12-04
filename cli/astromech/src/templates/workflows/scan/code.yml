@@ -18,5 +18,5 @@ permissions:
 jobs:
   scan-code:
     name: scan:code
-    uses: theholocron/.github/.github/workflows/scan-code.yml@main
+    uses: theholocron/holocron/.github/workflows/scan-code.yml@ci-v1
     secrets: inherit

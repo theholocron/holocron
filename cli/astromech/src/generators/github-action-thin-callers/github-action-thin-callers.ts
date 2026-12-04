@@ -8,7 +8,7 @@
 
 import { idFromSource } from "@theholocron/ci";
 
-import { rehomeAll, reusableWorkflowRef } from "../ci-ref/index.js";
+import { reusableWorkflowRef } from "../ci-ref/index.js";
 import type { OrgContext, PreviewConfig } from "./github-action-thin-callers.type.js";
 import { groupedPublishCaller } from "./grouped-publish/index.js";
 import { yamlScalar } from "./grouped-publish/yaml-scalar.js";
@@ -25,13 +25,11 @@ const TEMPLATE_SOURCES = import.meta.glob<string>("../../templates/workflows/**/
  * (`lint/code.yml` is `lint:code`, see `idFromSource`). The workflow `name:`, the job id and the job `name:` of each are
  * the id (see `legacyCaller` for the names they had before).
  */
-export const WORKFLOW_TEMPLATES: Record<string, string> = rehomeAll(
-	Object.fromEntries(
-		Object.entries(TEMPLATE_SOURCES).map(([path, text]) => {
-			const id = idFromSource(path);
-			return [id, withRunName(text, id, workflowTriggers(text))];
-		})
-	)
+export const WORKFLOW_TEMPLATES: Record<string, string> = Object.fromEntries(
+	Object.entries(TEMPLATE_SOURCES).map(([path, text]) => {
+		const id = idFromSource(path);
+		return [id, withRunName(text, id, workflowTriggers(text))];
+	})
 );
 
 /** The task names that have a thin-caller workflow template. */

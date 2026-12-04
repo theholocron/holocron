@@ -1087,6 +1087,12 @@ leaves are unrelated (and `deploy` is already a task of its own).
   holocron wrote to its own `.github/workflows` went through `hostedActionRefs()` (`format` as `./ci/actions/format`, the other
   actions on the frozen reference). That function is deleted (#2901): those files are also what other repos call at
   `ci-v1`, and a `./` path resolves in the caller's checkout, so it would have broken `lint:code` everywhere else.
+- **No template spelling (#2904).** The templates and the reusables' sources used to spell a reference as
+  `theholocron/.github/.github/<workflows|actions>/<name>@main`, and `rehome()` rewrote it to `CI_HOME` where the maps were
+  built. They now spell the `ci-v1` reference themselves (`theholocron/holocron/.github/workflows/<name>.yml@ci-v1`,
+  `theholocron/holocron/ci/actions/<name>@ci-v1`), so what a file says is what it calls and `rehome`, `rehomeAll` and
+  `TEMPLATE_HOME` are deleted. The generated files are the same bytes. A test fails if any template, reusable or
+  TypeScript source spells the old path again; `localize` and `reusableWorkflowRef` still read `CI_HOME`.
 - **Starters** `sync github` pushes are the thin callers under their flat names (`test-unit.yml`, `label.yml` with the old
   `bookkeeping` properties), calling `ci-v1`. Starters pushed earlier under old names stay in `.github` until removed there.
 - **Not changed:** the frozen reusables and actions in `theholocron/.github`; `reusableTemplates()` still lists them under

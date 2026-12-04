@@ -11,5 +11,5 @@ permissions:
 jobs:
   reconcile-ci:
     name: reconcile-ci
-    uses: theholocron/.github/.github/workflows/reconcile-ci.yml@main
+    uses: theholocron/holocron/.github/workflows/reconcile-ci.yml@ci-v1
     secrets: inherit

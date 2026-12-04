@@ -11,5 +11,5 @@ permissions:
 jobs:
   validate-docs:
     name: validate:docs
-    uses: theholocron/.github/.github/workflows/validate-docs.yml@main
+    uses: theholocron/holocron/.github/workflows/validate-docs.yml@ci-v1
     secrets: inherit

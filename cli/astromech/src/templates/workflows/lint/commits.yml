@@ -13,5 +13,5 @@ permissions:
 jobs:
   lint-commits:
     name: lint:commits
-    uses: theholocron/.github/.github/workflows/lint-commits.yml@main
+    uses: theholocron/holocron/.github/workflows/lint-commits.yml@ci-v1
     secrets: inherit

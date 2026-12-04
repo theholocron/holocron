@@ -11,5 +11,5 @@ permissions:
 jobs:
   check-tokens:
     name: check-tokens
-    uses: theholocron/.github/.github/workflows/check-tokens.yml@main
+    uses: theholocron/holocron/.github/workflows/check-tokens.yml@ci-v1
     secrets: inherit

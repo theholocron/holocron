@@ -11,5 +11,5 @@ permissions:
 jobs:
   validate-specs:
     name: validate:specs
-    uses: theholocron/.github/.github/workflows/validate-specs.yml@main
+    uses: theholocron/holocron/.github/workflows/validate-specs.yml@ci-v1
     secrets: inherit
