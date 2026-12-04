@@ -1266,3 +1266,110 @@ describe("runNew — package.json direct field write", () => {
 		).resolves.not.toThrow();
 	});
 });
+
+// ── runNew — holocron sync after the rename ──────────────────────────
+
+describe("runNew — holocron sync", () => {
+	const pkg = {
+		"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+	};
+	const SELF = ["/usr/bin/node", "/opt/holocron/cli.mjs"];
+	const MANUAL = "cd /workspace/my-tool && holocron sync";
+
+	it("runs the sync of the started CLI in the new repo, between install and setup, with the admin token", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		await runNew({
+			...BASE,
+			token: "ghp_admin",
+			selfCommand: SELF,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		const names = calls.map((c) => `${c.cmd} ${c.args.join(" ")}`);
+		const syncAt = names.indexOf("/usr/bin/node /opt/holocron/cli.mjs sync --token ghp_admin");
+		expect(syncAt).toBeGreaterThan(names.indexOf("pnpm install"));
+		expect(syncAt).toBeLessThan(names.findIndex((n) => n.startsWith("holocron setup")));
+	});
+
+	it("defaults to this process's own binary and entry file", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		await runNew({ ...BASE, token: "ghp_admin", exec, readFile, writeFile, walkFiles, print: () => {} });
+		const sync = calls.find((c) => c.args.includes("sync"));
+		expect(sync?.cmd).toBe(process.execPath);
+		expect(sync?.args[0]).toBe(process.argv[1]);
+	});
+
+	it("warns with the command to run by hand when the sync fails, and stays ok", async () => {
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		const calls: string[] = [];
+		const exec = (cmd: string, args: string[]) => {
+			calls.push(cmd);
+			if (args.includes("sync")) throw new Error("exit 1");
+		};
+		const lines: string[] = [];
+		const report = await runNew({
+			...BASE,
+			token: "ghp_admin",
+			selfCommand: SELF,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (l) => lines.push(l),
+		});
+		expect(report.status).toBe("ok");
+		expect(lines.some((l) => l.includes("holocron sync failed") && l.includes(MANUAL))).toBe(true);
+		expect(calls).toContain("holocron");
+	});
+
+	it("skips the sync with the manual command when no token is found", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		const lines: string[] = [];
+		const report = await runNew({
+			...BASE,
+			selfCommand: SELF,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (l) => lines.push(l),
+		});
+		expect(report.status).toBe("ok");
+		expect(calls.some((c) => c.args.includes("sync"))).toBe(false);
+		expect(lines.some((l) => l.includes("holocron sync skipped") && l.includes(MANUAL))).toBe(true);
+	});
+
+	it("does not sync with --no-verify and lists it as a next step", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		const lines: string[] = [];
+		await runNew({
+			...BASE,
+			token: "t",
+			noVerify: true,
+			selfCommand: SELF,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (l) => lines.push(l),
+		});
+		expect(calls.some((c) => c.args.includes("sync"))).toBe(false);
+		expect(lines.some((l) => l.includes("3. holocron sync"))).toBe(true);
+	});
+
+	it("dry run says it would sync, and not with --no-verify", async () => {
+		const lines: string[] = [];
+		await runNew({ ...BASE, dryRun: true, print: (l) => lines.push(l) });
+		expect(lines).toContain("  Would run holocron sync in /workspace/my-tool");
+		const quiet: string[] = [];
+		await runNew({ ...BASE, dryRun: true, noVerify: true, print: (l) => quiet.push(l) });
+		expect(quiet.some((l) => l.includes("holocron sync"))).toBe(false);
+	});
+});
