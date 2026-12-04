@@ -18,6 +18,15 @@ export interface CiIo {
 	workflows(): CiWorkflowFile[];
 }
 
+/** One answer to a read of a public URL: its HTTP status (0 when the request itself failed) and body. */
+export interface RemoteResponse {
+	status: number;
+	text: string;
+}
+
+/** Reads a public URL; injectable so a test needs no network. */
+export type RemoteFetch = (url: string) => Promise<RemoteResponse>;
+
 /** One job of a generated caller. */
 export interface CallerJob {
 	/** The key under `jobs:`. */
@@ -56,6 +65,10 @@ export interface RunDoctorCiInput {
 	shadow?: boolean;
 	/** With `shadow`: how many of the newest pull requests to read; the default is `SHADOW_DEFAULT_LIMIT`. */
 	shadowLimit?: number;
+	/** Also check the hosted files over the network: the `ci-v1` tag, every file the callers name at it, and the frozen copies. */
+	remote?: boolean;
+	/** With `remote`: how a public URL is read; defaults to `fetch` with a timeout. */
+	fetchText?: RemoteFetch;
 }
 
 /** How a `doctor ci` run ended. */
