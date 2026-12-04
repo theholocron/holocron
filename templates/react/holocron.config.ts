@@ -1,0 +1,56 @@
+import { defineConfig } from "@theholocron/cli";
+import type { Capability } from "@theholocron/cli/presets";
+import { compose, withCapabilities } from "@theholocron/cli/presets";
+
+const { withDocs, withNode, withReact, withTypecheck, withWiki } = withCapabilities;
+
+// The docs site also publishes this template's Storybook under `/sandbox/`.
+const withStorybookDeploy: Capability = {
+	id: "storybook-deploy",
+	requires: ["docs"],
+	tasks: [{ name: "deploy-docs", with: { preview: true, storybook: [{ name: "" }] } }],
+};
+
+const preset = compose(
+	withNode(),
+	withTypecheck(),
+	withReact({
+		test: {
+			"run-user-flow": true,
+			"wait-on-url": "http://localhost:5173",
+			"run-chromatic": {
+				projects: [{ tokenName: "default", workingDir: ".", buildScript: "build:storybook:chromatic" }],
+			},
+		},
+	}),
+	withDocs(),
+	withStorybookDeploy,
+	withWiki()
+);
+
+// `holocron new repo` renames `react-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes
+// the workflows, hooks and configs this template does not keep.
+export default defineConfig({
+	...preset,
+	description: "<description>",
+	homepage: "<homepage>",
+	repo: {
+		...preset.repo,
+		name: "theholocron/react-template",
+		teams: [{ slug: "gatekeepers", permission: "maintain" }],
+		topics: ["react", "template", "typescript", "vite"],
+	},
+	tasks: [
+		...preset.tasks,
+		// The secret scan is no per-template decision: every repo made from a template runs it.
+		{ name: "scan:secrets", required: true },
+		{ name: "release", with: { "run-build": true } },
+		"sync-repo",
+	],
+	providers: {
+		...preset.providers,
+		wiki: ["fern", { domain: "wiki.theholocron.dev", fernOrg: "holocron", icon: "fa-duotone fa-copy" }],
+	},
+	agent: "claude",
+	skills: ["git-safety", "pr-workflow", "commit-standards", "security-review"],
+});

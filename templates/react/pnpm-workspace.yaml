@@ -1,0 +1,92 @@
+packages:
+  - "docs"
+
+# Shared dep versions for this repo.
+catalog:
+  "@astrojs/starlight": ^0.42.4
+  "@chromatic-com/storybook": ^5.2.1
+  "@commitlint/cli": ^21.2.1
+  "@commitlint/config-conventional": ^21.2.0
+  "@commitlint/types": ^21.2.0
+  "@eslint/js": ^10.0.1
+  "@semantic-release/changelog": ^7.0.0
+  "@semantic-release/exec": ^7.1.0
+  "@semantic-release/git": ^11.0.1
+  "@semantic-release/github": ^12.0.9
+  "@storybook/addon-a11y": ^10.5.6
+  "@storybook/addon-coverage": ^3.0.2
+  "@storybook/addon-designs": ^11.1.4
+  "@storybook/addon-docs": ^10.5.6
+  "@storybook/addon-links": ^10.5.6
+  "@storybook/addon-themes": ^10.5.6
+  "@storybook/addon-vitest": ^10.5.6
+  "@storybook/builder-vite": ^10.5.6
+  "@storybook/react": ^10.5.6
+  "@storybook/react-vite": ^10.5.6
+  "@testing-library/jest-dom": ^7.0.0
+  "@testing-library/react": ^16.3.0
+  "@theholocron/docs-theme": ^2.0.0
+  "@theholocron/skills": ^2.0.0
+  "@types/react": ^19.2.18
+  "@types/react-dom": ^19.2.4
+  "@vitejs/plugin-react": ^6.0.5
+  "@vitest/browser": ^4.1.10
+  "@vitest/coverage-v8": ^4.1.10
+  "@vitest/eslint-plugin": ^1.6.26
+  alex: ^11.0.1
+  astro: ^7.2.0
+  axe-playwright: ^2.1.0
+  conventional-changelog-conventionalcommits: ^10.2.1
+  cypress: ^15.19.0
+  eslint: ^10.8.0
+  eslint-plugin-cypress: ^6.4.3
+  eslint-plugin-react: ^7.37.5
+  eslint-plugin-simple-import-sort: ^14.0.0
+  eslint-plugin-storybook: ^10.5.6
+  globals: ^17.9.0
+  husky: ^9.1.7
+  jsdom: ^30.0.1
+  knip: ^6.31.0
+  lint-staged: ^17.3.0
+  msw: ^2.10.4
+  msw-storybook-addon: ^3.0.0
+  playwright: ^1.54.1
+  prettier: ^3.6.2
+  react: ^19.1.0
+  react-dom: ^19.1.0
+  semantic-release: ^25.0.8
+  sort-package-json: ^4.0.0
+  storybook: ^10.5.6
+  storybook-addon-pseudo-states: ^10.5.6
+  stylelint: ^16
+  tsc-files: ^1.1.4
+  typescript: ^5.9.3
+  typescript-eslint: ^8.66.0
+  vite: ^8.2.0
+  vitest: ^4.1.10
+
+# Shared configs — release in lockstep; bump all entries together.
+catalogs:
+  configs:
+    "@theholocron/astro-config": ^9.0.0
+    "@theholocron/commitlint-config": ^9.0.0
+    "@theholocron/eslint-config": ^9.0.0
+    "@theholocron/lighthouse-config": ^9.0.0
+    "@theholocron/lint-staged-config": ^9.0.0
+    "@theholocron/prettier-config": ^9.0.0
+    "@theholocron/semantic-release-config": ^9.0.0
+    "@theholocron/storybook-config": ^9.0.0
+    "@theholocron/stylelint-config": ^9.0.0
+    "@theholocron/tsconfig": ^9.0.0
+    "@theholocron/vite-config": ^9.0.0
+    "@theholocron/vitest-config": ^9.0.0
+
+  holocron:
+    "@theholocron/cli": ^5.4.0
+    "@theholocron/holocron-plugin-cloudflare": ^5.4.0
+    "@theholocron/holocron-plugin-codecov": ^5.4.0
+    "@theholocron/holocron-plugin-fern": ^5.4.0
+    "@theholocron/holocron-plugin-github": ^5.4.0
+
+overrides:
+  "@eslint/json": ^1.2.0

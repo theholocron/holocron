@@ -1,0 +1,162 @@
+{
+  "name": "@theholocron/react-template",
+  "version": "0.7.2",
+  "description": "<description>",
+  "keywords": [
+    "react",
+    "template",
+    "typescript",
+    "vite"
+  ],
+  "homepage": "https://docs.theholocron.dev/react-template/",
+  "bugs": "https://github.com/theholocron/react-template/issues",
+  "repository": "theholocron/react-template",
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/react-template.es.js",
+      "require": "./dist/react-template.cjs.js",
+      "default": "./dist/react-template.cjs.js"
+    },
+    "./style": "./dist/style.css"
+  },
+  "style": "./dist/style.css",
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "audit": "knip",
+    "build": "vite build",
+    "build:storybook": "storybook build",
+    "build:storybook:chromatic": "STORYBOOK_IS_CHROMATIC=true storybook build",
+    "dev": "vite",
+    "docs:build": "astro build",
+    "docs:dev": "astro dev",
+    "docs:preview": "astro preview",
+    "lint": "eslint . && stylelint \"**/*.css\"",
+    "prepare": "husky",
+    "prepreview": "pnpm build --config vite.app.config.ts",
+    "preview": "vite preview --config vite.app.config.ts",
+    "release": "semantic-release",
+    "start": "storybook dev -p 6006",
+    "test": "vitest",
+    "test:coverage": "vitest run --project storybook --coverage",
+    "test:cypress": "cypress open",
+    "test:storybook": "vitest run --project storybook --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@astrojs/starlight": "catalog:",
+    "@chromatic-com/storybook": "catalog:",
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@commitlint/types": "catalog:",
+    "@eslint/js": "catalog:",
+    "@semantic-release/changelog": "catalog:",
+    "@semantic-release/exec": "catalog:",
+    "@semantic-release/git": "catalog:",
+    "@semantic-release/github": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-coverage": "catalog:",
+    "@storybook/addon-designs": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-links": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/builder-vite": "catalog:",
+    "@storybook/react": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@theholocron/astro-config": "catalog:configs",
+    "@theholocron/cli": "catalog:holocron",
+    "@theholocron/commitlint-config": "catalog:configs",
+    "@theholocron/docs-theme": "catalog:",
+    "@theholocron/eslint-config": "catalog:configs",
+    "@theholocron/holocron-plugin-cloudflare": "catalog:holocron",
+    "@theholocron/holocron-plugin-codecov": "catalog:holocron",
+    "@theholocron/holocron-plugin-fern": "catalog:holocron",
+    "@theholocron/holocron-plugin-github": "catalog:holocron",
+    "@theholocron/lighthouse-config": "catalog:configs",
+    "@theholocron/lint-staged-config": "catalog:configs",
+    "@theholocron/prettier-config": "catalog:configs",
+    "@theholocron/semantic-release-config": "catalog:configs",
+    "@theholocron/skills": "catalog:",
+    "@theholocron/storybook-config": "catalog:configs",
+    "@theholocron/stylelint-config": "catalog:configs",
+    "@theholocron/tsconfig": "catalog:configs",
+    "@theholocron/vite-config": "catalog:configs",
+    "@theholocron/vitest-config": "catalog:configs",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/eslint-plugin": "catalog:",
+    "alex": "catalog:",
+    "astro": "catalog:",
+    "axe-playwright": "catalog:",
+    "conventional-changelog-conventionalcommits": "catalog:",
+    "cypress": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-simple-import-sort": "catalog:",
+    "eslint-plugin-storybook": "catalog:",
+    "globals": "catalog:",
+    "husky": "catalog:",
+    "jsdom": "catalog:",
+    "knip": "catalog:",
+    "lint-staged": "catalog:",
+    "msw": "catalog:",
+    "msw-storybook-addon": "catalog:",
+    "playwright": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "semantic-release": "catalog:",
+    "sort-package-json": "catalog:",
+    "storybook": "catalog:",
+    "storybook-addon-pseudo-states": "catalog:",
+    "stylelint": "catalog:",
+    "tsc-files": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@swc/core",
+      "cypress",
+      "esbuild",
+      "msw"
+    ],
+    "overrides": {
+      "@commitlint/config-conventional>conventional-changelog-conventionalcommits": "7",
+      "conventional-changelog-conventionalcommits": "9.3.1"
+    }
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  },
+  "releases": "https://github.com/theholocron/react-template/releases",
+  "wiki": "https://github.com/theholocron/react-template/wiki"
+}
