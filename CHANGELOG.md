@@ -1,3 +1,9 @@
+## [5.4.0](https://github.com/theholocron/holocron/compare/v5.3.0...v5.4.0) (2026-12-04)
+
+### Features
+
+* **cli:** 🩺 doctor --all runs the ci --remote rows; doctor ci --scan lists repos on old refs ([#2919](https://github.com/theholocron/holocron/issues/2919)) ([cba3bc7](https://github.com/theholocron/holocron/commit/cba3bc7b643e08d29800c7c0570c1bff762c0472)), closes [#2918](https://github.com/theholocron/holocron/issues/2918), references [#2918](https://github.com/theholocron/holocron/issues/2918) [#1564](https://github.com/theholocron/holocron/issues/1564)
+
 ## [5.3.0](https://github.com/theholocron/holocron/compare/v5.2.1...v5.3.0) (2026-12-04)
 
 ### Features
