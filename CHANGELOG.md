@@ -1,3 +1,13 @@
+## [5.2.0](https://github.com/theholocron/holocron/compare/v5.1.5...v5.2.0) (2026-12-04)
+
+### Features
+
+* **notifications:** ✨ generate platform.notifications.yml for every repo ([#2912](https://github.com/theholocron/holocron/issues/2912)) ([ac07bc2](https://github.com/theholocron/holocron/commit/ac07bc2f01eb977d5c717a61a6870ee723225a6d)), closes [#1579](https://github.com/theholocron/holocron/issues/1579), references [#1579](https://github.com/theholocron/holocron/issues/1579)
+
+### Bug Fixes
+
+* **cli:** 🐛 clone without git hooks in probe ci refs so removing the clone cannot fail ([#2914](https://github.com/theholocron/holocron/issues/2914)) ([75be612](https://github.com/theholocron/holocron/commit/75be61297ea25cae3d7d1086529b66d125505dd0)), closes [#2913](https://github.com/theholocron/holocron/issues/2913), references [#2906](https://github.com/theholocron/holocron/issues/2906)
+
 ## [5.1.5](https://github.com/theholocron/holocron/compare/v5.1.4...v5.1.5) (2026-12-04)
 
 ### Bug Fixes
