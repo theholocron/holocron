@@ -7,7 +7,7 @@ description: >
 runs:
   using: composite
   steps:
-    - uses: theholocron/.github/.github/actions/holocron@main
+    - uses: theholocron/holocron/ci/actions/holocron@ci-v1
       name: Run prettier
       with:
         task: format
