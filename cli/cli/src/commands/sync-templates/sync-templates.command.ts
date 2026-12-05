@@ -12,14 +12,21 @@ import { tokenContext } from "../token-context/index.js";
 import { readTemplatesToken } from "./read-templates-token/index.js";
 import { runSyncTemplates } from "./run-sync-templates/index.js";
 
-type Args = GlobalArgs & { yes?: boolean };
+type Args = GlobalArgs & { yes?: boolean; template?: string[] };
 
 export const syncTemplatesCommand: CommandModule<GlobalArgs, Args> = {
 	command: "templates",
 	describe:
 		"Publish each templates/<type>/ folder to its <type>-template repo and tag that repo with the templates version",
 	builder: (y: Argv<GlobalArgs>) =>
-		y.option("yes", { type: "boolean", describe: "Write without asking (a workflow needs it)" }),
+		y
+			.option("yes", { type: "boolean", describe: "Write without asking (a workflow needs it)" })
+			.option("template", {
+				type: "array",
+				string: true,
+				describe:
+					"Publish only this template (repeatable, e.g. --template base --template cli); all when absent",
+			}),
 	handler: async (argv) => {
 		const tokens = tokenContext(argv.token);
 		if (!tokens) return;
@@ -42,6 +49,7 @@ export const syncTemplatesCommand: CommandModule<GlobalArgs, Args> = {
 			loaded,
 			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...used, org },
 			...(argv.yes ? { yes: true } : {}),
+			...(argv.template?.length ? { only: argv.template } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;
 	},

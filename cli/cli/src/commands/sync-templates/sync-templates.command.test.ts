@@ -51,6 +51,11 @@ describe("sync templates", () => {
 		expect(runSyncTemplates.mock.calls.at(-1)?.[0].context.cliToken).toBe("t");
 	});
 
+	it("passes each --template as the templates to publish", async () => {
+		await go("--template", "base", "--template", "cli");
+		expect(runSyncTemplates.mock.calls.at(-1)?.[0].only).toEqual(["base", "cli"]);
+	});
+
 	it("leaves --yes out when it is not given", async () => {
 		await go();
 		expect(runSyncTemplates.mock.calls.at(-1)?.[0]).not.toHaveProperty("yes");

@@ -174,6 +174,25 @@ describe("runSyncTemplates", () => {
 		expect(lines.join("\n")).toContain("2 ok, 0 fail, 0 skipped");
 	});
 
+	it("publishes only the templates named in `only`, and reads no other repo", async () => {
+		put("node/a.md", "A");
+		put("react/x.md", "X");
+		const { source, log, mock } = fakeSource({ [`${ORG}/node-template`]: {}, [`${ORG}/react-template`]: {} });
+		const report = await run(source, { only: ["react"] }).promise;
+		expect(report.templates.map((t) => t.name)).toEqual(["react"]);
+		expect(log.every((l) => l.includes("react-template"))).toBe(true);
+		expect(mock.readTree).toHaveBeenCalledTimes(1);
+	});
+
+	it("fails before any read when a named template does not exist", async () => {
+		put("node/a.md", "A");
+		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: {} });
+		const { promise, lines } = run(source, { only: ["nope", "node"] });
+		expect((await promise).status).toBe("fail");
+		expect(lines.join("\n")).toContain("no template named nope (templates: node)");
+		expect(mock.readTree).not.toHaveBeenCalled();
+	});
+
 	it("never publishes the group's own package.json and README", async () => {
 		put("node/a.md", "A");
 		const { source, log } = fakeSource({ [`${ORG}/node-template`]: {} });

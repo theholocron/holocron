@@ -64,6 +64,14 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 		names = templateFolders(dir);
 		if (names.length === 0) return stop("skip", `no template folders under ${dir}`);
 		version = templatesVersion(dir);
+		const only = input.only ?? [];
+		if (only.length > 0) {
+			const unknown = only.filter((name) => !names.includes(name));
+			if (unknown.length > 0) {
+				return stop("fail", `no template named ${unknown.join(", ")} (templates: ${names.join(", ")})`);
+			}
+			names = names.filter((name) => only.includes(name));
+		}
 	} catch (err) {
 		return stop("fail", errorMessage(err));
 	}

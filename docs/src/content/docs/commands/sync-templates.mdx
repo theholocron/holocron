@@ -40,4 +40,7 @@ On a maintainer's machine `holocron sync templates --yes` needs no token on the 
 ```sh
 holocron sync templates --dry-run   # read the eight repositories, write nothing
 holocron sync templates --yes       # publish and tag
+holocron sync templates --yes --template base --template cli   # only these two
 ```
+
+`--template <name>` (repeatable) publishes only the named templates, by folder name (`base`, `cli`, `node`, ...); the other repositories are not read. A name with no folder fails the run before anything is read. The version tag still comes from the group's version, so a partial publish leaves the other repositories at the previous tag until a full run.
