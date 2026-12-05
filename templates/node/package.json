@@ -35,10 +35,10 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
+  "prettier": "@theholocron/prettier-config",
   "devDependencies": {
     "@astrojs/starlight": "catalog:",
     "@commitlint/cli": "catalog:",
-    "@commitlint/types": "catalog:",
     "@eslint/js": "catalog:",
     "@semantic-release/changelog": "catalog:",
     "@semantic-release/exec": "catalog:",

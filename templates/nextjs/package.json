@@ -33,6 +33,7 @@
     "test:storybook": "vitest run --project storybook --coverage",
     "typecheck": "holocron run typecheck"
   },
+  "prettier": "@theholocron/prettier-config",
   "dependencies": {
     "next": "catalog:",
     "react": "catalog:",
@@ -44,7 +45,6 @@
     "@codecov/nextjs-webpack-plugin": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
-    "@commitlint/types": "catalog:",
     "@eslint/js": "catalog:",
     "@next/eslint-plugin-next": "catalog:",
     "@semantic-release/changelog": "catalog:",

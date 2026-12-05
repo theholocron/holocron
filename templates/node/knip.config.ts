@@ -15,6 +15,12 @@ const config: KnipConfig = {
 		},
 	},
 	ignoreDependencies: [
+		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
+		"@theholocron/prettier-config",
+		"@commitlint/cli",
+		"prettier",
+		"@theholocron/vitest-config",
+		"@theholocron/tsdown-config",
 		// commitlint "extends" uses string shorthand — Knip sees the bare scoped
 		// org "@theholocron" rather than "@theholocron/commitlint-config"
 		"@theholocron/commitlint-config",
