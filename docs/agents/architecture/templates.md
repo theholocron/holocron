@@ -24,3 +24,7 @@ A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, 
 ## The test
 
 `cli/cli/src/commands/templates/node-template.test.ts` copies the template outside the checkout (so the config loader finds no `.holocron/` above it), links the built CLI and `@theholocron/tsconfig` into its `node_modules`, then: loads the config and runs `generateRepoFiles()`, expecting no returned file in the copy (and `dependabot.yml` and `turbo.json` among those returned, so the check is not empty); checks the presets import, the `scan:secrets` task and that every `@theholocron/*` dependency is a `catalog:` entry; runs `runNew()` with a fake `gh` that copies the template, and checks the rename (package name, description, homepage, README, `AGENTS.md`, the `CLAUDE.md` symlink). Not covered: `holocron sync` after the rename (step 2 of the spec, in `new repo` itself) and `pnpm install` in a copy.
+
+## Live proof
+
+`sync templates` and `new repo` are proved only with fakes. The maintainer's runbook for the live run, with the gaps found by reading the code, is [templates-live-proof](templates-live-proof.md) (#2935); the status of each step is in the spec's Rollout section.

@@ -83,6 +83,23 @@ Nothing outside this repository changes until step 3.
 4. Repeat for the other types, one pull request each, the CLI and plugin pins coming from the catalog.
 5. Close #1229 when no template references `theholocron/.github` or `github-private`, and `holocron probe ci refs` reports zero outside `.github`.
 
+### Live proof (#2935)
+
+Step 3 above (and the sync of step 2) was built and tested with fakes. An agent cannot run the live steps; the maintainer runs them from [the runbook](../../agents/architecture/templates-live-proof.md), which gives each command, the expected output, the tokens by name, what to check in GitHub and how to roll back. The runbook also lists ten gaps found by reading the code that can make a live step fail (the token chain of `sync templates`, the symlink and file mode a template cannot carry, the config `new repo` writes, the branch rules of a template repo).
+
+| Step                                                          | Writes to GitHub | Status      |
+| ------------------------------------------------------------- | ---------------- | ----------- |
+| `sync templates --dry-run` against `node-template`            | no               | not yet run |
+| `sync templates` for real: commits, tag `templates-v1.0.0`    | yes              | not yet run |
+| rerun writes nothing and the tag is left alone                | no               | not yet run |
+| `new repo node <throwaway> --dry-run`                         | no               | not yet run |
+| `new repo node <throwaway>`: rename, install, `sync`, `setup` | yes              | not yet run |
+| the new repo passes its required checks with no hand edits    | yes              | not yet run |
+| `holocron probe generated check` is clean in the new repo     | no               | not yet run |
+| rollback: throwaway repo deleted, template repo restored      | yes              | not yet run |
+
+Proved so far: only what the tests cover with fakes (the plan, the rows, idempotence, the rename). Nothing is verified against a real repository.
+
 ## Risks
 
 - A repo made while step 2 is half done gets callers from one CLI version and files from another. Mitigation: `new repo` runs the sync with the CLI it was started from, and step 3 proves it before the rest.
