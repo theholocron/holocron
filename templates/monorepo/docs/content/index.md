@@ -24,7 +24,7 @@ Add new packages under `packages/` — Turborepo handles build ordering and cach
 - **pnpm workspaces** with catalog pinning for consistent dependency versions
 - **semantic-release** with lockstep versioning — all packages share a single version
 - **Husky + lint-staged** via `@theholocron/lint-staged-config`
-- Full CI/CD via reusable workflows in `theholocron/.github`
+- Full CI/CD: `holocron sync` writes thin caller workflows from `holocron.config.ts`, and they call the reusable workflows of `theholocron/holocron` at `ci-v1`
 
 ## Getting started
 

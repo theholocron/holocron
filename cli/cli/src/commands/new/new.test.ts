@@ -488,6 +488,62 @@ describe("runNew — happy path", () => {
 		expect(lines.join("\n")).toContain("Kept holocron.config.json");
 	});
 
+	it("gives the repository its own description through gh repo create, and none when there is none", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs({});
+		await runNew({ ...BASE, description: "My tool", exec, readFile, writeFile, walkFiles, print: () => {} });
+		expect(calls.find((c) => c.args[1] === "create")?.args).toContain("--description=My tool");
+		const other = makeExec();
+		await runNew({ ...BASE, exec: other.exec, readFile, writeFile, walkFiles, print: () => {} });
+		expect(other.calls.find((c) => c.args[1] === "create")?.args.some((a) => a.startsWith("--description"))).toBe(
+			false
+		);
+	});
+
+	it("keeps a template's own holocron.config.ts and sets only its repo fields", async () => {
+		const { exec } = makeExec();
+		const config = [
+			"export default defineConfig({",
+			`\tdescription: "<description>",`,
+			`\trepo: {`,
+			`\t\tname: "theholocron/cli-template",`,
+			`\t},`,
+			`\ttasks: ["lint:unused"],`,
+			"});",
+			"",
+		].join("\n");
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/holocron.config.ts": { content: config },
+		});
+		const lines: string[] = [];
+		await runNew({
+			...BASE,
+			description: "My tool",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (l) => lines.push(l),
+		});
+		const out = written["/workspace/my-tool/holocron.config.ts"];
+		expect(out).toContain(`tasks: ["lint:unused"],`);
+		expect(out).toContain(`name: "theholocron/my-tool",`);
+		expect(out).toContain(`description: "My tool",`);
+		expect(lines.join("\n")).toContain("Kept holocron.config.ts");
+	});
+
+	it("fails and names the field when a template's holocron.config.ts has no line for it", async () => {
+		const { exec } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs({
+			"/workspace/my-tool/holocron.config.ts": { content: "export default {};\n" },
+		});
+		const err = await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} }).catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/holocron\.config\.ts of the template: cannot find `name`/);
+	});
+
 	it("still generates holocron.config.ts for a template that has no JSON config", async () => {
 		const { exec } = makeExec();
 		const { readFile, writeFile, walkFiles, written } = makeFs({

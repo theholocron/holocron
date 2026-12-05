@@ -43,7 +43,15 @@ tokens they need (#2951, found in the review of #2939).
 `readFile`: with no `package.json` it prints `No package.json: skipping pnpm install` and goes on to `sync` and `setup`
 (pnpm fails on a directory with no manifest), and with a `holocron.config.json` it prints `Kept holocron.config.json` and
 writes no `holocron.config.ts` (the loader reads the TypeScript file first, so one next to the JSON would replace its tasks
-and settings). Every other template still gets the generated `holocron.config.ts`.
+and settings). Every other template keeps its own `holocron.config.ts` too (#3010, gap 4 of #2941): `patchHolocronConfig()`
+(`patch-holocron-config/`) sets only the repo-specific fields in place, each found by its line (`description`,
+`homepage`, `repo.name`, `repo.topics`, `repo.protection`, the `open_source`, `uses_external_packages` and
+`runtime_environment` properties, `providers.vault` and `providers.deployment`, `agent`, `skills`), so the template's
+tasks, teams and providers survive. A field the file lacks is a `NewError` that names it (the properties, the vault
+and the deployment are added after the `...preset` spread line they follow), and a template with neither config is
+still given a generated `holocron.config.ts` (`generateHolocronConfig()`). `gh repo create` also gets
+`--description=<text>` when one was given, so the repository's own description is not empty. The test
+(`rename-templates.test.ts`) runs `runNew()` over a copy of every real `templates/*` folder.
 
 **The template's packages move to the new scope** (#2991). The slug rename already turned `@theholocron/<slug>` into
 `@<org>/<name>`, but a sample package with a name of its own (`@theholocron/package-a`, `-b` in the monorepo templates)

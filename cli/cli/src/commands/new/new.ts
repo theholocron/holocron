@@ -12,7 +12,8 @@
  *   4. Detect template slug from cloned package.json.
  *   5. Replace all casing variants of the slug across every text file.
  *   6. Replace `<description>` and `<homepage>` placeholders.
- *   7. Generate and write `holocron.config.ts` based on wizard answers.
+ *   7. Keep the template's own `holocron.config.ts` and set its repo fields from the wizard answers; a template
+ *      with none gets one generated.
  *   8. Commit the patched files (-s for DCO).
  *   9. Unless --no-verify: `pnpm install`, then `sync` and `setup` of this same CLI in the new repo, the admin token
  *      in their environment (`HOLOCRON_ADMIN_TOKEN`), not on their command line, then `pnpm install` again so the
@@ -37,6 +38,7 @@ import { defaultExec } from "./default-exec/index.js";
 import { defaultGh } from "./default-gh/index.js";
 import { ghProblem } from "./gh-problem/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
+import { patchHolocronConfig } from "./patch-holocron-config/index.js";
 import { templateProblem } from "./template-problem/index.js";
 
 const env = createEnvLookup();
@@ -344,8 +346,10 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 	print(`  Creating ${newRepo} from template ${templateRepo}…`);
 	const visibility = input.openSource ? "--public" : "--private";
+	// The repository's own description is the one the person gave, not the template's.
+	const describe = input.description ? [`--description=${input.description}`] : [];
 	try {
-		execFn("gh", ["repo", "create", newRepo, `--template=${templateRepo}`, visibility, "--clone"], {
+		execFn("gh", ["repo", "create", newRepo, `--template=${templateRepo}`, visibility, ...describe, "--clone"], {
 			cwd,
 			stdio: "inherit",
 		});
@@ -386,6 +390,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	};
 	const hasPackageJson = canRead(pkgJsonPath);
 	const hasJsonConfig = canRead(path.join(repoDir, "holocron.config.json"));
+	const tsConfigPath = path.join(repoDir, "holocron.config.ts");
+	const hasTsConfig = canRead(tsConfigPath);
 	if (existsSync(pkgJsonPath)) {
 		try {
 			const pkg = JSON.parse(readFn(pkgJsonPath)) as { name?: string };
@@ -471,30 +477,36 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 	// A template with its own `holocron.config.json` (one with no `package.json`, which cannot load the TypeScript
 	// format) keeps it: a `holocron.config.ts` next to it would be read first and replace its tasks and settings.
+	// A template's own `holocron.config.ts` is kept too, with only the repo-specific fields set (#3010).
+	const configOptions: HolocronConfigOptions = {
+		name: input.name,
+		type: input.type,
+		org,
+		description: input.description,
+		homepage: input.homepage,
+		vaultProvider: input.vaultProvider,
+		vaultProject: input.vaultProject,
+		vaultConfig: input.vaultConfig,
+		deploymentProvider: input.deploymentProvider,
+		agent: input.agent,
+		runtimeEnvironment: input.runtimeEnvironment,
+		protection: input.protection,
+		openSource: input.openSource,
+		usesExternalPackages: input.usesExternalPackages,
+		topics: input.topics,
+		skills: input.skills,
+	};
 	if (hasJsonConfig) {
 		print(`  Kept holocron.config.json`);
+	} else if (hasTsConfig) {
+		try {
+			writeFn(tsConfigPath, patchHolocronConfig(readFn(tsConfigPath), configOptions));
+		} catch (err) {
+			throw new NewError(`holocron.config.ts of the template: ${errorMessage(err)}`);
+		}
+		print(`  Kept holocron.config.ts, set its repo fields`);
 	} else {
-		// Generate and write holocron.config.ts
-		const configContent = generateHolocronConfig({
-			name: input.name,
-			type: input.type,
-			org,
-			description: input.description,
-			homepage: input.homepage,
-			vaultProvider: input.vaultProvider,
-			vaultProject: input.vaultProject,
-			vaultConfig: input.vaultConfig,
-			deploymentProvider: input.deploymentProvider,
-			agent: input.agent,
-			runtimeEnvironment: input.runtimeEnvironment,
-			protection: input.protection,
-			openSource: input.openSource,
-			usesExternalPackages: input.usesExternalPackages,
-			topics: input.topics,
-			skills: input.skills,
-		});
-		const configPath = path.join(repoDir, "holocron.config.ts");
-		writeFn(configPath, configContent);
+		writeFn(tsConfigPath, generateHolocronConfig(configOptions));
 		print(`  Generated holocron.config.ts`);
 	}
 
