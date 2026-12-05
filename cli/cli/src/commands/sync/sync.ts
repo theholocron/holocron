@@ -15,6 +15,7 @@ import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import {
+	generateActionlintFiles,
 	generateAgentFiles,
 	generateClaudeFiles,
 	generateConfigFiles,
@@ -457,6 +458,17 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
+				print(formatSyncStep(steps[steps.length - 1]));
+			}
+			// `.github/actionlint.yaml` goes with the callers that need it (#3006): `setup` writes it, and a repo that is
+			// only synced would fail `lint:code` on `cache-mode` without it.
+			for (const entry of generateActionlintFiles(entries)) {
+				steps.push(
+					await runSyncStep("local", entry.syncStep, dryRun, async () => {
+						await mkdir(dirname(join(gitRoot, entry.path)), { recursive: true });
+						await writeFile(join(gitRoot, entry.path), entry.content, "utf8");
+					})
+				);
 				print(formatSyncStep(steps[steps.length - 1]));
 			}
 			// A generated caller whose task left the config or a preset is removed (#2338). With no tasks there is nothing

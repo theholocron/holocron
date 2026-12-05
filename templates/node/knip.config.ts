@@ -16,15 +16,13 @@ const config: KnipConfig = {
 	},
 	ignoreDependencies: [
 		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
-		"@theholocron/prettier-config",
 		"@commitlint/cli",
-		"prettier",
 		"@theholocron/vitest-config",
 		"@theholocron/tsdown-config",
-		// commitlint "extends" uses string shorthand — Knip sees the bare scoped
-		// org "@theholocron" rather than "@theholocron/commitlint-config"
+		// commitlint "extends" names it as a string, which Knip does not follow
 		"@theholocron/commitlint-config",
-		"@theholocron",
+		// run by .husky/pre-commit (generated, and off until hooks are enabled), so nothing here imports it
+		"lint-staged",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import
@@ -37,6 +35,8 @@ const config: KnipConfig = {
 		// binary tools — invoked via CLI or hooks, not module imports
 		"sort-package-json",
 	],
+	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
 	ignoreExportsUsedInFile: true,
 };
 

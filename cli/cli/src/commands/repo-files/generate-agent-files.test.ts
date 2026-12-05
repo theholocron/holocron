@@ -60,6 +60,13 @@ describe("generateAgentFiles", () => {
 		]);
 	});
 
+	it("puts the block's title one level down, so the file keeps a single top-level heading (#3026)", () => {
+		const title = orgAgentsBlock()
+			.split("\n")
+			.find((line) => /^#+ theholocron/.test(line));
+		expect(title).toMatch(/^## theholocron/);
+	});
+
 	it("generates AGENTS.md with the block, and the second run is identical", async () => {
 		writeFileSync(join(root, "AGENTS.md"), "# repo\n");
 		const [entry] = await generateAgentFiles({ loaded, repoRoot: root });
