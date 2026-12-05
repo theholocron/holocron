@@ -5,7 +5,7 @@
 ## What a template keeps
 
 - `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `src/`, `docs/` (Starlight content and `docs/wiki/` seeds).
-- `holocron.config.ts`: `compose(withNode(), withTypecheck(), withDocs(), withWiki())` from `@theholocron/cli/presets` (never `@theholocron/holocron-config`), `scan:secrets` listed in `tasks`, `description: "<description>"` and `homepage: "<homepage>"`. `new repo` rewrites this file from the wizard's answers (`generateHolocronConfig()`), so the placeholders matter to the file's readers and to `package.json`, not to the rewrite.
+- `holocron.config.ts`: `compose(withNode(), withTypecheck(), withDocs(), withWiki())` from `@theholocron/cli/presets` (never `@theholocron/holocron-config`), `scan:secrets` listed in `tasks`, `description: "<description>"` and `homepage: "<homepage>"`. `new repo` keeps this file and sets only the repo-specific fields in it (`patchHolocronConfig()`, #3010), so the tasks and the rest stay; a template's config must keep one line per field (`description`, `homepage`, `repo.name`, `repo.topics`, `...preset.repo?.properties`, `...preset.providers`) or `new repo` fails naming it.
 - `README.md` (with the `holocron:description` marker block and a `holocron:template-only` block that `new repo` strips), `LICENSE`, the `AGENTS.md` text above the org block and the `CLAUDE.md` symlink (`generateAgentFiles()` never makes it and does nothing without an `AGENTS.md`).
 - Tool configs that no generator owns: ESLint, Prettier, tsdown, Vitest, knip, commitlint, Astro, semantic-release, `.gitignore` (without the managed skills and prompts blocks), `.gitattributes`, `.npmrc`, `.node-version`, `.devcontainer/`.
 

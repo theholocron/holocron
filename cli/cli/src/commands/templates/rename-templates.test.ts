@@ -1,6 +1,6 @@
 // The tests run on the Node the repo pins (26); the 22.0 floor is for consumers of the packages.
 // eslint-disable-next-line n/no-unsupported-features/node-builtins
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 /** Runs `new repo` over a copy of the real template folder; the fake `gh repo create` is the copy. */
-async function rename(type: string, options: { scope?: string }): Promise<string> {
+async function rename(type: string, options: Partial<Parameters<typeof runNew>[0]>): Promise<string> {
 	const cwd = mkdtempSync(path.join(tmpdir(), "holocron-rename-"));
 	roots.push(cwd);
 	await runNew({
@@ -44,7 +44,7 @@ async function rename(type: string, options: { scope?: string }): Promise<string
 		name: "my-repo",
 		cwd,
 		org: "acme",
-		scope: options.scope,
+		...options,
 		noVerify: true,
 		// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
 		gh: () => ({ status: 0, stdout: "true\n" }),
@@ -77,5 +77,45 @@ describe.each(types)("new repo over the %s template", (type) => {
 	it("takes --scope instead of the org", async () => {
 		const repo = await rename(type, { scope: "@widgets" });
 		expect(manifestNames(repo).every((n) => n.startsWith("@widgets/"))).toBe(true);
+	});
+});
+
+/** The `tasks: [ ... ],` block of a config: what a rewrite from the wizard's answers used to lose. */
+const tasksOf = (config: string): string => /^\ttasks: \[[\s\S]*?^\t\],$/m.exec(config)?.[0] ?? "";
+
+describe.each(types)("new repo keeps the config of the %s template", (type) => {
+	const own = path.join(templatesDir, type, "holocron.config.ts");
+
+	it.runIf(existsSync(own))("keeps its tasks and sets the new name, description and topics", async () => {
+		const repo = await rename(type, {
+			description: 'A "quoted" description',
+			homepage: "https://my-repo.example.com",
+			topics: ["one", "two"],
+			openSource: false,
+			usesExternalPackages: true,
+			vaultProvider: "1password",
+			deploymentProvider: "vercel",
+			protection: "relaxed",
+			skills: ["git-safety"],
+		});
+		const config = readFileSync(path.join(repo, "holocron.config.ts"), "utf8");
+		const before = readFileSync(own, "utf8");
+		expect(tasksOf(before)).not.toBe("");
+		expect(tasksOf(config)).toBe(tasksOf(before));
+		expect(config).toContain(`name: "acme/my-repo",`);
+		expect(config).toContain(String.raw`description: "A \"quoted\" description",`);
+		expect(config).toContain(`topics: ["one","two"],`);
+		expect(config).toContain("open_source: false,");
+		expect(config).toContain("uses_external_packages: true,");
+		expect(config).toContain(`vault: ["1password", { vault: "my-repo" }],`);
+		expect(config).toContain(`deployment: "vercel",`);
+		expect(config).toContain(`protection: "relaxed",`);
+		expect(config).toContain(`skills: ["git-safety"],`);
+	});
+
+	it.runIf(!existsSync(own))("keeps its JSON config and writes no TypeScript one", async () => {
+		const repo = await rename(type, { description: "d" });
+		expect(existsSync(path.join(repo, "holocron.config.ts"))).toBe(false);
+		expect(existsSync(path.join(repo, "holocron.config.json"))).toBe(true);
 	});
 });

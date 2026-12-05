@@ -18,7 +18,7 @@ sidebar:
 | [semantic-release](https://semantic-release.gitbook.io) | Automated releases                                     |
 | [Husky](https://typicode.github.io/husky)               | Git hooks via `@theholocron/lint-staged-config`        |
 | Astro + Starlight                                       | Docs site                                              |
-| CI/CD                                                   | Reusable workflows from `theholocron/.github`          |
+| CI/CD                                                   | Thin callers of `theholocron/holocron` at `ci-v1`      |
 
 ## Getting Started
 
