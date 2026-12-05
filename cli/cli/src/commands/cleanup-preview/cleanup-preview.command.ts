@@ -32,6 +32,7 @@ export const cleanupPreviewCommand: CommandModule<DeployArgs, CleanupPreviewArgs
 			project: argv.project,
 			...(argv.repo ? { repo: argv.repo } : {}),
 			...(argv.yes ? { yes: true } : {}),
+			...(argv.closed ? { closed: true } : {}),
 		});
 		if (report.status === "fail") {
 			process.exitCode = 1;

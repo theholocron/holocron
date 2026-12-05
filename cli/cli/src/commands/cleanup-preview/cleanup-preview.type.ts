@@ -20,6 +20,11 @@ export interface RunCleanupPreviewInput {
 	 * previews would break the live preview link, and nobody is there to confirm it.
 	 */
 	yes?: boolean;
+	/**
+	 * The caller knows the pull request is closed (the workflow runs on `closed`): skip the `source` lookup, which a
+	 * config with no `source` provider (an app's, such as Sentinel's) cannot do. The branch alias then comes from `repo`.
+	 */
+	closed?: boolean;
 	loader?: PluginLoader;
 	print?: (line: string) => void;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */

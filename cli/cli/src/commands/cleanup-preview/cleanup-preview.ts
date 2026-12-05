@@ -22,20 +22,34 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 	logger.info({ pr: input.prNumber, project: input.project }, "cleanup-preview: start");
 
 	// ── 1. Look up the PR ───────────────────────────────────────────────
-	if (!loader.has("source")) {
-		throw new Error("source capability is not configured — add a source provider to holocron.config.json");
-	}
-	const source = loader.get("source");
-	if (!source.getPullRequest) {
-		throw new Error(`${source.providerName} source provider does not support getPullRequest`);
-	}
-
 	let pr: PullRequest;
-	try {
-		pr = await source.getPullRequest(input.prNumber, input.repo);
-	} catch (err) {
-		const message = errorMessage(err);
-		throw new Error(`Failed to fetch PR #${input.prNumber}: ${message}`, { cause: err });
+	if (input.closed) {
+		// The caller (the workflow that runs when a pull request closes) says it is closed, so no lookup is needed: the
+		// config at --cwd (an app's, such as Sentinel's) often has no `source` provider, and the lookup only reads the state.
+		pr = {
+			number: input.prNumber,
+			title: "(not looked up: --closed)",
+			state: "closed",
+			merged: false,
+			branch: "n/a",
+			url: "n/a",
+		};
+	} else {
+		if (!loader.has("source")) {
+			throw new Error(
+				`source capability is not configured, so PR #${input.prNumber} cannot be looked up (project ${input.project}): add a source provider to holocron.config.json, or pass --closed when the pull request is known to be closed`
+			);
+		}
+		const source = loader.get("source");
+		if (!source.getPullRequest) {
+			throw new Error(`${source.providerName} source provider does not support getPullRequest`);
+		}
+		try {
+			pr = await source.getPullRequest(input.prNumber, input.repo);
+		} catch (err) {
+			const message = errorMessage(err);
+			throw new Error(`Failed to fetch PR #${input.prNumber}: ${message}`, { cause: err });
+		}
 	}
 
 	// Derive the branch alias from the repo name and PR number. It is the one the preview workflows use for Cloudflare

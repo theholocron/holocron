@@ -405,7 +405,7 @@ jobs:
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: deploy cleanup-preview ${{ github.event.pull_request.number }}
-          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --yes
+          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --closed --yes
 
       - name: Mark the PR's GitHub deployments inactive
         # Only after the previews are confirmed deleted (or there were none): a deployment whose preview is still live

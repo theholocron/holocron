@@ -15,6 +15,6 @@ export const cleanupPreviewEntry: MenuEntry = {
 				"Deployment project (a Cloudflare Pages project name such as theholocron-preview, or a Vercel project):",
 		},
 	],
-	skipOptions: ["project-id", "target", "files", "repo", "yes"],
+	skipOptions: ["project-id", "target", "files", "repo", "yes", "closed"],
 	supportsDryRun: true,
 };

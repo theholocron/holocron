@@ -158,6 +158,13 @@ describe("deploy cleanup-preview", () => {
 		expect("yes" in runCleanupPreview.mock.calls[1]![0]).toBe(false);
 	});
 
+	it("skips the pull request lookup only when --closed was given (#3022)", async () => {
+		await go(["deploy", "cleanup-preview", "42", "--project", "web", "--closed"]);
+		expect(runCleanupPreview.mock.calls[0]![0]).toMatchObject({ closed: true });
+		await go(["deploy", "cleanup-preview", "42", "--project", "web"]);
+		expect("closed" in runCleanupPreview.mock.calls[1]![0]).toBe(false);
+	});
+
 	it("exits 1 when the cleanup failed, and stops when --token cannot be parsed", async () => {
 		runCleanupPreview.mockResolvedValue({ status: "fail" });
 		await go(["deploy", "cleanup-preview", "42", "--project", "web"]);
