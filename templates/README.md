@@ -43,3 +43,12 @@ and checks the rename. Adding a type is one test file and one folder.
 `nextjs/` is the Next.js application template: the same shape as `node/`, plus the Next.js source (`app/`, `page/`, `src/`, `public/`), `next.config.ts`, Storybook, Cypress, Chromatic, Lighthouse and Stylelint configs and `.env.example`. Its config composes the `withNextjs` preset (React, Storybook and Vercel deployment) with docs and wiki.
 `monorepo/` adds `packages/` (a sample `package-a`) to the node shape. Its root scripts call `turbo run`, but `turbo.json` is
 not kept: `holocron sync` writes it. Its config adds `withMonorepo()` to the node composition.
+
+## The README of a template
+
+Every template's README opens (right after the description) with a `Use this template` section wrapped in
+`<!-- holocron:template-only -->` markers. It gives a new person the exact commands twice: the one command
+(`pnpm dlx @theholocron/cli new repo <type> <name>`, with what it needs and what it does) and the steps for someone who
+used GitHub's "Use this template" button, which copies the files and runs nothing. `new repo` strips the section from the
+repository it creates; the by-hand steps end with deleting it. A unit test over `templates/*/README.md`
+(`cli/cli/src/commands/templates/template-readme/`) checks every type, so a new template needs the same section.
