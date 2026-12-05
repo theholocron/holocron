@@ -45,14 +45,31 @@ const LOCAL_ESLINT_CONFIGS = [
 	"eslint.config.cjs",
 ];
 const hasLocalEslintConfig = LOCAL_ESLINT_CONFIGS.some((name) => existsSync(resolve(process.cwd(), name)));
-const eslint = !hasLocalEslintConfig && eslintConfig ? `eslint --config ${eslintConfig}` : "eslint";
-
+/**
+ * A template under `templates/` ships its own `eslint.config.*` and is not a package of this repo, so its dependencies
+ * are not installed here. ESLint 10 lints a file with the nearest config, which for those files is the template's own
+ * type-aware one, and it reports every import of an uninstalled package as unsafe `any`; stylelint is not installed
+ * here either (Sentinel runs the checks that come with it). CI does not lint templates (the root config ignores
+ * `templates/*`). These flags keep a staged template file out of the local lint the same way; Prettier still formats it
+ * and Sentinel's checks still read it. Harmless in a repo with no `templates/` folder.
+ */
+const IGNORE_TEMPLATES = "--ignore-pattern 'templates/**'";
+const eslint = `${
+	!hasLocalEslintConfig && eslintConfig ? `eslint --config ${eslintConfig}` : "eslint"
+} --no-warn-ignored ${IGNORE_TEMPLATES}`;
+/*
+ * Stylelint is a command lint-staged would spawn even when every staged file is a template's, and it is not installed
+ * in a clone that has only the shared config. So the keys below leave the repository-root `templates/` out in the glob
+ * itself (`{*.css, !(templates)/**\/*.css}`: a root-level file, or one whose first directory is not `templates`), which
+ * lets lint-staged pass the files itself, with no shell and no command string built from a file name, and runs nothing
+ * when only template files are staged. A `templates` directory deeper in the tree is still linted.
+ */
 /**
  * @see https://github.com/lint-staged/lint-staged?tab=readme-ov-file#configuration
  */
 const config = {
 	/** Fixes staged CSS files with `stylelint --fix`. */
-	"*.css": "stylelint --fix",
+	"{*.css,!(templates)/**/*.css}": "stylelint --fix",
 	/** Formats staged JavaScript files with Prettier, then lints them with ESLint. */
 	"*.{js,jsx}": [prettierWrite, eslint],
 	/** Formats staged Markdown files with Prettier. */
@@ -60,7 +77,7 @@ const config = {
 	/** Formats staged MDX files with Prettier. */
 	"*.mdx": [prettierWrite],
 	/** Fixes staged SCSS files with `stylelint --syntax=scss --fix`. */
-	"*.scss": "stylelint --syntax=scss --fix",
+	"{*.scss,!(templates)/**/*.scss}": "stylelint --syntax=scss --fix",
 	/** Formats staged TypeScript files with Prettier, then lints them with ESLint. */
 	"*.{ts,tsx}": [prettierWrite, eslint],
 	/** Sorts the keys of a staged `package.json` with `sort-package-json`. */

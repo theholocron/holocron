@@ -36,11 +36,17 @@ otherwise with ESLint's own discovery.
 
 ## What runs on staged files
 
-| File pattern   | Commands                        |
-| -------------- | ------------------------------- |
-| `*.{js,jsx}`   | `prettier --write`, `eslint`    |
-| `*.{ts,tsx}`   | `prettier --write`, `eslint`    |
-| `*.css`        | `stylelint --fix`               |
-| `*.scss`       | `stylelint --syntax=scss --fix` |
-| `*.{md,mdx}`   | `prettier --write`              |
-| `package.json` | `sort-package-json`             |
+| File pattern                      | Commands                                    |
+| --------------------------------- | ------------------------------------------- |
+| `*.{js,jsx}`                      | `prettier --write`, `eslint`                |
+| `*.{ts,tsx}`                      | `prettier --write`, `eslint`                |
+| `*.css`                           | `stylelint --fix` (see below)               |
+| `{*.scss,!(templates)/**/*.scss}` | `stylelint --syntax=scss --fix` (see below) |
+| `*.{md,mdx}`                      | `prettier --write`                          |
+| `package.json`                    | `sort-package-json`                         |
+
+ESLint skips anything under `templates/` (`--ignore-pattern 'templates/**'`) and stylelint is never given a staged
+file under the root `templates/` (the glob leaves it out, so lint-staged runs nothing for it and no command is built from a file name): a template ships its own config and has no installed dependencies in the repo that holds it, so
+linting its staged files locally fails on every import, and a run with only template CSS spawns no stylelint at all.
+Prettier still formats those files, and CI and Sentinel's checks still read them. A repo with no `templates/` folder is
+unaffected.
