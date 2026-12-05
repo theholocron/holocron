@@ -16,16 +16,33 @@ const withStorybookDeploy: Capability = {
 	],
 };
 
+// Sentinel (its App is installed on every repository) posts the three diff-only lint checks, so no Actions
+// workflow runs them; `affected` runs only the packages a pull request changes (`turbo --affected`).
+const withChecks: Capability = {
+	id: "checks",
+	requires: ["node"],
+	tasks: [
+		{ name: "lint:editorconfig", required: true, sentinel: true },
+		{ name: "lint:markdown", required: true, sentinel: true },
+		{ name: "lint:commits", required: true, sentinel: true },
+		{ name: "typecheck", required: true, with: { affected: true } },
+	],
+};
+
 const preset = compose(
 	withNode(),
 	withTypecheck(),
 	withReact({
-		test: { "run-chromatic": { projects: [{ tokenName: "PACKAGE_B", workingDir: "packages/package-b" }] } },
+		test: {
+			affected: true,
+			"run-chromatic": { projects: [{ tokenName: "PACKAGE_B", workingDir: "packages/package-b" }] },
+		},
 	}),
 	withMonorepo(),
 	withDocs(),
 	withStorybookDeploy,
-	withWiki()
+	withWiki(),
+	withChecks
 );
 
 // `holocron new repo` renames `monorepo-react-template` and fills `<description>` and `<homepage>`; `holocron sync` then

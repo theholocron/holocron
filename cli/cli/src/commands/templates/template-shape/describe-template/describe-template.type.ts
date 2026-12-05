@@ -12,4 +12,6 @@ export interface TemplateShapeOptions {
 	absent?: string[];
 	/** The template repository's name, which `new repo` renames (default `<type>-template`). */
 	slug?: string;
+	/** Whether `test:unit` and `typecheck` run with `affected: true` (default `false`; the monorepo templates do). */
+	affected?: boolean;
 }

@@ -8,6 +8,7 @@ vi.mock("node:child_process", () => ({
 import { describeTemplate } from "./template-shape/index.js";
 
 describeTemplate("monorepo-nextjs", {
+	affected: true,
 	required: [
 		"package.json",
 		"pnpm-workspace.yaml",

@@ -11,6 +11,18 @@ const withStorybookDeploy: Capability = {
 	tasks: [{ name: "deploy-docs", with: { preview: true, storybook: [{ name: "" }] } }],
 };
 
+// Sentinel (its App is installed on every repository) posts the three diff-only lint checks, so no Actions
+// workflow runs them.
+const withChecks: Capability = {
+	id: "checks",
+	requires: ["node"],
+	tasks: [
+		{ name: "lint:editorconfig", required: true, sentinel: true },
+		{ name: "lint:markdown", required: true, sentinel: true },
+		{ name: "lint:commits", required: true, sentinel: true },
+	],
+};
+
 const preset = compose(
 	withNode(),
 	withTypecheck(),
@@ -25,7 +37,8 @@ const preset = compose(
 	}),
 	withDocs(),
 	withStorybookDeploy,
-	withWiki()
+	withWiki(),
+	withChecks
 );
 
 // `holocron new repo` renames `react-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes

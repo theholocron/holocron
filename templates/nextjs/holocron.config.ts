@@ -1,14 +1,28 @@
 import { defineConfig } from "@theholocron/cli";
+import type { Capability } from "@theholocron/cli/presets";
 import { compose, withCapabilities } from "@theholocron/cli/presets";
 
 const { withDocs, withNextjs, withNode, withTypecheck, withWiki } = withCapabilities;
+
+// Sentinel (its App is installed on every repository) posts the three diff-only lint checks, so no Actions
+// workflow runs them.
+const withChecks: Capability = {
+	id: "checks",
+	requires: ["node"],
+	tasks: [
+		{ name: "lint:editorconfig", required: true, sentinel: true },
+		{ name: "lint:markdown", required: true, sentinel: true },
+		{ name: "lint:commits", required: true, sentinel: true },
+	],
+};
 
 const preset = compose(
 	withNode(),
 	withTypecheck(),
 	...withNextjs({ test: { "wait-on-url": "http://localhost:3000", "run-chromatic": true } }),
 	withDocs(),
-	withWiki()
+	withWiki(),
+	withChecks
 );
 
 // `holocron new repo` renames `nextjs-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes

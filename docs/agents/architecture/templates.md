@@ -71,3 +71,29 @@ the exact command for the type, and that the pattern `new repo` strips it with l
   formatting with the org configs. The shared packages stay in `devDependencies` (the fallback resolves them) and in
   each knip `ignoreDependencies`; `package.json` has `"prettier": "@theholocron/prettier-config"` so an editor finds
   the config. A variant other than `library` (the `cli` tsdown preset, react and Next.js vitest) stays a file.
+
+## Checks a template turns on (#3012)
+
+Every template with the node preset lists `lint:editorconfig`, `lint:markdown` and `lint:commits` with `sentinel: true`
+(Sentinel's App is installed on every repository, so no Actions workflow runs them; `required` stays on). A task listed
+again in `tasks:` after `...preset.tasks` is not an override: the manifest then holds both entries and the one without
+`sentinel` still writes its workflow. So each config adds a small inline capability, `withChecks`, last in `compose()`,
+whose tasks replace the preset's by name (`mergeByKey`). The three monorepo templates also run `typecheck` and `test:unit`
+with `with: { affected: true }` (`turbo --affected`; the option is a `with` input of the reusable workflows, not a task
+field): `monorepo` through `withChecks`, `monorepo-react` and `monorepo-nextjs` with `affected: true` in the `test` option
+of `withReact()` / `withNextjs()`, because a `test:unit` entry in `withChecks` would replace the preset's own `with`.
+`describeTemplate()` asserts both (`affected` option; the `sentinel` check applies to every `ts` template).
+
+**Left out on purpose: `validate:generated` and `validate:deps`.** Both fail on a fresh repo, so a template that listed
+them would start with a red check. After `holocron sync` on a copy of each template, `probe generated check` fails
+because `sync` does not write `.editorconfig`, `.editorconfig-checker.json`, `devmoji.config.cjs`, `.yamllint.yml`,
+`.yamlignore` or `.husky/*` (`setup` does, and needs a token: issues #3008 and #3009), and, independently, because of the
+templates' own `package.json` scripts (`test:coverage`, `test:cypress`, `test:storybook` outside the `test` suite, and
+`lint` / `test` suite names in the monorepo packages). `probe deps check` fails in all templates (`catalog:configs` that
+the check wants in `catalog:`, `packages` / `apps` catalogs, `turbo` written with a version by `sync`, an unused
+`@commitlint/types`). Add them to the templates once those are fixed; `base` would pass `validate:generated` as soon as
+#3008 and #3009 land.
+
+`new repo` also rewrites a TypeScript template's `holocron.config.ts` from the wizard's answers
+(`generateHolocronConfig()`), so these entries reach a repo made by the button on GitHub, not one made by `new repo`,
+until that rewrite keeps the template's tasks.
