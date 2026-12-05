@@ -15,7 +15,7 @@ const debugMode = "preferences.debug";
 const isDebugMode = config.get(debugMode);
 
 // set an item
-config.write(debugMode, true);
+config.set(debugMode, true);
 ```
 
 ## API
@@ -36,6 +36,6 @@ The value must be JSON serializable. Trying to set the type `undefined`, `functi
 
 Set multiple items at once.
 
-### `.edit()`
+### `.openInEditor()`
 
-Open the configuration file in your preferred `$EDITOR`;
+Open the configuration file in your preferred `$EDITOR`.

@@ -6,7 +6,10 @@ import { env } from "@/utils/env";
 // Set CLI_TEMPLATE_SENTRY_DSN in your environment (or .env) to enable telemetry.
 // Opt out at any time with CLI_TEMPLATE_NO_TELEMETRY=1.
 function isEnabled(): boolean {
-	return !env.parser.get("no_telemetry") && Boolean(env.parser.get("sentry_dsn"));
+	// Any value opts out, as documented: "0" and "false" are values, not a way to stay opted in.
+	const optOut = env.parser.get("no_telemetry");
+	if (optOut !== undefined && optOut !== null && optOut !== "") return false;
+	return Boolean(env.parser.get("sentry_dsn"));
 }
 
 export function init(version: string): void {

@@ -28,7 +28,7 @@ When you need a raw env var and have no namespace or cascade requirements, `proc
 
 #### Use `env.write()` for persisting to `.env`
 
-Reads the current `.env` file, merges the new values, and writes it back. Existing vars not in the update are preserved.
+Edits the `.env` file in place: a variable already there is replaced where it stands, a new one is added at the end, and comments, blank lines and every other variable are kept. The file is written through a temporary file and renamed, so a failed write leaves the old one as it was.
 
 ## API
 
@@ -38,7 +38,7 @@ An `EnvParser` instance from `@theholocron/env-utils` scoped to the `CLI_TEMPLAT
 
 ### `env.write(obj)`
 
-Merges `obj` into the `.env` file at `process.cwd()/.env` and writes it back.
+Merges `obj` into the `.env` file at `process.cwd()/.env` and writes it back. A name that is not a valid variable name, or a value with a line break, returns an error and writes nothing.
 
 #### obj
 

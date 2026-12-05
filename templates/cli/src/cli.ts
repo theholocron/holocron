@@ -2,7 +2,8 @@ import updateNotifier from "update-notifier";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
-import { __cmddir } from "@/const";
+import * as confCommand from "@/commands/conf";
+import * as logCommand from "@/commands/log";
 import { CLIError } from "@/errors";
 import { captureException, endSession, flush, init, startCommand } from "@/telemetry";
 import * as utils from "@/utils";
@@ -10,10 +11,6 @@ import * as utils from "@/utils";
 import pkg from "../package.json" with { type: "json" };
 
 const { parser } = utils.env;
-
-// The yargs .env() prefix must match the last (most-specific) namespace.
-// Update this if NAMESPACES in src/utils/env/env.ts changes.
-const ENV_PREFIX = "CLI_TEMPLATE";
 
 export interface CLIOptions {
 	d?: boolean;
@@ -38,9 +35,11 @@ try {
 		})
 		.scriptName("cli-template")
 		.usage("Usage: $0 <command> [options]")
-		.commandDir(__cmddir("./commands"), { extensions: ["js", "ts"] })
+		.command(confCommand as never)
+		.command(logCommand as never)
 		.demandCommand()
-		.env(ENV_PREFIX)
+		// No yargs .env(): with .strict() it turns every CLI_TEMPLATE_* variable (the Sentry DSN, the opt-out) into an
+		// unknown argument. The defaults of the options below read their variables through utils.env.parser instead.
 		.completion()
 		.recommendCommands()
 		.options({

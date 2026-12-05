@@ -23,12 +23,14 @@ export interface ConfAddReport {
 
 export function runConfAdd(input: RunConfAddInput): ConfAddReport {
 	const { name, value, print = console.log } = input;
-	const existing = config.get(name) as unknown;
+	const existing: unknown = config.get(name);
 
 	if (Array.isArray(existing)) {
-		config.set(name, Array.from(new Set([...existing, value])));
+		config.set(name, Array.from(new Set<unknown>([...(existing as unknown[]), value])));
 	} else if (existing !== null && typeof existing === "object") {
-		config.set(name, { ...(existing as Record<string, unknown>), [name]: value });
+		// A plain value has no key to go under in an object, so refuse instead of inventing one.
+		const message = `${name} holds an object; set one of its keys instead, e.g. ${name}.<key>`;
+		return { status: "fail", key: name, value: existing, message };
 	} else {
 		config.set(name, value);
 	}
@@ -65,7 +67,10 @@ export function handler(options: AddConfOpts): void {
 	log.data(FN, "arguments", options, options);
 	try {
 		const report = runConfAdd({ name: options.name, value: options.value, print: (msg) => log.success(FN, msg) });
-		if (report.status === "fail") process.exitCode = 1;
+		if (report.status === "fail") {
+			log.error(FN, report.message ?? `Could not set ${options.name}`);
+			process.exitCode = 1;
+		}
 	} catch (err) {
 		log.error(FN, err instanceof CLIError ? err.message : String(err));
 		process.exitCode = 1;

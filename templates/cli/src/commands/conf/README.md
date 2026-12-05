@@ -10,15 +10,13 @@ Run the `--help` or `-h` command to find out how to use the command.
 Usage: tsx ./src/cli.ts conf <command> [options]
 
 Commands:
-	tsx ./src/cli.ts conf add <key> <value> [options]
-	tsx ./src/cli.ts conf edit [options]
-	tsx ./src/cli.ts conf view [key] [options]
+	tsx ./src/cli.ts conf add <name> <value> [options]
+	tsx ./src/cli.ts conf view [name..] [options]
 
 Examples:
-	tsx ./src/cli.ts conf add
-	tsx ./src/cli.ts conf edit
+	tsx ./src/cli.ts conf add preferences.ignoredFolders build
 	tsx ./src/cli.ts conf view
-	tsx ./src/cli.ts conf view domains
+	tsx ./src/cli.ts conf view preferences.debug
 ```
 
 All [global options](/README.md#options) are supported as well.
@@ -27,19 +25,14 @@ All [global options](/README.md#options) are supported as well.
 
 ### Return
 
-If command is valid, it will exit with a `0` code and the file path. Otherwise, it will exit with `1` code and an error message.
+If the command is valid, it exits with `0`. Otherwise, it will exit with `1` code and an error message.
 
 ### `add`
 
-Adds a key-value pair to the configuration and returns the updated configuration.
-
-### `edit`
-
-Opens the configuration file in the default editor for editing.
+Sets `name` to `value` and prints the result. When `name` already holds an array the value is added to it (no duplicates). When it holds an object the command fails: name one of its keys instead (`preferences.debug`).
 
 ### `view`
 
 Retrieves and prints the configuration settings based on provided keys or all configurations if no keys are specified.
 
-- `options:CLIOptions` - The options containing configuration details and the keys to be retrieved.
-- @returns {Record<string, any> | Record<string, any>[]} - The requested configuration settings.
+Takes any number of names. With none, it prints the whole configuration.
