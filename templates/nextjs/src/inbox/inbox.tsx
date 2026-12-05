@@ -9,9 +9,8 @@ export interface InboxProps {
 type TaskState = "TASK_PINNED" | "TASK_INBOX" | "TASK_ARCHIVED";
 
 export function Inbox(props: InboxProps) {
-	const { error = "" } = props;
-
-	const [tasks, dispatch] = useTasks();
+	const [tasks, dispatch, status] = useTasks();
+	const error = props.error ?? status.error;
 
 	// Archive or move the task back to inbox
 	const archiveTask = (actionType: "ARCHIVE_TASK" | "INBOX_TASK", id: string) => {
@@ -54,6 +53,7 @@ export function Inbox(props: InboxProps) {
 				<h1 className="title-page">Taskbox</h1>
 			</nav>
 			<TaskList
+				loading={status.loading}
 				tasks={tasks}
 				onArchiveTask={archiveTask}
 				onTogglePinTask={togglePinTask}

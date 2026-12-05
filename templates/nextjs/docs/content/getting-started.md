@@ -19,7 +19,7 @@ This will:
 
 1. Create `theholocron/my-app` from this template on GitHub
 2. Replace all `nextjs-template` references with `my-app` throughout the repo
-3. Run `pnpm install` (including Playwright browser download)
+3. Run `pnpm install` (then `pnpm exec playwright install chromium` for the tests)
 4. Run `holocron setup` to configure branch protection, labels, workflows, and repo settings
 
 ### Manual clone
@@ -30,6 +30,7 @@ If you prefer to set things up yourself:
 git clone https://github.com/theholocron/nextjs-template.git my-project
 cd my-project
 pnpm install
+pnpm exec playwright install chromium  # the browser the Storybook tests run in
 ```
 
 ## Development

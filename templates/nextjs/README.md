@@ -77,7 +77,7 @@ GitHub copied the files and ran nothing, so do the steps `new repo` would have d
 ## Installation
 
 This repository is a workspace root — it is not published. See the
-packages under [`packages/`](./packages) for the tools it ships.
+workspace packages for the tools it ships.
 
 <!-- /holocron:installation -->
 
@@ -85,21 +85,25 @@ packages under [`packages/`](./packages) for the tools it ships.
 
 <!-- holocron:development -->
 
-| Script                | Command                                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`          | `next build --webpack`                                                                                         |
-| `pnpm dev`            | `next dev --webpack`                                                                                           |
-| `pnpm preview`        | `npx serve@latest out`                                                                                         |
-| `pnpm start`          | `next start`                                                                                                   |
-| `pnpm lint`           | `docker run -e LOG_LEVEL=DEBUG -e RUN_LOCAL=true -v .:/tmp/lint --rm ghcr.io/super-linter/super-linter:latest` |
-| `pnpm test`           | `vitest`                                                                                                       |
-| `pnpm test:coverage`  | `vitest run --project storybook --coverage`                                                                    |
-| `pnpm test:storybook` | `vitest run --project storybook --coverage`                                                                    |
-| `pnpm test:cypress`   | `cypress open`                                                                                                 |
-| `pnpm typecheck`      | `tsc --noEmit`                                                                                                 |
-| `pnpm audit`          | `knip`                                                                                                         |
+| Script                | Command                                     | Same as                  |
+| --------------------- | ------------------------------------------- | ------------------------ |
+| `pnpm test`           | `holocron run test`                         | `holocron run test`      |
+| `pnpm typecheck`      | `holocron run typecheck`                    | `holocron run typecheck` |
+| `pnpm lint`           | `holocron run lint`                         | `holocron run lint`      |
+| `pnpm build`          | `next build --webpack`                      | `holocron run build`     |
+| `pnpm dev`            | `next dev --webpack`                        | —                        |
+| `pnpm preview`        | `npx serve@latest out`                      | —                        |
+| `pnpm start`          | `npx serve@latest out`                      | —                        |
+| `pnpm test:coverage`  | `vitest run --project storybook --coverage` | —                        |
+| `pnpm test:storybook` | `vitest run --project storybook --coverage` | —                        |
+| `pnpm test:cypress`   | `cypress open`                              | —                        |
+| `pnpm run audit`      | `knip`                                      | —                        |
 
 <!-- /holocron:development -->
+
+The tests (`pnpm test`) run in Chromium, which `pnpm install` does not download. Run `pnpm exec playwright install chromium` once.
+`pnpm start` and `pnpm preview` serve the static export in `out/`; `pnpm preview` builds it with the sample's mock API (MSW) on.
+A plain `pnpm build` leaves the mocks off, so set `NEXT_PUBLIC_API_MOCKING=enabled` to ship them.
 
 ## What's Included
 

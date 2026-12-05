@@ -22,7 +22,12 @@ function authenticate(options: AuthOptions): Promise<AuthResponse> {
 	return fetch("/authenticate", {
 		method: "POST",
 		...options,
-	}).then((res) => res.json());
+	}).then((res) => {
+		if (!res.ok) {
+			throw new Error(`Authentication failed with status ${res.status}`);
+		}
+		return res.json();
+	});
 }
 
 // Define the action type for the reducer
@@ -55,7 +60,7 @@ export function useAuth(): [User | null, (credentials: Credentials) => void] {
 				dispatch({ type: "LOG_IN", user });
 			})
 			.catch((error) => {
-				console.log(error);
+				console.error(error);
 			});
 	};
 
