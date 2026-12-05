@@ -249,7 +249,7 @@ apps/` must return **nothing** (source). The CLI's
   order the installs happened to finish in. A test for a new generated file should check Prettier leaves it as it is.
   The files `setup` writes from the config alone come from `generateRepoFiles()`
   (`cli/cli/src/commands/repo-files/`), which needs no provider (the `coverage` provider's `codecov.yml` comes in through an optional `coverageConfigFiles` argument; with none it is a skipped step): `setup` writes what it returns through the
-  source, `sync` takes its workflows and `turbo.json` from the same functions, and `holocron probe generated
+  source, `sync` takes its workflows, its `config` step's files (hooks, Dependabot, lint and editor configs, #3009) and `turbo.json` from the same functions, and `holocron probe generated
 check` (`pnpm exec holocron probe generated check`, the required check `validate:generated / Check generated files`) generates them
   twice and fails on a file that differs from the committed copy. A new file `setup` writes belongs in that
   function, not in `run-setup.ts`; one that needs the provider (CODEOWNERS) stays in `run-setup.ts`. A workflow

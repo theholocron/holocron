@@ -25,7 +25,7 @@ import { syncApp } from "./sync-app.js";
 export const syncCommand: CommandModule<GlobalArgs, SyncArgs> = {
 	command: "sync [steps..]",
 	describe:
-		"Sync state from config to the provider and local files (labels, properties, teams, topics, keywords, description, homepage, readme, workflows, scripts, wiki)",
+		"Sync state from config to the provider and local files (labels, properties, teams, topics, keywords, description, homepage, readme, workflows, config, scripts, wiki)",
 	builder: (y: Argv<GlobalArgs>) =>
 		syncArgs(y)
 			.command(syncGithubCommand as never)

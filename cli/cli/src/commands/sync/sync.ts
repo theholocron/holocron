@@ -11,11 +11,13 @@ import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { PluginLoader } from "../../plugin/index.js";
+import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import {
 	generateAgentFiles,
 	generateClaudeFiles,
+	generateConfigFiles,
 	type GeneratedWorkflowFile,
 	generatePrivateDirFiles,
 	generateTurboFiles,
@@ -47,6 +49,7 @@ export const SYNC_STEPS = [
 	"homepage",
 	"readme",
 	"workflows",
+	"config",
 	"scripts",
 	"turbo",
 	"agents",
@@ -62,6 +65,7 @@ const LOCAL_STEPS = new Set<SyncStep>([
 	"homepage",
 	"readme",
 	"workflows",
+	"config",
 	"scripts",
 	"turbo",
 	"agents",
@@ -303,6 +307,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 		"homepage",
 		"readme",
 		"workflows",
+		"config",
 		"scripts",
 		"turbo",
 		"agents",
@@ -491,6 +496,46 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						print(formatSyncStep(steps[steps.length - 1]));
 					}
 				}
+			}
+		}
+
+		if (stepName === "config") {
+			// The config files `setup` writes from the config alone (git hooks, Dependabot, the lint and editor configs,
+			// the coverage provider's file): repo-wide at the checkout root, like turbo.json, from the same function.
+			if (resolvedRepoRoot !== gitRoot) {
+				steps.push({
+					capability: "local",
+					step: "sync config files",
+					status: "skip",
+					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
+				});
+				print(formatSyncStep(steps[steps.length - 1]));
+				continue;
+			}
+			const coverageFiles = coverageConfigFiles({
+				loader,
+				repoRoot: input.context.repoRoot,
+				docsCoverage: config.repoValidation?.docsCoverage,
+			});
+			for (const entry of generateConfigFiles({
+				loaded: input.loaded,
+				repoRoot: input.context.repoRoot,
+				...(coverageFiles ? { coverageConfigFiles: coverageFiles } : {}),
+				logger,
+			})) {
+				if (entry.kind === "skip") {
+					steps.push({ capability: "local", step: entry.syncStep, status: "skip", message: entry.message });
+				} else if (entry.kind === "error") {
+					steps.push({ capability: "local", step: entry.syncStep, status: "fail", message: entry.message });
+				} else {
+					steps.push(
+						await runSyncStep("local", entry.syncStep, dryRun, async () => {
+							await mkdir(dirname(join(gitRoot, entry.path)), { recursive: true });
+							await writeFile(join(gitRoot, entry.path), entry.content, "utf8");
+						})
+					);
+				}
+				print(formatSyncStep(steps[steps.length - 1]));
 			}
 		}
 
