@@ -101,6 +101,10 @@ pnpm lint          # lint all packages
 | [pnpm workspaces](https://pnpm.io/workspaces)           | Package management          |
 | [semantic-release](https://semantic-release.gitbook.io) | Automated releases          |
 
+## Wiki
+
+`fern/` holds the config of this repository's wiki (decisions, standards and specifications, written under `docs/wiki/`), so `holocron sync` and the `publish-wiki` workflow work in a new repository from the start. `new repo` renames its address after your repository; the Fern organization and the domain are the ones in `providers.wiki` of `holocron.config.ts`, so change them there if the wiki should live elsewhere.
+
 ## Releases
 
 <!-- holocron:releases -->

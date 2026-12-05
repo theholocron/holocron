@@ -37,7 +37,6 @@
     "@storybook/addon-themes": "catalog:",
     "@storybook/addon-vitest": "catalog:",
     "@storybook/nextjs-vite": "catalog:apps",
-    "@storybook/react": "catalog:apps",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@theholocron/eslint-config": "catalog:",

@@ -51,6 +51,7 @@
     "yargs": "catalog:"
   },
   "devDependencies": {
+    "@astrojs/react": "catalog:",
     "@astrojs/starlight": "catalog:",
     "@commitlint/cli": "catalog:",
     "@eslint/js": "catalog:",

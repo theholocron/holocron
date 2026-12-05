@@ -11,19 +11,21 @@ const config: KnipConfig = {
 			],
 			project: ["src/**/*.{ts,tsx,mdx}", "*.config.ts", "*.config.cjs"],
 			// standalone tool configs — not imported by project code
-			ignoreFiles: ["lighthouse.config.cjs", "stylelint.config.ts"],
+			// (devmoji.config.cjs is written by holocron sync and read by the commit hook)
+			ignoreFiles: ["devmoji.config.cjs", "lighthouse.config.cjs"],
 			// astro.config.ts is the docs build config, not an Astro workspace — disable plugin
 			astro: false,
+		},
+		docs: {
+			// astro.config.ts lives at the repo root, not here — set entry explicitly
+			entry: ["src/content.config.ts"],
 		},
 	},
 	ignoreDependencies: [
 		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
-		"@theholocron/prettier-config",
 		"@commitlint/cli",
-		"prettier",
 		// commitlint "extends" uses string shorthand
 		"@theholocron/commitlint-config",
-		"@theholocron",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import
@@ -36,7 +38,6 @@ const config: KnipConfig = {
 		// config packages loaded via config file resolution — not static imports
 		"@theholocron/lighthouse-config",
 		"@theholocron/storybook-config",
-		"@theholocron/stylelint-config",
 		// pinned as a pnpm override; not directly imported by root code
 		"@commitlint/config-conventional",
 		// storybook addon referenced as a string in main.ts addons array
@@ -46,6 +47,8 @@ const config: KnipConfig = {
 		"sort-package-json",
 		"tsc-files",
 	],
+	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
 	ignoreExportsUsedInFile: true,
 };
 

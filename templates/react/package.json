@@ -54,6 +54,7 @@
   },
   "prettier": "@theholocron/prettier-config",
   "devDependencies": {
+    "@astrojs/react": "catalog:",
     "@astrojs/starlight": "catalog:",
     "@chromatic-com/storybook": "catalog:",
     "@commitlint/cli": "catalog:",

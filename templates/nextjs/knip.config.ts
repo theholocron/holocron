@@ -15,10 +15,9 @@ const config: KnipConfig = {
 				"src/auth/use-auth.ts",
 				"src/login/login.tsx",
 			],
-			project: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "*.config.ts", "*.config.cjs"],
+			project: ["src/**/*.{ts,tsx,mdx}", "app/**/*.{ts,tsx}", "*.config.ts", "*.config.cjs"],
 			// standalone tool configs — not imported by project code
-			// .mdx files are compiled extensions — imports not followed by Knip
-			ignoreFiles: ["devmoji.config.cjs", "lighthouse.config.cjs", "**/*.mdx"],
+			ignoreFiles: ["devmoji.config.cjs", "lighthouse.config.cjs"],
 			// astro.config.ts is the docs build config, not an Astro workspace — disable plugin
 			astro: false,
 		},
@@ -28,11 +27,8 @@ const config: KnipConfig = {
 	},
 	ignoreDependencies: [
 		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
-		"@theholocron/prettier-config",
 		"@commitlint/cli",
-		"prettier",
-		// commitlint "extends" uses string shorthand — both the scoped org shorthand and the full package
-		"@theholocron",
+		// commitlint "extends" uses string shorthand
 		"@theholocron/commitlint-config",
 		// used only as a pnpm override reference, not a direct import
 		"@commitlint/config-conventional",
@@ -57,6 +53,8 @@ const config: KnipConfig = {
 		"sort-package-json",
 		"tsc-files",
 	],
+	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
 	ignoreExportsUsedInFile: true,
 };
 

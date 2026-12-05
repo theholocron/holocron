@@ -138,6 +138,10 @@ pnpm lint          # run ESLint
 | **Build**         | [tsdown](https://tsdown.dev/)                                                                | Compiles `src/cli.ts` → `dist/cli.mjs` with a Node.js shebang       |
 | **CI/CD**         | GitHub Actions + semantic-release                                                            | Automated lint, test, typecheck, and publish on push to `main`      |
 
+## Wiki
+
+`fern/` holds the config of this repository's wiki (decisions, standards and specifications, written under `docs/wiki/`), so `holocron sync` and the `publish-wiki` workflow work in a new repository from the start. `new repo` renames its address after your repository; the Fern organization and the domain are the ones in `providers.wiki` of `holocron.config.ts`, so change them there if the wiki should live elsewhere.
+
 ## Releases
 
 <!-- holocron:releases -->
