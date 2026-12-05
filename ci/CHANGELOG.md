@@ -1,3 +1,9 @@
+## [1.0.7](https://github.com/theholocron/holocron/compare/ci-v1.0.6...ci-v1.0.7) (2026-12-05)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 clean up a closed pull request's previews without a source provider ([#3042](https://github.com/theholocron/holocron/issues/3042)) ([c3beed4](https://github.com/theholocron/holocron/commit/c3beed46766239385a8d5bebfa626d51f606614f)), closes [#3022](https://github.com/theholocron/holocron/issues/3022)
+
 ## [1.0.6](https://github.com/theholocron/holocron/compare/ci-v1.0.5...ci-v1.0.6) (2026-12-05)
 
 ### Bug Fixes
