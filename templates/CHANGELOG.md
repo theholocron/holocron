@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/theholocron/holocron/compare/templates-v1.3.0...templates-v1.3.1) (2026-12-05)
+
+### Bug Fixes
+
+* **cli:** 🐛 close the live-path gaps of new repo, token off the command line ([#3011](https://github.com/theholocron/holocron/issues/3011)) ([7d39f9a](https://github.com/theholocron/holocron/commit/7d39f9a0a9f0dd613d8d5a9c2b0e9411521e4fdc)), references [#2941](https://github.com/theholocron/holocron/issues/2941)
+
 ## [1.3.0](https://github.com/theholocron/holocron/compare/templates-v1.2.1...templates-v1.3.0) (2026-12-05)
 
 ### Features
