@@ -59,7 +59,7 @@ import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
 import { readPullRequestState } from "./pull-request-state.js";
-import { createPullRequest, markReady, toPullRequest, updatePullRequest } from "./pull-requests.js";
+import { createPullRequest, markReady, mergePullRequest, toPullRequest, updatePullRequest } from "./pull-requests.js";
 import { readRepoInfo, readSecurity, toRulesetDetail } from "./read-repo.js";
 import { ensureRelaySource, inspectRelaySource } from "./relay-source.js";
 import { syncTeams } from "./teams.js";
@@ -483,6 +483,14 @@ export class GitHubSource implements Source {
 
 	async updatePullRequest(number: number, patch: PullRequestPatch, repo?: string): Promise<PullRequestResult> {
 		return updatePullRequest(this.pullClient, repo ?? this.repo, number, patch, this.orgClient ?? this.pullClient);
+	}
+
+	async mergePullRequest(
+		number: number,
+		options?: { method?: "merge" | "squash" | "rebase"; title?: string },
+		repo?: string
+	): Promise<{ merged: boolean; commit?: string; reason?: string }> {
+		return mergePullRequest(this.pullClient, repo ?? this.repo, number, options);
 	}
 
 	async markReady(number: number, repo?: string): Promise<boolean> {

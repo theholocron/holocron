@@ -206,6 +206,8 @@ export interface SourceTreeEntry {
 export interface SourceTree {
 	/** The commit the entries were read at. Hand it to {@link Source.commitFiles} as `base` to refuse a branch that moved since. */
 	commit: string;
+	/** The default branch the entries were read from. */
+	branch: string;
 	/** Every file (not folder), sorted by path. */
 	entries: SourceTreeEntry[];
 }
@@ -241,6 +243,12 @@ export interface CommitFilesInput {
 	changes: SourceChange[];
 	/** The commit {@link Source.readTree} read. When the branch has moved on from it the call fails and nothing is changed. */
 	base?: string;
+	/**
+	 * Commit on this branch instead of the default one: made from the default branch's head, or put back there when it
+	 * already exists (a leftover of an earlier run), so a pull request can carry the change past a ruleset that refuses a
+	 * direct commit. The default branch is left as it is.
+	 */
+	branch?: string;
 }
 
 /** What {@link Source.commitFiles} did. */
@@ -623,6 +631,17 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	 * @returns `true` when the pull request was a draft and now is not.
 	 */
 	markReady?(number: number, repo?: string): Promise<boolean>;
+
+	/**
+	 * Merges a pull request now. A pull request that cannot be merged yet (a required check pending, a conflict) is not an
+	 * error: it comes back `merged: false` with the provider's reason, and stays open. Optional — providers without
+	 * pull requests omit this.
+	 */
+	mergePullRequest?(
+		number: number,
+		options?: { method?: "merge" | "squash" | "rebase"; title?: string },
+		repo?: string
+	): Promise<{ merged: boolean; commit?: string; reason?: string }>;
 
 	/**
 	 * The verdict of the aggregate check (`ci / Required checks`) on a pull request's newest commit, read each time it

@@ -1293,6 +1293,7 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 		]);
 		expect(await source.readTree("theholocron/node-template")).toEqual({
 			commit: "c1",
+			branch: "main",
 			entries: [
 				{ path: "CLAUDE.md", mode: "120000", sha: "l" },
 				{ path: "a.md", mode: "100644", sha: "c" },
@@ -1306,6 +1307,23 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 		const { source, calls } = makeSource([...HEAD, { body: { sha: "t1", truncated: true, tree: [] } }]);
 		await expect(source.readTree()).rejects.toThrow(/too large/);
 		expect(calls[0]?.url).toContain(`/repos/${REPO}`);
+	});
+
+	describe("mergePullRequest", () => {
+		it("squashes by default and returns the merge commit", async () => {
+			const { source, calls } = makeSource([{ body: { sha: "m1", merged: true, message: "ok" } }]);
+			expect(await source.mergePullRequest(7, { title: "t" })).toEqual({ merged: true, commit: "m1" });
+			expect(calls[0]?.body).toEqual({ merge_method: "squash", commit_title: "t" });
+		});
+		it("reports a pull request GitHub will not merge yet instead of throwing, and passes other errors on", async () => {
+			const held = makeSource([{ status: 405, body: { message: "Required status checks are expected" } }]);
+			expect(await held.source.mergePullRequest(7)).toMatchObject({
+				merged: false,
+				reason: expect.stringContaining("Required status checks"),
+			});
+			const broken = makeSource([{ status: 500, body: { message: "boom" } }]);
+			await expect(broken.source.mergePullRequest(7)).rejects.toThrow();
+		});
 	});
 
 	describe("commitFiles", () => {
@@ -1368,6 +1386,46 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 			});
 			expect(calls[0]?.url).toContain(`/repos/${REPO}`);
 			expect(calls[4]?.body).toMatchObject({ tree: [{ path: "CLAUDE.md", mode: "120000", sha: "b1" }] });
+		});
+
+		it("commits on a branch made from the head, leaving the default branch alone", async () => {
+			const { source, calls } = makeSource([
+				...HEAD,
+				{ body: { sha: "b1", url: "u" } },
+				{ body: { sha: "t2", truncated: false, tree: [] } },
+				{ body: { sha: "c2", tree: { sha: "t2" } } },
+				{ status: 404, body: { message: "Not Found" } },
+				{ body: { ref: "refs/heads/sync/v1", object: { sha: "c1" } } },
+				{ body: { ref: "refs/heads/sync/v1", object: { sha: "c2" } } },
+			]);
+			const result = await source.commitFiles({
+				message: "m",
+				changes: [{ path: "a.md", mode: "100644", content: Buffer.from("a") }],
+				branch: "sync/v1",
+			});
+			expect(result).toEqual({ committed: true, commit: "c2" });
+			expect(calls[6]?.url).toContain("/git/ref/heads/sync/v1");
+			expect(calls[7]?.body).toEqual({ ref: "refs/heads/sync/v1", sha: "c1" });
+			expect(calls[8]?.url).toContain("/git/refs/heads/sync/v1");
+			expect(calls[8]?.body).toEqual({ sha: "c2", force: false });
+		});
+
+		it("puts a leftover branch back at the head before it commits", async () => {
+			const { source, calls } = makeSource([
+				...HEAD,
+				{ body: { sha: "b1", url: "u" } },
+				{ body: { sha: "t2", truncated: false, tree: [] } },
+				{ body: { sha: "c2", tree: { sha: "t2" } } },
+				{ body: { ref: "refs/heads/sync/v1", object: { sha: "old" } } },
+				{ body: { ref: "refs/heads/sync/v1", object: { sha: "c1" } } },
+				{ body: { ref: "refs/heads/sync/v1", object: { sha: "c2" } } },
+			]);
+			await source.commitFiles({
+				message: "m",
+				changes: [{ path: "a.md", mode: "100644", content: Buffer.from("a") }],
+				branch: "sync/v1",
+			});
+			expect(calls[7]?.body).toEqual({ sha: "c1", force: true });
 		});
 
 		it("makes no commit and calls nothing when there is nothing to change", async () => {
