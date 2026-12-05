@@ -5,7 +5,7 @@ Sample package.
 ## Installation
 
 ```bash
-npm install --save-dev @theholocron/package-a
+npm install @theholocron/package-a
 ```
 
 ## Usage
