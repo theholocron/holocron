@@ -52,6 +52,13 @@ describe("readTemplatesToken", () => {
 		expect(await readTemplatesToken(args)).toEqual({ token: "from-env" });
 		expect(read).not.toHaveBeenCalled();
 	});
+	it("gives a note when no vault provider is configured at all", async () => {
+		const { args } = input([]);
+		const none = { load: async () => {}, has: () => false } as unknown as PluginLoader;
+		const result = await readTemplatesToken({ ...args, makeLoader: () => none });
+		expect(result).toMatchObject({ note: expect.stringContaining("no vault") });
+	});
+
 	it("gives a note, never a failure, when the entry is absent, the vault cannot list or the read throws", async () => {
 		expect(await readTemplatesToken(input([{ name: "OTHER", value: "x" }]).args)).toEqual({
 			note: "theholocron/holocron - ci holds no HOLOCRON_TEMPLATES_TOKEN",
