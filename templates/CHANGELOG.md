@@ -1,3 +1,9 @@
+## [1.3.2](https://github.com/theholocron/holocron/compare/templates-v1.3.1...templates-v1.3.2) (2026-12-05)
+
+### Bug Fixes
+
+* **templates:** 🐛 new repo keeps the template's holocron.config.ts and describes the repository ([#3019](https://github.com/theholocron/holocron/issues/3019)) ([dc0d7d5](https://github.com/theholocron/holocron/commit/dc0d7d560a4c8e4c391a15913bd7ca1e85fcc2ea)), closes [#3010](https://github.com/theholocron/holocron/issues/3010)
+
 ## [1.3.1](https://github.com/theholocron/holocron/compare/templates-v1.3.0...templates-v1.3.1) (2026-12-05)
 
 ### Bug Fixes
