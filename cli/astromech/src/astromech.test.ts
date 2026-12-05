@@ -45,61 +45,58 @@ describe("createAstromech().run", () => {
 			exec,
 			print: () => {},
 		});
-		const report = astromech.run("verification.unitTests");
+		const report = astromech.run("test:unit");
 		expect(report.status).toBe("ok");
 		expect(exec).toHaveBeenCalledWith("/repo/node_modules/.bin/vitest", ["run", "--coverage"], { cwd: "/repo" });
 	});
 
 	it("forwards passthrough / dryRun / required through to the runner", () => {
 		const astromech = createAstromech({ ...fs({ "package.json": PKG }), print: () => {} });
-		const report = astromech.run("delivery.build", { dryRun: true, required: true });
+		const report = astromech.run("build", { dryRun: true, required: true });
 		expect(report.status).toBe("fail"); // no build tooling + required
 	});
 
 	it("forwards --filter to turbo", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		createAstromech({
-			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "verification.unitTests": {} } }) }),
+			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
 			print: () => {},
-		}).run("verification.unitTests", { filter: "@scope/x" });
-		expect(exec).toHaveBeenCalledWith(
-			expect.stringMatching(/turbo$/),
-			["run", "verification.unitTests", "--filter=@scope/x"],
-			{ cwd: "/repo" }
-		);
+		}).run("test:unit", { filter: "@scope/x" });
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit", "--filter=@scope/x"], {
+			cwd: "/repo",
+		});
 	});
 
 	it("forwards --affected and --base to turbo, reading the injected environment", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		createAstromech({
-			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "verification.unitTests": {} } }) }),
+			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
 			env: {},
 			print: () => {},
-		}).run("verification.unitTests", { affected: true, base: "abc" });
-		expect(exec).toHaveBeenCalledWith(
-			expect.stringMatching(/turbo$/),
-			["run", "verification.unitTests", "--affected"],
-			{ cwd: "/repo", env: { TURBO_SCM_BASE: "abc" } }
-		);
+		}).run("test:unit", { affected: true, base: "abc" });
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit", "--affected"], {
+			cwd: "/repo",
+			env: { TURBO_SCM_BASE: "abc" },
+		});
 	});
 
-	it("forwards --affected through a bare namespace and through ci", () => {
+	it("forwards --affected through a suite and through ci", () => {
 		const exec = vi.fn((_cmd: string, _args: string[], _o: { cwd: string }) => ({ exitCode: 0 }));
 		const astromech = createAstromech({
 			...fs({
 				"package.json": PKG,
 				"turbo.json": JSON.stringify({
-					tasks: { "sourceQuality.staticAnalysis": {}, "verification.unitTests": {} },
+					tasks: { "lint:code": {}, "test:unit": {} },
 				}),
 			}),
 			exec,
 			env: {},
-			config: { tasks: ["sourceQuality.staticAnalysis", { name: "verification.unitTests", required: true }] },
+			config: { tasks: ["lint:code", { name: "test:unit", required: true }] },
 			print: () => {},
 		});
-		astromech.run("sourceQuality", { affected: true, base: "abc" });
+		astromech.run("lint", { affected: true, base: "abc" });
 		astromech.ci({ affected: true, base: "abc" });
 		const affected = exec.mock.calls.filter((c) => c[1].includes("--affected"));
 		expect(affected).toHaveLength(2);
@@ -130,25 +127,19 @@ describe("createAstromech().run", () => {
 		expect(warn).toHaveBeenCalledWith(expect.objectContaining({ status: "unknown" }), expect.any(String));
 	});
 
-	it("runs every task under a bare namespace that isn't an exact task name itself", () => {
+	it("runs a suite's configured leaves, and reports an old group name as an unknown task", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
+		const lines: string[] = [];
 		const astromech = createAstromech({
 			...fs({
 				"package.json": PKG,
-				"turbo.json": JSON.stringify({
-					tasks: { "sourceQuality.staticAnalysis": {}, "sourceQuality.deadCodeAnalysis": {} },
-				}),
+				"turbo.json": JSON.stringify({ tasks: { "lint:code": {}, "lint:unused": {} } }),
 			}),
 			exec,
-			config: {
-				tasks: ["sourceQuality.staticAnalysis", "sourceQuality.deadCodeAnalysis", "verification.unitTests"],
-			},
-			print: () => {},
-			warn: (line) => warnings.push(line),
+			config: { tasks: ["lint:code", "lint:unused", "test:unit"] },
+			print: (line) => lines.push(line),
 		});
-		const warnings: string[] = [];
-		const report = astromech.run("sourceQuality");
-		expect(report).toMatchObject({
+		expect(astromech.run("lint")).toMatchObject({
 			status: "ok",
 			jobs: [
 				{ task: "lint:code", status: "ok" },
@@ -156,42 +147,41 @@ describe("createAstromech().run", () => {
 			],
 		});
 		expect(exec).toHaveBeenCalledTimes(2);
-		expect(warnings.join("\n")).toMatch(/"sourceQuality" is a deprecated group name/);
+		expect(astromech.run("sourceQuality")).toMatchObject({ status: "unknown" });
+		expect(exec).toHaveBeenCalledTimes(2);
 	});
 
-	it("forwards opts.filter through to runGroup when running a bare namespace", () => {
+	it("forwards opts.filter through to runGroup when running a suite", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		const astromech = createAstromech({
 			...fs({
 				"package.json": PKG,
-				"turbo.json": JSON.stringify({ tasks: { "sourceQuality.staticAnalysis": {} } }),
+				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
-			config: { tasks: ["sourceQuality.staticAnalysis"] },
+			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});
-		astromech.run("sourceQuality", { filter: "@scope/x" });
+		astromech.run("lint", { filter: "@scope/x" });
 		expect(exec).toHaveBeenCalledWith(
 			expect.stringMatching(/turbo$/),
-			["run", "sourceQuality.staticAnalysis", "--filter=@scope/x"],
+			["run", "lint:code", "--filter=@scope/x"],
 			expect.objectContaining({ cwd: "/repo" })
 		);
 	});
 
-	it("never lets a namespace match shadow a real exact task name", () => {
-		// "sourceQuality.staticAnalysis" is itself a real TASKS entry — must run
-		// as that one task, not be (mis)treated as a namespace with zero matches.
+	it("runs an exact task name as that one task, not as a suite", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		const astromech = createAstromech({
 			...fs({
 				"package.json": PKG,
-				"turbo.json": JSON.stringify({ tasks: { "sourceQuality.staticAnalysis": {} } }),
+				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
-			config: { tasks: ["sourceQuality.staticAnalysis"] },
+			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});
-		const report = astromech.run("sourceQuality.staticAnalysis");
+		const report = astromech.run("lint:code");
 		expect(report).not.toHaveProperty("jobs");
 		expect(report.status).toBe("ok");
 	});
@@ -202,7 +192,7 @@ describe("createAstromech().run", () => {
 		await writeFile(join(dir, "tsdown.config.ts"), ""); // real listDir → detect
 		const log = vi.spyOn(console, "log").mockImplementation(() => {});
 		try {
-			const report = createAstromech({ cwd: dir }).run("delivery.build");
+			const report = createAstromech({ cwd: dir }).run("build");
 			// real listDir finds tsdown.config.ts → tsdown → mocked spawnSync → status null → exit -1
 			expect(report.status).toBe("fail");
 			expect(spawnSync).toHaveBeenCalledWith("tsdown", [], { cwd: dir, stdio: "inherit" });
@@ -260,8 +250,8 @@ describe("createAstromech().run", () => {
 		try {
 			const report = createAstromech({
 				cwd: dir,
-				config: { tasks: ["sourceQuality.structuredDataValidation"] },
-			}).run("sourceQuality.structuredDataValidation");
+				config: { tasks: ["lint:data"] },
+			}).run("lint:data");
 			// no node_modules/.bin/yamllint, no PATH to search — tool not found, skipped
 			expect(report.status).toBe("skip");
 		} finally {
@@ -277,11 +267,7 @@ describe("createAstromech().thinCallers", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [
-					"sourceQuality.staticAnalysis",
-					"verification.unitTests",
-					{ name: "delivery.publish", with: { "run-build": false } },
-				],
+				tasks: ["lint:code", "test:unit", { name: "release", with: { "run-build": false } }],
 			},
 		});
 		const callers = astromech.thinCallers();
@@ -296,7 +282,7 @@ describe("createAstromech().thinCallers", () => {
 			// Every real registry task has a template now — use an unknown task
 			// name to exercise the "no template" branch.
 			config: {
-				tasks: [{ name: "security.codeScanning", ci: false }, "made-up.task", "sourceQuality.staticAnalysis"],
+				tasks: [{ name: "scan:code", ci: false }, "made-up.task", "lint:code"],
 			},
 		});
 		expect([...astromech.thinCallers().keys()]).toEqual(["lint:code.yml"]);
@@ -319,7 +305,7 @@ describe("createAstromech().thinCallers", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			orgContext: { org: "acme", domain: "acme.dev" },
-			config: { tasks: [{ name: "delivery.deploy", with: { docs: true, preview: true } }] },
+			config: { tasks: [{ name: "deploy", with: { docs: true, preview: true } }] },
 		});
 		const deploy = astromech.thinCallers().get("deploy.yml")!;
 		expect(deploy).toContain("pull_request:");
@@ -330,7 +316,7 @@ describe("createAstromech().thinCallers", () => {
 	it("emits no caller for a release-time deploy (with.on: release) — the release plugin runs it, not a workflow", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }] },
+			config: { tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }] },
 		});
 		expect(astromech.thinCallers().has("deploy.yml")).toBe(false);
 	});
@@ -338,17 +324,17 @@ describe("createAstromech().thinCallers", () => {
 	it("emits a plain deploy caller when preview is absent", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: [{ name: "delivery.deploy", with: { docs: true } }] },
+			config: { tasks: [{ name: "deploy", with: { docs: true } }] },
 		});
 		const deploy = astromech.thinCallers().get("deploy.yml")!;
 		expect(deploy).not.toContain("pull_request:");
 		expect(deploy).toContain("- docs/**");
 	});
 
-	it("emits the delivery.previewCheck caller, triggered by deployment_status (not push/pull_request)", () => {
+	it("emits the check-preview caller, triggered by deployment_status (not push/pull_request)", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: ["delivery.previewCheck"] },
+			config: { tasks: ["check-preview"] },
 		});
 		const previewCheck = astromech.thinCallers().get("check-preview.yml")!;
 		expect(previewCheck).toContain("deployment_status:");
@@ -365,10 +351,10 @@ describe("createAstromech().thinCallers", () => {
 		expect(previewCheck).toContain("sha: ${{ github.event.deployment.sha }}");
 	});
 
-	it("merges a monorepo package's cwd into the delivery.previewCheck caller's existing with: block", () => {
+	it("merges a monorepo package's cwd into the check-preview caller's existing with: block", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: [{ name: "delivery.previewCheck", with: { cwd: "apps/sentinel" } }] },
+			config: { tasks: [{ name: "check-preview", with: { cwd: "apps/sentinel" } }] },
 		});
 		const previewCheck = astromech.thinCallers().get("check-preview.yml")!;
 		expect(previewCheck).toContain("cwd: apps/sentinel");
@@ -376,22 +362,22 @@ describe("createAstromech().thinCallers", () => {
 		expect(previewCheck).toContain("preview-url: ${{ github.event.deployment_status.environment_url }}");
 	});
 
-	it("knowledge.docs implies the docs: true shorthand — a repo never has to spell it out", () => {
+	it("deploy-docs implies the docs: true shorthand — a repo never has to spell it out", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			orgContext: { org: "acme", domain: "acme.dev" },
-			config: { tasks: [{ name: "knowledge.docs", with: { preview: true } }] },
+			config: { tasks: [{ name: "deploy-docs", with: { preview: true } }] },
 		});
 		const docs = astromech.thinCallers().get("deploy-docs.yml")!;
 		expect(docs).toContain("- docs/**");
 		expect(docs).toContain("cloudflare-project: acme-preview");
 	});
 
-	it("knowledge.components implies the storybook: […] shorthand — a repo never has to spell it out", () => {
+	it("deploy-components implies the storybook: […] shorthand — a repo never has to spell it out", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			orgContext: { org: "acme", domain: "acme.dev" },
-			config: { tasks: [{ name: "knowledge.components", with: { preview: true } }] },
+			config: { tasks: [{ name: "deploy-components", with: { preview: true } }] },
 		});
 		const components = astromech.thinCallers().get("deploy-components.yml")!;
 		expect(components).toContain("- src/**");
@@ -406,7 +392,7 @@ describe("createAstromech().thinCallers", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [{ name: "verification.unitTests", with: { "run-unit": false, "run-storybook": false } }],
+				tasks: [{ name: "test:unit", with: { "run-unit": false, "run-storybook": false } }],
 			},
 		});
 		expect(() => astromech.thinCallers()).toThrow(/at least one of "run-unit" or "run-storybook"/);
@@ -415,7 +401,7 @@ describe("createAstromech().thinCallers", () => {
 	it("does not throw when the unit-tests caller keeps run-unit enabled", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: [{ name: "verification.unitTests", with: { "run-unit": true, "run-storybook": false } }] },
+			config: { tasks: [{ name: "test:unit", with: { "run-unit": true, "run-storybook": false } }] },
 		});
 		expect(() => astromech.thinCallers()).not.toThrow();
 	});
@@ -426,53 +412,48 @@ describe("createAstromech().packageScripts", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [
-					"sourceQuality.staticAnalysis",
-					"verification.unitTests",
-					"verification.typeSafety",
-					"delivery.build",
-				],
+				tasks: ["lint:code", "test:unit", "typecheck", "build"],
 			},
 		});
 		expect(astromech.packageScripts()).toEqual({
 			holocron: "holocron",
-			"sourceQuality.staticAnalysis": "holocron run sourceQuality.staticAnalysis --",
-			"verification.unitTests": "holocron run verification.unitTests --",
-			"verification.typeSafety": "holocron run verification.typeSafety --",
-			"delivery.build": "holocron run delivery.build --",
+			"lint:code": "holocron run lint code --",
+			lint: "holocron run lint --",
+			"test:unit": "holocron run test unit --",
+			test: "holocron run test --",
+			typecheck: "holocron run typecheck --",
+			build: "holocron run build --",
 		});
 	});
 
-	it("skips local: false and genuinely local:null tasks (delivery.publish — semantic-release runs entirely in CI, not through `holocron run`); still includes a linterGroup task whose own `local` is null", () => {
+	it("skips local: false and genuinely local:null tasks (release — semantic-release runs entirely in CI, not through `holocron run`); still includes a linterGroup task whose own `local` is null", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [
-					{ name: "verification.unitTests", local: false },
-					"delivery.publish",
-					"sourceQuality.staticAnalysis",
-				],
+				tasks: [{ name: "test:unit", local: false }, "release", "lint:code"],
 			},
 		});
 		expect(astromech.packageScripts()).toEqual({
 			holocron: "holocron",
-			"sourceQuality.staticAnalysis": "holocron run sourceQuality.staticAnalysis --",
+			"lint:code": "holocron run lint code --",
+			lint: "holocron run lint --",
 		});
 	});
 
 	it("skips a genuinely local: null task (no linterGroup)", () => {
-		const astromech = createAstromech({ cwd: "/repo", config: { tasks: ["security.codeScanning"] } });
+		const astromech = createAstromech({ cwd: "/repo", config: { tasks: ["scan:code"] } });
 		expect(astromech.packageScripts()).toEqual({ holocron: "holocron" });
 	});
 
 	it("honours a custom holocronScript", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: ["verification.unitTests"], holocronScript: "node packages/cli/dist/cli.mjs" },
+			config: { tasks: ["test:unit"], holocronScript: "node packages/cli/dist/cli.mjs" },
 		});
 		expect(astromech.packageScripts()).toEqual({
 			holocron: "node packages/cli/dist/cli.mjs",
-			"verification.unitTests": "holocron run verification.unitTests --",
+			"test:unit": "holocron run test unit --",
+			test: "holocron run test --",
 		});
 	});
 
@@ -484,7 +465,7 @@ describe("createAstromech().packageScripts", () => {
 		expect(
 			createAstromech({
 				cwd: "/repo",
-				config: { tasks: ["verification.unitTests"], syncScripts: false },
+				config: { tasks: ["test:unit"], syncScripts: false },
 			}).packageScripts()
 		).toEqual({});
 	});
@@ -493,15 +474,14 @@ describe("createAstromech().packageScripts", () => {
 		expect(
 			createAstromech({
 				cwd: "/repo",
-				config: { tasks: ["verification.unitTests"], hooks: true },
+				config: { tasks: ["test:unit"], hooks: true },
 			}).packageScripts()
 		).toMatchObject({ prepare: "husky" });
 	});
 
 	it("adds prepare: husky when hooks.prePush is not disabled", () => {
 		expect(
-			createAstromech({ cwd: "/repo", config: { tasks: ["verification.unitTests"], hooks: {} } }).packageScripts()
-				.prepare
+			createAstromech({ cwd: "/repo", config: { tasks: ["test:unit"], hooks: {} } }).packageScripts().prepare
 		).toBe("husky");
 	});
 
@@ -509,17 +489,17 @@ describe("createAstromech().packageScripts", () => {
 		expect(
 			createAstromech({
 				cwd: "/repo",
-				config: { tasks: ["verification.unitTests"], hooks: false },
+				config: { tasks: ["test:unit"], hooks: false },
 			}).packageScripts().prepare
 		).toBeUndefined();
 		expect(
 			createAstromech({
 				cwd: "/repo",
-				config: { tasks: ["verification.unitTests"], hooks: { prePush: false } },
+				config: { tasks: ["test:unit"], hooks: { prePush: false } },
 			}).packageScripts().prepare
 		).toBeUndefined();
 		expect(
-			createAstromech({ cwd: "/repo", config: { tasks: ["verification.unitTests"] } }).packageScripts().prepare
+			createAstromech({ cwd: "/repo", config: { tasks: ["test:unit"] } }).packageScripts().prepare
 		).toBeUndefined();
 	});
 });
@@ -529,28 +509,28 @@ describe("createAstromech().runnableTasks", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: ["sourceQuality.staticAnalysis", "verification.unitTests", { name: "delivery.publish" }],
+				tasks: ["lint:code", "test:unit", { name: "release" }],
 			},
 		});
-		expect(astromech.runnableTasks()).toEqual(["sourceQuality.staticAnalysis", "verification.unitTests"]);
+		expect(astromech.runnableTasks()).toEqual(["lint:code", "test:unit"]);
 	});
 
 	it("skips local: false and genuinely local: null tasks, same filter as packageScripts()", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [{ name: "verification.unitTests", local: false }, "security.codeScanning", "delivery.build"],
+				tasks: [{ name: "test:unit", local: false }, "scan:code", "build"],
 			},
 		});
-		expect(astromech.runnableTasks()).toEqual(["delivery.build"]);
+		expect(astromech.runnableTasks()).toEqual(["build"]);
 	});
 
 	it("is unaffected by syncScripts: false — the exact gap that silently emptied the picker live", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",
-			config: { tasks: ["verification.unitTests"], syncScripts: false },
+			config: { tasks: ["test:unit"], syncScripts: false },
 		});
-		expect(astromech.runnableTasks()).toEqual(["verification.unitTests"]);
+		expect(astromech.runnableTasks()).toEqual(["test:unit"]);
 	});
 
 	it("returns [] with no config", () => {
@@ -564,7 +544,7 @@ describe("createAstromech().reusableTemplates", () => {
 			await import("./generators/github-action-reusable-workflows/github-action-reusable-workflows.js");
 		const viaFactory = createAstromech({ cwd: "/repo" }).reusableTemplates();
 		expect([...viaFactory.entries()]).toEqual([...reusableTemplates().entries()]);
-		expect(viaFactory.has(".github/workflows/verification.typeSafety.yml")).toBe(true);
+		expect(viaFactory.has(".github/workflows/typecheck.yml")).toBe(true);
 	});
 });
 
@@ -577,11 +557,7 @@ describe("createAstromech().requiredChecks", () => {
 		const checks = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [
-					{ name: "sourceQuality.staticAnalysis", required: true },
-					{ name: "verification.unitTests", required: true },
-					"verification.typeSafety",
-				],
+				tasks: [{ name: "lint:code", required: true }, { name: "test:unit", required: true }, "typecheck"],
 				extraRequiredChecks: ["codecov/patch"],
 			},
 		}).requiredChecks(false);
@@ -607,7 +583,7 @@ describe("createAstromech().aggregateCaller", () => {
 		const caller = createAstromech({
 			cwd: "/repo",
 			config: {
-				tasks: [{ name: "verification.typeSafety", required: true }],
+				tasks: [{ name: "typecheck", required: true }],
 				extraRequiredChecks: ["codecov/patch"],
 			},
 		}).aggregateCaller();
@@ -690,46 +666,46 @@ describe("createAstromech().turboConfig", () => {
 
 	it("returns the generated turbo.json for a manifest with fan-out-eligible tasks", async () => {
 		const { turboConfig } = await import("./generators/turbo/turbo.js");
-		const config = { tasks: ["verification.typeSafety", "verification.unitTests"] };
+		const config = { tasks: ["typecheck", "test:unit"] };
 		const viaFactory = createAstromech({ cwd: "/repo", config }).turboConfig();
 		expect(viaFactory).toEqual(turboConfig(config));
-		expect(viaFactory).toContain("verification.typeSafety");
+		expect(viaFactory).toContain("typecheck");
 	});
 });
 
 describe("createAstromech().ensureRootWorkspaceMember", () => {
 	it("delegates to the bare ensureRootWorkspaceMember(), deriving taskNames from config.tasks (#692)", async () => {
 		const { ensureRootWorkspaceMember } = await import("./generators/turbo/turbo.js");
-		const config = { tasks: ["delivery.build"] };
+		const config = { tasks: ["build"] };
 		const yaml = 'packages:\n  - "docs"\n';
 		const viaFactory = createAstromech({ cwd: "/repo", config }).ensureRootWorkspaceMember(yaml, {
-			"delivery.build": "tsdown",
+			build: "tsdown",
 		});
-		expect(viaFactory).toEqual(ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]));
+		expect(viaFactory).toEqual(ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]));
 		expect(viaFactory.changed).toBe(true);
 	});
 
 	it("excludes tasks marked local: false from the derived taskNames — a CI-only task can't need a local workspace member", () => {
-		const config = { tasks: [{ name: "delivery.build", local: false as const }] };
+		const config = { tasks: [{ name: "build", local: false as const }] };
 		const yaml = 'packages:\n  - "docs"\n';
 		const result = createAstromech({ cwd: "/repo", config }).ensureRootWorkspaceMember(yaml, {
-			"delivery.build": "tsdown",
+			build: "tsdown",
 		});
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
 	it("is a no-op with no config at all", () => {
 		const result = createAstromech({ cwd: "/repo" }).ensureRootWorkspaceMember('packages:\n  - "docs"\n', {
-			"delivery.build": "tsdown",
+			build: "tsdown",
 		});
 		expect(result.changed).toBe(false);
 	});
 
 	it("treats a pre-existing holocron run <task> -- wrapper as not directly buildable (#846)", () => {
-		const config = { tasks: ["verification.typeSafety"] };
+		const config = { tasks: ["typecheck"] };
 		const yaml = 'packages:\n  - "packages/*"\n';
 		const result = createAstromech({ cwd: "/repo", config }).ensureRootWorkspaceMember(yaml, {
-			"verification.typeSafety": "holocron run verification.typeSafety --",
+			typecheck: "holocron run typecheck --",
 		});
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
@@ -756,14 +732,14 @@ describe("createAstromech().ci", () => {
 	it("runs the required tasks", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		const report = createAstromech({
-			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "verification.typeSafety": {} } }) }),
+			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { typecheck: {} } }) }),
 			exec,
 			print: () => {},
-			config: { tasks: [{ name: "verification.typeSafety", required: true }] },
+			config: { tasks: [{ name: "typecheck", required: true }] },
 		}).ci();
 		expect(report.status).toBe("ok");
 		expect(report.jobs.map((j) => j.task)).toEqual(["typecheck"]);
-		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "verification.typeSafety"], {
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "typecheck"], {
 			cwd: "/repo",
 		});
 	});

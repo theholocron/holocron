@@ -353,7 +353,7 @@ describe("generatedProbes", () => {
 			]);
 		});
 
-		it("fails for a package script that breaks a rule and only says so for a deprecated name", async () => {
+		it("fails for a package script that breaks a rule", async () => {
 			workspace(
 				{
 					build: "turbo run build",
@@ -363,15 +363,11 @@ describe("generatedProbes", () => {
 					lint: "turbo run lint",
 					"test:unit": "turbo run test:unit",
 				},
-				{ test: "vitest", "verification.unitTests": "vitest run" }
+				{ test: "vitest", "test:unit": "vitest run" }
 			);
 			const rows = await run(entries, entries, { tasks, holocronScript: "holocron" });
 			expect(rows).toEqual([
 				{ status: "fail", label: expect.stringMatching(/^utils\/a\/package\.json: "test" is a suite/) },
-				{
-					status: "info",
-					label: "deprecated task names still used as scripts in 1 package.json file(s), for example utils/a/package.json (verification.unitTests): rename them to flat ids",
-				},
 			]);
 		});
 

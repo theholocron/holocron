@@ -18,7 +18,7 @@ describe("requiredChecks", () => {
 		expect(
 			requiredChecks(
 				{
-					tasks: [{ name: "verification.typeSafety", required: true }],
+					tasks: [{ name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch", "Generated files / Check"],
 				},
 				true
@@ -30,7 +30,7 @@ describe("requiredChecks", () => {
 		expect(
 			requiredChecks(
 				{
-					tasks: [{ name: "verification.typeSafety", required: true }],
+					tasks: [{ name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch"],
 				},
 				false

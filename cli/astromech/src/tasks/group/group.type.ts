@@ -18,7 +18,7 @@ export interface GroupOptions {
 export interface GroupMember {
 	/** Flat id, e.g. `"lint:code"`. */
 	task: string;
-	/** Args the task is run with (`--check` for `format` when an old name asked for it). */
+	/** Args the task is run with (`--check` for `format`). */
 	passthrough?: string[];
 }
 
@@ -44,7 +44,7 @@ export interface GroupReport {
 
 export interface GroupInput extends RunDeps, GroupOptions {
 	cwd: string;
-	/** What was asked for, as typed: `"test"`, `"sourceQuality"`. */
+	/** What was asked for, as typed: `"test"`, `"lint"`. */
 	label: string;
 	/** The tasks to run, in order. */
 	members: GroupMember[];

@@ -11,7 +11,7 @@ import type { DeployOnReleaseOptions } from "./deploy-on-release.type.js";
 import { fakeClock, fakeRun, FILES, TREE, VERSION } from "./test-fixtures.js";
 
 const APP_DEPLOY: TasksConfig = {
-	tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }],
+	tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }],
 };
 
 const OPTIONS = { cwd: "/repo", channel: "alpha", from: "old", to: "new" };
@@ -58,33 +58,6 @@ describe("deployOnRelease", () => {
 		});
 	});
 
-	it("runs a package's old delivery.deploy script when that is the one it has", async () => {
-		const run = fakeRun();
-		const files: Record<string, unknown> = {
-			...FILES,
-			"/repo/packages/app/package.json": {
-				...(FILES["/repo/packages/app/package.json"] as object),
-				scripts: { "delivery.deploy": "x" },
-			},
-		};
-		const report = await deployOnRelease(
-			{ ...OPTIONS, print: () => {} },
-			{
-				run,
-				...TREE,
-				readJson: (path) => (path in files ? files[path] : TREE.readJson(path)),
-				...fakeClock(),
-				loadTasks: () => Promise.resolve(APP_DEPLOY),
-			}
-		);
-		expect(report.status).toBe("ok");
-		expect(run).toHaveBeenCalledWith(
-			"pnpm",
-			["--filter", "@theholocron/app", "run", "delivery.deploy"],
-			expect.anything()
-		);
-	});
-
 	it("skips, without failing, when no package declares a release-time deploy", async () => {
 		const run = fakeRun();
 
@@ -92,7 +65,7 @@ describe("deployOnRelease", () => {
 
 		expect(report).toEqual({ status: "skip", results: [] });
 		expect(run).not.toHaveBeenCalled();
-		expect(lines).toEqual(["No package declares a release-time delivery.deploy (with.on: release)."]);
+		expect(lines).toEqual(["No package declares a release-time deploy (with.on: release)."]);
 	});
 
 	it("waits for npm to serve the workspace dependencies' versions before deploying", async () => {
@@ -152,7 +125,7 @@ describe("deployOnRelease", () => {
 		const run = fakeRun({ changed: ["docs/x.md"] });
 		const manifests = {
 			"/repo/packages/app": {
-				tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "beta", paths: ["docs/"] } }],
+				tasks: [{ name: "deploy", with: { on: "release", channel: "beta", paths: ["docs/"] } }],
 			},
 		};
 
@@ -173,7 +146,7 @@ describe("deployOnRelease", () => {
 
 	it("deploys a stable release (empty channel) for a task that sets no channel, since main is the default", async () => {
 		const run = fakeRun();
-		const manifests = { "/repo/packages/app": { tasks: [{ name: "delivery.deploy", with: { on: "release" } }] } };
+		const manifests = { "/repo/packages/app": { tasks: [{ name: "deploy", with: { on: "release" } }] } };
 
 		const { report } = await deploy(run, { channel: "" }, manifests);
 
@@ -298,7 +271,7 @@ describe("deployOnRelease", () => {
 			"/repo/packages/site/package.json": { name: "@theholocron/site", version: "1.0.0" },
 		};
 		const manifest: TasksConfig = {
-			tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }],
+			tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }],
 		};
 		const lines: string[] = [];
 
@@ -331,7 +304,7 @@ describe("deployOnRelease", () => {
 			"/repo/packages/site/package.json": { name: "@theholocron/site", version: "1.0.0" },
 		};
 		const manifest: TasksConfig = {
-			tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }],
+			tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }],
 		};
 
 		const report = await deployOnRelease(
@@ -506,7 +479,7 @@ describe("deployOnRelease on a real repo", () => {
 		writeFileSync(join(repo, "packages", "app", "package.json"), '{"name":"@x/app","version":"1.0.0"}');
 		writeFileSync(
 			join(repo, "packages", "app", "holocron.config.json"),
-			JSON.stringify({ tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }] })
+			JSON.stringify({ tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }] })
 		);
 		git("init", "-q", "--template=");
 		git("config", "user.email", "t@example.com");

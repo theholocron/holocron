@@ -81,10 +81,10 @@ describe("localize", () => {
 	});
 
 	it("reads the home it is given, so a reference at the frozen home is left alone by default", () => {
-		const text = "uses: theholocron/.github/.github/workflows/verification.unitTests.yml@main";
+		const text = "uses: theholocron/.github/.github/workflows/test-unit.yml@main";
 		expect(localize(text)).toBe(text);
 		expect(localize(text, { workflows: `${DOT_GITHUB_REPO}/.github/workflows`, actions: "", ref: "main" })).toBe(
-			"uses: ./.github/workflows/verification.unitTests.yml"
+			"uses: ./.github/workflows/test-unit.yml"
 		);
 	});
 

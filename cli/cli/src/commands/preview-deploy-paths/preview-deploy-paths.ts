@@ -15,7 +15,7 @@ function tryRealpath(path: string): string {
 }
 
 /**
- * `delivery.previewDeploy`'s package directory plus its `workspace:*`
+ * `deploy-preview`'s package directory plus its `workspace:*`
  * dependencies' directories (holocron#1023) — the reusable workflow's
  * `paths` input, so a PR touching only an unrelated package in the
  * monorepo skips the actual deploy work instead of spinning up a Vercel
@@ -35,7 +35,7 @@ export function resolvePreviewDeployPaths(gitRoot: string, cwdValue: string | un
 }
 
 /**
- * Returns `tasks` unchanged unless it has a `delivery.previewDeploy` entry
+ * Returns `tasks` unchanged unless it has a `deploy-preview` entry
  * with a non-root `with.cwd` and no `with.paths` of its own -- in which
  * case that one entry gets an auto-computed `paths` (see
  * {@link resolvePreviewDeployPaths}), added without mutating the input.

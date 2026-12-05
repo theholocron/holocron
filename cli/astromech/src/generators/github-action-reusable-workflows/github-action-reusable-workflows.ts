@@ -14,13 +14,11 @@
 
 import { ACTIONS, workflowFile, WORKFLOWS } from "@theholocron/ci";
 
-import { flatFile, legacyFile } from "../../vocabulary/index.js";
 import { CI_TARGET } from "../ci-ref/index.js";
 import { WORKFLOW_TEMPLATES, workflowTriggers } from "../github-action-thin-callers/index.js";
 
 /**
- * The workflows by task id (`test:unit`): a hosting repo writes one as `.github/workflows/<workflowFile(id)>` and
- * `theholocron/.github` holds the frozen copy under its old name ({@link legacyFile}).
+ * The workflows by task id (`test:unit`): a hosting repo writes one as `.github/workflows/<workflowFile(id)>`.
  */
 export const REUSABLE_WORKFLOWS: Record<string, string> = WORKFLOWS;
 
@@ -39,12 +37,9 @@ export function hostedReusableWorkflows(): Map<string, string> {
 	);
 }
 
-/**
- * The path in `theholocron/.github` of the reusable workflow `id`: the old file name, because the frozen copies live
- * there under it.
- */
+/** The path in `theholocron/.github` of the reusable workflow `id`. */
 function remotePath(id: string): string {
-	return `.github/workflows/${legacyFile(workflowFile(id))}`;
+	return `.github/workflows/${workflowFile(id)}`;
 }
 
 /** Composite actions → `.github/actions/<name>/action.yml` (key includes `/action`). */
@@ -142,7 +137,7 @@ export function stampDeprecated(content: string, path: string): string {
 	const workflow = /^\.github\/workflows\/([^/]+\.yml)$/.exec(path);
 	const replacement = action
 		? `${CI_TARGET.actions}/${action[1]}@${CI_TARGET.ref}`
-		: `${CI_TARGET.workflows}/${flatFile(workflow?.[1] ?? path)}@${CI_TARGET.ref}`;
+		: `${CI_TARGET.workflows}/${workflow?.[1] ?? path}@${CI_TARGET.ref}`;
 	const notice = [
 		DEPRECATED,
 		`# This file no longer changes. It moved to theholocron/holocron; use ${replacement}.`,

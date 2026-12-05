@@ -10,7 +10,7 @@ const configOf = (extra: Record<string, unknown>) => resolveConfig({ name: "demo
 
 const preview = (domain: string | undefined) =>
 	configOf({
-		tasks: [{ name: "delivery.deploy", with: { preview: { project: "pv", ...(domain ? { domain } : {}) } } }],
+		tasks: [{ name: "deploy", with: { preview: { project: "pv", ...(domain ? { domain } : {}) } } }],
 	});
 
 const CLOUDFLARE = { providerName: "cloudflare" };

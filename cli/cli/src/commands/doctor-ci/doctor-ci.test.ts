@@ -118,13 +118,10 @@ describe("tasksRow", () => {
 		expect(tasksRow(["test:unit", "build"])).toMatchObject({ status: "ok", detail: "2 of 2 use flat ids" });
 	});
 
-	it("names the replacement of a deprecated alias, and every successor of one that splits", () => {
-		const row = tasksRow(["delivery.build", "build", "sourceQuality.formatting", "constructor"]);
+	it("names an entry that is no task id, an old dotted name among them", () => {
+		const row = tasksRow(["build", "sourceQuality.formatting", "constructor"]);
 		expect(row.status).toBe("fail");
-		expect(row.problems).toEqual([
-			"delivery.build: a deprecated alias; use build",
-			"sourceQuality.formatting: a deprecated alias; use lint:editorconfig, lint:markdown, format",
-		]);
+		expect(row.problems).toEqual(["sourceQuality.formatting: not a task id", "constructor: not a task id"]);
 	});
 });
 
@@ -180,7 +177,7 @@ describe("callerProblems", () => {
 		]);
 	});
 
-	it("reports an old caller file with the flat name that replaces it, once", () => {
+	it("leaves a caller still named for an old task alone: it is not for a known task", () => {
 		const callers = [
 			caller("ci.verification.unitTests.yml", {
 				name: "Verification",
@@ -191,13 +188,10 @@ describe("callerProblems", () => {
 				jobs: [{ id: "f", name: "F", uses: "./x.yml" }],
 			}),
 		];
-		expect(callerProblems(callers)).toEqual([
-			"ci.verification.unitTests.yml: an old caller name; the flat name is ci.test-unit.yml",
-			"sourceQuality.formatting.yml: an old caller name; the flat name is lint-editorconfig.yml, lint-markdown.yml",
-		]);
+		expect(callerProblems(callers)).toEqual([]);
 	});
 
-	it("does not call a caller an old name when the old hyphen id has the same flat file (measure-docs, #2070)", () => {
+	it("names a caller whose workflow and job are not named for its id, for the hyphen id measure-bundle (#2070)", () => {
 		const callers = [
 			caller("ci.measure-docs.yml", flat("measure:docs")),
 			caller("ci.measure-bundle.yml", {
@@ -226,9 +220,11 @@ describe("callersRow", () => {
 			status: "ok",
 			detail: "1 of 1 named for their id",
 		});
-		const row = callersRow([caller("ci.delivery.build.yml", flat("build"))]);
+		const row = callersRow([
+			caller("ci.build.yml", { name: "Delivery", jobs: [{ id: "build", name: "build", uses: "./x.yml" }] }),
+		]);
 		expect(row.status).toBe("fail");
-		expect(row.problems).toEqual(["ci.delivery.build.yml: an old caller name; the flat name is ci.build.yml"]);
+		expect(row.problems).toEqual(['ci.build.yml: workflow name "Delivery", expected build']);
 	});
 });
 
@@ -346,13 +342,13 @@ describe("runDoctorCi", () => {
 		]);
 	});
 
-	it("fails on a repo with old caller names and deprecated aliases", async () => {
+	it("fails on a repo with an old task name and a caller with an old workflow name", async () => {
 		const old = [
 			{
-				file: "delivery.build.yml",
+				file: "build.yml",
 				text: text({
 					name: "Delivery",
-					jobs: [{ id: "build", name: "Build", uses: `${LEGACY_HOME}/delivery.build.yml@main` }],
+					jobs: [{ id: "build", name: "Build", uses: `${LEGACY_HOME}/build.yml@main` }],
 				}),
 			},
 		];
@@ -364,8 +360,8 @@ describe("runDoctorCi", () => {
 			"aggregate:skip",
 			"home:ok",
 		]);
-		expect(lines.join("\n")).toContain("delivery.build: a deprecated alias; use build");
-		expect(lines.join("\n")).toContain("delivery.build.yml: an old caller name; the flat name is build.yml");
+		expect(lines.join("\n")).toContain("delivery.build: not a task id");
+		expect(lines.join("\n")).toContain('build.yml: workflow name "Delivery", expected build');
 	});
 
 	it("skips the rows that need callers, and still passes, when there is nothing to read", async () => {

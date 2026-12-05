@@ -541,7 +541,7 @@ describe("doctor repo — labels and teams", () => {
 describe("doctor repo — the ci pin", () => {
 	const RULESET = { id: 7, name: "holocron-default-branch", enforcement: "active" as const };
 	const withPin = (ci?: Record<string, unknown>) =>
-		loadedWith({ tasks: ["verification.unitTests"], repo: { protection: "strict" }, ...(ci ? { ci } : {}) });
+		loadedWith({ tasks: ["test:unit"], repo: { protection: "strict" }, ...(ci ? { ci } : {}) });
 	const sourceWith = (requiredCheckSources?: Record<string, number>) => ({
 		listLabels: async () => labels(),
 		getSecurity: async () => ALL_ON,
@@ -625,7 +625,7 @@ describe("doctor repo — branch protection", () => {
 	const RULESET = { id: 7, name: "holocron-default-branch", enforcement: "active" as const };
 	const base = { listLabels: async () => labels(), getSecurity: async () => ALL_ON };
 	const strict = loadedWith({
-		tasks: ["verification.unitTests"],
+		tasks: ["test:unit"],
 		extraRequiredChecks: ["Extra / Check"],
 		repo: { protection: "strict" },
 	});
@@ -723,7 +723,7 @@ describe("doctor repo — branch protection", () => {
 	it("compares the ruleset with the list the repo writes down, and with nothing derived", async () => {
 		const loaded = loadedWith({
 			providers: { source: "github" },
-			tasks: ["verification.unitTests"],
+			tasks: ["test:unit"],
 			repo: { protection: "strict", requiredChecks: ["typecheck / Run typecheck", "format / Run prettier"] },
 		});
 		const importer = vi.fn(async () => {
@@ -760,7 +760,7 @@ describe("doctor repo — branch protection", () => {
 	it("requires the statuses a loaded coverage provider says are required", async () => {
 		const loaded = loadedWith({
 			providers: { source: "github", coverage: "codecov" },
-			tasks: ["verification.unitTests"],
+			tasks: ["test:unit"],
 			repo: { protection: "strict" },
 		});
 		const importer = vi.fn(async (pkg: string) => {
@@ -831,7 +831,7 @@ describe("doctor repo — security", () => {
 	const base = { listLabels: async () => labels() };
 
 	it("names a feature that is off, and expects CodeQL default setup off when an advanced workflow replaces it", async () => {
-		const { report } = await run(loadedWith({ tasks: ["security.codeScanning"] }), {
+		const { report } = await run(loadedWith({ tasks: ["scan:code"] }), {
 			...base,
 			getSecurity: async () => ({ ...ALL_ON, vulnerabilityAlerts: false }),
 		});
@@ -842,7 +842,7 @@ describe("doctor repo — security", () => {
 	});
 
 	it("does not count a feature the provider did not report", async () => {
-		const { report } = await run(loadedWith({ tasks: [{ name: "delivery.build" }] }), {
+		const { report } = await run(loadedWith({ tasks: [{ name: "build" }] }), {
 			...base,
 			getSecurity: async () => ({ vulnerabilityAlerts: true }),
 		});
@@ -1039,7 +1039,7 @@ describe("doctor repo — protected branches", () => {
 		mkdirSync(join(dir, "ci"));
 		writeFileSync(join(dir, "ci", "package.json"), JSON.stringify({ name: "@theholocron/ci" }));
 		const strict = loadedWith({
-			tasks: ["verification.unitTests"],
+			tasks: ["test:unit"],
 			ci: { pin: { integrationId: 42 } },
 			repo: { protection: "strict", protectedBranches: ["alpha"] },
 		});
@@ -1056,7 +1056,7 @@ describe("doctor repo — protected branches", () => {
 		mkdirSync(join(dir, "ci"));
 		writeFileSync(join(dir, "ci", "package.json"), JSON.stringify({ name: "@theholocron/ci" }));
 		const strict = loadedWith({
-			tasks: ["verification.unitTests"],
+			tasks: ["test:unit"],
 			ci: { pin: { integrationId: 42 } },
 			repo: { protection: "strict", protectedBranches: ["alpha"] },
 		});

@@ -1,9 +1,8 @@
 /**
- * `holocron run <words…>` — turns the words of the command line into a task, a suite or an old name and runs it.
+ * `holocron run <words…>` — turns the words of the command line into a task or a suite and runs it.
  *
  * The words are joined with `:` and the longest match against the registry wins (`test unit` is `test:unit`), and what
- * is left is forwarded to the task. A suite (`test`) runs the leaves the repo lists, in registry order. An old
- * dotted name still works and says so on stderr; so does an old intent-group name (`sourceQuality`). Spec
+ * is left is forwarded to the task. A suite (`test`) runs the leaves the repo lists, in registry order. Spec
  * `ci-flat-task-vocabulary`, "Suite behavior in the runner".
  */
 
@@ -12,15 +11,14 @@ import { TASKS } from "../../registry/index.js";
 import { resolveTaskName, resolveWords, suiteMembers } from "../../vocabulary/index.js";
 import type { GroupMember, GroupReport } from "../group/index.js";
 import { runGroup } from "../group/index.js";
-import { matchNamespace } from "../match-namespace/index.js";
 import { insidePackage } from "../package-dir/index.js";
 import type { RunTaskReport } from "../run/index.js";
 import { runTask } from "../run/index.js";
 import type { RunWordsInput } from "./run-words.type.js";
 
-/** Runs what the words name and reports it: one task's report, or a group report for a suite or an old name that stood for several tasks. */
+/** Runs what the words name and reports it: one task's report, or a group report for a suite. */
 export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
-	const { words, cwd, config, warn, print } = input;
+	const { words, cwd, config, print } = input;
 	const entries = (config?.tasks ?? []).map(normalizeTaskEntry);
 	const passthrough = input.passthrough ?? [];
 	const dryRun = input.dryRun ?? false;
@@ -44,16 +42,6 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 
 	if (resolved.kind === "unknown") {
 		const [first = "", ...more] = words;
-		// An old intent-group name (`sourceQuality`) runs the configured tasks that were under it.
-		const namespace = config ? matchNamespace(config, first) : [];
-		if (namespace.length > 0) {
-			warn(`"${first}" is a deprecated group name: use a suite (test, lint, scan) or the task ids it held`);
-			const members = namespace.map((t) => ({
-				task: t.id,
-				...(t.passthrough ? { passthrough: t.passthrough } : {}),
-			}));
-			return runGroup({ ...deps, cwd, label: first, members, dryRun, ...scope });
-		}
 		// Not in the registry: still honours a turbo task or package script of that name, or reports it unknown.
 		return runTask({
 			...deps,
@@ -67,23 +55,12 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 	}
 
 	if (resolved.kind === "task") {
-		const { targets, rest, legacy } = resolved;
-		if (legacy) {
-			warn(`"${legacy}" is a deprecated task name: use ${targets.map((t) => t.id).join(", ")}`);
-		}
-		if (targets.length > 1) {
-			const members = targets.map((t) => ({
-				task: t.id,
-				...(t.passthrough ? { passthrough: t.passthrough } : {}),
-			}));
-			return runGroup({ ...deps, cwd, label: words.join(" "), members, dryRun, ...scope });
-		}
-		const { id, passthrough: implied = [] } = targets[0];
+		const { id, rest } = resolved;
 		return runTask({
 			...deps,
 			task: id,
 			cwd,
-			passthrough: [...rest, ...passthrough, ...implied, ...(input.check ? ["--check"] : [])],
+			passthrough: [...rest, ...passthrough, ...(input.check ? ["--check"] : [])],
 			dryRun,
 			required,
 			...scope,
@@ -95,7 +72,7 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 	const fromPackage = insidePackage(cwd, input.fileExists);
 	// From a package directory a suite runs the package-scoped leaves for that package alone (the turbo workspace is
 	// not in this directory, so each leaf runs its own tool or script here); the repo-wide ones need the root.
-	const configured = new Set(entries.flatMap((e) => resolveTaskName(e.name).map((t) => t.id)));
+	const configured = new Set(entries.map((e) => resolveTaskName(e.name)));
 	const chosen = fromPackage
 		? all.filter((id) => TASKS[id].scope === "package")
 		: all.filter((id) => configured.has(id));

@@ -52,44 +52,41 @@ describe("withAutoPreviewDeployPaths", () => {
 		await rm(gitRoot, { recursive: true, force: true });
 	});
 
-	it("returns tasks unchanged when there's no delivery.previewDeploy entry", () => {
-		const tasks = ["sourceQuality.staticAnalysis", { name: "delivery.build" }];
+	it("returns tasks unchanged when there's no deploy-preview entry", () => {
+		const tasks = ["lint:code", { name: "build" }];
 		expect(withAutoPreviewDeployPaths(tasks, gitRoot)).toEqual(tasks);
 	});
 
-	it("returns tasks unchanged when delivery.previewDeploy has no cwd (root-level)", () => {
-		const tasks = [{ name: "delivery.previewDeploy", with: {} }];
+	it("returns tasks unchanged when deploy-preview has no cwd (root-level)", () => {
+		const tasks = [{ name: "deploy-preview", with: {} }];
 		expect(withAutoPreviewDeployPaths(tasks, gitRoot)).toEqual(tasks);
 	});
 
 	it("returns tasks unchanged when with.paths is already explicitly set", () => {
-		const tasks = [{ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel", paths: ["custom/"] } }];
+		const tasks = [{ name: "deploy-preview", with: { cwd: "apps/sentinel", paths: ["custom/"] } }];
 		expect(withAutoPreviewDeployPaths(tasks, gitRoot)).toEqual(tasks);
 	});
 
-	it("augments the delivery.previewDeploy entry with computed paths, without mutating the input", async () => {
+	it("augments the deploy-preview entry with computed paths, without mutating the input", async () => {
 		await writePkg(join(gitRoot, "packages", "shared"), "@demo/shared");
 		await writePkg(join(gitRoot, "apps", "sentinel"), "@demo/sentinel", { "@demo/shared": "workspace:*" });
-		const original = [
-			"sourceQuality.staticAnalysis",
-			{ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel" } },
-		];
+		const original = ["lint:code", { name: "deploy-preview", with: { cwd: "apps/sentinel" } }];
 
 		const result = withAutoPreviewDeployPaths(original, gitRoot);
 
 		expect(result).toEqual([
-			"sourceQuality.staticAnalysis",
+			"lint:code",
 			{
-				name: "delivery.previewDeploy",
+				name: "deploy-preview",
 				with: { cwd: "apps/sentinel", paths: ["apps/sentinel/", "packages/shared/"] },
 			},
 		]);
 		// The original array/entry are untouched.
-		expect(original[1]).toEqual({ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel" } });
+		expect(original[1]).toEqual({ name: "deploy-preview", with: { cwd: "apps/sentinel" } });
 	});
 
 	it("leaves the entry unchanged when cwd doesn't resolve to a known package", async () => {
-		const tasks = [{ name: "delivery.previewDeploy", with: { cwd: "apps/unknown" } }];
+		const tasks = [{ name: "deploy-preview", with: { cwd: "apps/unknown" } }];
 		expect(withAutoPreviewDeployPaths(tasks, gitRoot)).toEqual(tasks);
 	});
 });

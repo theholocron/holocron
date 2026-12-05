@@ -20,7 +20,7 @@ describe("scriptsFor in a monorepo", () => {
 				"scan:code",
 				"format",
 				"release",
-				"validate",
+				"validate:specs",
 				"sync-repo",
 				"deploy",
 			],
@@ -51,7 +51,7 @@ describe("scriptsFor in a monorepo", () => {
 	});
 
 	it("writes nothing for a leaf with no local command", () => {
-		for (const name of ["lint:commits", "scan:code", "release", "validate", "sync-repo", "deploy"]) {
+		for (const name of ["lint:commits", "scan:code", "release", "validate:specs", "sync-repo", "deploy"]) {
 			expect(scripts).not.toHaveProperty(name);
 		}
 	});
@@ -64,21 +64,9 @@ describe("scriptsFor in a monorepo", () => {
 		expect(scriptsFor({ tasks: [{ name: "typecheck", local: false }] }, undefined, MONOREPO)).toEqual({});
 	});
 
-	it("calls turbo with the key the manifest entry spells, but names the root script by the flat id", () => {
-		const legacy = scriptsFor(
-			{ tasks: ["verification.unitTests", "sourceQuality.staticAnalysis", "sourceQuality.formatting"] },
-			undefined,
-			MONOREPO
-		);
-		expect(legacy).toEqual({
-			"test:unit": "turbo run verification.unitTests",
-			"lint:code": "turbo run sourceQuality.staticAnalysis",
-			"lint:editorconfig": "editorconfig-checker",
-			"lint:markdown": 'markdownlint-cli2 "**/*.md"',
-			format: "prettier --write .",
-			test: "turbo run test",
-			lint: "turbo run lint",
-		});
+	it("writes nothing for an old dotted name, which is no task any more", () => {
+		const scripts = scriptsFor({ tasks: ["test:unit", "sourceQuality.formatting"] }, undefined, MONOREPO);
+		expect(scripts).toEqual({ "test:unit": "turbo run test:unit", test: "turbo run test" });
 	});
 });
 
@@ -101,16 +89,13 @@ describe("scriptsFor in a single package", () => {
 		expect(scriptsFor({ tasks: ["sync-repo"] })).toEqual({ "sync:repo": "holocron run sync-repo --" });
 	});
 
-	it("keeps an old dotted name's script as it was, with no suite script", () => {
-		expect(scriptsFor({ tasks: ["verification.unitTests", "sourceQuality.formatting"] })).toEqual({
-			"verification.unitTests": "holocron run verification.unitTests --",
-			"sourceQuality.formatting": "holocron run sourceQuality.formatting --",
+	it("writes no script for an old dotted name, and a suite script for the flat members", () => {
+		expect(scriptsFor({ tasks: ["test:unit", "lint:code", "sourceQuality.formatting"] })).toEqual({
+			"test:unit": "holocron run test unit --",
+			"lint:code": "holocron run lint code --",
+			test: "holocron run test --",
+			lint: "holocron run lint --",
 		});
-	});
-
-	it("writes a suite script for a flat member listed next to an old name", () => {
-		const scripts = scriptsFor({ tasks: ["verification.unitTests", "lint:code"] });
-		expect(Object.keys(scripts).sort()).toEqual(["lint", "lint:code", "verification.unitTests"]);
 	});
 
 	it("is empty with no manifest", () => {

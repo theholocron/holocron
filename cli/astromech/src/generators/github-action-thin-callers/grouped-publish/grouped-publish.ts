@@ -40,7 +40,7 @@ function parseInputs(label: string, inputs: Record<string, unknown>): Inputs {
 }
 
 /**
- * Validate a `delivery.publish` `groups` list and flatten it to matrix entries.
+ * Validate a `release` `groups` list and flatten it to matrix entries.
  * A group is its folder name, or `{ name, ...inputs }` to set some of the reusable's
  * inputs for that group alone (`sentry-project` and `deploy-on-release` belong to one
  * release, not to every release in the matrix).
@@ -65,7 +65,7 @@ function parseGroups(groups: unknown): Entry[] {
 }
 
 /**
- * The `delivery.publish` thin caller for a repo that releases several version groups:
+ * The `release` thin caller for a repo that releases several version groups:
  * a `plan` job picks the groups, and a matrix job calls the reusable workflow once per
  * group. `base` is the plain caller template; its triggers, permissions and concurrency
  * are kept, and its `jobs:` replaced.

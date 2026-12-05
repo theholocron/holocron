@@ -1,7 +1,7 @@
 name: Build
 
 # Sanity check that every workspace actually compiles to dist/ — doesn't
-# upload or publish anything. delivery.publish builds again before
+# upload or publish anything. release builds again before
 # publishing; this just answers "does it build?" on every push/PR.
 
 on: # yamllint disable-line rule:truthy

@@ -65,7 +65,7 @@ export function generateConfigFiles(input: RepoFilesInput): RepoFileEntry[] {
 	const taskNames = (config.tasks ?? []).map((e) => (typeof e === "string" ? e : e.name));
 	const entries: RepoFileEntry[] = [];
 
-	if (taskNames.includes("bookkeeping")) entries.push(file(".github/labeler.yml", createLabeler()));
+	if (taskNames.some((name) => isTask(name, "label"))) entries.push(file(".github/labeler.yml", createLabeler()));
 
 	if (config.repo?.protection !== "none") {
 		entries.push(

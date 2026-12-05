@@ -10,14 +10,10 @@ export type PlannedKind = "turbo" | "tool" | "cli";
 
 /** One flat task id a manifest entry stands for and the repo can run locally. */
 export interface PlannedTask {
-	/** The manifest entry that listed it (`verification.unitTests`, or `test:unit` itself). */
-	entry: string;
 	/** The flat id. */
 	id: string;
-	/** The root script's name: the id in its script spelling (`deploy-preview` is `deploy:preview`). */
+	/** The script's name, and its key in `turbo.json`: the id in its script spelling (`deploy-preview` is `deploy:preview`). */
 	script: string;
-	/** The key in `turbo.json` and the package scripts: follows the entry's spelling (see `taskKey`). */
-	key: string;
 	/** How the task reaches a script: through turbo, a root tool script, or only the CLI. */
 	kind: PlannedKind;
 	/** The root script's body for a `tool` leaf. */

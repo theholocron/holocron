@@ -35,7 +35,7 @@ turbo vs pnpm vs npm, or which runner. The words are joined with `:` and the lon
 (`test unit` is `test:unit`, `deploy preview` is `deploy-preview`); what is left is the `[job]` argument. A suite
 (`test`, `lint`, `scan`) is declared by the `suite` field of its leaves in the registry and runs the leaves the repo's
 `tasks:` lists, in registry order; `format` is its own verb (prettier only; writes, `--check` reads). The old dotted
-names (`LEGACY_NAMES`) are accepted in `tasks:` and by `run`, with a deprecation notice on stderr:
+names (`verification.unitTests`, …) are no longer accepted: an unknown name is an error that lists the task ids. A task resolves in this order:
 
 ```text
 1. turbo.json defines the task            → turbo run <task>
@@ -51,8 +51,7 @@ names (`LEGACY_NAMES`) are accepted in `tasks:` and by `run`, with a deprecation
 ## Intent → technology
 
 Tasks are named by **intent**, not by tool — a repo declares
-`test:unit`, not `vitest`. (The dotted names such as `verification.unitTests` are the old spelling; they still <!-- holocron-allow-old-name -->
-work as aliases, see `LEGACY_NAMES`, but nothing generated uses them for a repo on flat ids.)
+`test:unit`, not `vitest`. (The dotted names such as `verification.unitTests` were the old spelling and are no longer accepted.)
 The table below is the full
 registry (`TASKS` in `src/registry/registry.ts`): every task name astromech knows,
 what it actually runs, and why. Tool names never appear in

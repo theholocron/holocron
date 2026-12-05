@@ -67,9 +67,9 @@ describe("expectedSecrets", () => {
 	it("adds a Chromatic token per project of the visual regression task: the bare one for default or none", () => {
 		const config = configOf({
 			tasks: [
-				"verification.unitTests",
+				"test:unit",
 				{
-					name: "verification.visualRegression",
+					name: "test:visual",
 					with: {
 						"chromatic-projects": [
 							{ tokenName: "web", workingDir: "apps/web" },
@@ -78,8 +78,8 @@ describe("expectedSecrets", () => {
 						],
 					},
 				},
-				{ name: "verification.visualRegression" },
-				{ name: "delivery.deploy", with: { "chromatic-projects": [{ tokenName: "no", workingDir: "." }] } },
+				{ name: "test:visual" },
+				{ name: "deploy", with: { "chromatic-projects": [{ tokenName: "no", workingDir: "." }] } },
 			],
 		});
 		expect(expectedSecrets(config, []).repo).toEqual(["CHROMATIC_PROJECT_TOKEN_WEB", "CHROMATIC_PROJECT_TOKEN"]);

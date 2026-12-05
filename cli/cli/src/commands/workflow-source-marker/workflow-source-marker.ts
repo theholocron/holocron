@@ -57,7 +57,7 @@ export function resolvePkgRelPath(gitRoot: string, configFilepath: string): stri
 /**
  * Two different monorepo packages opting into the same generic task name
  * (e.g. both `apps/sentinel` and some future `apps/other` configuring
- * `delivery.previewDeploy`) would otherwise overwrite each other's
+ * `deploy-preview`) would otherwise overwrite each other's
  * `.github/workflows/<task>.yml` on whichever package's write ran last —
  * only one package's behavior would ever actually run in CI, with no
  * signal that the other's was silently dropped (holocron#1026).

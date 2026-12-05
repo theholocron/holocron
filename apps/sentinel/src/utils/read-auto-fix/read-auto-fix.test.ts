@@ -8,31 +8,23 @@ describe("readAutoFix", () => {
 		expect(readAutoFix([{ name: "format", with: { autoFix: true } }])).toBe(true);
 	});
 
-	it("reads the deprecated alias, which resolves to several successors including `format`", () => {
-		expect(readAutoFix([{ name: "sourceQuality.formatting", with: { autoFix: false } }])).toBe(false);
+	it("takes the first `format` entry that declares a boolean", () => {
+		const entries = [
+			{ name: "format" },
+			{ name: "format", with: { autoFix: false } },
+			{ name: "format", with: { autoFix: true } },
+		];
+		expect(readAutoFix(entries)).toBe(false);
 	});
 
-	it("lets the flat id win when both are present, whatever the order", () => {
-		const flat = { name: "format", with: { autoFix: false } };
-		const alias = { name: "sourceQuality.formatting", with: { autoFix: true } };
-		expect(readAutoFix([alias, flat])).toBe(false);
-		expect(readAutoFix([flat, alias])).toBe(false);
-	});
-
-	it("falls back to the alias when the flat entry declares no boolean", () => {
-		expect(readAutoFix([{ name: "format" }, { name: "sourceQuality.formatting", with: { autoFix: false } }])).toBe(
-			false
-		);
-	});
-
-	it("is undefined when neither is present or the entries carry no autoFix", () => {
+	it("is undefined when no `format` entry is present or the entries carry no autoFix", () => {
 		expect(readAutoFix([])).toBeUndefined();
 		expect(readAutoFix([{ name: "typecheck", with: { autoFix: false } }])).toBeUndefined();
-		expect(readAutoFix([{ name: "format" }, { name: "sourceQuality.formatting", with: {} }])).toBeUndefined();
+		expect(readAutoFix([{ name: "format" }, { name: "format", with: {} }])).toBeUndefined();
 	});
 
-	it("ignores a task whose alias does not include `format`", () => {
-		expect(readAutoFix([{ name: "sourceQuality.staticAnalysis", with: { autoFix: false } }])).toBeUndefined();
+	it("does not read the old alias `sourceQuality.formatting`, which is no task any more", () => {
+		expect(readAutoFix([{ name: "sourceQuality.formatting", with: { autoFix: false } }])).toBeUndefined();
 	});
 
 	it("ignores a value that is not a boolean", () => {

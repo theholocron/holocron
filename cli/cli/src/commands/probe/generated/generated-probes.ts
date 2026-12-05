@@ -102,12 +102,10 @@ export function generatedProbes(
 						workflows,
 					}),
 				];
-				const scripts = checkScripts(scriptsInput(loaded, repoRoot));
-				problems.push(...scripts.fail);
+				problems.push(...checkScripts(scriptsInput(loaded, repoRoot)));
 				for (const line of problems) ctx.say({ status: "fail", label: line });
 				for (const line of sharedWorkflows(first.files, owned.packages))
 					ctx.say({ status: "info", label: line });
-				for (const line of scripts.info) ctx.say({ status: "info", label: line });
 				if (problems.length === 0) {
 					ctx.say({
 						status: "ok",

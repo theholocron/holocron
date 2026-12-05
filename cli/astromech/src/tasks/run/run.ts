@@ -2,7 +2,7 @@
  * `holocron run <task> [-- <passthrough>]` — run a registry task locally.
  *
  * `task` is a flat id (`test:unit`, `build`); `Astromech.run()` turns
- * the words of the command line (`test unit`, an old dotted name) into one.
+ * the words of the command line (`test unit`) into one.
  *
  * Resolution:
  *
@@ -16,7 +16,7 @@
  *   4b. known task, nothing resolved          → "no <task> task" (exit 0, or 1 with --required)
  *   5. unknown task                           → "unknown task" (exit 1)
  *
- * A `linterGroup` task (`sourceQuality.staticAnalysis`, etc.) runs its fixed
+ * A `linterGroup` task (`lint:code`, etc.) runs its fixed
  * set of `linters.ts` entries, each still gated by that linter's own
  * `detect`/`always` rule — every entry runs its `localBin` natively when
  * found on PATH. Missing tools are flagged; the exit code is the worst of
@@ -28,7 +28,7 @@
 import { detectPackageManager, readPackageJsonSync } from "@theholocron/pkg-utils";
 
 import { TASKS } from "../../registry/index.js";
-import { ownLegacyName, scriptName } from "../../vocabulary/index.js";
+import { scriptName } from "../../vocabulary/index.js";
 import { resolveLinters } from "./linters/index.js";
 import { resolveAffected } from "./resolve-affected/index.js";
 import { resolveBin } from "./resolve-bin/index.js";
@@ -74,12 +74,9 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 	const checkForm = def?.checkArgs !== undefined && passthrough.includes("--check");
 	if (checkForm) passthrough = passthrough.filter((arg) => arg !== "--check");
 
-	// A task is still called by its old dotted name in `turbo.json` and `package.json` until the later phases rename
-	// those keys, so the old name is looked up first, then the id in its script spelling.
-	const keys = [...new Set([ownLegacyName(task), scriptName(task)])].filter(
-		(key): key is string => key !== undefined
-	);
-	const turboKey = checkForm ? undefined : keys.find((key) => turboDefinesTask(cwd, key, readFile, fileExists));
+	// A task is called by its script spelling (`deploy:preview`) in `turbo.json` and `package.json`.
+	const key = scriptName(task);
+	const turboKey = checkForm || !turboDefinesTask(cwd, key, readFile, fileExists) ? undefined : key;
 
 	// ── 1. turbo delegation (monorepo root) ────────────────────────────
 	if (turboKey !== undefined) {
@@ -106,13 +103,10 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 	// The root script generated for a repo-scoped leaf holds the registry's own command: run that natively instead, so a
 	// tool that is not installed is a note (as it is for a repo that has no such script) and not a failed `pnpm run`.
 	const generated = def ? toolCommand(def) : null;
-	const scriptKey = keys.find((key) => {
-		const script = scripts?.[key]?.trim();
-		return script !== undefined && script !== "" && !/^holocron run\b/.test(script) && script !== generated;
-	});
-	if (scriptKey !== undefined) {
+	const script = scripts?.[key]?.trim();
+	if (script !== undefined && script !== "" && !/^holocron run\b/.test(script) && script !== generated) {
 		const pm = detectPackageManager(cwd, { readFile, fileExists });
-		const args = ["run", scriptKey, ...(passthrough.length ? ["--", ...passthrough] : [])];
+		const args = ["run", key, ...(passthrough.length ? ["--", ...passthrough] : [])];
 		return run(pm, args);
 	}
 
@@ -162,9 +156,11 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 		logger[input.required ? "warn" : "debug"]({ task, status: input.required ? "fail" : "skip" }, `run: ${task}`);
 		return { status: input.required ? "fail" : "skip", message: msg };
 	}
-	print(`✗ unknown task "${task}"`);
+	// An old dotted name (`verification.unitTests`) is no task any more: say so and list the ids that are.
+	const message = `unknown task "${task}" (the task ids are ${Object.keys(TASKS).join(", ")})`;
+	print(`✗ ${message}`);
 	logger.warn({ task, status: "unknown" }, `run: ${task}`);
-	return { status: "unknown", message: `unknown task "${task}"` };
+	return { status: "unknown", message };
 }
 
 /**

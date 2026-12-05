@@ -68,7 +68,7 @@ jobs:
           # `preview-url` comes from the triggering deployment_status
           # event's environment_url -- set by whoever created that
           # deployment status, not necessarily this repo's own
-          # delivery.previewDeploy job (anyone with `deployments: write`
+          # deploy-preview job (anyone with `deployments: write`
           # could create one directly via the API). Validated here,
           # independently of the event's origin, before this runner
           # ever issues an HTTP request to it (the monitoring check

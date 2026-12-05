@@ -18,7 +18,7 @@ const chromaticSecret = (tokenName: string | undefined): string =>
 /**
  * The secrets the config says must exist: the names listed in `repo.secrets`, plus the ones it implies. A
  * notification layout fills a secret per webhook and per role (organization scope), and each project of a
- * `verification.visualRegression` task reads a Chromatic token (repository scope).
+ * `test:visual` task reads a Chromatic token (repository scope).
  */
 export function expectedSecrets(config: ResolvedHolocronConfig, layouts: NotificationsLayout[]): ExpectedSecrets {
 	const declared = config.repo?.secrets;

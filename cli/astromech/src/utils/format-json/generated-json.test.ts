@@ -17,10 +17,10 @@ describe("the JSON files the generators write", () => {
 	it("are already formatted: turbo.json, with every task and a task's own additions", async () => {
 		const text = turboConfig({
 			tasks: [
-				"verification.unitTests",
-				"verification.typeSafety",
-				{ name: "sourceQuality.staticAnalysis", turbo: { dependsOn: ["@x/config#delivery.build"] } },
-				{ name: "delivery.build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } },
+				"test:unit",
+				"typecheck",
+				{ name: "lint:code", turbo: { dependsOn: ["@x/config#build"] } },
+				{ name: "build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } },
 			],
 		});
 		expect(text).not.toBeNull();

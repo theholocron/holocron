@@ -12,7 +12,7 @@ on: # yamllint disable-line rule:truthy
       lighthouse-config:
         description: >
           Path to the Lighthouse CI config file, forwarded to `holocron run
-          verification.performance -- --config`. Defaults to
+          test:perf -- --config`. Defaults to
           lighthouse.config.cjs (the org standard).
         type: string
         required: false

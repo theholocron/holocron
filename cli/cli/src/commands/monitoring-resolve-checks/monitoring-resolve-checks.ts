@@ -3,7 +3,7 @@
  * the configured `monitoring` checks to a file as JSON (holocron#1030/
  * #1032 review).
  *
- * The untrusted half of the `delivery.previewCheck` split: this process
+ * The untrusted half of the `check-preview` split: this process
  * executes a PR's own `holocron.config.ts`, so it must never run with a
  * credential worth protecting (e.g. a Deployment Protection bypass
  * secret) present in its environment. `check resolved` is the

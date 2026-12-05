@@ -30,18 +30,13 @@ function checkContextOf(id: string): string | null {
 export function runCi(input: CiInput): CiReport {
 	const { print } = input;
 
-	// de-dup task entries by id (last wins), an old name standing for several ids (`sourceQuality.formatting`) counts
-	// as each of them; keep only the merge-gating tasks (`CI_ORDER` — excludes `sync-repo` / `publish-wiki`, which
+	// de-dup task entries by id (last wins); keep only the merge-gating tasks (`CI_ORDER` — excludes `sync-repo` / `publish-wiki`, which
 	// aren't checks).
 	const byName = new Map<string, ReturnType<typeof normalizeTaskEntry>>();
-	const split = new Set<string>();
 	for (const item of input.config?.tasks ?? []) {
 		const entry = normalizeTaskEntry(item);
-		const targets = resolveTaskName(entry.name);
-		for (const { id } of targets) {
-			byName.set(id, { ...entry, name: id });
-			if (targets.length > 1) split.add(id);
-		}
+		const id = resolveTaskName(entry.name);
+		if (id !== undefined) byName.set(id, { ...entry, name: id });
 	}
 	const gating = [...byName.values()].filter((e) => CI_ORDER.includes(e.name));
 
@@ -79,9 +74,7 @@ export function runCi(input: CiInput): CiReport {
 			passthrough: entry.name === "format" ? ["--check"] : [],
 			cwd: input.cwd,
 			dryRun: input.dryRun ?? false,
-			// An old name that stood for several ids (the formatting workflow) passed when any of its tools ran, so a
-			// missing one of them (editorconfig-checker) is not a failure of the others.
-			required: entry.required === true && !split.has(entry.name),
+			required: entry.required === true,
 			...(input.filter ? { filter: input.filter } : {}),
 			...(input.affected ? { affected: true } : {}),
 			...(input.base ? { base: input.base } : {}),

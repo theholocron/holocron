@@ -3,7 +3,7 @@
  * run.
  */
 export interface TaskEntry {
-	/** Registry task name — `verification.unitTests`, `sourceQuality.staticAnalysis`, `delivery.build`, … */
+	/** Registry task id — `test:unit`, `lint:code`, `build`, … */
 	name: string;
 	/**
 	 * Emit a `.github/workflows/<name>.yml` thin caller and include the task

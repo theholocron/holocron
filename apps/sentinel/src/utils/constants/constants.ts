@@ -86,10 +86,3 @@ export const SENTINEL_REQUIRED_CHECKS_LOG_MSG = "runRequiredChecks: finished";
 export const SENTINEL_EDITORCONFIG_LOG_MSG = "postEditorConfigCheck: posted";
 /** Logged once `commitEditorConfigFix()` actually commits a fix — never hand-copy this string elsewhere. */
 export const SENTINEL_EDITORCONFIG_FIX_LOG_MSG = "commitEditorConfigFix: committed";
-
-/**
- * The astromech task whose checks the repo-validation pipeline mirrors
- * (holocron#913) — `Validate ADRs and specs` and `Validate docs`
- * only run for a repo whose valid config declares it.
- */
-export const SENTINEL_REPO_VALIDATION_TASK = "platform.repoValidation";

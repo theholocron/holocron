@@ -1,7 +1,7 @@
 import { type MenuEntry } from "@theholocron/kyber/menu";
 
 /** The options of `probe`: each probe that takes one asks for it itself, so the menu offers none (the probe menu entries share this). */
-export const PROBE_SKIP_OPTIONS = ["lcov", "warn", "files", "only", "copy", "environment", "yes"];
+export const PROBE_SKIP_OPTIONS = ["lcov", "only", "copy", "environment", "yes"];
 
 export const probeEntry: MenuEntry = {
 	name: "probe",

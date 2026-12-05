@@ -74,7 +74,7 @@ describe("runSync", () => {
 			// A real task, not an empty manifest -- "no tasks configured" would
 			// skip before ever touching gitRoot/pkgRelPath, proving nothing
 			// about whether the fallback value actually works downstream.
-			const loaded = loadedFrom({ name: "demo", tasks: ["sourceQuality.staticAnalysis"], providers: {} });
+			const loaded = loadedFrom({ name: "demo", tasks: ["lint:code"], providers: {} });
 			const report = await runSync({
 				loaded,
 				context: { repoRoot },
@@ -82,7 +82,7 @@ describe("runSync", () => {
 				steps: ["workflows"],
 				print: () => {},
 			});
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(join(repoRoot, ".github", "workflows", "lint-code.yml"), "utf8");
 			expect(content).toContain("AUTO-GENERATED");
@@ -762,7 +762,7 @@ describe("runSync", () => {
 
 			const report = await runScriptsStep({
 				name: "demo",
-				tasks: ["verification.unitTests", "sourceQuality.staticAnalysis"],
+				tasks: ["test:unit", "lint:code"],
 				providers: {},
 			});
 
@@ -775,8 +775,10 @@ describe("runSync", () => {
 			expect(pkg.scripts).toEqual({
 				start: "node .",
 				holocron: "holocron",
-				"verification.unitTests": "holocron run verification.unitTests --",
-				"sourceQuality.staticAnalysis": "holocron run sourceQuality.staticAnalysis --",
+				"test:unit": "holocron run test unit --",
+				test: "holocron run test --",
+				"lint:code": "holocron run lint code --",
+				lint: "holocron run lint --",
 			});
 		});
 
@@ -817,45 +819,45 @@ describe("runSync", () => {
 			const tabbedCrlf = '{\r\n\t"name": "demo",\r\n\t"scripts": {\r\n\t\t"start": "node ."\r\n\t}\r\n}\r\n';
 			await writeFile(join(tmpDir, "package.json"), tabbedCrlf);
 
-			const report = await runScriptsStep({ name: "demo", tasks: ["verification.unitTests"], providers: {} });
+			const report = await runScriptsStep({ name: "demo", tasks: ["test:unit"], providers: {} });
 
 			expect(report.steps.find((s) => s.step === "sync scripts")?.status).toBe("ok");
 			const written = await readFile(join(tmpDir, "package.json"), "utf8");
 			expect(written).toContain('\t"start": "node ."');
-			expect(written).toContain('\t\t"verification.unitTests": "holocron run verification.unitTests --"');
+			expect(written).toContain('\t\t"test:unit": "holocron run test unit --"');
 			expect(written).toMatch(/\r\n/);
 			// Not just "at least one CRLF" -- a mixed-ending file (one real
 			// \r\n plus bare \n elsewhere) would satisfy the check above too
 			// (holocron#1033 review).
 			expect(written).not.toMatch(/(?<!\r)\n/);
 			expect(JSON.parse(written)).toMatchObject({
-				scripts: { start: "node .", "verification.unitTests": "holocron run verification.unitTests --" },
+				scripts: { start: "node .", "test:unit": "holocron run test unit --" },
 			});
 		});
 
 		it("updates a drifted value and is a no-op when already current", async () => {
-			// platform.commitStandards has no turbo entry — the #747 protection
+			// lint:commits has no turbo entry — the #747 protection
 			// below is specifically about turbo-eligible tasks, so a plain
 			// drift/idempotency check uses a task that's never subject to it.
 			await writeFile(
 				join(tmpDir, "package.json"),
 				JSON.stringify(
-					{ name: "demo", scripts: { holocron: "holocron", "platform.commitStandards": "commitlint" } },
+					{ name: "demo", scripts: { holocron: "holocron", "lint:commits": "commitlint" } },
 					null,
 					2
 				) + "\n"
 			);
 			const raw = {
 				name: "demo",
-				tasks: ["platform.commitStandards"],
+				tasks: ["lint:commits"],
 				providers: {},
 			} as Parameters<typeof resolveConfig>[0];
 
 			const first = await runScriptsStep(raw);
-			expect(first.steps.find((s) => s.step === "sync scripts")?.message).toBe("platform.commitStandards set");
+			expect(first.steps.find((s) => s.step === "sync scripts")?.message).toBe("lint, lint:commits set");
 
 			const second = await runScriptsStep(raw);
-			expect(second.steps.find((s) => s.step === "sync scripts")?.message).toBe("2 scripts already current");
+			expect(second.steps.find((s) => s.step === "sync scripts")?.message).toBe("3 scripts already current");
 		});
 
 		it("never overwrites an existing direct-tool command for a turbo-eligible task (#747)", async () => {
@@ -867,31 +869,31 @@ describe("runSync", () => {
 			await writeFile(
 				join(tmpDir, "package.json"),
 				JSON.stringify(
-					{ name: "demo", scripts: { holocron: "holocron", "verification.typeSafety": "tsc --noEmit" } },
+					{ name: "demo", scripts: { holocron: "holocron", typecheck: "tsc --noEmit" } },
 					null,
 					2
 				) + "\n"
 			);
 
-			const report = await runScriptsStep({ name: "demo", tasks: ["verification.typeSafety"], providers: {} });
+			const report = await runScriptsStep({ name: "demo", tasks: ["typecheck"], providers: {} });
 
 			expect(report.steps.find((s) => s.step === "sync scripts")?.message).toBe("2 scripts already current");
 			const pkg = JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")) as {
 				scripts: Record<string, string>;
 			};
-			expect(pkg.scripts["verification.typeSafety"]).toBe("tsc --noEmit");
+			expect(pkg.scripts["typecheck"]).toBe("tsc --noEmit");
 		});
 
 		it("still writes the wrapper for a turbo-eligible task when no script exists yet", async () => {
 			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }, null, 2) + "\n");
 
-			const report = await runScriptsStep({ name: "demo", tasks: ["verification.typeSafety"], providers: {} });
+			const report = await runScriptsStep({ name: "demo", tasks: ["typecheck"], providers: {} });
 
 			expect(report.steps.find((s) => s.step === "sync scripts")?.message).toContain("set");
 			const pkg = JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")) as {
 				scripts: Record<string, string>;
 			};
-			expect(pkg.scripts["verification.typeSafety"]).toBe("holocron run verification.typeSafety --");
+			expect(pkg.scripts["typecheck"]).toBe("holocron run typecheck --");
 		});
 
 		it("replaces a stale wrapper for a turbo-eligible task (not a custom command, safe to update)", async () => {
@@ -901,7 +903,7 @@ describe("runSync", () => {
 					{
 						name: "demo",
 						scripts: {
-							"verification.typeSafety": "node packages/cli/dist/cli.mjs run verification.typeSafety --",
+							typecheck: "node packages/cli/dist/cli.mjs run typecheck --",
 						},
 					},
 					null,
@@ -909,13 +911,13 @@ describe("runSync", () => {
 				) + "\n"
 			);
 
-			const report = await runScriptsStep({ name: "demo", tasks: ["verification.typeSafety"], providers: {} });
+			const report = await runScriptsStep({ name: "demo", tasks: ["typecheck"], providers: {} });
 
-			expect(report.steps.find((s) => s.step === "sync scripts")?.message).toContain("verification.typeSafety");
+			expect(report.steps.find((s) => s.step === "sync scripts")?.message).toContain("typecheck");
 			const pkg = JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")) as {
 				scripts: Record<string, string>;
 			};
-			expect(pkg.scripts["verification.typeSafety"]).toBe("holocron run verification.typeSafety --");
+			expect(pkg.scripts["typecheck"]).toBe("holocron run typecheck --");
 		});
 
 		it("honours a custom holocronScript", async () => {
@@ -923,7 +925,7 @@ describe("runSync", () => {
 
 			await runScriptsStep({
 				name: "demo",
-				tasks: ["verification.unitTests"],
+				tasks: ["test:unit"],
 				holocronScript: "node packages/cli/dist/cli.mjs",
 				providers: {},
 			});
@@ -932,11 +934,11 @@ describe("runSync", () => {
 				scripts: Record<string, string>;
 			};
 			expect(pkg.scripts.holocron).toBe("node packages/cli/dist/cli.mjs");
-			expect(pkg.scripts["verification.unitTests"]).toBe("holocron run verification.unitTests --");
+			expect(pkg.scripts["test:unit"]).toBe("holocron run test unit --");
 		});
 
 		it("succeeds gracefully when package.json is absent", async () => {
-			const report = await runScriptsStep({ name: "demo", tasks: ["verification.unitTests"], providers: {} });
+			const report = await runScriptsStep({ name: "demo", tasks: ["test:unit"], providers: {} });
 			const step = report.steps.find((s) => s.step === "sync scripts");
 			expect(step?.status).toBe("ok");
 			expect(step?.message).toBe("no package.json");
@@ -946,7 +948,7 @@ describe("runSync", () => {
 			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }, null, 2) + "\n");
 			const report = await runScriptsStep({
 				name: "demo",
-				tasks: ["verification.unitTests"],
+				tasks: ["test:unit"],
 				syncScripts: false,
 				providers: {},
 			});
@@ -1251,7 +1253,7 @@ describe("runSync", () => {
 		it("writes turbo.json when the manifest has a fan-out-eligible task", async () => {
 			const report = await runTurboStep({
 				name: "demo",
-				tasks: ["verification.typeSafety", "verification.unitTests"],
+				tasks: ["typecheck", "test:unit"],
 				providers: {},
 			});
 
@@ -1260,11 +1262,11 @@ describe("runSync", () => {
 			const written = JSON.parse(await readFile(join(tmpDir, "turbo.json"), "utf8")) as {
 				tasks: Record<string, unknown>;
 			};
-			expect(Object.keys(written.tasks)).toEqual(["verification.typeSafety", "verification.unitTests"]);
+			expect(Object.keys(written.tasks)).toEqual(["typecheck", "test:unit"]);
 		});
 
 		it("skips when no task in the manifest has turbo fan-out config", async () => {
-			const report = await runTurboStep({ name: "demo", tasks: ["platform.repoSync"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["sync-repo"], providers: {} });
 
 			const step = report.steps.find((s) => s.step === "sync turbo.json");
 			expect(step?.status).toBe("skip");
@@ -1286,7 +1288,7 @@ describe("runSync", () => {
 			// the assertion below confirms it's untouched.
 			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }));
 
-			const loaded = loadedFrom({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const loaded = loadedFrom({ name: "demo", tasks: ["build"], providers: {} });
 			const loader = makeLoaderWith(loaded, {});
 			const report = await runSync({
 				loaded,
@@ -1310,11 +1312,11 @@ describe("runSync", () => {
 		it("fixes pnpm-workspace.yaml when root has a fan-out-eligible script it isn't a workspace member for (#692)", async () => {
 			await writeFile(
 				join(tmpDir, "package.json"),
-				JSON.stringify({ name: "demo", scripts: { "delivery.build": "tsdown" } })
+				JSON.stringify({ name: "demo", scripts: { build: "tsdown" } })
 			);
 			await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "docs"\n');
 
-			const report = await runTurboStep({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["build"], providers: {} });
 
 			const step = report.steps.find((s) => s.step === "fix pnpm-workspace.yaml (root workspace member, #692)");
 			expect(step?.status).toBe("ok");
@@ -1325,11 +1327,11 @@ describe("runSync", () => {
 		it("does not touch pnpm-workspace.yaml when root has no fan-out-eligible script", async () => {
 			await writeFile(
 				join(tmpDir, "package.json"),
-				JSON.stringify({ name: "demo", scripts: { build: "turbo run delivery.build" } })
+				JSON.stringify({ name: "demo", scripts: { build: "turbo run build" } })
 			);
 			await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n');
 
-			const report = await runTurboStep({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["build"], providers: {} });
 
 			expect(
 				report.steps.find((s) => s.step === "fix pnpm-workspace.yaml (root workspace member, #692)")
@@ -1343,12 +1345,12 @@ describe("runSync", () => {
 				join(tmpDir, "package.json"),
 				JSON.stringify({
 					name: "demo",
-					scripts: { "verification.typeSafety": "holocron run verification.typeSafety --" },
+					scripts: { typecheck: "holocron run typecheck --" },
 				})
 			);
 			await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n');
 
-			const report = await runTurboStep({ name: "demo", tasks: ["verification.typeSafety"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["typecheck"], providers: {} });
 
 			expect(
 				report.steps.find((s) => s.step === "fix pnpm-workspace.yaml (root workspace member, #692)")
@@ -1360,7 +1362,7 @@ describe("runSync", () => {
 		it("adds turbo as a devDependency when a turbo.json is written and it's missing", async () => {
 			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }));
 
-			const report = await runTurboStep({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["build"], providers: {} });
 
 			const step = report.steps.find((s) => s.step === "add turbo devDependency");
 			expect(step?.status).toBe("ok");
@@ -1376,7 +1378,7 @@ describe("runSync", () => {
 				JSON.stringify({ name: "demo", devDependencies: { turbo: "^1.0.0" } })
 			);
 
-			const report = await runTurboStep({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["build"], providers: {} });
 
 			expect(report.steps.find((s) => s.step === "add turbo devDependency")).toBeUndefined();
 			const written = JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")) as {
@@ -1389,7 +1391,7 @@ describe("runSync", () => {
 			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }));
 			await writeFile(join(tmpDir, "pnpm-workspace.yaml"), "catalog:\n  turbo: ^2.10.9\n");
 
-			const report = await runTurboStep({ name: "demo", tasks: ["delivery.build"], providers: {} });
+			const report = await runTurboStep({ name: "demo", tasks: ["build"], providers: {} });
 
 			expect(report.steps.find((s) => s.step === "add turbo devDependency")?.status).toBe("ok");
 			const written = JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")) as {
@@ -2219,7 +2221,7 @@ describe("runSync", () => {
 		it("writes a plain workflow thin caller to .github/workflows/", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
-				tasks: ["sourceQuality.staticAnalysis"],
+				tasks: ["lint:code"],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2232,7 +2234,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(join(tmpDir, ".github", "workflows", "lint-code.yml"), "utf8");
 			expect(content).toContain("AUTO-GENERATED");
@@ -2249,7 +2251,7 @@ describe("runSync", () => {
 			const loaded = {
 				...loadedFrom({
 					name: "demo",
-					tasks: ["sourceQuality.staticAnalysis"],
+					tasks: ["lint:code"],
 					providers: {},
 				}),
 				filepath: join(subpackage, "holocron.config.json"),
@@ -2264,7 +2266,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(join(tmpDir, ".github", "workflows", "lint-code.yml"), "utf8");
 			expect(content).toContain("AUTO-GENERATED");
@@ -2280,7 +2282,7 @@ describe("runSync", () => {
 			const workflowPath = join(tmpDir, ".github", "workflows", "lint-code.yml");
 
 			const loaded = {
-				...loadedFrom({ name: "demo", tasks: ["sourceQuality.staticAnalysis"], providers: {} }),
+				...loadedFrom({ name: "demo", tasks: ["lint:code"], providers: {} }),
 				filepath: join(subpackage, "holocron.config.json"),
 			};
 			const loader = makeLoaderWith(loaded, {});
@@ -2297,7 +2299,7 @@ describe("runSync", () => {
 			await writeFile(workflowPath, `${marker}\n\nstale body from a previous run\n`);
 			const second = await run();
 
-			const step = second.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = second.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(workflowPath, "utf8");
 			expect(content).not.toContain("stale body from a previous run");
@@ -2314,7 +2316,7 @@ describe("runSync", () => {
 
 			const config = {
 				name: "demo",
-				tasks: [{ name: "delivery.previewDeploy", with: { cwd: "." } }],
+				tasks: [{ name: "deploy-preview", with: { cwd: "." } }],
 				providers: {},
 			};
 			const sentinelLoaded = { ...loadedFrom(config), filepath: join(sentinel, "holocron.config.json") };
@@ -2337,7 +2339,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow delivery.previewDeploy");
+			const step = report.steps.find((s) => s.step === "sync workflow deploy-preview");
 			expect(step?.status).toBe("fail");
 			expect(step?.message).toMatch(/apps\/sentinel/);
 			expect(step?.message).toMatch(/holocron#1026/);
@@ -2358,7 +2360,7 @@ describe("runSync", () => {
 				recursive: true,
 			});
 
-			const loaded = loadedFrom({ name: "demo", tasks: ["sourceQuality.staticAnalysis"], providers: {} });
+			const loaded = loadedFrom({ name: "demo", tasks: ["lint:code"], providers: {} });
 			const loader = makeLoaderWith(loaded, {});
 
 			const report = await runSync({
@@ -2369,7 +2371,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("fail");
 			// The original read error (EISDIR, from assertNoPackageCollision's own
 			// readFile) must be what's reported -- not a holocron#1026 collision
@@ -2380,7 +2382,7 @@ describe("runSync", () => {
 			expect(step?.message).not.toMatch(/holocron#1026/);
 		});
 
-		it("auto-computes delivery.previewDeploy's paths from workspace:* dependencies (holocron#1023)", async () => {
+		it("auto-computes deploy-preview's paths from workspace:* dependencies (holocron#1023)", async () => {
 			await mkdir(join(tmpDir, ".git"));
 			const sentinel = join(tmpDir, "apps", "sentinel");
 			const shared = join(tmpDir, "packages", "shared");
@@ -2399,7 +2401,7 @@ describe("runSync", () => {
 			const loaded = {
 				...loadedFrom({
 					name: "demo",
-					tasks: [{ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel" } }],
+					tasks: [{ name: "deploy-preview", with: { cwd: "apps/sentinel" } }],
 					providers: {},
 				}),
 				filepath: join(sentinel, "holocron.config.json"),
@@ -2417,7 +2419,7 @@ describe("runSync", () => {
 			expect(content).toContain(`paths: '["apps/sentinel/","packages/shared/"]'`);
 		});
 
-		it("leaves delivery.previewDeploy's paths alone when the repo already set one explicitly", async () => {
+		it("leaves deploy-preview's paths alone when the repo already set one explicitly", async () => {
 			await mkdir(join(tmpDir, ".git"));
 			const sentinel = join(tmpDir, "apps", "sentinel");
 			await mkdir(sentinel, { recursive: true });
@@ -2429,7 +2431,7 @@ describe("runSync", () => {
 			const loaded = {
 				...loadedFrom({
 					name: "demo",
-					tasks: [{ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel", paths: ["custom/**"] } }],
+					tasks: [{ name: "deploy-preview", with: { cwd: "apps/sentinel", paths: ["custom/**"] } }],
 					providers: {},
 				}),
 				filepath: join(sentinel, "holocron.config.json"),
@@ -2447,10 +2449,10 @@ describe("runSync", () => {
 			expect(content).toContain(`paths: '["custom/**"]'`);
 		});
 
-		it("writes a plain deploy thin caller when delivery.deploy has with: but no preview", async () => {
+		it("writes a plain deploy thin caller when deploy has with: but no preview", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
-				tasks: [{ name: "delivery.deploy", with: { type: "storybook" } }],
+				tasks: [{ name: "deploy", with: { type: "storybook" } }],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2463,7 +2465,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow delivery.deploy");
+			const step = report.steps.find((s) => s.step === "sync workflow deploy");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(join(tmpDir, ".github", "workflows", "deploy.yml"), "utf8");
 			expect(content).toContain("AUTO-GENERATED");
@@ -2475,7 +2477,7 @@ describe("runSync", () => {
 				name: "demo",
 				org: "theholocron",
 				domain: "theholocron.dev",
-				tasks: [{ name: "delivery.deploy", with: { docs: true, preview: true } }],
+				tasks: [{ name: "deploy", with: { docs: true, preview: true } }],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2488,7 +2490,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow delivery.deploy (with preview)");
+			const step = report.steps.find((s) => s.step === "sync workflow deploy (with preview)");
 			expect(step?.status).toBe("ok");
 			const content = await readFile(join(tmpDir, ".github", "workflows", "deploy.yml"), "utf8");
 			expect(content).toContain("AUTO-GENERATED");
@@ -2497,12 +2499,12 @@ describe("runSync", () => {
 			expect(content).not.toContain("cleanup-preview.yml@ci-v1");
 		});
 
-		it("writes knowledge.docs / knowledge.components even though neither has a static template (combined-content family)", async () => {
+		it("writes deploy-docs / deploy-components even though neither has a static template (combined-content family)", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
 				org: "theholocron",
 				domain: "theholocron.dev",
-				tasks: [{ name: "knowledge.docs", with: { preview: true } }, "knowledge.components"],
+				tasks: [{ name: "deploy-docs", with: { preview: true } }, "deploy-components"],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2546,7 +2548,7 @@ describe("runSync", () => {
 		it("writes no file and reports no step for a ci: false task", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
-				tasks: ["sourceQuality.staticAnalysis", { name: "verification.unitTests", ci: false }],
+				tasks: ["lint:code", { name: "test:unit", ci: false }],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2559,17 +2561,15 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			expect(report.steps.some((s) => s.step.includes("verification.unitTests"))).toBe(false);
+			expect(report.steps.some((s) => s.step.includes("test:unit"))).toBe(false);
 			expect(existsSync(join(tmpDir, ".github/workflows/test-unit.yml"))).toBe(false);
-			expect(report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis")?.status).toBe(
-				"ok"
-			);
+			expect(report.steps.find((s) => s.step === "sync workflow lint:code")?.status).toBe("ok");
 		});
 
 		it("reports dry-run status without writing files", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
-				tasks: ["sourceQuality.staticAnalysis"],
+				tasks: ["lint:code"],
 				providers: {},
 			});
 			const loader = makeLoaderWith(loaded, {});
@@ -2582,7 +2582,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("dry-run");
 			await expect(readFile(join(tmpDir, ".github", "workflows", "lint-code.yml"), "utf8")).rejects.toThrow();
 		});
@@ -2590,7 +2590,7 @@ describe("runSync", () => {
 		it("runs without a provider token (is a local step)", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
-				tasks: ["sourceQuality.staticAnalysis"],
+				tasks: ["lint:code"],
 				providers: { source: "github" },
 			});
 			// Loader throws AuthError — simulates missing provider token.
@@ -2610,7 +2610,7 @@ describe("runSync", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "sync workflow sourceQuality.staticAnalysis");
+			const step = report.steps.find((s) => s.step === "sync workflow lint:code");
 			expect(step?.status).toBe("ok");
 		});
 
@@ -2624,14 +2624,14 @@ describe("runSync", () => {
 			const generated = (pkg: string) => thinCallerFile(pkg, "name: gone\n");
 			const configured = () => {
 				const loaded = {
-					...loadedFrom({ name: "demo", tasks: ["sourceQuality.staticAnalysis"], providers: {} }),
+					...loadedFrom({ name: "demo", tasks: ["lint:code"], providers: {} }),
 					filepath: join(tmpDir, "holocron.config.json"),
 				};
 				return { loaded, loader: makeLoaderWith(loaded, {}) };
 			};
 
 			it("removes a generated caller whose task is no longer configured, and leaves every other file alone", async () => {
-				await put("delivery.previewDeploy.yml", generated("."));
+				await put("deploy-preview.yml", generated("."));
 				await put("hand.yml", `# HAND-MAINTAINED\n${generated(".")}`);
 				await put("plain.yml", "name: plain\non: push\n");
 				await put("other-package.yml", generated("apps/other"));
@@ -2649,9 +2649,9 @@ describe("runSync", () => {
 					print: () => {},
 				});
 
-				const step = report.steps.find((s) => s.step === "remove obsolete workflow delivery.previewDeploy.yml");
+				const step = report.steps.find((s) => s.step === "remove obsolete workflow deploy-preview.yml");
 				expect(step?.status).toBe("ok");
-				expect(exists("delivery.previewDeploy.yml")).toBe(false);
+				expect(exists("deploy-preview.yml")).toBe(false);
 				expect(exists("hand.yml")).toBe(true);
 				expect(exists("plain.yml")).toBe(true);
 				expect(exists("other-package.yml")).toBe(true);
@@ -2663,7 +2663,7 @@ describe("runSync", () => {
 			});
 
 			it("lists the removal but deletes nothing on --dry-run", async () => {
-				await put("delivery.previewDeploy.yml", generated("."));
+				await put("deploy-preview.yml", generated("."));
 				const { loaded, loader } = configured();
 
 				const report = await runSync({
@@ -2674,13 +2674,13 @@ describe("runSync", () => {
 					print: () => {},
 				});
 
-				const step = report.steps.find((s) => s.step === "remove obsolete workflow delivery.previewDeploy.yml");
+				const step = report.steps.find((s) => s.step === "remove obsolete workflow deploy-preview.yml");
 				expect(step?.status).toBe("dry-run");
-				expect(exists("delivery.previewDeploy.yml")).toBe(true);
+				expect(exists("deploy-preview.yml")).toBe(true);
 			});
 
 			it("removes nothing when no tasks are configured", async () => {
-				await put("delivery.previewDeploy.yml", generated("."));
+				await put("deploy-preview.yml", generated("."));
 				const loaded = {
 					...loadedFrom({ name: "demo", providers: {} }),
 					filepath: join(tmpDir, "holocron.config.json"),
@@ -2694,12 +2694,12 @@ describe("runSync", () => {
 					print: () => {},
 				});
 
-				expect(exists("delivery.previewDeploy.yml")).toBe(true);
+				expect(exists("deploy-preview.yml")).toBe(true);
 				expect(report.steps.some((s) => s.step.startsWith("remove obsolete workflow"))).toBe(false);
 			});
 
 			it("removes nothing when a task has no template, because its file cannot be told from an obsolete one", async () => {
-				await put("delivery.previewDeploy.yml", generated("."));
+				await put("deploy-preview.yml", generated("."));
 				const loaded = {
 					...loadedFrom({ name: "demo", tasks: ["no.such.task"], providers: {} }),
 					filepath: join(tmpDir, "holocron.config.json"),
@@ -2713,7 +2713,7 @@ describe("runSync", () => {
 					print: () => {},
 				});
 
-				expect(exists("delivery.previewDeploy.yml")).toBe(true);
+				expect(exists("deploy-preview.yml")).toBe(true);
 				const step = report.steps.find((s) => s.step === "sync obsolete workflows");
 				expect(step?.status).toBe("skip");
 			});
@@ -2743,7 +2743,7 @@ describe("runSync", () => {
 				await put("root-task.yml", generated("."));
 				await put("sentinel-gone.yml", generated("packages/sentinel"));
 				const loaded = {
-					...loadedFrom({ name: "demo", tasks: ["sourceQuality.staticAnalysis"], providers: {} }),
+					...loadedFrom({ name: "demo", tasks: ["lint:code"], providers: {} }),
 					filepath: join(subpackage, "holocron.config.json"),
 				};
 

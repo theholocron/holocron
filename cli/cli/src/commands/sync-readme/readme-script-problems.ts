@@ -9,7 +9,7 @@ import { PNPM_BUILTIN_COMMANDS, resolveTaskName, SUITES } from "@theholocron/ast
 export function readmeScriptProblems(readme: string, scripts: Readonly<Record<string, string>>): string[] {
 	const missing = new Set<string>();
 	for (const [, run, name] of readme.matchAll(/\bpnpm (run )?([a-z][\w:.-]*)/g)) {
-		const isScriptName = SUITES.includes(name) || resolveTaskName(name).length > 0;
+		const isScriptName = SUITES.includes(name) || resolveTaskName(name) !== undefined;
 		if (!isScriptName || name in scripts) continue;
 		if (run === undefined && PNPM_BUILTIN_COMMANDS.has(name)) continue;
 		missing.add(name);

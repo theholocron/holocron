@@ -8,26 +8,26 @@ describe("turboConfig", () => {
 	});
 
 	it("returns null when no task in the manifest has turbo fan-out config", () => {
-		// platform.repoSync / platform.commitStandards have no `turbo` entry in
+		// sync-repo / lint:commits have no `turbo` entry in
 		// the registry — whole-repo tools, never fanned out.
-		expect(turboConfig({ tasks: ["platform.repoSync", "platform.commitStandards"] })).toBeNull();
+		expect(turboConfig({ tasks: ["sync-repo", "lint:commits"] })).toBeNull();
 	});
 
 	it("emits an entry per fan-out-eligible task, keyed by task name", () => {
 		const content = turboConfig({
-			tasks: ["verification.typeSafety", "verification.unitTests"],
+			tasks: ["typecheck", "test:unit"],
 		});
 		expect(content).not.toBeNull();
 		const parsed = JSON.parse(content!) as { tasks: Record<string, unknown> };
-		expect(Object.keys(parsed.tasks)).toEqual(["verification.typeSafety", "verification.unitTests"]);
+		expect(Object.keys(parsed.tasks)).toEqual(["typecheck", "test:unit"]);
 	});
 
 	it("carries each task's exact inputs/outputs/dependsOn from the registry", () => {
-		const content = turboConfig({ tasks: ["delivery.build"] });
+		const content = turboConfig({ tasks: ["build"] });
 		const parsed = JSON.parse(content!) as {
 			tasks: Record<string, { inputs: string[]; outputs: string[]; dependsOn: string[] }>;
 		};
-		expect(parsed.tasks["delivery.build"]).toEqual({
+		expect(parsed.tasks["build"]).toEqual({
 			inputs: [
 				"src/**",
 				"package.json",
@@ -38,12 +38,12 @@ describe("turboConfig", () => {
 				"tsconfig.json",
 			],
 			outputs: ["dist/**"],
-			dependsOn: ["^delivery.build"],
+			dependsOn: ["^build"],
 		});
 	});
 
 	it("includes the always-on globalDependencies + $schema", () => {
-		const content = turboConfig({ tasks: ["verification.typeSafety"] });
+		const content = turboConfig({ tasks: ["typecheck"] });
 		const parsed = JSON.parse(content!) as { $schema: string; globalDependencies: string[] };
 		expect(parsed.$schema).toBe("https://turborepo.org/schema.json");
 		expect(parsed.globalDependencies).toEqual([
@@ -56,61 +56,67 @@ describe("turboConfig", () => {
 	});
 
 	it("skips a task marked local: false", () => {
-		expect(turboConfig({ tasks: [{ name: "verification.typeSafety", local: false }] })).toBeNull();
+		expect(turboConfig({ tasks: [{ name: "typecheck", local: false }] })).toBeNull();
 	});
 
 	it("mixes fan-out and non-fan-out tasks — only the eligible ones appear", () => {
 		const content = turboConfig({
-			tasks: ["sourceQuality.staticAnalysis", "sourceQuality.formatting", "platform.repoSync"],
+			tasks: ["lint:code", "sourceQuality.formatting", "sync-repo"],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, unknown> };
-		expect(Object.keys(parsed.tasks)).toEqual(["sourceQuality.staticAnalysis"]);
+		expect(Object.keys(parsed.tasks)).toEqual(["lint:code"]);
 	});
 
 	it("accepts bare string tasks the same as object entries", () => {
-		const bare = turboConfig({ tasks: ["verification.typeSafety"] });
-		const object = turboConfig({ tasks: [{ name: "verification.typeSafety" }] });
+		const bare = turboConfig({ tasks: ["typecheck"] });
+		const object = turboConfig({ tasks: [{ name: "typecheck" }] });
 		expect(bare).toEqual(object);
 	});
 
 	it("ends with a trailing newline (matches prettier's file-ending convention)", () => {
-		const content = turboConfig({ tasks: ["verification.typeSafety" as const] });
+		const content = turboConfig({ tasks: ["typecheck" as const] });
 		expect(content?.endsWith("}\n")).toBe(true);
 	});
 
 	it("appends a per-repo turbo.passThroughEnv override to the registry default", () => {
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } }],
+			tasks: [{ name: "build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } }],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { passThroughEnv?: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.passThroughEnv).toEqual(["SENTRY_AUTH_TOKEN"]);
+		expect(parsed.tasks["build"]?.passThroughEnv).toEqual(["SENTRY_AUTH_TOKEN"]);
 	});
 
 	it("appends a per-repo turbo.dependsOn override to the registry default, without repeating one", () => {
 		const content = turboConfig({
 			tasks: [
 				{
-					name: "sourceQuality.staticAnalysis",
-					turbo: { dependsOn: ["@x/config#delivery.build", "^delivery.build"] },
+					name: "lint:code",
+					turbo: { dependsOn: ["@x/config#build", "^build"] },
 				},
 			],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { dependsOn: string[] }> };
-		expect(parsed.tasks["sourceQuality.staticAnalysis"]?.dependsOn).toEqual([
-			"^delivery.build",
-			"@x/config#delivery.build",
-		]);
+		expect(parsed.tasks["lint:code"]?.dependsOn).toEqual(["^build", "@x/config#build"]);
 	});
 
-	it("keys a task by the spelling its manifest entry uses, so a repo's keys move when its list does", () => {
-		const old = JSON.parse(
-			turboConfig({ tasks: ["verification.typeSafety", "verification.unitTests", "delivery.build"] })!
+	it("keys a task by its id in script spelling, and keeps a ref that is no registry task as it is", () => {
+		const parsed = JSON.parse(
+			turboConfig({
+				tasks: [
+					"typecheck",
+					"test:unit",
+					"build",
+					{ name: "lint:code", turbo: { dependsOn: ["codegen", "@x/config#generate"] } },
+				],
+			})!
 		) as { tasks: Record<string, { dependsOn: string[] }> };
-		const flat = JSON.parse(turboConfig({ tasks: ["typecheck", "test:unit", "build"] })!) as typeof old;
-		expect(Object.keys(old.tasks)).toEqual(["verification.typeSafety", "verification.unitTests", "delivery.build"]);
-		expect(old.tasks["verification.unitTests"]!.dependsOn).toEqual(["delivery.build", "^delivery.build"]);
-		expect(Object.keys(flat.tasks)).toEqual(["typecheck", "test:unit", "build"]);
-		expect(flat.tasks["test:unit"]!.dependsOn).toEqual(["build", "^build"]);
+		expect(Object.keys(parsed.tasks)).toEqual(["typecheck", "test:unit", "build", "lint:code"]);
+		expect(parsed.tasks["test:unit"]!.dependsOn).toEqual(["build", "^build"]);
+		expect(parsed.tasks["lint:code"]!.dependsOn).toEqual(["^build", "codegen", "@x/config#generate"]);
+	});
+
+	it("writes no task for an old dotted name", () => {
+		expect(turboConfig({ tasks: ["verification.unitTests", "delivery.build"] })).toBeNull();
 	});
 
 	it("leaves out the own-package build a task waits on when the manifest lists no build (#3026)", () => {
@@ -128,11 +134,6 @@ describe("turboConfig", () => {
 		expect(
 			parse(turboConfig({ tasks: [{ name: "lint:code", turbo: { dependsOn: refs } }] }))["lint:code"]!.dependsOn
 		).toEqual(["^build", "@x/config#build", "//#lint:markdown", "^typecheck"]);
-		expect(
-			parse(turboConfig({ tasks: [{ name: "sourceQuality.staticAnalysis", turbo: { dependsOn: refs } }] }))[
-				"sourceQuality.staticAnalysis"
-			]!.dependsOn
-		).toEqual(["^delivery.build", "@x/config#delivery.build", "//#lint:markdown", "^verification.typeSafety"]);
 	});
 
 	describe("in a monorepo", () => {
@@ -157,8 +158,8 @@ describe("turboConfig", () => {
 		});
 
 		it("depends on the key a legacy-spelled leaf has", () => {
-			const parsed = parse(turboConfig({ tasks: ["verification.unitTests"] }, { monorepo: true }));
-			expect(parsed["test"]).toEqual({ dependsOn: ["verification.unitTests"] });
+			const parsed = parse(turboConfig({ tasks: ["test:unit"] }, { monorepo: true }));
+			expect(parsed["test"]).toEqual({ dependsOn: ["test:unit"] });
 		});
 
 		it("writes a file when only root tasks exist", () => {
@@ -174,51 +175,49 @@ describe("turboConfig", () => {
 	});
 
 	it("keeps the registry dependsOn when no override is given", () => {
-		const content = turboConfig({ tasks: ["sourceQuality.staticAnalysis"] });
+		const content = turboConfig({ tasks: ["lint:code"] });
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { dependsOn: string[] }> };
-		expect(parsed.tasks["sourceQuality.staticAnalysis"]?.dependsOn).toEqual(["^delivery.build"]);
+		expect(parsed.tasks["lint:code"]?.dependsOn).toEqual(["^build"]);
 	});
 
 	it("rejects a turbo.dependsOn that is not an array of strings", () => {
 		expect(() =>
 			turboConfig({
-				tasks: [{ name: "delivery.build", turbo: { dependsOn: "^delivery.build" as never } }],
+				tasks: [{ name: "build", turbo: { dependsOn: "^build" as never } }],
 			})
 		).toThrow(/turbo\.dependsOn must be an array of strings/);
 	});
 
 	it("omits passThroughEnv entirely when no override is given", () => {
-		const content = turboConfig({ tasks: ["delivery.build"] });
+		const content = turboConfig({ tasks: ["build"] });
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { passThroughEnv?: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.passThroughEnv).toBeUndefined();
+		expect(parsed.tasks["build"]?.passThroughEnv).toBeUndefined();
 	});
 
 	it("ignores an empty passThroughEnv override the same as no override", () => {
-		const content = turboConfig({ tasks: [{ name: "delivery.build", turbo: { passThroughEnv: [] } }] });
+		const content = turboConfig({ tasks: [{ name: "build", turbo: { passThroughEnv: [] } }] });
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { passThroughEnv?: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.passThroughEnv).toBeUndefined();
+		expect(parsed.tasks["build"]?.passThroughEnv).toBeUndefined();
 	});
 
 	it("leaves inputs/outputs/dependsOn untouched when only passThroughEnv is overridden", () => {
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { passThroughEnv: ["FOO"] } }],
+			tasks: [{ name: "build", turbo: { passThroughEnv: ["FOO"] } }],
 		});
 		const withOverride = JSON.parse(content!) as {
 			tasks: Record<string, { inputs: string[]; outputs: string[]; dependsOn: string[] }>;
 		};
-		const withoutOverride = JSON.parse(turboConfig({ tasks: ["delivery.build"] })!) as typeof withOverride;
-		expect(withOverride.tasks["delivery.build"]?.inputs).toEqual(withoutOverride.tasks["delivery.build"]?.inputs);
-		expect(withOverride.tasks["delivery.build"]?.outputs).toEqual(withoutOverride.tasks["delivery.build"]?.outputs);
-		expect(withOverride.tasks["delivery.build"]?.dependsOn).toEqual(
-			withoutOverride.tasks["delivery.build"]?.dependsOn
-		);
+		const withoutOverride = JSON.parse(turboConfig({ tasks: ["build"] })!) as typeof withOverride;
+		expect(withOverride.tasks["build"]?.inputs).toEqual(withoutOverride.tasks["build"]?.inputs);
+		expect(withOverride.tasks["build"]?.outputs).toEqual(withoutOverride.tasks["build"]?.outputs);
+		expect(withOverride.tasks["build"]?.dependsOn).toEqual(withoutOverride.tasks["build"]?.dependsOn);
 	});
 
 	it("a passThroughEnv override on a task with no turbo entry stays a no-op", () => {
-		// platform.repoSync has no TurboTaskConfig — the override channel is
+		// sync-repo has no TurboTaskConfig — the override channel is
 		// there to add onto an eligible task's config, not to make an
 		// ineligible task suddenly fan out.
-		expect(turboConfig({ tasks: [{ name: "platform.repoSync", turbo: { passThroughEnv: ["FOO"] } }] })).toBeNull();
+		expect(turboConfig({ tasks: [{ name: "sync-repo", turbo: { passThroughEnv: ["FOO"] } }] })).toBeNull();
 	});
 
 	it("appends a per-repo turbo.inputs override to the registry default, not replacing it (holocron#845)", () => {
@@ -227,10 +226,10 @@ describe("turboConfig", () => {
 		// the registry's "src/**" default matches nothing there, so turbo's
 		// content hash never changes when real source changes.
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { inputs: ["**/*.ts"] } }],
+			tasks: [{ name: "build", turbo: { inputs: ["**/*.ts"] } }],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.inputs).toEqual([
+		expect(parsed.tasks["build"]?.inputs).toEqual([
 			"src/**",
 			"package.json",
 			"tsdown.config.ts",
@@ -243,9 +242,9 @@ describe("turboConfig", () => {
 	});
 
 	it("omits the inputs override entirely when none is given — the registry default is used as-is", () => {
-		const content = turboConfig({ tasks: ["delivery.build"] });
+		const content = turboConfig({ tasks: ["build"] });
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.inputs).toEqual([
+		expect(parsed.tasks["build"]?.inputs).toEqual([
 			"src/**",
 			"package.json",
 			"tsdown.config.ts",
@@ -257,38 +256,36 @@ describe("turboConfig", () => {
 	});
 
 	it("ignores an empty inputs override the same as no override", () => {
-		const content = turboConfig({ tasks: [{ name: "delivery.build", turbo: { inputs: [] } }] });
-		const withoutOverride = turboConfig({ tasks: ["delivery.build"] });
+		const content = turboConfig({ tasks: [{ name: "build", turbo: { inputs: [] } }] });
+		const withoutOverride = turboConfig({ tasks: ["build"] });
 		expect(content).toEqual(withoutOverride);
 	});
 
 	it("leaves outputs/dependsOn untouched when only inputs is overridden", () => {
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { inputs: ["**/*.ts"] } }],
+			tasks: [{ name: "build", turbo: { inputs: ["**/*.ts"] } }],
 		});
 		const withOverride = JSON.parse(content!) as {
 			tasks: Record<string, { outputs: string[]; dependsOn: string[] }>;
 		};
-		const withoutOverride = JSON.parse(turboConfig({ tasks: ["delivery.build"] })!) as typeof withOverride;
-		expect(withOverride.tasks["delivery.build"]?.outputs).toEqual(withoutOverride.tasks["delivery.build"]?.outputs);
-		expect(withOverride.tasks["delivery.build"]?.dependsOn).toEqual(
-			withoutOverride.tasks["delivery.build"]?.dependsOn
-		);
+		const withoutOverride = JSON.parse(turboConfig({ tasks: ["build"] })!) as typeof withOverride;
+		expect(withOverride.tasks["build"]?.outputs).toEqual(withoutOverride.tasks["build"]?.outputs);
+		expect(withOverride.tasks["build"]?.dependsOn).toEqual(withoutOverride.tasks["build"]?.dependsOn);
 	});
 
 	it("an inputs override on a task with no turbo entry stays a no-op", () => {
-		expect(turboConfig({ tasks: [{ name: "platform.repoSync", turbo: { inputs: ["**/*.ts"] } }] })).toBeNull();
+		expect(turboConfig({ tasks: [{ name: "sync-repo", turbo: { inputs: ["**/*.ts"] } }] })).toBeNull();
 	});
 
 	it("combines a passThroughEnv override and an inputs override on the same task", () => {
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"], inputs: ["**/*.ts"] } }],
+			tasks: [{ name: "build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"], inputs: ["**/*.ts"] } }],
 		});
 		const parsed = JSON.parse(content!) as {
 			tasks: Record<string, { inputs: string[]; passThroughEnv?: string[] }>;
 		};
-		expect(parsed.tasks["delivery.build"]?.passThroughEnv).toEqual(["SENTRY_AUTH_TOKEN"]);
-		expect(parsed.tasks["delivery.build"]?.inputs).toContain("**/*.ts");
+		expect(parsed.tasks["build"]?.passThroughEnv).toEqual(["SENTRY_AUTH_TOKEN"]);
+		expect(parsed.tasks["build"]?.inputs).toContain("**/*.ts");
 	});
 
 	it("accumulates an inputs override across two entries for the same task, instead of the later one overwriting the earlier (review on #845)", () => {
@@ -297,32 +294,32 @@ describe("turboConfig", () => {
 		// astromech.config.ts's merged on top can legitimately produce two
 		// entries for the same task name.
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { inputs: ["**/*.ts"] } }, { name: "delivery.build" }],
+			tasks: [{ name: "build", turbo: { inputs: ["**/*.ts"] } }, { name: "build" }],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.inputs).toContain("**/*.ts");
+		expect(parsed.tasks["build"]?.inputs).toContain("**/*.ts");
 	});
 
 	it("accumulates a passThroughEnv override across two entries for the same task", () => {
 		const content = turboConfig({
-			tasks: [{ name: "delivery.build", turbo: { passThroughEnv: ["FOO"] } }, { name: "delivery.build" }],
+			tasks: [{ name: "build", turbo: { passThroughEnv: ["FOO"] } }, { name: "build" }],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { passThroughEnv?: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.passThroughEnv).toEqual(["FOO"]);
+		expect(parsed.tasks["build"]?.passThroughEnv).toEqual(["FOO"]);
 	});
 
 	it("merges two entries for the same task that each contribute their own inputs override", () => {
 		const content = turboConfig({
 			tasks: [
-				{ name: "delivery.build", turbo: { inputs: ["**/*.ts"] } },
-				{ name: "delivery.build", turbo: { inputs: ["**/*.tsx"] } },
+				{ name: "build", turbo: { inputs: ["**/*.ts"] } },
+				{ name: "build", turbo: { inputs: ["**/*.tsx"] } },
 			],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["delivery.build"]?.inputs).toContain("**/*.ts");
-		expect(parsed.tasks["delivery.build"]?.inputs).toContain("**/*.tsx");
+		expect(parsed.tasks["build"]?.inputs).toContain("**/*.ts");
+		expect(parsed.tasks["build"]?.inputs).toContain("**/*.tsx");
 		// Not duplicated beyond the two distinct globs each entry added.
-		expect(parsed.tasks["delivery.build"]?.inputs).toHaveLength(9);
+		expect(parsed.tasks["build"]?.inputs).toHaveLength(9);
 	});
 
 	it("throws a clear error when turbo.inputs is a bare string instead of an array (review on #845)", () => {
@@ -331,14 +328,14 @@ describe("turboConfig", () => {
 		// loaded from JSON or plain JS isn't type-checked, so this has to be
 		// a runtime check, not just a TypeScript type.
 		expect(() =>
-			turboConfig({ tasks: [{ name: "delivery.build", turbo: { inputs: "**/*.ts" as unknown as string[] } }] })
+			turboConfig({ tasks: [{ name: "build", turbo: { inputs: "**/*.ts" as unknown as string[] } }] })
 		).toThrow(/turbo\.inputs must be an array of strings/);
 	});
 
 	it("throws a clear error when turbo.inputs contains a non-string entry", () => {
 		expect(() =>
 			turboConfig({
-				tasks: [{ name: "delivery.build", turbo: { inputs: [42] as unknown as string[] } }],
+				tasks: [{ name: "build", turbo: { inputs: [42] as unknown as string[] } }],
 			})
 		).toThrow(/turbo\.inputs must be an array of strings/);
 	});
@@ -346,7 +343,7 @@ describe("turboConfig", () => {
 	it("throws a clear error when turbo.passThroughEnv is a bare string instead of an array", () => {
 		expect(() =>
 			turboConfig({
-				tasks: [{ name: "delivery.build", turbo: { passThroughEnv: "FOO" as unknown as string[] } }],
+				tasks: [{ name: "build", turbo: { passThroughEnv: "FOO" as unknown as string[] } }],
 			})
 		).toThrow(/turbo\.passThroughEnv must be an array of strings/);
 	});
@@ -379,20 +376,20 @@ const OBSERVABILITY_WORKSPACE_YAML = [
 
 describe("ensureRootWorkspaceMember", () => {
 	it("is a no-op when root has no script matching a turbo-eligible task", () => {
-		// holocron's own root shape: "build": "turbo run delivery.build" is an
-		// orchestrator, not a "delivery.build" script itself.
+		// holocron's own root shape: "build": "turbo run build" is an
+		// orchestrator, not a "build" script itself.
 		const yaml = "packages:\n  - docs\n  - packages/*\n";
 		const result = ensureRootWorkspaceMember(
 			yaml,
-			{ build: "turbo run delivery.build", lint: "eslint .", test: "vitest run" },
-			["delivery.build"]
+			{ build: "turbo run build", lint: "eslint .", test: "vitest run" },
+			["build"]
 		);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
 	it("adds a quoted . entry when root has an eligible task and isn't already listed", () => {
 		const yaml = 'packages:\n  - "docs"\n';
-		const result = ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const result = ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]);
 		expect(result.changed).toBe(true);
 		expect(result.content).toBe('packages:\n  - "."\n  - "docs"\n');
 	});
@@ -400,8 +397,8 @@ describe("ensureRootWorkspaceMember", () => {
 	it("fixes #692's exact real repro — observability's actual pnpm-workspace.yaml", () => {
 		const result = ensureRootWorkspaceMember(
 			OBSERVABILITY_WORKSPACE_YAML,
-			{ "delivery.build": "tsdown", "verification.unitTests": "vitest run" },
-			["delivery.build", "verification.unitTests", "verification.typeSafety"]
+			{ build: "tsdown", "test:unit": "vitest run" },
+			["build", "test:unit", "typecheck"]
 		);
 		expect(result.changed).toBe(true);
 		expect(result.content).toContain('packages:\n  - "."\n  - "docs"');
@@ -413,60 +410,51 @@ describe("ensureRootWorkspaceMember", () => {
 	});
 
 	it("is idempotent — running it twice doesn't double-insert", () => {
-		const once = ensureRootWorkspaceMember(OBSERVABILITY_WORKSPACE_YAML, { "delivery.build": "tsdown" }, [
-			"delivery.build",
-		]);
-		const twice = ensureRootWorkspaceMember(once.content, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const once = ensureRootWorkspaceMember(OBSERVABILITY_WORKSPACE_YAML, { build: "tsdown" }, ["build"]);
+		const twice = ensureRootWorkspaceMember(once.content, { build: "tsdown" }, ["build"]);
 		expect(twice.changed).toBe(false);
 		expect(twice.content).toBe(once.content);
 	});
 
 	it("is a no-op when root is already listed as .", () => {
 		const yaml = 'packages:\n  - "."\n  - "docs"\n';
-		const result = ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const result = ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
 	it("is a no-op when root is already listed as a bare (unquoted) .", () => {
 		const yaml = "packages:\n  - .\n  - docs\n";
-		const result = ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const result = ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
 	it("is a no-op when there's no packages: key at all — already single-package mode", () => {
 		const yaml = "# no workspace packages configured\n";
-		const result = ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const result = ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
 	it("handles an empty packages: list", () => {
 		const yaml = "packages:\n\ncatalog:\n  foo: ^1.0.0\n";
-		const result = ensureRootWorkspaceMember(yaml, { "delivery.build": "tsdown" }, ["delivery.build"]);
+		const result = ensureRootWorkspaceMember(yaml, { build: "tsdown" }, ["build"]);
 		expect(result.changed).toBe(true);
 		expect(result.content).toBe('packages:\n  - "."\n\ncatalog:\n  foo: ^1.0.0\n');
 	});
 
 	it("matches against every task name being turbo'd, not just the first", () => {
 		const yaml = "packages:\n  - docs\n";
-		const result = ensureRootWorkspaceMember(yaml, { "verification.unitTests": "vitest run" }, [
-			"delivery.build",
-			"verification.unitTests",
-		]);
+		const result = ensureRootWorkspaceMember(yaml, { "test:unit": "vitest run" }, ["build", "test:unit"]);
 		expect(result.changed).toBe(true);
 	});
 
 	it("is a no-op when the only matching script is the generated holocron run <task> -- wrapper (#846)", () => {
 		// theholocron/clients' actual pre-existing shape: root has
-		// "verification.typeSafety": "holocron run verification.typeSafety --"
+		// "typecheck": "holocron run typecheck --"
 		// predating any of this tooling. Adding "." here would make turbo
 		// invoke that exact wrapper, which re-delegates to turbo again — #747's
 		// infinite recursion, confirmed empirically (~410 processes spawned).
 		const yaml = "packages:\n  - packages/*\n";
-		const result = ensureRootWorkspaceMember(
-			yaml,
-			{ "verification.typeSafety": "holocron run verification.typeSafety --" },
-			["verification.typeSafety"]
-		);
+		const result = ensureRootWorkspaceMember(yaml, { typecheck: "holocron run typecheck --" }, ["typecheck"]);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 
@@ -475,21 +463,19 @@ describe("ensureRootWorkspaceMember", () => {
 		const result = ensureRootWorkspaceMember(
 			yaml,
 			{
-				"delivery.build": "tsdown",
-				"verification.typeSafety": "holocron run verification.typeSafety --",
+				build: "tsdown",
+				typecheck: "holocron run typecheck --",
 			},
-			["delivery.build", "verification.typeSafety"]
+			["build", "typecheck"]
 		);
 		expect(result.changed).toBe(true);
 	});
 
 	it("recognizes a wrapper built from a substituted holocronScript, not just the literal binary name", () => {
 		const yaml = "packages:\n  - packages/*\n";
-		const result = ensureRootWorkspaceMember(
-			yaml,
-			{ "delivery.build": "node packages/cli/dist/cli.mjs run delivery.build --" },
-			["delivery.build"]
-		);
+		const result = ensureRootWorkspaceMember(yaml, { build: "node packages/cli/dist/cli.mjs run build --" }, [
+			"build",
+		]);
 		expect(result).toEqual({ content: yaml, changed: false });
 	});
 });

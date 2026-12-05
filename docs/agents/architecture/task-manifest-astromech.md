@@ -13,8 +13,8 @@ The sources are grouped by suite: `ci/workflows/<suite>/<leaf>.yml`, or `ci/work
 `idFromSource()` (path to task id: `test/unit.yml` is `test:unit`) and `workflowFile()` (id to the flat generated
 file: `test-unit.yml`) are the only place that mapping lives, exported from `@theholocron/ci` and `@theholocron/astromech`
 (spec `ci-flat-task-vocabulary`, #1619). The reusables a repo contains are written to `.github/workflows` under the flat
-names. The frozen copies in `theholocron/.github` keep the old ones: `legacyFile()` spells their paths, and
-`flatFile()` names what replaces one in its deprecation notice. Every generated caller calls the flat names at `CI_HOME`,
+names, and so do the paths of any frozen copy in `theholocron/.github` (`frozenReusablePaths()`; none are left there
+now, the notice `stampDeprecated()` adds names the flat file that replaces one). Every generated caller calls the flat names at `CI_HOME`,
 `theholocron/holocron` at `ci-v1` (phase K, #1623); the holocron repo itself calls the reusables by path (`localize`), but its copies call every action by
 `theholocron/holocron/ci/actions/<name>@ci-v1`, never by a `./ci/actions/` path: those files are also what other repos call, and a
 `./` path resolves in the caller's checkout (#2901). So a change to an action takes effect after a `ci` release moves `ci-v1`, not on the

@@ -33,14 +33,10 @@ describe("mergeScripts", () => {
 		).toEqual([]);
 	});
 
-	it("leaves a real command in a script turbo fans out (#747), whichever way it was named", () => {
-		const existing = { build: "tsdown", "delivery.build": "tsdown", typecheck: "tsc --noEmit" };
-		const desired = {
-			build: "turbo run build",
-			"delivery.build": "holocron run delivery.build --",
-			typecheck: "turbo run typecheck",
-		};
-		const merged = mergeScripts(existing, desired, new Set(["delivery.build"]));
+	it("leaves a real command in a script turbo fans out (#747)", () => {
+		const existing = { build: "tsdown", typecheck: "tsc --noEmit" };
+		const desired = { build: "turbo run build", typecheck: "turbo run typecheck" };
+		const merged = mergeScripts(existing, desired, new Set(["build"]));
 		expect(merged.scripts).toEqual(existing);
 		expect(merged.changed).toEqual([]);
 	});

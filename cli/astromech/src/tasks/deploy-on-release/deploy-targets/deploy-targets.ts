@@ -5,7 +5,7 @@ import type { WorkspacePackage } from "../workspace-packages/index.js";
 import type { DeployTarget } from "./deploy-targets.type.js";
 
 /**
- * The packages whose manifest declares a release-time `delivery.deploy`
+ * The packages whose manifest declares a release-time `deploy`
  * (`with.on === "release"`), with the task's options resolved.
  */
 export function deployTargets(packages: WorkspacePackage[], manifests: Map<string, TasksConfig>): DeployTarget[] {

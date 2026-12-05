@@ -3,7 +3,7 @@
  * check list (no `holocron.config.ts` loading at all) against `url`
  * (holocron#1030/#1032 review).
  *
- * The trusted half of the `delivery.previewCheck` split, paired with
+ * The trusted half of the `check-preview` split, paired with
  * `resolve checks` (the untrusted half, which loads config).
  * Safe to run with a credential present, since nothing here executes
  * PR-authored code — but a credential is only ever attached after
@@ -23,7 +23,7 @@ import { verifyVercelDeploymentProject } from "./verify-vercel-project/index.js"
  * The shared gate every caller that might attach the Deployment
  * Protection bypass header goes through — `check monitor`'s direct
  * CLI invocation included (sourcery review on holocron#1032 called this
- * out explicitly: verifying only in `delivery.previewCheck`'s own split
+ * out explicitly: verifying only in `check-preview`'s own split
  * commands and not here would leave the exact same unverified-host
  * problem reachable by hand). No `vercelProject` → never attach
  * anything, regardless of whether a `bypassSecret` happens to be

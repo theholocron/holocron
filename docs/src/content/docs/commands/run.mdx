@@ -38,11 +38,10 @@ Five suites exist, declared in the registry by their leaves: `test`, `lint`, `sc
 
 ## Old names
 
-The old dotted names (`verification.unitTests`, `sourceQuality.staticAnalysis`, `delivery.publish`, …) still work and {/* holocron-allow-old-name */}
-print a one-line deprecation notice on stderr, in CI too; the reusable workflows synced to `theholocron/.github` still
-call them. A name that stood for several checks runs each of its successors in order
-(`sourceQuality.formatting` is `lint:editorconfig`, `lint:markdown` and `format --check`), and an old group name {/* holocron-allow-old-name */}
-(`sourceQuality`) runs the configured tasks that were under it.
+The old dotted names (`verification.unitTests`, `sourceQuality.staticAnalysis`, `delivery.publish`, …), the old hyphen ids
+and the old group names (`sourceQuality`) are no longer accepted. `holocron run <old name>` runs nothing, prints
+`unknown task "<old name>"` with the list of the task ids, and exits non-zero. Use the flat id (`test:unit`, `lint:code`,
+`release`, …); a suite (`test`, `lint`, `scan`) runs the leaves the repo lists.
 
 ## How a task resolves
 
@@ -76,8 +75,8 @@ script for a task wins over the built-in runner.
 | `validate:docs`  | `holocron probe docs presence` |
 | `validate`       | the leaves the repo lists      |
 
-`holocron run validate:specs -- <files>` checks only those files. The old names `validate` (in a `tasks:` list) and
-`platform.repoValidation` stand for both leaves. A third leaf, `validate:plugin`, is the plugin packages' own live check {/* holocron-allow-old-name */}
+`holocron run validate:specs -- <files>` checks only those files. List each leaf in `tasks:`; `validate` alone is the suite.
+A third leaf, `validate:plugin`, is the plugin packages' own live check
 (`tsx scripts/validate.mjs`); it has no workflow and is not part of `holocron run ci`.
 
 ## The `measure` suite
@@ -90,8 +89,7 @@ script for a task wins over the built-in runner.
 | `measure:bundle` | nothing locally (the upload is CI only) |
 | `measure`        | the leaves the repo lists               |
 
-The hyphen ids `measure-docs` and `measure-bundle` are deprecated aliases: they still work in `tasks:` and in {/* holocron-allow-old-name */}
-`holocron run`, with the deprecation notice on stderr, and generate the same files and checks as the colon ids. {/* holocron-allow-old-name */}
+The old hyphen ids `measure-docs` and `measure-bundle` are no longer accepted; use the colon ids.
 
 ## `linterGroup` tasks
 

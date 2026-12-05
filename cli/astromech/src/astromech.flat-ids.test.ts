@@ -25,18 +25,6 @@ function fs(files: Record<string, string>) {
 }
 
 describe("createAstromech() with the flat task ids", () => {
-	const legacy = [
-		{ name: "verification.typeSafety", required: true },
-		{ name: "sourceQuality.staticAnalysis", required: true, turbo: { dependsOn: ["@x/config#delivery.build"] } },
-		{ name: "sourceQuality.formatting", required: true },
-		"sourceQuality.structuredDataValidation",
-		{ name: "verification.unitTests", required: true },
-		"delivery.build",
-		{ name: "delivery.publish", with: { groups: ["a"] } },
-		{ name: "knowledge.docs", with: { preview: true } },
-		"platform.syncTemplates",
-		"stale",
-	];
 	const flat = [
 		{ name: "typecheck", required: true },
 		{ name: "lint:code", required: true, turbo: { dependsOn: ["@x/config#build"] } },
@@ -51,19 +39,24 @@ describe("createAstromech() with the flat task ids", () => {
 		"mark-stale",
 	];
 
-	it("generates the same thin callers and required checks as the old names, so no workflow or check changes", () => {
-		const old = createAstromech({ cwd: "/repo", config: { tasks: legacy } });
-		const next = createAstromech({ cwd: "/repo", config: { tasks: flat } });
-		const callers = (a: typeof old) => [...a.thinCallers().entries()].sort(([x], [y]) => x.localeCompare(y));
-		// the old formatting name is two callers now (`lint:editorconfig` and `lint:markdown`; `format` is a step of
-		// `lint:code`), the same two the flat ids give
-		expect(callers(next)).toEqual(callers(old));
-		expect([...next.thinCallers().keys()]).toContain("test:unit.yml");
-		// turbo.json and the package scripts follow the spelling of the list: flat ids give flat keys.
-		expect(Object.keys(JSON.parse(old.turboConfig()!).tasks)).toContain("verification.unitTests");
-		expect(Object.keys(JSON.parse(next.turboConfig()!).tasks)).toContain("test:unit");
-		expect(next.requiredChecks(false)).toEqual(old.requiredChecks(false));
-		expect(next.requiredChecks(true)).toEqual(old.requiredChecks(true));
+	it("generates a thin caller named for each id, and a required check for each required one", () => {
+		const astromech = createAstromech({ cwd: "/repo", config: { tasks: flat } });
+		const callers = [...astromech.thinCallers().keys()];
+		expect(callers).toEqual(
+			expect.arrayContaining(["test:unit.yml", "lint:editorconfig.yml", "lint:markdown.yml", "mark-stale.yml"])
+		);
+		// `format` is a step of `lint:code`, so it has no caller of its own.
+		expect(callers).not.toContain("format.yml");
+		expect(Object.keys(JSON.parse(astromech.turboConfig()!).tasks)).toContain("test:unit");
+		expect(astromech.requiredChecks(false)).toEqual(
+			expect.arrayContaining(["typecheck / Run tsc --noEmit", "lint:editorconfig / Run editorconfig-checker"])
+		);
+	});
+
+	it("generates no caller and no turbo task for an old dotted name", () => {
+		const astromech = createAstromech({ cwd: "/repo", config: { tasks: ["verification.unitTests", "stale"] } });
+		expect(astromech.thinCallers().size).toBe(0);
+		expect(astromech.turboConfig()).toBeNull();
 	});
 
 	it("`format` has no workflow of its own, and a deploy that runs on release has none either", () => {
@@ -74,7 +67,7 @@ describe("createAstromech() with the flat task ids", () => {
 		expect(callers.size).toBe(0);
 	});
 
-	it("lists the runnable tasks under the names the manifest uses", () => {
+	it("lists the runnable tasks, and none for an old name", () => {
 		const names = (tasks: Array<string | { name: string }>) =>
 			createAstromech({ cwd: "/repo", config: { tasks } }).runnableTasks();
 		expect(names(["typecheck", "scan:code", "format", "label", "sync-repo"])).toEqual([
@@ -82,7 +75,7 @@ describe("createAstromech() with the flat task ids", () => {
 			"format",
 			"sync-repo",
 		]);
-		expect(names(["sourceQuality.formatting", "delivery.deploy"])).toEqual(["sourceQuality.formatting"]);
+		expect(names(["sourceQuality.formatting", "deploy"])).toEqual([]);
 	});
 
 	it("writes a `holocron run <words>` script for a flat id, and one for its suite", () => {
@@ -138,22 +131,23 @@ describe("createAstromech() with the flat task ids", () => {
 		});
 	});
 
-	it("reports an old task name on stderr by default", () => {
-		const error = vi.spyOn(console, "error").mockImplementation(() => {});
-		try {
-			createAstromech({ ...fs({ "package.json": PKG }), print: () => {}, exec: () => ({ exitCode: 0 }) }).run(
-				"delivery.deploy"
-			);
-			expect(error).toHaveBeenCalledWith('"delivery.deploy" is a deprecated task name: use deploy');
-		} finally {
-			error.mockRestore();
-		}
+	it("reports an old task name as unknown, with the task ids, and runs nothing", () => {
+		const exec = vi.fn(() => ({ exitCode: 0 }));
+		const lines: string[] = [];
+		const report = createAstromech({
+			...fs({ "package.json": PKG }),
+			print: (line) => lines.push(line),
+			exec,
+		}).run("delivery.deploy");
+		expect(report).toMatchObject({ status: "unknown" });
+		expect(lines.join("\n")).toMatch(/unknown task "delivery\.deploy" \(the task ids are test:unit, /);
+		expect(exec).not.toHaveBeenCalled();
 	});
 
 	it("takes the words of the command line: the task, the job, the further positionals and --check", () => {
 		const exec = vi.fn(() => ({ exitCode: 0 }));
 		const astromech = createAstromech({
-			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "verification.unitTests": {} } }) }),
+			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
 			print: () => {},
 			config: { tasks: ["test:unit"] },
@@ -161,7 +155,7 @@ describe("createAstromech() with the flat task ids", () => {
 		astromech.run("test", { job: "unit", args: ["storybook"], passthrough: ["--watch"] });
 		expect(exec).toHaveBeenCalledWith(
 			expect.stringMatching(/turbo$/),
-			["run", "verification.unitTests", "--", "storybook", "--watch"],
+			["run", "test:unit", "--", "storybook", "--watch"],
 			{ cwd: "/repo" }
 		);
 		const dry = createAstromech({

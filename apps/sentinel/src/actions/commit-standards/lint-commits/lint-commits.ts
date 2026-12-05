@@ -1,7 +1,7 @@
 /**
  * Lints a PR's own commits against the shared `@theholocron/commitlint-config`
  * rules, centrally — the org-wide replacement for every repo's own
- * `platform.commitStandards.yml` CI job + local `.husky/commit-msg` hook
+ * `lint:commits` CI job + local `.husky/commit-msg` hook
  * enforcement, run once here instead of N times (holocron#769/#771,
  * `docs/wiki/specifications/tech-sentinel-enforcement.spec.md`).
  *

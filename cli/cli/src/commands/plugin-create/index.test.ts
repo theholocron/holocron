@@ -256,7 +256,7 @@ describe("Rendered content sanity", () => {
 		const content = fs.get(pkg!)!;
 		expect(content).toMatch(/@theholocron\/holocron-plugin-acme/);
 		expect(content).toMatch(/"peerDependencies":\s*{\s*"@theholocron\/cli":/);
-		expect(content).toMatch(/"delivery\.build":\s*"tsdown"/);
+		expect(content).toMatch(/"build":\s*"tsdown"/);
 		const pkgJson = JSON.parse(content) as {
 			scripts: Record<string, string>;
 			devDependencies: Record<string, string>;
@@ -264,9 +264,9 @@ describe("Rendered content sanity", () => {
 			repository: { directory: string };
 		};
 		expect(pkgJson.scripts).toMatchObject({
-			"sourceQuality.staticAnalysis": "eslint .",
-			"verification.typeSafety": "tsc --noEmit",
-			"verification.unitTests": "vitest run",
+			"lint:code": "eslint .",
+			typecheck: "tsc --noEmit",
+			"test:unit": "vitest run",
 		});
 		expect(content).not.toMatch(/holocron run/);
 		expect(pkgJson.devDependencies).toMatchObject({
@@ -383,9 +383,9 @@ describe("runPluginCreate — post-scaffold verify", () => {
 		});
 		expect(calls).toEqual([
 			`pnpm install --frozen-lockfile=false`,
-			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug verification.typeSafety`,
-			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug sourceQuality.staticAnalysis`,
-			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug verification.unitTests`,
+			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug typecheck`,
+			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug lint:code`,
+			`pnpm --filter @theholocron/holocron-plugin-nonexistent-fake-slug test:unit`,
 		]);
 		expect(report.status).toBe("ok");
 	});
@@ -398,7 +398,7 @@ describe("runPluginCreate — post-scaffold verify", () => {
 			writeFile: fs.writeFile,
 			print: (l) => lines.push(l),
 			exec: (_, args) => {
-				if (args.includes("verification.typeSafety")) throw new Error("type error");
+				if (args.includes("typecheck")) throw new Error("type error");
 			},
 		});
 		expect(report.status).toBe("fail");
@@ -416,7 +416,7 @@ describe("runPluginCreate — post-scaffold verify", () => {
 			print: (l) => lines.push(l),
 			logger: log,
 			exec: (_, args) => {
-				if (args.includes("verification.unitTests")) throw "boom";
+				if (args.includes("test:unit")) throw "boom";
 			},
 		});
 		expect(report.status).toBe("fail");

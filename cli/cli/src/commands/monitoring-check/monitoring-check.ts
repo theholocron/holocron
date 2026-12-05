@@ -3,7 +3,7 @@
  * check against an arbitrary URL instead of each check's own configured
  * one (holocron#1010).
  *
- * Built for CI: the `delivery.previewCheck` task runs this against a
+ * Built for CI: the `check-preview` task runs this against a
  * PR's Vercel preview deployment, reusing the exact same check
  * definitions already in `holocron.config.ts` for production — no
  * vendor API call, no separate checks-as-code file to keep in sync.
@@ -103,7 +103,7 @@ export async function reportChecks(input: ReportChecksInput): Promise<Monitoring
  * `resolveMonitoringChecks` + `reportChecks` in one call — the plain CLI
  * contract, unchanged. Only safe to run with a credential present when
  * the config being loaded is trusted (no PR in the loop); CI's
- * `delivery.previewCheck` uses the two halves separately instead.
+ * `check-preview` uses the two halves separately instead.
  */
 export async function runMonitoringCheck(input: RunMonitoringCheckInput): Promise<MonitoringCheckReport> {
 	const checks = await resolveMonitoringChecks({

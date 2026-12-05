@@ -11,7 +11,7 @@ import { type MonitoringRunResolvedArgs, monitoringRunResolvedArgs } from "./mon
 export const monitoringRunResolvedCommand: CommandModule<GlobalArgs, MonitoringRunResolvedArgs> = {
 	command: "resolved <url>",
 	describe:
-		"Run an already-resolved check list (from `resolve checks`) against a URL — no config/plugin loading at all, the trusted half of the delivery.previewCheck split (holocron#1030/#1032)",
+		"Run an already-resolved check list (from `resolve checks`) against a URL — no config/plugin loading at all, the trusted half of the check-preview split (holocron#1030/#1032)",
 	builder: monitoringRunResolvedArgs,
 	handler: async (argv) => {
 		const checks = JSON.parse(readFileSync(argv.checksFile, "utf8")) as Awaited<

@@ -7,7 +7,7 @@
  * Output:
  *   .vercel-deploy/
  *     api/webhook.mjs   — the Vercel Function entry point (checked in, copied verbatim; any other api/*.mjs too)
- *     dist/index.mjs    — the package's built library (run `delivery.build` first)
+ *     dist/index.mjs    — the package's built library (run `pnpm build` first)
  *     vercel.json       — checked in, copied verbatim: `functions["api/webhook.mjs"]
  *                         .includeFiles: "node_modules/**"` forces Vercel to ship the
  *                         function's ENTIRE installed node_modules, bypassing
@@ -100,7 +100,7 @@ export function stageDeploy(input: StageDeployInput): StageDeployReport {
 	try {
 		const distIndex = join(packageDir, "dist", "index.mjs");
 		if (!existsSync(distIndex)) {
-			throw new Error(`${distIndex} not found — run \`pnpm run delivery.build\` first`);
+			throw new Error(`${distIndex} not found — run \`pnpm build\` first`);
 		}
 
 		const pkg = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as PackageJson;

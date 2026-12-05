@@ -9,8 +9,6 @@ export interface ProbeArgs extends GlobalArgs {
 	/** What follows a bare `--` (the parser is set to `populate--`): the probe's own options. */
 	"--"?: Array<string | number>;
 	lcov?: string;
-	warn?: boolean;
-	files?: boolean;
 	only?: string[];
 	copy?: boolean;
 	environment?: string;
@@ -51,15 +49,6 @@ export const probeArgs = (y: Argv<GlobalArgs>): Argv<ProbeArgs> =>
 		.option("lcov", {
 			type: "string",
 			describe: "Also write the coverage a `docs` probe measures to this lcov file (relative to the repo root)",
-		})
-		.option("warn", {
-			type: "boolean",
-			describe: "`tasks names`: report each old task name as an info row instead of failing",
-		})
-		.option("files", {
-			type: "boolean",
-			describe:
-				"`tasks names`: also report old names that are part of a workflow file name (`delivery.build.yml`)",
 		})
 		.option("only", {
 			type: "string",

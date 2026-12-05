@@ -1,5 +1,5 @@
-import { isGenerated } from "../probe/tasks/index.js";
 import { SOURCE_PACKAGE_MARKER } from "../workflow-source-marker/index.js";
+import { isGenerated } from "./is-generated/index.js";
 import type { FindObsoleteWorkflowsInput } from "./obsolete-workflows.type.js";
 
 /** The lines at the head of a generated workflow that hold the header and the `# Source package:` marker. */

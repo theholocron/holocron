@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { workflowFile } from "@theholocron/ci";
 import { describe, expect, it } from "vitest";
 
-import { legacyFile } from "../../vocabulary/index.js";
 import { WORKFLOW_TEMPLATES } from "../github-action-thin-callers/index.js";
 import {
 	frozenReusablePaths,
@@ -31,9 +30,9 @@ describe("frozen copies in theholocron/.github", () => {
 	it("are every hosted reusable and every composite action, at the paths `sync github` used to push", () => {
 		const pushed = new Set(reusableTemplates().keys());
 		expect(frozen.filter((path) => !pushed.has(path))).toEqual([]);
-		// the frozen copies keep the old file names
-		expect(frozen).toContain(".github/workflows/delivery.publish.yml");
-		expect(frozen).not.toContain(".github/workflows/release.yml");
+		// the frozen copies are named for the task id
+		expect(frozen).toContain(".github/workflows/release.yml");
+		expect(frozen).not.toContain(".github/workflows/delivery.publish.yml");
 		expect(frozen).toContain(".github/actions/setup/action.yml");
 		expect(frozen.length).toBe(hostedReusableWorkflows().size + Object.keys(REUSABLE_ACTIONS).length);
 	});
@@ -48,15 +47,12 @@ describe("frozen copies in theholocron/.github", () => {
 		const header = "# AUTO-GENERATED — do not edit in theholocron/.github directly.\n# Source:  x\n";
 		// the live files have no blank line after the header; a file that has one keeps a single one
 		for (const gap of ["", "\n"]) {
-			const stamped = stampDeprecated(
-				`${header}${gap}name: Test\n`,
-				".github/workflows/verification.unitTests.yml"
-			);
+			const stamped = stampDeprecated(`${header}${gap}name: Test\n`, ".github/workflows/test-unit.yml");
 			expect(stamped.startsWith(`${header}\n# DEPRECATED — frozen copy.\n`)).toBe(true);
 			expect(stamped.endsWith("\n\nname: Test\n")).toBe(true);
 			expect(stamped).not.toContain("\n\n\n");
 		}
-		const stamped = stampDeprecated(`${header}name: Test\n`, ".github/workflows/verification.unitTests.yml");
+		const stamped = stampDeprecated(`${header}name: Test\n`, ".github/workflows/test-unit.yml");
 		expect(stamped).toContain("# DEPRECATED — frozen copy.");
 		expect(stamped).toContain("use theholocron/holocron/.github/workflows/test-unit.yml@ci-v1.");
 		expect(stamped).toContain("`holocron probe ci refs` finds no reference");
@@ -141,9 +137,9 @@ describe("reusableTemplates()", () => {
 		for (const name of Object.keys(REUSABLE_ACTIONS)) {
 			expect(batch.has(`.github/actions/${name}.yml`)).toBe(true);
 		}
-		// in theholocron/.github the reusables keep their old file names
+		// in theholocron/.github the reusables are named for the task id
 		for (const id of Object.keys(REUSABLE_WORKFLOWS)) {
-			expect(batch.has(`.github/workflows/${legacyFile(workflowFile(id))}`)).toBe(true);
+			expect(batch.has(`.github/workflows/${workflowFile(id)}`)).toBe(true);
 		}
 		for (const id of Object.keys(WORKFLOW_TEMPLATES)) {
 			expect(batch.has(`workflow-templates/${workflowFile(id)}`)).toBe(true);
@@ -217,7 +213,7 @@ describe("reusableTemplates()", () => {
 	});
 
 	it("applies the do-not-edit header to YAML — no timestamp", () => {
-		const typecheck = batch.get(".github/workflows/verification.typeSafety.yml")!;
+		const typecheck = batch.get(".github/workflows/typecheck.yml")!;
 		expect(typecheck.startsWith("# AUTO-GENERATED — do not edit in theholocron/.github directly.\n")).toBe(true);
 		expect(typecheck).toContain(
 			"# Source:  theholocron/holocron · cli/astromech/src/generators/github-action-reusable-workflows/github-action-reusable-workflows.ts"
@@ -251,20 +247,20 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		expect(wf).not.toContain("run: pnpm typecheck");
 	});
 
-	it("verification.unitTests.yml unit job runs the task through the holocron action", () => {
+	it("test-unit.yml unit job runs the task through the holocron action", () => {
 		const wf = REUSABLE_WORKFLOWS["test:unit"]!;
 		expect(wf).toContain("uses: theholocron/holocron/ci/actions/holocron@ci-v1");
 		expect(wf).toMatch(/task: test:unit/);
 		expect(wf).not.toContain("run: pnpm test:coverage");
 	});
 
-	it("verification.unitTests.yml carries no Chromatic job or inputs (holocron#394/#1062)", () => {
+	it("test-unit.yml carries no Chromatic job or inputs (holocron#394/#1062)", () => {
 		// GitHub evaluates a job's `if:` before expanding its `strategy.matrix`,
 		// so no `chromatic-projects` default (empty or otherwise) can make a
 		// *disabled* Chromatic job disappear from PR checks -- only not
 		// generating the job at all does. Chromatic moved to its own task/
-		// reusable workflow (verification.visualRegression) that a repo only
-		// gets when it lists the task; verification.unitTests itself must
+		// reusable workflow (test:visual) that a repo only
+		// gets when it lists the task; test:unit itself must
 		// never regain a run-chromatic/chromatic-projects input or a
 		// visual-and-composition job.
 		const wf = REUSABLE_WORKFLOWS["test:unit"]!;
@@ -312,7 +308,7 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		}
 	);
 
-	it("verification.unitTests posts the Codecov statuses with an empty upload when an affected run wrote no report, and only then", () => {
+	it("test:unit posts the Codecov statuses with an empty upload when an affected run wrote no report, and only then", () => {
 		const wf = REUSABLE_WORKFLOWS["test:unit"]!;
 		const unit = wf.split("\n  storybook:\n")[0]!;
 		expect(unit).toContain("run_command: empty-upload");
@@ -390,7 +386,7 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		expect(action).toContain("wait=$((attempt * 15))");
 	});
 
-	it("verification.unitTests uploads per flag only when `uploads` is set, and the old single upload otherwise", () => {
+	it("test:unit uploads per flag only when `uploads` is set, and the old single upload otherwise", () => {
 		const unit = REUSABLE_WORKFLOWS["test:unit"]!.split("\n  storybook:\n")[0]!;
 		expect(unit).toMatch(/uploads:\s*\n\s*description:[^\n]*\n\s*type: string\n\s*required: false\n\s*default: ""/);
 		expect(unit).toContain("if: ${{ inputs.uploads != '' }}");

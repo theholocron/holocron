@@ -7,31 +7,24 @@ describe("workflowKey", () => {
 		expect(workflowKey("test:unit")).toBe("test:unit");
 		expect(workflowKey("deploy-docs")).toBe("deploy-docs");
 		expect(workflowKey("mark-stale")).toBe("mark-stale");
-	});
-
-	it("an old name maps to the first id that replaced it", () => {
-		expect(workflowKey("verification.unitTests")).toBe("test:unit");
-		expect(workflowKey("stale")).toBe("mark-stale");
-		expect(workflowKey("sourceQuality.formatting")).toBe("lint:editorconfig");
-	});
-
-	it("a split successor of the old formatting workflow has a workflow of its own", () => {
 		expect(workflowKey("lint:markdown")).toBe("lint:markdown");
-		expect(workflowKey("lint:editorconfig")).toBe("lint:editorconfig");
+		expect(workflowKey("validate:specs")).toBe("validate:specs");
 	});
 
-	it("a task with no workflow of its own maps to the workflow that hosts its check", () => {
+	it("the script spelling of a hyphen compound has the key of the id", () => {
+		expect(workflowKey("deploy:preview")).toBe("deploy-preview");
+	});
+
+	it("a task with no workflow of its own maps to the workflow that runs its check", () => {
 		expect(workflowKey("format")).toBe("lint:code");
 	});
 
-	it("a successor with a workflow of its own is its own key, and the old names map to the first", () => {
-		expect(workflowKey("validate:specs")).toBe("validate:specs");
-		expect(workflowKey("validate:docs")).toBe("validate:docs");
-		expect(workflowKey("validate")).toBe("validate:specs");
-		expect(workflowKey("platform.repoValidation")).toBe("validate:specs");
+	it("an old name is its own key: it names no workflow", () => {
+		expect(workflowKey("verification.unitTests")).toBe("verification.unitTests");
+		expect(workflowKey("stale")).toBe("stale");
 	});
 
-	it("a name with no old name (preview, unknown) is its own key", () => {
+	it("an unknown name is its own key", () => {
 		expect(workflowKey("preview")).toBe("preview");
 		expect(workflowKey("nope")).toBe("nope");
 	});

@@ -358,7 +358,7 @@ export function normalizeWorkflowWith(raw: Record<string, unknown>): Record<stri
 		delete result["storybook"];
 	}
 
-	// verification.visualRegression's `chromatic-projects` (holocron#394/#1062):
+	// test:visual's `chromatic-projects` (holocron#394/#1062):
 	// each project entry's `untraced` glob list is authored as an array but the
 	// reusable workflow's chromaui/action step wants it newline-joined.
 	const chromaticProjects = raw["chromatic-projects"];
@@ -370,7 +370,7 @@ export function normalizeWorkflowWith(raw: Record<string, unknown>): Record<stri
 	}
 
 	for (const [k, v] of Object.entries(result)) {
-		// delivery.publish's `groups` stays a list: the grouped caller builds a matrix from it.
+		// release's `groups` stays a list: the grouped caller builds a matrix from it.
 		if (Array.isArray(v) && k !== "groups") result[k] = JSON.stringify(v);
 	}
 	return result;

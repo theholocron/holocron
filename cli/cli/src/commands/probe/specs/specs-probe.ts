@@ -29,7 +29,7 @@ function filesToRead(args: readonly string[], io: SpecsIo): SpecFile[] {
  * and spec; with files it checks the ones among them that are an ADR or a spec, and ignores the rest. An error fails
  * the run (a bad or missing `id`, `title`, `status` or `date`, an unknown status, no frontmatter); a warning is
  * reported and never fails it (an accepted ADR with no discussion link, a spec with no issue). This is the `adrs` job of
- * `platform.repoValidation`; the rules are `checkSpecs` in `@theholocron/astromech/repo-validation`, which Sentinel runs on
+ * `validate:specs`; the rules are `checkSpecs` in `@theholocron/astromech/repo-validation`, which Sentinel runs on
  * a pull request's files too.
  */
 export function specsCheckProbe(io: SpecsIo): Probe {
