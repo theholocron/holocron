@@ -71,8 +71,11 @@ async function defaultHead(
 }
 
 /** The default branch's recursive tree and the commit it was read at. Throws when the repo is not found or GitHub cut the tree short. */
-async function recursiveHead(client: GitHubClient, repo: string): Promise<{ commit: string; items: GitTreeItem[] }> {
-	let head: { commit: string; tree: string };
+async function recursiveHead(
+	client: GitHubClient,
+	repo: string
+): Promise<{ commit: string; branch: string; items: GitTreeItem[] }> {
+	let head: { branch: string; commit: string; tree: string };
 	try {
 		head = await defaultHead(client, repo);
 	} catch (err) {
@@ -83,7 +86,7 @@ async function recursiveHead(client: GitHubClient, repo: string): Promise<{ comm
 	}
 	const tree = await client.git.getTree(repo, head.tree, true);
 	if (tree.truncated) throw new Error(`${repo}: the file list is too large for GitHub to return whole`);
-	return { commit: head.commit, items: tree.tree };
+	return { commit: head.commit, branch: head.branch, items: tree.tree };
 }
 
 /** Every file (not folder) on the default branch, as a path from the repository root, sorted. Throws when GitHub cut the tree short. */
@@ -97,19 +100,34 @@ export async function listRepoFiles(client: GitHubClient, repo: string): Promise
 
 /** Every file on the default branch with its mode and blob sha, sorted by path, and the commit they were read at. Throws when GitHub cut the tree short. */
 export async function readRepoTree(client: GitHubClient, repo: string): Promise<SourceTree> {
-	const { commit, items } = await recursiveHead(client, repo);
+	const { commit, branch, items } = await recursiveHead(client, repo);
 	const entries = items
 		.filter((item) => item.type === "blob")
 		.map((item) => ({ path: item.path, mode: item.mode as SourceFileMode, sha: item.sha }))
 		.sort((a, b) => Number(a.path > b.path) - Number(a.path < b.path));
-	return { commit, entries };
+	return { commit, branch, entries };
 }
 
 /** How many blobs are created at once: enough to be quick, few enough to stay clear of GitHub's secondary rate limit. */
 const BLOB_BATCH = 8;
 
 /**
- * Commits every change in ONE commit on the default branch: a blob per written file (base64, so a binary file is
+ * Makes `branch` point at `commit`: created when it is missing, put back there (forced) when a run before left it
+ * somewhere else, since the branch is only ever a carrier for one pull request.
+ */
+async function pointBranchAt(client: GitHubClient, repo: string, branch: string, commit: string): Promise<void> {
+	let existing;
+	try {
+		existing = await client.git.getRef(repo, branch);
+	} catch (err) {
+		if (!(err instanceof ProviderApiError && err.status === 404)) throw err;
+	}
+	if (!existing) await client.git.createRef(repo, `refs/heads/${branch}`, commit);
+	else if (existing.object.sha !== commit) await client.git.updateRef(repo, `heads/${branch}`, commit, true);
+}
+
+/**
+ * Commits every change in ONE commit on the default branch (or on `branch`, made from its head): a blob per written file (base64, so a binary file is
  * exact), one tree on top of the head's tree (a removal is an entry with no sha), one commit whose parent is the head,
  * and a ref update that is not forced. A branch that moved since `base` (or since this call read it) is refused and
  * nothing is changed: the blobs, tree and commit made are unreachable objects GitHub collects. No changes makes no commit.
@@ -117,7 +135,7 @@ const BLOB_BATCH = 8;
 export async function commitRepoFiles(
 	client: GitHubClient,
 	repo: string,
-	input: Pick<CommitFilesInput, "message" | "changes" | "base">
+	input: Pick<CommitFilesInput, "message" | "changes" | "base" | "branch">
 ): Promise<CommitFilesResult> {
 	if (input.changes.length === 0) return { committed: false };
 	try {
@@ -145,8 +163,10 @@ export async function commitRepoFiles(
 		}
 		const tree = await client.git.createTree(repo, entries, head.tree);
 		const commit = await client.git.createCommit(repo, input.message, tree.sha, [head.commit]);
+		const target = input.branch ?? head.branch;
+		if (input.branch) await pointBranchAt(client, repo, input.branch, head.commit);
 		try {
-			await client.git.updateRef(repo, `heads/${head.branch}`, commit.sha);
+			await client.git.updateRef(repo, `heads/${target}`, commit.sha);
 		} catch (err) {
 			if (err instanceof ProviderApiError && (err.status === 422 || err.status === 409)) {
 				throw new Error(

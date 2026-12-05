@@ -1,10 +1,11 @@
-import type {
-	PullRequest,
-	PullRequestFields,
-	PullRequestInput,
-	PullRequestLink,
-	PullRequestPatch,
-	PullRequestResult,
+import {
+	ProviderApiError,
+	type PullRequest,
+	type PullRequestFields,
+	type PullRequestInput,
+	type PullRequestLink,
+	type PullRequestPatch,
+	type PullRequestResult,
 } from "@theholocron/cli";
 import type { GitHubClient, GitHubPullRequest } from "@theholocron/github-client";
 
@@ -180,4 +181,29 @@ export async function markReady(client: GitHubClient, repo: string, number: numb
 	if (!raw.node_id) throw new Error(`pull request ${repo}#${number} has no node id to mark ready`);
 	await client.pulls.markReadyForReview(raw.node_id);
 	return true;
+}
+
+/**
+ * Merges a pull request. GitHub answers 405 for one that is not mergeable yet (a required check pending, a review
+ * missing, a conflict) and 409 when the head moved; both come back as `merged: false` with GitHub's reason and the
+ * pull request stays open, so the caller can say so.
+ */
+export async function mergePullRequest(
+	client: GitHubClient,
+	repo: string,
+	number: number,
+	options: { method?: "merge" | "squash" | "rebase"; title?: string } = {}
+): Promise<{ merged: boolean; commit?: string; reason?: string }> {
+	try {
+		const done = await client.pulls.mergePullRequest(repo, number, {
+			merge_method: options.method ?? "squash",
+			...(options.title === undefined ? {} : { commit_title: options.title }),
+		});
+		return done.merged ? { merged: true, commit: done.sha } : { merged: false, reason: done.message };
+	} catch (err) {
+		if (err instanceof ProviderApiError && (err.status === 405 || err.status === 409)) {
+			return { merged: false, reason: String(err.details || err.message) };
+		}
+		throw err;
+	}
 }

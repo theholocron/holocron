@@ -280,6 +280,20 @@ export function pulls(rest: RestClient, graphql: GraphQLClient) {
 				body: { ...input },
 			}),
 
+		/**
+		 * Merges a pull request (`PUT /pulls/{number}/merge`). GitHub answers 405 when it is not mergeable yet (a required
+		 * check pending, a conflict) and 409 when the head moved since `sha`.
+		 */
+		mergePullRequest: (
+			repo: string,
+			number: number,
+			input: { merge_method?: "merge" | "squash" | "rebase"; commit_title?: string; sha?: string } = {}
+		): Promise<{ sha: string; merged: boolean; message: string }> =>
+			rest.request<{ sha: string; merged: boolean; message: string }>(`${repoBase(repo)}/pulls/${number}/merge`, {
+				method: "PUT",
+				body: { ...input },
+			}),
+
 		/** The open pull requests whose head is `branch` of the repository itself (`GET /pulls?head=owner:branch`). */
 		listOpenByHead: (repo: string, branch: string): Promise<GitHubPullRequest[]> => {
 			const [owner] = splitRepo(repo);

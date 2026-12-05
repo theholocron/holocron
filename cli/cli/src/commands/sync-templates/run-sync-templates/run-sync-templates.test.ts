@@ -516,3 +516,72 @@ describe("runSyncTemplates", () => {
 		}
 	});
 });
+
+describe("runSyncTemplates through a pull request (#2941)", () => {
+	function withPullRequests(merged: boolean) {
+		put("node/a.md", "A2");
+		const fake = fakeSource({ [`${ORG}/node-template`]: { "a.md": "A1" } });
+		const calls: string[] = [];
+		const source = fake.mock as Record<string, unknown>;
+		source.readTree = vi.fn(async () => ({
+			commit: "c1",
+			branch: "trunk",
+			entries: [{ path: "a.md", mode: "100644", sha: sha("A1") }],
+		}));
+		source.createPullRequest = vi.fn(
+			async (input: { head: string; base: string; draft?: boolean; title: string }) => {
+				calls.push(`open ${input.head} -> ${input.base} draft=${String(input.draft)}`);
+				return { pullRequest: { number: 7 }, created: true, draft: false, dropped: [] };
+			}
+		);
+		source.mergePullRequest = vi.fn(async (number: number) => {
+			calls.push(`merge #${number}`);
+			return merged
+				? { merged: true, commit: "feedbeefcafe" }
+				: { merged: false, reason: "required checks pending" };
+		});
+		source.deleteBranch = vi.fn(async (name: string) => void calls.push(`delete ${name}`));
+		return { ...fake, calls };
+	}
+
+	it("commits on a branch, opens and merges the pull request, then tags", async () => {
+		const { source, mock, calls, log } = withPullRequests(true);
+		const { promise, lines } = run(source);
+		const report = await promise;
+		expect(mock.commitFiles).toHaveBeenCalledWith(expect.objectContaining({ branch: "sync/templates-v1.2.0" }));
+		expect(calls).toEqual([
+			"open sync/templates-v1.2.0 -> trunk draft=false",
+			"merge #7",
+			"delete sync/templates-v1.2.0",
+		]);
+		expect(log.at(-2)).toBe(`tag ${ORG}/node-template@templates-v1.2.0`);
+		expect(report.templates[0]).toMatchObject({
+			status: "ok",
+			pullRequest: 7,
+			commit: "feedbeefcafe",
+			tagged: true,
+		});
+		expect(lines.join("\n")).toContain("merged #7 feedbee");
+	});
+
+	it("leaves a pull request the checks hold open, and does not tag", async () => {
+		const { source, mock, calls } = withPullRequests(false);
+		const { promise, lines } = run(source);
+		const report = await promise;
+		expect(calls).toEqual(["open sync/templates-v1.2.0 -> trunk draft=false", "merge #7"]);
+		expect(mock.ensureTag).not.toHaveBeenCalled();
+		expect(report.templates[0]).toMatchObject({
+			status: "skip",
+			pullRequest: 7,
+			reason: "required checks pending",
+		});
+		expect(lines.join("\n")).toContain("opened #7, not merged yet (required checks pending)");
+	});
+
+	it("commits straight to the default branch when the source cannot open pull requests", async () => {
+		put("node/a.md", "A2");
+		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: { "a.md": "A1" } });
+		await run(source).promise;
+		expect(mock.commitFiles).toHaveBeenCalledWith(expect.not.objectContaining({ branch: expect.anything() }));
+	});
+});

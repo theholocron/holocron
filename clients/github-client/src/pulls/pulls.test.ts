@@ -402,3 +402,20 @@ describe("pulls.markReadyForReview", () => {
 		expect(body.variables).toEqual({ pullRequestId: "PR_1" });
 	});
 });
+
+describe("pulls.mergePullRequest", () => {
+	it("puts the merge method and title on the pull request's merge endpoint", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { sha: "m1", merged: true, message: "Pull Request successfully merged" } },
+		]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		const done = await client.pulls.mergePullRequest(REPO, 7, {
+			merge_method: "squash",
+			commit_title: "chore: sync",
+		});
+		expect(calls[0]?.method).toBe("PUT");
+		expect(calls[0]?.url).toContain(`/repos/${REPO}/pulls/7/merge`);
+		expect(calls[0]?.body).toEqual({ merge_method: "squash", commit_title: "chore: sync" });
+		expect(done).toMatchObject({ merged: true, sha: "m1" });
+	});
+});

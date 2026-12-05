@@ -5,7 +5,9 @@
  * Each folder is compared with its repo's default branch by path, mode and git blob sha; only the difference is written
  * through the `source` capability, as ONE commit per template (files made or replaced, symlinks and the executable bit
  * included, and files removed when the repo has them and the folder no longer does), a fast-forward that is refused
- * when the branch moved since it was read. Then the repo is tagged with the `templates` group's version from `templates/package.json`, and the major tag (`templates-v1`) is moved
+ * when the branch moved since it was read. A source that opens and merges pull requests (GitHub) carries each commit on
+ * a `sync/templates-v<version>` branch and merges that pull request at once, so a ruleset that refuses a direct commit
+ * does not stop it (#2941); one the repo's checks hold stays open and is not tagged until a rerun after it merges. Then the repo is tagged with the `templates` group's version from `templates/package.json`, and the major tag (`templates-v1`) is moved
  * to the same commit, so a caller that follows it gets the newest minor. A rerun makes no commit, a version tag already
  * at the same content is left alone and a major tag already there stays. It never creates or deletes a repository: a missing template repo is a failing row.
  * One template failing does not stop the others. It writes, so it asks first; `--yes` skips the question and, without a
@@ -32,6 +34,8 @@ interface Planned {
 	repo: string;
 	/** The commit the plan was read at, so the commit is refused when the branch has moved. */
 	base: string;
+	/** The default branch the plan was read from, the base of the pull request. */
+	branch: string;
 	plan: TemplateSyncPlan;
 }
 
@@ -95,7 +99,10 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 			)
 		);
 	}
-	const { readTree, commitFiles, ensureTag, moveTag } = source;
+	const { readTree, commitFiles, ensureTag, moveTag, createPullRequest, mergePullRequest, deleteBranch } = source;
+	// A source that opens and merges pull requests carries the change through one, so a ruleset that refuses a direct
+	// commit does not stop it (#2941); any other commits straight to the default branch.
+	const viaPullRequest = Boolean(createPullRequest && mergePullRequest);
 
 	// Read first: what differs decides what is written, and nothing is written until it is asked.
 	const results: TemplateSyncResult[] = [];
@@ -105,7 +112,13 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 		try {
 			const files = templateFiles(join(dir, name));
 			const tree = await readTree.call(source, repo);
-			planned.push({ name, repo, base: tree.commit, plan: planTemplateSync({ files, remote: tree.entries }) });
+			planned.push({
+				name,
+				repo,
+				base: tree.commit,
+				branch: tree.branch,
+				plan: planTemplateSync({ files, remote: tree.entries }),
+			});
 		} catch (err) {
 			row("fail", name, repo, describeError(err));
 			results.push({
@@ -162,16 +175,59 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 	}
 
 	const message = `chore: sync from ${HOLOCRON_REPO} ${tag}`;
-	for (const { name, repo, base, plan } of planned) {
+	for (const { name, repo, base, branch, plan } of planned) {
 		const result: TemplateSyncResult = { name, repo, status: "ok", created: 0, updated: 0, removed: 0 };
 		try {
 			// Nothing to change makes no commit and no call; a rerun only finds the tags where they are.
 			if (plan.changes.length > 0) {
-				const done = await commitFiles.call(source, { repo, message, changes: plan.changes, base });
+				const carrier = `sync/${tag}`;
+				const done = await commitFiles.call(source, {
+					repo,
+					message,
+					changes: plan.changes,
+					base,
+					...(viaPullRequest ? { branch: carrier } : {}),
+				});
 				result.commit = done.commit;
 				result.created = plan.create.length;
 				result.updated = plan.update.length;
 				result.removed = plan.remove.length;
+				if (viaPullRequest) {
+					const opened = await createPullRequest!.call(
+						source,
+						{
+							title: message,
+							head: carrier,
+							base: branch,
+							draft: false,
+							body: `Published by \`holocron sync templates\` from ${HOLOCRON_REPO} as ${tag}: ${counts(plan)}.`,
+						},
+						repo
+					);
+					result.pullRequest = opened.pullRequest.number;
+					const merged = await mergePullRequest!.call(
+						source,
+						opened.pullRequest.number,
+						{ method: "squash", title: message },
+						repo
+					);
+					if (!merged.merged) {
+						// Not tagged: a tag made now would point at the old head. A rerun after it merges finds nothing to
+						// change and makes the tags.
+						result.status = "skip";
+						result.reason = merged.reason ?? "not mergeable yet";
+						row(
+							"skip",
+							name,
+							repo,
+							`opened #${opened.pullRequest.number}, not merged yet (${result.reason}); run it again after it merges to tag ${tag}`
+						);
+						results.push(result);
+						continue;
+					}
+					if (merged.commit) result.commit = merged.commit;
+					await deleteBranch?.call(source, carrier, repo);
+				}
 			}
 			result.tagged = await ensureTag.call(source, tag, repo);
 			result.majorMoved = await moveTag.call(source, majorTag, repo);
@@ -181,7 +237,7 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 				repo,
 				`${
 					result.commit
-						? `committed ${result.commit.slice(0, 7)} (${result.created} created, ${result.updated} replaced, ${result.removed} removed)`
+						? `${result.pullRequest ? `merged #${result.pullRequest}` : "committed"} ${result.commit.slice(0, 7)} (${result.created} created, ${result.updated} replaced, ${result.removed} removed)`
 						: "already up to date"
 				}; ${
 					result.tagged ? `tagged ${tag}` : `${tag} already there`
