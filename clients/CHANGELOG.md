@@ -1,3 +1,9 @@
+## [2.3.1](https://github.com/theholocron/holocron/compare/clients-v2.3.0...clients-v2.3.1) (2026-12-05)
+
+### Bug Fixes
+
+* **cli:** 🐛 sync templates carries each commit through a pull request ([#3028](https://github.com/theholocron/holocron/issues/3028)) ([621b806](https://github.com/theholocron/holocron/commit/621b80623a9d6c654567f7dd2efb875f69cc61b2)), references [#2941](https://github.com/theholocron/holocron/issues/2941)
+
 ## [2.3.0](https://github.com/theholocron/holocron/compare/clients-v2.2.0...clients-v2.3.0) (2026-12-05)
 
 ### Features
