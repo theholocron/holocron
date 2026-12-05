@@ -9,3 +9,6 @@ export const FROZEN_NOTICE = "DEPRECATED — frozen copy";
 export const API = "https://api.github.com";
 export const RAW = "https://raw.githubusercontent.com";
 export { DOT_GITHUB_REPO, HOLOCRON_REPO };
+
+/** The first-line marker of a workflow nobody generates (`# HAND-MAINTAINED`), live rather than a frozen copy. */
+export const HAND_MAINTAINED = "# HAND-MAINTAINED";
