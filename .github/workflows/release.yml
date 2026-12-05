@@ -287,17 +287,22 @@ jobs:
       # compute is the one semantic-release's own dry-run log names, not the tag shown here.
       # One token, under the two names the CLI reads: the user-sync one is used for files outside this repository, and
       # the GitHub source will not start without an admin or pulls token.
+      # A real publish writes to eight other repositories, so it is switched on on purpose: the repository variable
+      # `HOLOCRON_TEMPLATES_PUBLISH` set to `true`, or a manual run with `dry_run` off. Every other run (each push to
+      # `main`) is a dry run, which only reads and prints what a publish would write.
       - name: Publish the templates
         if: ${{ inputs.group == 'templates' && (github.ref_name == 'main' || inputs.dry-run == true) }}
         env:
           DRY_RUN: ${{ inputs.dry-run }}
+          PUBLISH: ${{ vars.HOLOCRON_TEMPLATES_PUBLISH }}
+          EVENT: ${{ github.event_name }}
           HOLOCRON_ADMIN_TOKEN: ${{ secrets.HOLOCRON_TEMPLATES_TOKEN }}
           HOLOCRON_USER_SYNC_TOKEN: ${{ secrets.HOLOCRON_TEMPLATES_TOKEN }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            node cli/cli/dist/cli.mjs sync templates --dry-run
-          else
+          if [ "$DRY_RUN" != "true" ] && { [ "$PUBLISH" = "true" ] || [ "$EVENT" = "workflow_dispatch" ]; }; then
             node cli/cli/dist/cli.mjs sync templates --yes
+          else
+            node cli/cli/dist/cli.mjs sync templates --dry-run
           fi
 
       - uses: theholocron/holocron/ci/actions/holocron@ci-v1
