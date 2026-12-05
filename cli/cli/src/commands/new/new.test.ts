@@ -1709,6 +1709,9 @@ describe("runNew — gh and template checks", () => {
 		vi.mocked(spawnSync).mockClear();
 		const { exec } = makeExec();
 		await runNew({ ...BASE, gh: undefined, dryRun: true, exec, print: () => {} });
-		expect(vi.mocked(spawnSync).mock.calls.map((c) => c[1])).toEqual([["--version"], ["auth", "status"]]);
+		expect(vi.mocked(spawnSync).mock.calls.map((c) => c[1])).toEqual([
+			["--version"],
+			["auth", "status", "--hostname", "github.com"],
+		]);
 	});
 });
