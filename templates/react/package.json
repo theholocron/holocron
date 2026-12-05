@@ -49,12 +49,12 @@
     "test:storybook": "vitest run --project storybook --coverage",
     "typecheck": "tsc --noEmit"
   },
+  "prettier": "@theholocron/prettier-config",
   "devDependencies": {
     "@astrojs/starlight": "catalog:",
     "@chromatic-com/storybook": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
-    "@commitlint/types": "catalog:",
     "@eslint/js": "catalog:",
     "@semantic-release/changelog": "catalog:",
     "@semantic-release/exec": "catalog:",

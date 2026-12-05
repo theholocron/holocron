@@ -33,6 +33,7 @@
     "test:storybook": "turbo run test:storybook",
     "typecheck": "turbo run typecheck"
   },
+  "prettier": "@theholocron/prettier-config",
   "devDependencies": {
     "@astrojs/react": "catalog:",
     "@astrojs/starlight": "catalog:",

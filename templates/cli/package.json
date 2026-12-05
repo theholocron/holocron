@@ -37,6 +37,7 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit"
   },
+  "prettier": "@theholocron/prettier-config",
   "dependencies": {
     "@inquirer/prompts": "catalog:",
     "@sentry/node": "catalog:",

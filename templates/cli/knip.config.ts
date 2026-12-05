@@ -23,6 +23,11 @@ const config: KnipConfig = {
 		},
 	},
 	ignoreDependencies: [
+		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
+		"@theholocron/prettier-config",
+		"@theholocron/commitlint-config",
+		"@commitlint/cli",
+		"prettier",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import

@@ -64,3 +64,10 @@ the exact command for the type, and that the pattern `new repo` strips it with l
 ## The monorepo-nextjs type (#2964)
 
 `templates/monorepo-nextjs` is the `monorepo` shape with a Next.js app and a component library in place of the sample package: `apps/web` (the `nextjs` source, Storybook, Cypress, Chromatic and Stylelint configs, no `holocron` config of its own) and `packages/ui` (a Vite library with Storybook), both listed in its own `pnpm-workspace.yaml` next to `docs`. The config is `compose(withNode(), withTypecheck(), ...withNextjs({ test }), withDocs(), withWiki(), withMonorepo())` with a `deploy-docs` task that lists both Storybooks by `path`. The old per-project Chromatic tokens (`WEB`, `UI`), the `Storybook Publish`, `UI Review`, `UI Tests`, `Test / ...` and `audit / ...` required checks and the `codecov/patch/*` ones are not kept: the v5 workflows post none of them, and `run-chromatic` is the plain `true` the `nextjs` template uses. `chromatic` is a catalog entry (the source pinned `^18.2.0` in each package), `workspace:^` replaces `workspace:*` between `web` and `ui`, and `apps/web/AGENTS.md` (the block `next dev` writes) is not kept, because `next.config.ts` sets `agentRules: false`. The test is `monorepo-nextjs-template.test.ts`, one `describeTemplate("monorepo-nextjs", ...)` call.
+
+- **No tool config the CLI supplies** (#2976). A template carries no `commitlint.config.ts`, `prettier.config.ts`, and,
+  where it matches the `library` variant, no `tsdown.config.ts` or `vitest.config.ts` (node): `resolveToolConfig()`
+  falls back to the shared `@theholocron/*-config` package when no local file exists, and Sentinel checks commits and
+  formatting with the org configs. The shared packages stay in `devDependencies` (the fallback resolves them) and in
+  each knip `ignoreDependencies`; `package.json` has `"prettier": "@theholocron/prettier-config"` so an editor finds
+  the config. A variant other than `library` (the `cli` tsdown preset, react and Next.js vitest) stays a file.

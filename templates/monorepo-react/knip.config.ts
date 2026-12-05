@@ -20,6 +20,11 @@ const config: KnipConfig = {
 			// src/index.ts, vite.config.ts, vitest.config.ts, eslint.config.ts auto-detected by Knip plugins
 			project: ["src/**/*.{ts,tsx}", "*.ts"],
 			ignoreDependencies: [
+				// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
+				"@theholocron/prettier-config",
+				"@theholocron/commitlint-config",
+				"@commitlint/cli",
+				"prettier",
 				// run by CI (`chromatic` binary) and by the Vitest browser provider, not imported
 				"chromatic",
 				"@vitest/browser",
