@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type LoadedConfig, resolveConfig } from "../../config/index.js";
 import { getLogger } from "../../observability/logger/index.js";
+import { ACTIONLINT_CONFIG, ACTIONLINT_CONFIG_PATH } from "./generate-actionlint-files.js";
 import { generateConfigFiles } from "./generate-config-files.js";
 import { generateRepoFiles } from "./generate-repo-files.js";
 import { generateTurboFiles } from "./generate-turbo-files.js";
@@ -583,5 +584,27 @@ describe("generateRepoFiles", () => {
 			steps.indexOf("write .yamllint.yml")
 		);
 		expect(steps.indexOf("write .yamllint.yml")).toBeLessThan(steps.indexOf("write turbo.json"));
+	});
+});
+
+describe("generateRepoFiles and actionlint (#3006)", () => {
+	const paths = async (tasks: string[]) =>
+		(await generateRepoFiles({ loaded: loadedFrom({ name: "x", tasks }), repoRoot: root }))
+			.filter((e) => e.kind === "file")
+			.map((e) => e.path);
+
+	it("writes .github/actionlint.yaml when a caller carries cache-mode", async () => {
+		const entries = await generateRepoFiles({
+			loaded: loadedFrom({ name: "x", tasks: ["greet"] }),
+			repoRoot: root,
+		});
+		const workflow = entries.find((e) => e.kind === "file" && e.path === ".github/workflows/greet.yml");
+		expect(workflow?.kind === "file" && workflow.content).toContain("    cache-mode: read\n");
+		const file = entries.find((e) => e.kind === "file" && e.path === ACTIONLINT_CONFIG_PATH);
+		expect(file).toMatchObject({ kind: "file", content: ACTIONLINT_CONFIG });
+		expect(ACTIONLINT_CONFIG).toContain('unexpected key "cache-mode"');
+	});
+	it("writes none when no caller carries it", async () => {
+		expect(await paths(["typecheck"])).not.toContain(ACTIONLINT_CONFIG_PATH);
 	});
 });
