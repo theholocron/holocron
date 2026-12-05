@@ -31,7 +31,7 @@
     "lint:unused": "knip",
     "prepare": "husky",
     "scan": "turbo run scan",
-    "scan:secrets": "gitleaks dir --no-banner --config .gitleaks.toml",
+    "scan:secrets": "gitleaks dir --no-banner",
     "test": "turbo run test",
     "test:unit": "turbo run test:unit",
     "typecheck": "turbo run typecheck"
