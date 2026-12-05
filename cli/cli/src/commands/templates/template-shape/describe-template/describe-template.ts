@@ -137,6 +137,8 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 				homepage: "https://my-library.example.com",
 				cwd: work,
 				noVerify: true,
+				// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
+				gh: () => ({ status: 0, stdout: "true\n" }),
 				logger: fakeLogger(),
 				print: () => undefined,
 				exec: (cmd, args) => {
