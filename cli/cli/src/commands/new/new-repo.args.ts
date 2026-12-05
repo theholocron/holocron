@@ -46,7 +46,8 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 		})
 		.option("protection", {
 			type: "string",
-			describe: "Branch protection level: strict, balanced, minimal",
+			choices: ["strict", "balanced", "none"],
+			describe: "Branch protection level: strict, balanced, none",
 		})
 		.option("open-source", {
 			type: "boolean",

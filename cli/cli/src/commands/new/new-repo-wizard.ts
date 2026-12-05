@@ -173,7 +173,7 @@ export async function askNewRepoAnswers(
 					name: "balanced  — required reviews, flexible checks",
 					value: "balanced",
 				},
-				{ name: "minimal   — branch protection only", value: "minimal" },
+				{ name: "none      — no branch ruleset", value: "none" },
 			],
 		});
 	}
