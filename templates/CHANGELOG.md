@@ -1,3 +1,9 @@
+## [1.3.3](https://github.com/theholocron/holocron/compare/templates-v1.3.2...templates-v1.3.3) (2026-12-05)
+
+### Bug Fixes
+
+* **templates:** 🐛 the templates pass probe deps check, and list validate:deps ([#3029](https://github.com/theholocron/holocron/issues/3029)) ([8d03508](https://github.com/theholocron/holocron/commit/8d035081ffebb6837e7ea3f20785cd75d75fcfc2)), references [#3015](https://github.com/theholocron/holocron/issues/3015) [#3009](https://github.com/theholocron/holocron/issues/3009) [#3012](https://github.com/theholocron/holocron/issues/3012)
+
 ## [1.3.2](https://github.com/theholocron/holocron/compare/templates-v1.3.1...templates-v1.3.2) (2026-12-05)
 
 ### Bug Fixes
