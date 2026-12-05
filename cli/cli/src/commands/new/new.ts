@@ -368,10 +368,18 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	// gh repo create --template does not reliably honor --public/--private on all
 	// plan/org combinations, so set visibility explicitly after creation.
 	try {
-		execFn("gh", ["repo", "edit", newRepo, `--visibility=${input.openSource ? "public" : "private"}`], {
-			cwd,
-			stdio: "inherit",
-		});
+		// gh refuses the flag without the acknowledgement, and prints its usage text instead (#3033).
+		execFn(
+			"gh",
+			[
+				"repo",
+				"edit",
+				newRepo,
+				`--visibility=${input.openSource ? "public" : "private"}`,
+				"--accept-visibility-change-consequences",
+			],
+			{ cwd, stdio: "inherit" }
+		);
 	} catch {
 		// non-fatal — visibility can be changed manually in repo settings
 	}

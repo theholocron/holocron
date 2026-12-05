@@ -894,6 +894,18 @@ describe("runNew — explicit visibility update", () => {
 		);
 		expect(visibilityCall?.args).toContain("--visibility=private");
 	});
+
+	it("passes --accept-visibility-change-consequences, which gh requires with --visibility (#3033)", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+
+		await runNew({ ...BASE, openSource: false, exec, readFile, writeFile, walkFiles, print: () => {} });
+
+		const visibilityCall = calls.find((c) => c.cmd === "gh" && c.args.some((a) => a.startsWith("--visibility")));
+		expect(visibilityCall?.args).toContain("--accept-visibility-change-consequences");
+	});
 });
 
 // ── runNew — isTemplate flag ──────────────────────────────────────────
