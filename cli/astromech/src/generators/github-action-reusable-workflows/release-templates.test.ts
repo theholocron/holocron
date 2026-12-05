@@ -23,11 +23,13 @@ describe("REUSABLE_WORKFLOWS['release'] templates step (holocron#2934)", () => {
 		expect(condition).toBe("inputs.group == 'templates' && (github.ref_name == 'main' || inputs.dry-run == true)");
 	});
 
-	it("runs the built CLI's sync templates: --dry-run in the dry-run branch, --yes in the other", () => {
-		expect(step).toMatch(
-			/if \[ "\$DRY_RUN" = "true" \]; then\n\s+node cli\/cli\/dist\/cli\.mjs sync templates --dry-run\n\s+else\n\s+node cli\/cli\/dist\/cli\.mjs sync templates --yes\n\s+fi/
-		);
+	it("publishes for real only when it is switched on: the repository variable, or a manual run with dry_run off", () => {
+		expect(step).toContain("PUBLISH: ${{ vars.HOLOCRON_TEMPLATES_PUBLISH }}");
+		expect(step).toContain("EVENT: ${{ github.event_name }}");
 		expect(step).toContain("DRY_RUN: ${{ inputs.dry-run }}");
+		expect(step).toMatch(
+			/if \[ "\$DRY_RUN" != "true" \] && \{ \[ "\$PUBLISH" = "true" \] \|\| \[ "\$EVENT" = "workflow_dispatch" \]; \}; then\n\s+node cli\/cli\/dist\/cli\.mjs sync templates --yes\n\s+else\n\s+node cli\/cli\/dist\/cli\.mjs sync templates --dry-run\n\s+fi/
+		);
 	});
 
 	it("hands the templates token to the CLI under the names it reads (user-sync for other repositories, admin for the GitHub source to start), never the release token", () => {
