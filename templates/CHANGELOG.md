@@ -1,3 +1,14 @@
+## [1.2.0](https://github.com/theholocron/holocron/compare/templates-v1.1.0...templates-v1.2.0) (2026-12-05)
+
+### Features
+
+* **templates:** ✨ conform monorepo-nextjs as templates/monorepo-nextjs ([#2973](https://github.com/theholocron/holocron/issues/2973)) ([ea05f76](https://github.com/theholocron/holocron/commit/ea05f764e67412915f0327a04d46f9b91fdf48eb)), references [#2964](https://github.com/theholocron/holocron/issues/2964)
+* **templates:** ✨ conform monorepo-react as templates/monorepo-react ([#2972](https://github.com/theholocron/holocron/issues/2972)) ([8be4721](https://github.com/theholocron/holocron/commit/8be4721063b3b3b89f7f480c4be46dd690a3017e)), references [#2963](https://github.com/theholocron/holocron/issues/2963)
+
+### Documentation
+
+* **templates:** 📝 the template READMEs walk a new user through the setup ([#2970](https://github.com/theholocron/holocron/issues/2970)) ([7b20b60](https://github.com/theholocron/holocron/commit/7b20b6077d552c58808513caec143dd949eb262c)), closes [#2968](https://github.com/theholocron/holocron/issues/2968), references [#2963](https://github.com/theholocron/holocron/issues/2963) [#2964](https://github.com/theholocron/holocron/issues/2964) [#2968](https://github.com/theholocron/holocron/issues/2968) [#2906](https://github.com/theholocron/holocron/issues/2906)
+
 ## [1.1.0](https://github.com/theholocron/holocron/compare/templates-v1.0.0...templates-v1.1.0) (2026-12-05)
 
 ### Features
