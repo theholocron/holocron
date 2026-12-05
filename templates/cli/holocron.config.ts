@@ -1,9 +1,22 @@
 import { defineConfig } from "@theholocron/cli";
+import type { Capability } from "@theholocron/cli/presets";
 import { compose, withCapabilities } from "@theholocron/cli/presets";
 
 const { withDocs, withNode, withTypecheck, withWiki } = withCapabilities;
 
-const preset = compose(withNode(), withTypecheck(), withDocs(), withWiki());
+// Sentinel (its App is installed on every repository) posts the three diff-only lint checks, so no Actions
+// workflow runs them.
+const withChecks: Capability = {
+	id: "checks",
+	requires: ["node"],
+	tasks: [
+		{ name: "lint:editorconfig", required: true, sentinel: true },
+		{ name: "lint:markdown", required: true, sentinel: true },
+		{ name: "lint:commits", required: true, sentinel: true },
+	],
+};
+
+const preset = compose(withNode(), withTypecheck(), withDocs(), withWiki(), withChecks);
 
 // `holocron new repo` renames `cli-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes
 // the workflows, hooks and configs this template does not keep.

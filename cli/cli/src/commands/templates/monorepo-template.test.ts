@@ -8,6 +8,7 @@ vi.mock("node:child_process", () => ({
 import { describeTemplate } from "./template-shape/index.js";
 
 describeTemplate("monorepo", {
+	affected: true,
 	required: ["package.json", "pnpm-workspace.yaml", "tsconfig.json", "docs", "packages/package-a/package.json"],
 	absent: ["turbo.json"],
 });
