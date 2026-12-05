@@ -386,6 +386,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	};
 	const hasPackageJson = canRead(pkgJsonPath);
 	const hasJsonConfig = canRead(path.join(repoDir, "holocron.config.json"));
+	const hasTsConfig = canRead(path.join(repoDir, "holocron.config.ts"));
 	if (existsSync(pkgJsonPath)) {
 		try {
 			const pkg = JSON.parse(readFn(pkgJsonPath)) as { name?: string };
@@ -471,8 +472,25 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 	// A template with its own `holocron.config.json` (one with no `package.json`, which cannot load the TypeScript
 	// format) keeps it: a `holocron.config.ts` next to it would be read first and replace its tasks and settings.
+	// A template's own `holocron.config.ts` is kept too (#2941): the generated one is the smaller baseline, so
+	// replacing the template's would leave its docs, wiki, `lint:unused` and `release` files with no task. Its
+	// placeholders and names were patched above.
 	if (hasJsonConfig) {
 		print(`  Kept holocron.config.json`);
+	} else if (hasTsConfig) {
+		print(`  Kept holocron.config.ts`);
+		const unapplied = (
+			[
+				["vault", input.vaultProvider],
+				["deployment", input.deploymentProvider],
+				["agent", input.agent],
+				["topics", input.topics?.length],
+				["skills", input.skills?.length],
+			] as const
+		)
+			.filter(([, value]) => value)
+			.map(([name]) => name);
+		if (unapplied.length > 0) print(`  Not applied to it (edit holocron.config.ts): ${unapplied.join(", ")}`);
 	} else {
 		// Generate and write holocron.config.ts
 		const configContent = generateHolocronConfig({

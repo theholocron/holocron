@@ -43,7 +43,7 @@ tokens they need (#2951, found in the review of #2939).
 `readFile`: with no `package.json` it prints `No package.json: skipping pnpm install` and goes on to `sync` and `setup`
 (pnpm fails on a directory with no manifest), and with a `holocron.config.json` it prints `Kept holocron.config.json` and
 writes no `holocron.config.ts` (the loader reads the TypeScript file first, so one next to the JSON would replace its tasks
-and settings). Every other template still gets the generated `holocron.config.ts`.
+and settings). A template with its own `holocron.config.ts` keeps it too (#2941), patched like every other file; the wizard's vault, deployment, agent, topics and skills answers are not applied to it and the run names them. A template with neither still gets the generated `holocron.config.ts`.
 
 **The template's packages move to the new scope** (#2991). The slug rename already turned `@theholocron/<slug>` into
 `@<org>/<name>`, but a sample package with a name of its own (`@theholocron/package-a`, `-b` in the monorepo templates)

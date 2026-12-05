@@ -488,6 +488,33 @@ describe("runNew — happy path", () => {
 		expect(lines.join("\n")).toContain("Kept holocron.config.json");
 	});
 
+	it("keeps a template's own holocron.config.ts, patched, and says what the wizard answers did not reach", async () => {
+		const { exec } = makeExec();
+		const own = 'export default defineConfig({ description: "<description>", tasks: ["lint:unused"] });\n';
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/node-template" }) },
+			"/workspace/my-tool/holocron.config.ts": { content: own },
+		});
+		const lines: string[] = [];
+
+		await runNew({
+			...BASE,
+			description: "A tool",
+			agent: "claude",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: (l) => lines.push(l),
+		});
+		const config = written["/workspace/my-tool/holocron.config.ts"];
+		expect(config).toContain("lint:unused");
+		expect(config).toContain("A tool");
+		expect(config).not.toContain("withTypecheck");
+		expect(lines.join("\n")).toContain("Kept holocron.config.ts");
+		expect(lines.join("\n")).toContain("Not applied to it (edit holocron.config.ts): agent");
+	});
+
 	it("still generates holocron.config.ts for a template that has no JSON config", async () => {
 		const { exec } = makeExec();
 		const { readFile, writeFile, walkFiles, written } = makeFs({
