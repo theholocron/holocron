@@ -5,21 +5,33 @@ step 3 of epic #2906) is a step of `sync`, a `workspace` command like `sync rele
 
 - **Modules.** `template-folders/` (`templateFolders()`: the subfolders of `templates/`, sorted; files at its root and
   `node_modules` or dot folders are not templates), `template-files/` (`templateFiles()`: a folder's files as
-  `path -> text`, `.git` and `node_modules` skipped, a NUL byte throws because the capability writes text),
-  `templates-version/` (`templatesVersion()`: the group version from `templates/package.json`), `plan-template-sync/`
-  (`planTemplateSync()`: create, update (with the file's `version`) and remove, from the folder, the repo's file list and
-  a reader) and `run-sync-templates/` (the orchestration).
+  `TemplateFile` (`path`, `mode`, `content` as a Buffer), sorted; an `lstat` walk that lists a regular file with `100755`
+  when the owner's execute bit is set, else `100644`, and a symlink as `120000` whose content is its `readlink` target,
+  never followed; `.git` and `node_modules` skipped; a binary file is its bytes), `blob-sha/` (`blobSha()`:
+  `sha1("blob <size>\0" + bytes)`, what `git hash-object` prints), `templates-version/` (`templatesVersion()`: the group
+  version from `templates/package.json`), `plan-template-sync/` (`planTemplateSync()`: the folder against the repo's
+  tree entries by path, mode and blob sha, giving `create`, `update`, `remove`, `modes` and the `changes` for one
+  commit) and `run-sync-templates/` (the orchestration).
 - **Read first, write after.** Every template is planned (read-only) before anything is written; `--dry-run` stops
   there, otherwise one question (or `--yes`) covers the run, and without a terminal it refuses (`NonInteractiveError`).
-- **Source methods.** It uses `readFile` and `writeFile` and three optional `Source` methods added for it: `listFiles(repo)`
-  (every file of the default branch, from the recursive git tree, a truncated tree throws), `deleteFile(path, { message,
-repo })` (reads the blob sha, then deletes; already gone is a success) `moveTag(tag, repo)` (#2934: points a floating major tag at the head: made or moved is `true`, already there `false`; the GitHub plugin forces the ref update) and `ensureTag(tag, repo)` (`true` made, `false`
-  already at the same commit or the same tree, a tag at another tree throws). The GitHub plugin's versions are in
-  `capabilities/files.ts`, with `git.deleteContents()` and `git.getTagRef()` in the github client. All use the user-sync
-  token, then the org token, like `readFile`.
+- **One commit per template** (#2962, gaps 2, 3 and 12 of #2941). No file is read from the repo: `Source.readTree(repo)`
+  returns every file of the default branch with its mode and git blob sha and the commit it read, and the plan compares
+  by path, mode and sha, so an exec-bit change and a symlink are exact and a rerun with nothing to change makes no
+  `commitFiles` call and no commit. `Source.commitFiles({ repo, message, changes, base })` is the one write: the GitHub
+  plugin (`capabilities/files.ts`, `commitRepoFiles()`) reads the default branch's head, refuses it when it is no longer
+  `base` (the commit `readTree` read), makes a base64 blob per file (8 at a time), ONE tree on the head's tree
+  (`base_tree`; a removal is an entry with `sha: null`), ONE commit whose parent is the head and `updateRef` without
+  `force`; a 422 or 409 there is "moved while the commit was made". A change is `{ path, mode, content }` (`SourceFileMode`
+  `100644`, `100755` or `120000`; a symlink's content is its target path) or `{ path, remove: true }`. Nothing is lost on
+  a refusal: the branch is untouched and the objects made are unreachable. The github client's `createTree` takes
+  `sha: string | null`. `Source.ensureTag(tag, repo)` (`true` made, `false` already at the same commit or tree, a tag at
+  another tree throws) and `moveTag(tag, repo)` (#2934: points a floating major tag at the head; the GitHub plugin forces
+  that ref update) follow the commit. All use the user-sync token, then the org token, like `readFile`. `readFile`,
+  `writeFile`, `deleteFile` and `listFiles` stay for other code. A row says `committed <sha7> (<C> created, <U> replaced,
+<R> removed)` or `already up to date`; a dry run adds the modes it would change.
 - **Tag at other content.** The files are written before the tag, so a folder that changed without a version bump leaves the
   repo updated and the row failing ("bump the version instead of moving the tag"). The release workflow always bumps.
-- **Soft skip.** One row per template; a failure (missing repo, binary file, 403, tag conflict) is that template's `fail`
+- **Soft skip.** One row per template; a failure (missing repo, 403, a branch that moved, tag conflict) is that template's `fail`
   row and the run goes on; the report status is `fail` when any failed.
 - **Major tag.** After the version tag each repo's `templates-v<major>` is moved to the same commit (`moveTag`), so
   `templates-v1` follows the newest minor. A failure there is that template's `fail` row.
@@ -38,4 +50,4 @@ repo })` (reads the blob sha, then deletes; already gone is a success) `moveTag(
 - **First release.** Read it before trusting it: run `release` with `group=templates` and `dry_run=true` and check the
   version. A group with no reachable tag computes `1.0.0` (a squash promotion leaves the old `templates-v*` tags off `main`),
   so plant a stand-in tag for the group before the first real run.
-- **Not done here.** One commit per changed file (the contents API), not one commit per template. Not verified against the real repos.
+- **Not done here.** Not verified against the real repos. A ruleset that needs a pull request or signed commits refuses the ref update (the commit is unsigned and has no `Signed-off-by`).

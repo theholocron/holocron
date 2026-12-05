@@ -2,6 +2,8 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path";
 
 import {
+	type CommitFilesInput,
+	type CommitFilesResult,
 	type EnsureRelaySourceInput,
 	type EnsureRelaySourceResult,
 	type InspectRelaySourceInput,
@@ -30,6 +32,7 @@ import {
 	type SourceRulesetDetail,
 	type SourceSecurity,
 	type SourceTeamMember,
+	type SourceTree,
 	type TeamEntry,
 	type TeamPermission,
 } from "@theholocron/cli";
@@ -42,7 +45,16 @@ import {
 } from "@theholocron/github-client";
 
 import { patchCheckRun, postCheckRun, readCheckRuns, readCommitStatuses } from "./check-runs.js";
-import { deleteRepoFile, ensureRepoTag, listRepoFiles, moveRepoTag, readRepoFile, writeRepoFile } from "./files.js";
+import {
+	commitRepoFiles,
+	deleteRepoFile,
+	ensureRepoTag,
+	listRepoFiles,
+	moveRepoTag,
+	readRepoFile,
+	readRepoTree,
+	writeRepoFile,
+} from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
@@ -414,6 +426,14 @@ export class GitHubSource implements Source {
 
 	async listFiles(repo: string = this.repo): Promise<string[]> {
 		return listRepoFiles(this.userSyncClient ?? this.orgClient ?? this.client, repo);
+	}
+
+	async readTree(repo: string = this.repo): Promise<SourceTree> {
+		return readRepoTree(this.userSyncClient ?? this.orgClient ?? this.client, repo);
+	}
+
+	async commitFiles(input: CommitFilesInput): Promise<CommitFilesResult> {
+		return commitRepoFiles(this.userSyncClient ?? this.orgClient ?? this.client, input.repo ?? this.repo, input);
 	}
 
 	async deleteFile(path: string, opts: { message: string; repo?: string }): Promise<void> {

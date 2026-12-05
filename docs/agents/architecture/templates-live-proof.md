@@ -18,14 +18,14 @@ The code read for this runbook found gaps that can make a live step fail (list i
 
 ## Step 0: preconditions (read only)
 
-| Check                                      | Command                                                                                                                                                                                              | Expect                                                                                                                |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| On `main`, clean, group version            | `git status -sb && node -p "require('./templates/package.json').version"`                                                                                                                            | `## main...origin/main`, no changes, the version `$V` (`1.0.0` or newer)                                              |
-| The tag exists in this repo                | `git ls-remote --tags origin 'templates-v*'`                                                                                                                                                         | `refs/tags/templates-v$V` and `templates-v$M` (the version from the first row)                                        |
-| The template repo exists and is a template | `gh repo view theholocron/node-template --json isTemplate,defaultBranchRef,visibility`                                                                                                               | `"isTemplate": true`; note the default branch name                                                                    |
-| Branch rules on the template repo          | `gh api repos/theholocron/node-template/rulesets --jq '.[].name'` and `gh api repos/theholocron/node-template/branches/<default> --jq .protected`                                                    | Empty and `false`. A ruleset or protection that needs a pull request blocks the contents API writes of step 3 (Gap 5) |
-| Record where the repo is now (rollback)    | `gh api repos/theholocron/node-template/commits/<default> --jq .sha`                                                                                                                                 | A 40 character sha. **Write it down as `BEFORE`**                                                                     |
-| Record what is in it                       | `gh api 'repos/theholocron/node-template/git/trees/<default>?recursive=1' --jq '.tree[]\|select(.type=="blob")\|.path' \| sort > /tmp/node-template-before.txt; wc -l /tmp/node-template-before.txt` | A file count (the v4 content: about 14 workflows under `.github/workflows/`)                                          |
+| Check                                      | Command                                                                                                                                                                                              | Expect                                                                                                       |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| On `main`, clean, group version            | `git status -sb && node -p "require('./templates/package.json').version"`                                                                                                                            | `## main...origin/main`, no changes, the version `$V` (`1.0.0` or newer)                                     |
+| The tag exists in this repo                | `git ls-remote --tags origin 'templates-v*'`                                                                                                                                                         | `refs/tags/templates-v$V` and `templates-v$M` (the version from the first row)                               |
+| The template repo exists and is a template | `gh repo view theholocron/node-template --json isTemplate,defaultBranchRef,visibility`                                                                                                               | `"isTemplate": true`; note the default branch name                                                           |
+| Branch rules on the template repo          | `gh api repos/theholocron/node-template/rulesets --jq '.[].name'` and `gh api repos/theholocron/node-template/branches/<default> --jq .protected`                                                    | Empty and `false`. A ruleset or protection that needs a pull request blocks the ref update of step 3 (Gap 5) |
+| Record where the repo is now (rollback)    | `gh api repos/theholocron/node-template/commits/<default> --jq .sha`                                                                                                                                 | A 40 character sha. **Write it down as `BEFORE`**                                                            |
+| Record what is in it                       | `gh api 'repos/theholocron/node-template/git/trees/<default>?recursive=1' --jq '.tree[]\|select(.type=="blob")\|.path' \| sort > /tmp/node-template-before.txt; wc -l /tmp/node-template-before.txt` | A file count (the v4 content: about 14 workflows under `.github/workflows/`)                                 |
 
 Tokens: `gh` logged in (`gh auth status`); nothing from this CLI yet.
 
@@ -40,12 +40,12 @@ Tokens: `HOLOCRON_USER_SYNC_TOKEN` (`github.user-sync`), else `HOLOCRON_ORG_TOKE
 Expect, one row per template folder (today only `node`), then a summary:
 
 ```text
-  sync templates  node  theholocron/node-template  dry run, nothing written: <C> to create, <U> to replace, <R> to remove; would tag templates-v<V> and move templates-v<M>
+  sync templates  node  theholocron/node-template  dry run, nothing written: <C> to create, <U> to replace, <R> to remove (modes: CLAUDE.md new -> 120000, ...); would tag templates-v<V> and move templates-v<M>
 
 0 ok, 0 fail, 1 skipped
 ```
 
-A dry run records each row as `skipped`, so `0 ok, 0 fail, 1 skipped` is the pass. Exit code 0 (`echo $?`). Record `C`, `U`, `R`. Then check the counts against Step 0's file list:
+A dry run records each row as `skipped`, so `0 ok, 0 fail, 1 skipped` is the pass. Exit code 0 (`echo $?`). Record `C`, `U`, `R`. The `(modes: ...)` part lists every file the commit would write as an executable (`100755`) or a symlink (`120000`), and any existing file whose mode changes; the template's `CLAUDE.md` is a `120000` entry and `README.md`, `.gitignore` and `.gitattributes` are `100755`. Then check the counts against Step 0's file list:
 
 - `R` should be about the v4 leftovers: the generated workflows under `.github/workflows/`, `.husky/`, `.editorconfig`, `codecov.yml`, `devmoji.config.cjs` and the like. Anything in `R` that is a file a person wrote and the template should keep is a finding; stop before step 3.
 - `C` should include `holocron.config.ts` (or `.json`), `knip.config.ts`, `release.config.ts` and `docs/`.
@@ -54,13 +54,13 @@ A dry run records each row as `skipped`, so `0 ok, 0 fail, 1 skipped` is the pas
 
 Look in GitHub: nothing changed. `gh api repos/theholocron/node-template/commits/<default> --jq .sha` still equals `BEFORE`; `gh api repos/theholocron/node-template/tags --jq '.[].name'` shows no `templates-v*`.
 
-## Step 2: where the folder is not the repo (read only)
+## Step 2: what the folder carries besides plain text (read only)
 
-Both are things `sync templates` cannot carry, so a person must know them before step 3:
+A symlink and the executable bit travel in the commit as modes (`120000`, `100755`), and a binary file as its exact bytes. Know them before step 3, to compare with step 1's `(modes: ...)` list:
 
 ```sh
-find templates/node -type l          # symlinks: expect templates/node/CLAUDE.md (Gap 2)
-find templates/node -type f -perm -u+x   # executable files: README.md, .gitignore, .gitattributes (Gap 3)
+find templates/node -type l          # symlinks: expect templates/node/CLAUDE.md
+find templates/node -type f -perm -u+x   # executable files: README.md, .gitignore, .gitattributes
 ```
 
 ## Step 3: real run of `sync templates` (**WRITES TO GITHUB**)
@@ -72,21 +72,21 @@ h sync templates          # asks "Publish 1 template(s) as templates-v$V?"; answ
 
 Tokens: as step 1, with **Contents: read and write**, and **Workflows: read and write** on the template repos (the run removes the old files under `.github/workflows/`, and GitHub refuses a change to a workflow file without that permission, Gap 1).
 
-It writes one commit per file (`chore: sync from theholocron/holocron templates-v<V>`), removes what the folder dropped, then tags. Each push to the template repo's default branch starts that repo's own workflows while they still exist, so expect a burst of runs in its Actions tab until the workflow files are gone.
+It writes ONE commit for the template (`chore: sync from theholocron/holocron templates-v<V>`) through the git data API: a blob per file, one tree on top of the head's tree (the removals are entries with no sha), one commit whose parent is the head, and a ref update that is not forced. Then it tags. One push to the default branch starts that repo's own workflows once, not once per file.
 
 Expect:
 
 ```text
-  sync templates  node  theholocron/node-template  <C> created, <U> replaced, <R> removed; tagged templates-v<V>; templates-v<M> moved here
+  sync templates  node  theholocron/node-template  committed <sha7> (<C> created, <U> replaced, <R> removed); tagged templates-v<V>; templates-v<M> moved here
 
 1 ok, 0 fail, 0 skipped
 ```
 
-Exit code 0, with `C`, `U`, `R` equal to Step 1's. Nobody else may push to or edit `node-template` during steps 3 and 4: the run plans its removals from one listing and deletes later, so a file added or edited in between is lost (Gap 12). Then record where the repo is now, for the rollback: `gh api repos/theholocron/node-template/commits/<default> --jq .sha` is `AFTER`.
+Exit code 0, with `C`, `U`, `R` equal to Step 1's. If someone pushes to `node-template` between the run's read and its ref update, the update is refused (it is a fast-forward, never forced), the row fails with `... moved since it was read` or `... not a fast-forward`, nothing is lost and nothing is tagged: run it again. Then record where the repo is now, for the rollback: `gh api repos/theholocron/node-template/commits/<default> --jq .sha` is `AFTER`.
 
 Confirm in GitHub:
 
-1. Commits: `gh api --paginate 'repos/theholocron/node-template/commits?per_page=100' --jq '.[].commit.message' | grep -c 'chore: sync from theholocron/holocron'`. Expect `C+U+R` (every commit is counted, not the first page).
+1. One commit: `gh api repos/theholocron/node-template/commits/<default> --jq '{message: .commit.message, parents: (.parents|map(.sha))}'` shows `chore: sync from theholocron/holocron templates-v<V>` with exactly one parent, and that parent is `BEFORE`.
 2. Tags: `gh api repos/theholocron/node-template/git/ref/tags/templates-v$V --jq .object.sha` and the same for `templates-v$M` both equal `gh api repos/theholocron/node-template/commits/<default> --jq .sha`.
 3. Contents equal the folder:
 
@@ -96,19 +96,19 @@ Confirm in GitHub:
    diff /tmp/node-template-after.txt /tmp/node-template-folder.txt && echo identical
    ```
 
-   The folder list includes symlinks. While Gap 2 stands, expect exactly one difference: `> CLAUDE.md` (in the folder, not published). `identical` would mean the gap is fixed; any other line is a finding.
+   The folder list includes symlinks, and the symlink is published, so expect `identical`; any difference is a finding. Check the modes too: `gh api 'repos/theholocron/node-template/git/trees/<default>?recursive=1' --jq '.tree[]|select(.mode!="100644")|"\(.mode) \(.path)"'` lists `120000 CLAUDE.md` and `100755` for each executable file of step 2.
 
 4. No `.github/workflows/` and no `theholocron/.github` reference left: `gh api repos/theholocron/node-template/contents/.github/workflows` answers 404, and `gh search code --repo theholocron/node-template 'theholocron/.github'` finds nothing.
 5. The repo is still a template: `gh repo view theholocron/node-template --json isTemplate --jq .isTemplate` prints `true`.
 
-## Step 4: a rerun writes nothing (**reads GitHub**; it would write if the proof did not pass)
+## Step 4: a rerun makes no commit (**reads GitHub**; it would write if the proof did not pass)
 
 ```sh
 h sync templates --dry-run
 h sync templates --yes
 ```
 
-Expect for both: `0 to create, 0 to replace, 0 to remove` (dry run) and `0 created, 0 replaced, 0 removed; templates-v<V> already there; templates-v<M> already here` (real), exit 0. In GitHub the default branch sha is unchanged from the end of step 3 and the tag is where it was. Any commit made here means the plan and the published bytes disagree (for example a line ending or trailing newline): that is a finding.
+Expect for both: `0 to create, 0 to replace, 0 to remove` (dry run) and `already up to date; templates-v<V> already there; templates-v<M> already here` (real), exit 0. In GitHub the default branch sha is unchanged from the end of step 3 and the tag is where it was. Any commit made here means the plan and the published bytes disagree (for example a line ending or trailing newline): that is a finding.
 
 ## Step 5: dry run of `new repo` (no GitHub write)
 
@@ -170,7 +170,7 @@ Leave `setup` for a later step. The full command above (without `--no-verify`) i
 | `sync` left generated files uncommitted | `git status --short`                                                                                           | `.github/workflows/ci.*.yml`, `turbo.json`, `.github/dependabot.yml`, `AGENTS.md` org block and the rest, as changes (documented: the sync output is for you to review and commit) |
 | Generated files are consistent          | `pnpm exec holocron probe generated check`                                                                     | Exit 0, no differing file (run it **before** committing: it compares with what `sync` would write)                                                                                 |
 | Nothing pins the old line               | `grep -rn 'theholocron/.github\|holocron-config' . --exclude-dir=node_modules --exclude-dir=.git`              | No lines                                                                                                                                                                           |
-| `CLAUDE.md`                             | `ls -l CLAUDE.md`                                                                                              | Absent or a regular file, not a symlink to `AGENTS.md` (Gap 2)                                                                                                                     |
+| `CLAUDE.md`                             | `ls -l CLAUDE.md`                                                                                              | A symlink to `AGENTS.md`, as in the template (it is published as one since #2962; a regular file is a finding)                                                                     |
 | The repo in GitHub                      | `gh repo view theholocron/<throwaway> --json visibility,isTemplate,description`                                | `PRIVATE`, `false`, the description                                                                                                                                                |
 | What `setup` applied                    | `h doctor repo` and `gh api repos/theholocron/<throwaway>/rulesets --jq '.[].name'`                            | Rows pass or are explained; the ruleset lists the required checks                                                                                                                  |
 
@@ -249,14 +249,14 @@ Fill the table in the spec's Rollout section (`docs/wiki/specifications/tech-tem
 Nothing here was run. Each is a place where a live step is expected to fail or leave something out; they are collected in #2941.
 
 1. **`sync templates` has no usable token by default.** `plugins/holocron-plugin-github/src/capabilities/source.ts:416,420,424` (and `readFile`/`writeFile`, `:295`, `:304`) use `userSyncClient ?? orgClient ?? client`. `HOLOCRON_USER_SYNC_TOKEN` is documented as scoped to `.github-private` only (`docs/src/content/docs/tokens.mdx:143`), and the org token has no Contents permission. When the user-sync token is set, it is used with no fallback, so every read of `node-template` answers 403 (`files.ts:8`, the message names the user-sync token). Deleting `.github/workflows/*` also needs **Workflows: write**, which neither token lists. The sync token (`HOLOCRON_SYNC_TOKEN`: Contents and Workflows read/write, org owner) fits but is not in the chain.
-2. **A symlink is not published.** `utils/fs-utils/src/walk-files.ts:26-29` ("Symlinks ... are neither followed nor listed"), used by `templateFiles()` (`cli/cli/src/commands/sync-templates/template-files/template-files.ts:13`). `templates/node/CLAUDE.md -> AGENTS.md` therefore never reaches `node-template`, and a repo already holding `CLAUDE.md` gets it removed (`plan-template-sync.ts:17`). The contents API cannot write a symlink anyway. `docs/agents/architecture/templates.md` says the template keeps it.
-3. **The executable bit is lost.** The folder has `README.md`, `.gitignore` and `.gitattributes` as mode 755; the contents API writes 100644 for a new file and keeps the old mode on a replaced one, and `planTemplateSync` compares text only (`plan-template-sync.ts:15`).
+2. **Fixed by #2962** (a symlink is published as a `120000` entry). The number stays so the other references hold.
+3. **Fixed by #2962** (the executable bit is a `100755` entry, compared by mode). The number stays so the other references hold.
 4. **`new repo` replaces the template's config with a smaller one.** `cli/cli/src/commands/new/new.ts:108` writes `compose(withNode(), withTypecheck())`; `templates/node/holocron.config.ts:6` is `compose(withNode(), withTypecheck(), withDocs(), withWiki())` plus `lint:unused`, `release` (`run-build`), `sync-repo`, the `wiki` provider and `uses_external_packages: false`. The new repo keeps `docs/`, `astro.config.ts`, `knip.config.ts` and `release.config.ts` with no task for them, so required checks and generated workflows differ from the template's intent. `scan:secrets` survives only because `withNode()` lists it (`presets/capabilities/node.ts:49`), not because of the template. `docs/agents/architecture/templates.md` says the placeholders do not matter to the rewrite, but not that the tasks are lost.
-5. **Branch rules on a template repo.** `sync templates` writes to the default branch with the contents API (`run-sync-templates.ts` write loop); a ruleset requiring a pull request, signed commits or DCO refuses it. The commit message `chore: sync from ...` has no `Signed-off-by` (`run-sync-templates.ts:148`). Not known whether `node-template` has rules; step 0 reads them.
+5. **Branch rules on a template repo.** `sync templates` updates the default branch's ref through the git data API (`commitFiles`, `files.ts`); a ruleset requiring a pull request, signed commits or DCO refuses it. The commit message `chore: sync from ...` has no `Signed-off-by` and the commit is unsigned. Not known whether `node-template` has rules; step 0 reads them.
 6. **`gh` login is never checked.** `preflight()` (`new.ts:265-270`) runs `gh --version` only. A logged-out `gh` fails inside `gh repo create` (`new.ts:342-348`) with `NewError: gh repo create failed: Command failed: gh repo create ...`; nothing was created, so it is safe, but the message does not say "run `gh auth login`". The dry run (`new.ts:322`) does not check either.
 7. **`new repo` makes the repo public by default.** `new-repo.command.ts:56` (`openSource ?? true`) and `new.ts:340`: `--private` only with `--no-open-source`. Then `setup` runs with the org and admin tokens against whatever was made.
 8. **`new repo` runs `setup` on a repo whose bootstrap commit is not pushed.** `new.ts:519-526` calls the bare `holocron` (not `self`, unlike `sync` at `:508`), so it may be another version than the one running; and `sync`'s files are left uncommitted (documented in `new-repo.mdx`), so the "no hand edits" check needs a commit the runbook adds. The `--no-verify` help (`new-repo.args.ts:75`) mentions install and setup but not sync.
 9. **The admin token goes on the child's command line.** `new.ts:508` and `:522` pass `--token <value>` as an argument, visible to other users of the machine in `ps` while `sync` and `setup` run.
 10. **A missing template repo.** Handled: a failing row `was not found: it does not exist, or the token cannot see it` (`files.ts:28`), exit 1, no repo created, other templates continue. `new repo` with a missing template fails in `gh repo create` (see 6). It does not check `isTemplate`: a repo that is not marked as a template fails in `gh` with its own message.
 11. **`new repo` takes its admin token from `--token` or the keyring only.** `newRepoCommand` reads the parsed `--token` arguments and `runNew` falls back to the keyring; `HOLOCRON_ADMIN_TOKEN` in the environment, or in the 1Password Environment, is not read, so with neither, the repo is created and `sync` is skipped. Repository tokens are not kept in the macOS Keychain, so the token cannot be given in the supported way.
-12. **A planned removal is deleted without checking the file is unchanged.** `runSyncTemplates` plans removals from one listing; `deleteRepoFile` rereads the current file for its sha and deletes it. A file added or edited in the repo between the listing and the delete is deleted. Nothing in the folder says it should be kept. A fix is to delete only when the current blob sha equals the listed one.
+12. **Fixed by #2962** (one commit as a fast-forward of the head that was read; a branch that moved is refused). The number stays so the other references hold.

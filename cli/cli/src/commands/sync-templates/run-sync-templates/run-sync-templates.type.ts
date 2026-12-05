@@ -29,12 +29,14 @@ export interface TemplateSyncResult {
 	repo: string;
 	/** `ok` it is in step, `fail` something went wrong, `skip` a dry run or a cancelled run. */
 	status: "ok" | "fail" | "skip";
-	/** Files made. */
+	/** Files made in the commit. */
 	created: number;
-	/** Files replaced. */
+	/** Files replaced in the commit. */
 	updated: number;
-	/** Files removed. */
+	/** Files removed in the commit. */
 	removed: number;
+	/** The commit this run made, when it changed anything; absent when the repo was already up to date. */
+	commit?: string;
 	/** `true` when this run made the tag, `false` when it was already there. Absent when it did not get that far. */
 	tagged?: boolean;
 	/** `true` when this run made or moved the major tag (`templates-v1`), `false` when it was already at the same commit. Absent when it did not get that far. */

@@ -328,7 +328,8 @@ export function git(rest: RestClient) {
 				path: string;
 				mode: string;
 				type: string;
-				sha: string;
+				// `null` removes the path from the base tree
+				sha: string | null;
 			}>,
 			baseTree?: string
 		): Promise<GitTree> =>

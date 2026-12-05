@@ -189,6 +189,68 @@ export interface SourceFile {
 	version: string;
 }
 
+/** A git file mode: a regular file, an executable file or a symbolic link. */
+export type SourceFileMode = "100644" | "100755" | "120000";
+
+/** One file of a tree, as {@link Source.readTree} lists it. */
+export interface SourceTreeEntry {
+	/** The path from the repository root, with `/` separators. */
+	path: string;
+	/** The file's mode. */
+	mode: SourceFileMode;
+	/** The git blob sha of the content (`sha1("blob <size>\0<bytes>")`), so a caller can compare without reading the file. */
+	sha: string;
+}
+
+/** The files of a repository's default branch at one commit, as {@link Source.readTree} returns them. */
+export interface SourceTree {
+	/** The commit the entries were read at. Hand it to {@link Source.commitFiles} as `base` to refuse a branch that moved since. */
+	commit: string;
+	/** Every file (not folder), sorted by path. */
+	entries: SourceTreeEntry[];
+}
+
+/** A file to write in {@link Source.commitFiles}. */
+export interface SourceFileChange {
+	/** The path from the repository root, with `/` separators. */
+	path: string;
+	/** The file's mode. */
+	mode: SourceFileMode;
+	/** The file's bytes, text or binary. For a symbolic link (`120000`) they are the target path. */
+	content: Uint8Array;
+}
+
+/** A file to remove in {@link Source.commitFiles}. */
+export interface SourceFileRemoval {
+	/** The path from the repository root, with `/` separators. */
+	path: string;
+	/** Marks the change as a removal. */
+	remove: true;
+}
+
+/** One change of a {@link Source.commitFiles} commit: a file written or a file removed. */
+export type SourceChange = SourceFileChange | SourceFileRemoval;
+
+/** What {@link Source.commitFiles} takes. */
+export interface CommitFilesInput {
+	/** The repository; defaults to this provider's own. */
+	repo?: string;
+	/** The commit message. */
+	message: string;
+	/** The files to write and remove, all in the one commit. */
+	changes: SourceChange[];
+	/** The commit {@link Source.readTree} read. When the branch has moved on from it the call fails and nothing is changed. */
+	base?: string;
+}
+
+/** What {@link Source.commitFiles} did. */
+export interface CommitFilesResult {
+	/** `false` when there were no changes, so no commit was made. */
+	committed: boolean;
+	/** The new commit's sha, when one was made. */
+	commit?: string;
+}
+
 /** Source hosting: the repository, its rulesets, settings, security features, workflow files and pull requests. */
 export interface Source extends ProviderIdentity, RelaySourceMethods {
 	/** Identifies this provider as the `source` capability. */
@@ -459,6 +521,21 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	 * Optional — providers without tags omit this.
 	 */
 	moveTag?(tag: string, repo?: string): Promise<boolean>;
+
+	/**
+	 * Every file of a repository's default branch (default: this repository) with its mode and git blob sha, and the
+	 * commit they were read at. A truncated tree throws.
+	 * Optional — providers that cannot read a file tree omit this.
+	 */
+	readTree?(repo?: string): Promise<SourceTree>;
+
+	/**
+	 * Write and remove any number of files, symbolic links included, in ONE commit on the default branch (default: this
+	 * repository's), as a fast-forward: when the branch moved since `base` (or since it was read) the call throws and
+	 * nothing is changed. No changes makes no commit.
+	 * Optional — providers that cannot write file contents omit this.
+	 */
+	commitFiles?(input: CommitFilesInput): Promise<CommitFilesResult>;
 
 	/**
 	 * Set the repository description.

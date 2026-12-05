@@ -1,5 +1,12 @@
-import { ProviderApiError, type SourceFile } from "@theholocron/cli";
-import type { GitHubClient } from "@theholocron/github-client";
+import {
+	type CommitFilesInput,
+	type CommitFilesResult,
+	ProviderApiError,
+	type SourceFile,
+	type SourceFileMode,
+	type SourceTree,
+} from "@theholocron/cli";
+import type { GitHubClient, GitTreeItem } from "@theholocron/github-client";
 
 /** Reads one file; `null` when it does not exist. `version` is the blob sha `writeFile` needs to replace exactly this one. */
 /** A fine-grained token only reaches the repositories and permissions it was given; say which one is missing. */
@@ -52,16 +59,19 @@ export async function writeRepoFile(
 	}
 }
 
-/** The default branch's commit and tree, read from the branch the repository names. */
-async function defaultHead(client: GitHubClient, repo: string): Promise<{ commit: string; tree: string }> {
+/** The default branch's name, commit and tree, read from the branch the repository names. */
+async function defaultHead(
+	client: GitHubClient,
+	repo: string
+): Promise<{ branch: string; commit: string; tree: string }> {
 	const { default_branch } = await client.repos.getRepo(repo);
 	const ref = await client.git.getRef(repo, default_branch);
 	const commit = await client.git.getCommit(repo, ref.object.sha);
-	return { commit: commit.sha, tree: commit.tree.sha };
+	return { branch: default_branch, commit: commit.sha, tree: commit.tree.sha };
 }
 
-/** Every file (not folder) on the default branch, as a path from the repository root, sorted. Throws when GitHub cut the tree short. */
-export async function listRepoFiles(client: GitHubClient, repo: string): Promise<string[]> {
+/** The default branch's recursive tree and the commit it was read at. Throws when the repo is not found or GitHub cut the tree short. */
+async function recursiveHead(client: GitHubClient, repo: string): Promise<{ commit: string; items: GitTreeItem[] }> {
 	let head: { commit: string; tree: string };
 	try {
 		head = await defaultHead(client, repo);
@@ -73,10 +83,84 @@ export async function listRepoFiles(client: GitHubClient, repo: string): Promise
 	}
 	const tree = await client.git.getTree(repo, head.tree, true);
 	if (tree.truncated) throw new Error(`${repo}: the file list is too large for GitHub to return whole`);
-	return tree.tree
+	return { commit: head.commit, items: tree.tree };
+}
+
+/** Every file (not folder) on the default branch, as a path from the repository root, sorted. Throws when GitHub cut the tree short. */
+export async function listRepoFiles(client: GitHubClient, repo: string): Promise<string[]> {
+	const { items } = await recursiveHead(client, repo);
+	return items
 		.filter((item) => item.type === "blob")
 		.map((item) => item.path)
 		.sort();
+}
+
+/** Every file on the default branch with its mode and blob sha, sorted by path, and the commit they were read at. Throws when GitHub cut the tree short. */
+export async function readRepoTree(client: GitHubClient, repo: string): Promise<SourceTree> {
+	const { commit, items } = await recursiveHead(client, repo);
+	const entries = items
+		.filter((item) => item.type === "blob")
+		.map((item) => ({ path: item.path, mode: item.mode as SourceFileMode, sha: item.sha }))
+		.sort((a, b) => Number(a.path > b.path) - Number(a.path < b.path));
+	return { commit, entries };
+}
+
+/** How many blobs are created at once: enough to be quick, few enough to stay clear of GitHub's secondary rate limit. */
+const BLOB_BATCH = 8;
+
+/**
+ * Commits every change in ONE commit on the default branch: a blob per written file (base64, so a binary file is
+ * exact), one tree on top of the head's tree (a removal is an entry with no sha), one commit whose parent is the head,
+ * and a ref update that is not forced. A branch that moved since `base` (or since this call read it) is refused and
+ * nothing is changed: the blobs, tree and commit made are unreachable objects GitHub collects. No changes makes no commit.
+ */
+export async function commitRepoFiles(
+	client: GitHubClient,
+	repo: string,
+	input: Pick<CommitFilesInput, "message" | "changes" | "base">
+): Promise<CommitFilesResult> {
+	if (input.changes.length === 0) return { committed: false };
+	try {
+		const head = await defaultHead(client, repo);
+		if (input.base && input.base !== head.commit) {
+			throw new Error(
+				`${repo}: ${head.branch} moved since it was read (${input.base.slice(0, 7)} to ${head.commit.slice(0, 7)}); nothing was changed, run it again`
+			);
+		}
+		const entries: Array<{ path: string; mode: string; type: string; sha: string | null }> = [];
+		for (let i = 0; i < input.changes.length; i += BLOB_BATCH) {
+			entries.push(
+				...(await Promise.all(
+					input.changes.slice(i, i + BLOB_BATCH).map(async (change) => {
+						if ("remove" in change) return { path: change.path, mode: "100644", type: "blob", sha: null };
+						const blob = await client.git.createBlob(
+							repo,
+							Buffer.from(change.content).toString("base64"),
+							"base64"
+						);
+						return { path: change.path, mode: change.mode, type: "blob", sha: blob.sha };
+					})
+				))
+			);
+		}
+		const tree = await client.git.createTree(repo, entries, head.tree);
+		const commit = await client.git.createCommit(repo, input.message, tree.sha, [head.commit]);
+		try {
+			await client.git.updateRef(repo, `heads/${head.branch}`, commit.sha);
+		} catch (err) {
+			if (err instanceof ProviderApiError && (err.status === 422 || err.status === 409)) {
+				throw new Error(
+					`${repo}: ${head.branch} moved while the commit was made, so the update was refused (not a fast-forward); nothing was changed, run it again`,
+					{ cause: err }
+				);
+			}
+			throw err;
+		}
+		return { committed: true, commit: commit.sha };
+	} catch (err) {
+		if (err instanceof ProviderApiError && err.status === 403) throw noAccess(repo, "write", err);
+		throw err;
+	}
 }
 
 /** Removes one file in a commit on the default branch; a file that is already gone is what was asked for. */

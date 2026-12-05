@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -9,6 +9,7 @@ vi.mock("@inquirer/prompts", () => ({ confirm: inquirerConfirm }));
 
 import type { LoadedConfig } from "../../../config/index.js";
 import type { PluginLoader, Source } from "../../../plugin/index.js";
+import { blobSha } from "../blob-sha/index.js";
 import { runSyncTemplates } from "./run-sync-templates.js";
 
 const ORG = "acme";
@@ -21,29 +22,68 @@ function put(rel: string, content: string) {
 	writeFileSync(full, content);
 }
 
-/** An in-memory `source`: each repo is a map of path to text, and each tag the contents it was made at. */
-function fakeSource(repos: Record<string, Record<string, string>>, tags: Record<string, string | undefined> = {}) {
+type RepoFile = string | { mode: "100644" | "100755" | "120000"; content: Buffer };
+type RepoFiles = Record<string, RepoFile>;
+
+const sha = (content: Buffer | string) => blobSha(Buffer.from(content));
+const modeOf = (f: RepoFile) => (typeof f === "string" ? "100644" : f.mode);
+const bytesOf = (f: RepoFile) => (typeof f === "string" ? Buffer.from(f) : f.content);
+
+/**
+ * An in-memory `source`: each repo is a map of path to text (or mode and bytes) with a head commit that moves with
+ * every `commitFiles`, and each tag the contents it was made at.
+ */
+function fakeSource(repos: Record<string, RepoFiles>, tags: Record<string, string | undefined> = {}) {
 	const log: string[] = [];
 	const moving: Record<string, string> = {};
+	const heads: Record<string, number> = {};
+	const head = (repo?: string) => `c${heads[repo!] ?? 1}`;
 	const source = {
 		key: "source",
 		providerName: "fake",
-		listFiles: vi.fn(async (repo?: string) => {
+		readTree: vi.fn(async (repo?: string) => {
 			if (!repos[repo!]) throw new Error(`${repo} was not found`);
-			return Object.keys(repos[repo!]!).sort();
+			return {
+				commit: head(repo),
+				entries: Object.keys(repos[repo!]!)
+					.sort()
+					.map((path) => ({
+						path,
+						mode: modeOf(repos[repo!]![path]!),
+						sha: sha(bytesOf(repos[repo!]![path]!)),
+					})),
+			};
 		}),
-		readFile: vi.fn(async (path: string, repo?: string) => {
-			const content = repos[repo!]?.[path];
-			return content === undefined ? null : { content, version: `v:${content}` };
-		}),
-		writeFile: vi.fn(async (path: string, content: string, opts: { repo?: string; version?: string }) => {
-			log.push(`${opts.version ? "update" : "create"} ${opts.repo}/${path}`);
-			repos[opts.repo!]![path] = content;
-		}),
-		deleteFile: vi.fn(async (path: string, opts: { repo?: string }) => {
-			log.push(`remove ${opts.repo}/${path}`);
-			delete repos[opts.repo!]![path];
-		}),
+		commitFiles: vi.fn(
+			async (input: {
+				repo?: string;
+				message: string;
+				base?: string;
+				changes: Array<{
+					path: string;
+					mode?: "100644" | "100755" | "120000";
+					content?: Buffer;
+					remove?: true;
+				}>;
+			}) => {
+				if (input.base && input.base !== head(input.repo))
+					throw new Error(`${input.repo}: main moved since it was read`);
+				const files = repos[input.repo!]!;
+				const said: string[] = [];
+				for (const c of input.changes) {
+					if (c.remove) {
+						said.push(`remove ${c.path}`);
+						delete files[c.path];
+					} else {
+						said.push(`${c.path in files ? "update" : "create"} ${c.path}`);
+						files[c.path] = { mode: c.mode!, content: c.content! };
+					}
+				}
+				heads[input.repo!] = (heads[input.repo!] ?? 1) + 1;
+				log.push(`commit ${input.repo}: ${said.join(", ")}`);
+				return { committed: true, commit: `${head(input.repo)}abcdef0123` };
+			}
+		),
 		ensureTag: vi.fn(async (tag: string, repo?: string) => {
 			const content = JSON.stringify(repos[repo!]);
 			const key = `${repo}@${tag}`;
@@ -64,7 +104,7 @@ function fakeSource(repos: Record<string, Record<string, string>>, tags: Record<
 			return true;
 		}),
 	};
-	return { source: source as unknown as Source, mock: source, log };
+	return { source: source as unknown as Source, mock: source, log, repos };
 }
 
 function loaderOf(source: Source | undefined, failure = false): PluginLoader {
@@ -115,11 +155,10 @@ describe("runSyncTemplates", () => {
 		expect(report.status).toBe("ok");
 		expect(report.version).toBe("1.2.0");
 		expect(log).toEqual([
-			`update ${ORG}/node-template/src/b.ts`,
-			`remove ${ORG}/node-template/old.md`,
+			`commit ${ORG}/node-template: update src/b.ts, remove old.md`,
 			`tag ${ORG}/node-template@templates-v1.2.0`,
 			`move ${ORG}/node-template@templates-v1`,
-			`create ${ORG}/react-template/x.md`,
+			`commit ${ORG}/react-template: create x.md`,
 			`tag ${ORG}/react-template@templates-v1.2.0`,
 			`move ${ORG}/react-template@templates-v1`,
 		]);
@@ -127,6 +166,10 @@ describe("runSyncTemplates", () => {
 			["node", 0, 1, 1, true, true],
 			["react", 1, 0, 0, true, true],
 		]);
+		expect(report.templates.map((t) => t.commit)).toEqual(["c2abcdef0123", "c2abcdef0123"]);
+		expect(lines.join("\n")).toContain(
+			"committed c2abcde (0 created, 1 replaced, 1 removed); tagged templates-v1.2.0"
+		);
 		expect(lines.join("\n")).toContain("templates-v1 moved here");
 		expect(lines.join("\n")).toContain("2 ok, 0 fail, 0 skipped");
 	});
@@ -138,15 +181,18 @@ describe("runSyncTemplates", () => {
 		expect(log.some((l) => l.includes("package.json") || l.includes("README"))).toBe(false);
 	});
 
-	it("is idempotent: a second run writes nothing and the tag at the same content is a success", async () => {
+	it("is idempotent: a second run makes no commit and the tag at the same content is a success", async () => {
 		put("node/a.md", "A");
-		const { source, log } = fakeSource({ [`${ORG}/node-template`]: {} });
+		const { source, log, mock } = fakeSource({ [`${ORG}/node-template`]: {} });
 		await run(source).promise;
 		log.length = 0;
 		const { promise, lines } = run(source);
 		const report = await promise;
 		expect(report.status).toBe("ok");
 		expect(log).toEqual([]);
+		expect(mock.commitFiles).toHaveBeenCalledTimes(1);
+		expect(report.templates[0]?.commit).toBeUndefined();
+		expect(lines.join("\n")).toContain("already up to date; templates-v1.2.0 already there");
 		expect(report.templates[0]).toMatchObject({
 			created: 0,
 			updated: 0,
@@ -166,7 +212,7 @@ describe("runSyncTemplates", () => {
 		expect(report.status).toBe("fail");
 		expect(report.templates.find((t) => t.name === "node")).toMatchObject({ status: "fail" });
 		expect(log).toEqual([
-			`create ${ORG}/react-template/x.md`,
+			`commit ${ORG}/react-template: create x.md`,
 			`tag ${ORG}/react-template@templates-v1.2.0`,
 			`move ${ORG}/react-template@templates-v1`,
 		]);
@@ -189,18 +235,68 @@ describe("runSyncTemplates", () => {
 		expect(mock.ensureTag).toHaveBeenCalledTimes(2);
 	});
 
-	it("fails a template with a binary file before writing anything", async () => {
-		mkdirSync(join(templates, "node"));
-		writeFileSync(join(templates, "node", "logo.png"), Buffer.from([0, 1, 2]));
-		const { source, log } = fakeSource({ [`${ORG}/node-template`]: {} });
+	it("publishes a binary file, a symlink and an executable file in one commit, bytes and modes exact", async () => {
+		const png = Buffer.from([0x89, 0x50, 0, 0xff]);
+		mkdirSync(join(templates, "node", "bin"), { recursive: true });
+		writeFileSync(join(templates, "node", "logo.png"), png);
+		writeFileSync(join(templates, "node", "AGENTS.md"), "rules");
+		writeFileSync(join(templates, "node", "bin", "run.sh"), "#!/bin/sh\n", { mode: 0o755 });
+		chmodSync(join(templates, "node", "bin", "run.sh"), 0o755);
+		symlinkSync("AGENTS.md", join(templates, "node", "CLAUDE.md"));
+		const { source, mock, repos } = fakeSource({ [`${ORG}/node-template`]: {} });
+		const report = await run(source).promise;
+		expect(report.status).toBe("ok");
+		expect(mock.commitFiles).toHaveBeenCalledTimes(1);
+		const files = repos[`${ORG}/node-template`]!;
+		expect(Object.keys(files)).toEqual(["AGENTS.md", "CLAUDE.md", "bin/run.sh", "logo.png"]);
+		expect(files["CLAUDE.md"]).toEqual({ mode: "120000", content: Buffer.from("AGENTS.md") });
+		expect(files["bin/run.sh"]).toMatchObject({ mode: "100755" });
+		expect((files["logo.png"] as { content: Buffer }).content.equals(png)).toBe(true);
+		expect(mock.commitFiles).toHaveBeenCalledWith(
+			expect.objectContaining({
+				repo: `${ORG}/node-template`,
+				message: "chore: sync from theholocron/holocron templates-v1.2.0",
+				base: "c1",
+			})
+		);
+	});
+
+	it("an exec-bit change alone is a commit, then a rerun is quiet; a deleted and a renamed file go in the same commit", async () => {
+		put("node/old-name.md", "same");
+		writeFileSync(join(templates, "node", "run.sh"), "x", { mode: 0o755 });
+		chmodSync(join(templates, "node", "run.sh"), 0o755);
+		const { source, log } = fakeSource({
+			[`${ORG}/node-template`]: { "run.sh": "x", "new-name.md": "same", "dropped.md": "d" },
+		});
+		await run(source).promise;
+		expect(log[0]).toBe(
+			`commit ${ORG}/node-template: create old-name.md, update run.sh, remove dropped.md, remove new-name.md`
+		);
+		log.length = 0;
+		await run(source).promise;
+		expect(log).toEqual([]);
+	});
+
+	it("fails a template whose branch moved since it was read, tags nothing there and goes on", async () => {
+		put("node/a.md", "A");
+		put("react/x.md", "X");
+		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: {}, [`${ORG}/react-template`]: {} });
+		mock.commitFiles.mockRejectedValueOnce(new Error("main moved since it was read; nothing was changed"));
 		const report = await run(source).promise;
 		expect(report.status).toBe("fail");
-		expect(log).toEqual([]);
+		expect(report.templates[0]).toMatchObject({
+			name: "node",
+			status: "fail",
+			reason: "main moved since it was read; nothing was changed",
+			created: 0,
+		});
+		expect(report.templates[1]).toMatchObject({ name: "react", status: "ok" });
+		expect(mock.ensureTag).toHaveBeenCalledTimes(1);
 	});
 
 	it("writes nothing with --dry-run and says what it would do", async () => {
 		put("node/a.md", "A");
-		const { source, log } = fakeSource({ [`${ORG}/node-template`]: { "old.md": "x" } });
+		const { source, log, mock } = fakeSource({ [`${ORG}/node-template`]: { "old.md": "x" } });
 		const { promise, lines } = run(source, { context: { repoRoot: root, org: ORG, dryRun: true }, yes: false });
 		const report = await promise;
 		expect(report.status).toBe("ok");
@@ -208,6 +304,20 @@ describe("runSyncTemplates", () => {
 		expect(report.templates[0]).toMatchObject({ status: "skip", created: 1, removed: 1 });
 		expect(lines.join("\n")).toContain(
 			"1 to create, 0 to replace, 1 to remove; would tag templates-v1.2.0 and move templates-v1"
+		);
+		expect(mock.commitFiles).not.toHaveBeenCalled();
+	});
+
+	it("a dry run names the modes it would change", async () => {
+		mkdirSync(join(templates, "node"));
+		writeFileSync(join(templates, "node", "run.sh"), "x", { mode: 0o755 });
+		chmodSync(join(templates, "node", "run.sh"), 0o755);
+		symlinkSync("AGENTS.md", join(templates, "node", "CLAUDE.md"));
+		const { source } = fakeSource({ [`${ORG}/node-template`]: { "run.sh": "x" } });
+		const { promise, lines } = run(source, { context: { repoRoot: root, org: ORG, dryRun: true } });
+		await promise;
+		expect(lines.join("\n")).toContain(
+			"1 to create, 1 to replace, 0 to remove (modes: CLAUDE.md new -> 120000, run.sh 100644 -> 100755); would tag"
 		);
 	});
 
@@ -296,9 +406,22 @@ describe("runSyncTemplates", () => {
 	it("fails when there is no source provider, and says why it did not load", async () => {
 		put("node/a.md", "A");
 		const none = await run(undefined).promise;
-		expect(none.reason).toMatch(/no `source` provider/);
+		expect(none.reason).toMatch(
+			/no `source` provider that can read a file tree \(`readTree`\), commit files \(`commitFiles`\)/
+		);
 		const failed = await run(undefined, { loader: loaderOf(undefined, true) }).promise;
 		expect(failed.reason).toMatch(/failed to load/);
+	});
+
+	it("fails when the source provider cannot read a tree or commit files", async () => {
+		put("node/a.md", "A");
+		const { source } = fakeSource({});
+		for (const missing of ["readTree", "commitFiles"]) {
+			const partial = { ...source, [missing]: undefined } as unknown as Source;
+			const report = await run(partial).promise;
+			expect(report.status).toBe("fail");
+			expect(report.reason).toMatch(/commitFiles/);
+		}
 	});
 
 	it("fails when the source provider cannot tag", async () => {
@@ -341,7 +464,7 @@ describe("runSyncTemplates", () => {
 		const report = await run(source).promise;
 		expect(report.status).toBe("ok");
 		expect(log).toEqual([
-			`update ${ORG}/node-template/a.md`,
+			`commit ${ORG}/node-template: update a.md`,
 			`tag ${ORG}/node-template@templates-v1.3.0`,
 			`move ${ORG}/node-template@templates-v1`,
 		]);
