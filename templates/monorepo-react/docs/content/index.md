@@ -57,5 +57,5 @@ To work on a single package:
 
 ```bash
 pnpm --filter @theholocron/package-b build:storybook   # build Storybook
-pnpm --filter @theholocron/package-b test              # run package-b tests only
+pnpm --filter @theholocron/package-b test:unit         # run package-b tests only
 ```

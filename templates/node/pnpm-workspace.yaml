@@ -5,7 +5,6 @@ packages:
 catalog:
   "@astrojs/starlight": ^0.42.4
   "@commitlint/cli": ^21.2.1
-  "@commitlint/types": ^21.2.0
   "@eslint/js": ^10.0.0
   "@semantic-release/changelog": ^7.0.0
   "@semantic-release/exec": ^7.1.0
@@ -28,6 +27,7 @@ catalog:
   semantic-release: ^25.0.8
   sort-package-json: ^4.0.0
   tsdown: ^0.23.0
+  turbo: ^2.10.12
   typescript: ^5.9.3
   typescript-eslint: ^8.65.0
   vitest: ^4.1.10

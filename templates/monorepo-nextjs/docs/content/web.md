@@ -20,11 +20,11 @@ pnpm --filter web start:storybook  # start Storybook on port 6006
 | `pnpm --filter web build`           | Production build (webpack)              |
 | `pnpm --filter web preview`         | Serve the production build              |
 | `pnpm --filter web start:storybook` | Start Storybook dev server on port 6006 |
-| `pnpm --filter web test`            | Run Storybook interaction tests         |
+| `pnpm --filter web test:unit`       | Run Storybook interaction tests         |
 | `pnpm --filter web test:coverage`   | Run tests with coverage                 |
 | `pnpm --filter web test:cypress`    | Open Cypress for user flow tests        |
 | `pnpm --filter web typecheck`       | Run TypeScript type-checking            |
-| `pnpm --filter web lint`            | Run ESLint                              |
+| `pnpm --filter web lint:code`       | Run ESLint                              |
 
 ## Testing
 

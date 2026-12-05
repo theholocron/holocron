@@ -7,7 +7,6 @@ catalog:
   "@astrojs/react": ^6.0.0
   "@astrojs/starlight": ^0.42.4
   "@commitlint/cli": ^21.2.1
-  "@codecov/rollup-plugin": ^2.0.1
   "@eslint/js": ^10.0.0
   "@semantic-release/changelog": ^7.0.0
   "@semantic-release/exec": ^7.1.0
@@ -16,7 +15,6 @@ catalog:
   "@theholocron/docs-theme": ^2.0.0
   "@theholocron/skills": ^2.0.0
   "@types/node": ^26.1.2
-  "@vitest/coverage-v8": ^4.1.10
   astro: ^7.1.5
   conventional-changelog-conventionalcommits: ^10.2.1
   eslint: ^10.8.0
@@ -31,24 +29,20 @@ catalog:
   react-dom: ^19.2.8
   semantic-release: ^25.0.8
   sort-package-json: ^4.0.0
-  tsdown: ^0.23.0
   turbo: ^2.10.10
   typescript: ^5.9.3
   typescript-eslint: ^8.65.0
-  vitest: ^4.1.10
+  "@theholocron/eslint-config": ^9.0.0
+  "@theholocron/prettier-config": ^9.0.0
+  "@theholocron/tsconfig": ^9.0.0
 
 # Shared configs — release in lockstep; bump all entries together.
 catalogs:
   configs:
     "@theholocron/astro-config": ^9.0.0
     "@theholocron/commitlint-config": ^9.0.0
-    "@theholocron/eslint-config": ^9.0.0
     "@theholocron/lint-staged-config": ^9.0.0
-    "@theholocron/prettier-config": ^9.0.0
     "@theholocron/semantic-release-config": ^9.0.0
-    "@theholocron/tsconfig": ^9.0.0
-    "@theholocron/tsdown-config": ^9.0.0
-    "@theholocron/vitest-config": ^9.0.0
 
   holocron:
     "@theholocron/cli": ^5.4.0
@@ -56,6 +50,14 @@ catalogs:
     "@theholocron/holocron-plugin-codecov": ^5.4.0
     "@theholocron/holocron-plugin-fern": ^5.4.0
     "@theholocron/holocron-plugin-github": ^5.4.0
+
+  packages:
+    "@codecov/rollup-plugin": ^2.0.1
+    "@theholocron/tsdown-config": ^9.0.0
+    "@theholocron/vitest-config": ^9.0.0
+    tsdown: ^0.23.0
+    vitest: ^4.1.10
+    "@vitest/coverage-v8": ^4.1.10
 
 overrides:
   "@eslint/json": ^1.2.0

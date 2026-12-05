@@ -12,11 +12,13 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { checkPackageScripts, readWorkspacePackages } from "@theholocron/astromech";
 import { fakeLogger } from "@theholocron/observability/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../../../config/config-system.js";
 import { runNew } from "../../../new/new.js";
+import { checkDeps, planDeps } from "../../../probe/deps/index.js";
 import { ORG_BLOCK_BEGIN } from "../../../repo-files/generate-agent-files.js";
 import { generateRepoFiles } from "../../../repo-files/generate-repo-files.js";
 import { copyTree } from "../copy-tree/index.js";
@@ -137,6 +139,31 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			for (const name of ["test:unit", "typecheck"]) {
 				const affected = (byName.get(name)?.with as { affected?: boolean } | undefined)?.affected;
 				expect(affected === true, name).toBe(shape.affected);
+			}
+		});
+
+		it("passes the repo's own dependency and script rules, and lists `validate:deps` (#3015)", async () => {
+			if (!shape.packageJson) return;
+			const loaded = await loadConfig(copy);
+			const names = (loaded.resolved.tasks as Array<string | TaskShape>).map((task) =>
+				typeof task === "string" ? task : task.name
+			);
+			expect(names).toContain("validate:deps");
+			// `probe deps check` on the copy as `holocron sync` leaves it: a catalog placed where the rule wants it, no
+			// literal `turbo` and no unused entry. (`probe generated check` also needs the files only `setup` writes, #3009.)
+			expect(checkDeps(planDeps(copy))).toEqual([]);
+			const packages = readWorkspacePackages(copy).map((pkg) => pkg.path ?? `${pkg.dir}/${pkg.slug}`);
+			for (const location of [".", ...packages]) {
+				const file = join(copy, location, "package.json");
+				const scripts = (JSON.parse(readFileSync(file, "utf8")) as { scripts?: Record<string, string> })
+					.scripts;
+				const failing = checkPackageScripts(scripts ?? {}, location === "." ? "root" : "package").filter(
+					(problem) => problem.level === "fail"
+				);
+				expect(
+					failing.map((problem) => problem.message),
+					location
+				).toEqual([]);
 			}
 		});
 

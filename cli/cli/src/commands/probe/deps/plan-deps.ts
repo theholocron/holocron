@@ -16,6 +16,19 @@ function resolveSpec(spec: string, name: string, catalogs: Catalogs): string | u
 }
 
 /**
+ * The named catalog a dependency that only the root manifest uses already sits in, when every edge names the same one.
+ * The root is no group, so the rule has nothing to say about where its own tooling goes, and the org's convention is
+ * a catalog per family (`catalogs.holocron` for the CLI and its plugins, `catalogs.configs` for the shareable configs,
+ * which `missing-plugin-hint` tells a repo to write): a repo made from a template keeps them.
+ */
+function rootOnlyCatalog(groups: ReadonlySet<string>, edges: readonly DependencyEdge[]): string | undefined {
+	if (groups.size !== 1 || !groups.has("root")) return undefined;
+	const names = new Set(edges.map((e) => (e.spec.startsWith("catalog:") ? e.spec.slice("catalog:".length) : "")));
+	const [name] = names;
+	return names.size === 1 && name && name !== "default" ? name : undefined;
+}
+
+/**
  * Reads every workspace manifest and `pnpm-workspace.yaml` live and works out, for every dependency, the catalog it
  * belongs in and its range, plus the entries that need a human look.
  */
@@ -59,7 +72,7 @@ export function planDeps(root: string): DependencyPlan {
 			rows.push({ name: entry.name, catalog: null, range: null, groups: [], edges: entry.edges });
 			continue;
 		} else {
-			target = targetCatalog(entry.groups);
+			target = rootOnlyCatalog(entry.groups, nonPeer) ?? targetCatalog(entry.groups);
 		}
 
 		const usedFrom = isScoped && nonPeer.length === 0 ? peers : nonPeer;

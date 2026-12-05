@@ -6,75 +6,45 @@ packages:
 catalog:
   "@astrojs/react": ^6.0.0
   "@astrojs/starlight": ^0.42.4
-  "@chromatic-com/storybook": ^5.3.0
   "@commitlint/cli": ^21.2.1
   "@eslint/js": ^10.0.1
   "@semantic-release/changelog": ^7.0.0
   "@semantic-release/exec": ^7.1.0
   "@semantic-release/git": ^11.0.1
   "@semantic-release/github": ^12.0.9
-  "@storybook/addon-a11y": ^10.5.10
-  "@storybook/addon-coverage": ^3.0.2
-  "@storybook/addon-designs": ^11.1.4
-  "@storybook/addon-docs": ^10.5.10
-  "@storybook/addon-links": ^10.5.10
-  "@storybook/addon-themes": ^10.5.10
-  "@storybook/addon-vitest": ^10.5.10
-  "@storybook/react-vite": ^10.5.10
-  "@testing-library/jest-dom": ^7.0.1
-  "@testing-library/react": ^16.3.2
-  "@testing-library/user-event": ^14.6.5
   "@theholocron/docs-theme": ^2.0.0
   "@theholocron/skills": ^2.0.0
   "@types/node": ^26.1.2
-  "@types/react": ^19.2.18
-  "@types/react-dom": ^19.2.4
-  "@vitejs/plugin-react": ^6.1.0
-  "@vitest/browser": ^4.1.10
-  "@vitest/browser-playwright": ^4.1.10
-  "@vitest/coverage-v8": ^4.1.10
-  "@vitest/eslint-plugin": ^1.6.27
   astro: ^7.2.9
-  chromatic: ^18.5.0
   conventional-changelog-conventionalcommits: ^10.4.0
   cypress: ^15.20.0
   eslint: ^10.9.1
-  eslint-plugin-cypress: ^7.0.0
   eslint-plugin-n: ^18.2.2
-  eslint-plugin-react: ^7.37.5
   eslint-plugin-simple-import-sort: ^14.0.0
-  eslint-plugin-storybook: ^10.5.8
   globals: ^17.11.0
   husky: ^9.1.7
-  jsdom: ^30.0.1
   knip: ^6.33.0
   lint-staged: ^17.4.1
-  playwright: ^1.62.1
   prettier: ^3.6.2
   react: ^19.2.8
   react-dom: ^19.2.8
   semantic-release: ^25.0.8
   sort-package-json: ^4.0.0
-  storybook: ^10.5.8
   turbo: ^2.10.10
   typescript: ^5.9.3
   typescript-eslint: ^8.68.0
-  vite: ^8.2.2
-  vite-plugin-dts: ^5.0.3
-  vitest: ^4.1.10
+  "@theholocron/eslint-config": ^9.0.0
+  "@theholocron/prettier-config": ^9.0.0
+  "@theholocron/tsconfig": ^9.0.0
 
 # Shared configs — release in lockstep; bump all entries together.
 catalogs:
   configs:
     "@theholocron/astro-config": ^9.0.0
     "@theholocron/commitlint-config": ^9.0.0
-    "@theholocron/eslint-config": ^9.0.0
     "@theholocron/lighthouse-config": ^9.0.0
     "@theholocron/lint-staged-config": ^9.0.0
-    "@theholocron/prettier-config": ^9.0.0
     "@theholocron/semantic-release-config": ^9.0.0
-    "@theholocron/tsconfig": ^9.0.0
-    "@theholocron/vitest-config": ^9.0.0
 
   holocron:
     "@theholocron/cli": ^5.4.0
@@ -82,6 +52,38 @@ catalogs:
     "@theholocron/holocron-plugin-codecov": ^5.4.0
     "@theholocron/holocron-plugin-fern": ^5.4.0
     "@theholocron/holocron-plugin-github": ^5.4.0
+
+  packages:
+    chromatic: ^18.5.0
+    "@chromatic-com/storybook": ^5.3.0
+    eslint-plugin-cypress: ^7.0.0
+    eslint-plugin-react: ^7.37.5
+    eslint-plugin-storybook: ^10.5.8
+    jsdom: ^30.0.1
+    playwright: ^1.62.1
+    storybook: ^10.5.8
+    "@storybook/addon-a11y": ^10.5.10
+    "@storybook/addon-coverage": ^3.0.2
+    "@storybook/addon-designs": ^11.1.4
+    "@storybook/addon-docs": ^10.5.10
+    "@storybook/addon-links": ^10.5.10
+    "@storybook/addon-themes": ^10.5.10
+    "@storybook/addon-vitest": ^10.5.10
+    "@storybook/react-vite": ^10.5.10
+    "@testing-library/jest-dom": ^7.0.1
+    "@testing-library/react": ^16.3.2
+    "@testing-library/user-event": ^14.6.5
+    "@theholocron/vitest-config": ^9.0.0
+    "@types/react": ^19.2.18
+    "@types/react-dom": ^19.2.4
+    vite: ^8.2.2
+    vite-plugin-dts: ^5.0.3
+    "@vitejs/plugin-react": ^6.1.0
+    vitest: ^4.1.10
+    "@vitest/browser": ^4.1.10
+    "@vitest/browser-playwright": ^4.1.10
+    "@vitest/coverage-v8": ^4.1.10
+    "@vitest/eslint-plugin": ^1.6.27
 
 overrides:
   "@astrojs/react": ^6.0.0

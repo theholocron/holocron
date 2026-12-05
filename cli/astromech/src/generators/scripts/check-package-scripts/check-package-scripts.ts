@@ -8,8 +8,18 @@ import {
 } from "../../../vocabulary/index.js";
 import type { PackageRole, PackageScriptProblem } from "./check-package-scripts.type.js";
 
-/** Variants of a script that npm and pnpm users already expect (`test:watch`, `lint:fix`); not task ids. */
-const VARIANT_SCRIPTS: ReadonlySet<string> = new Set(["test:watch", "lint:fix"]);
+/**
+ * Variants of a script that npm and pnpm users already expect (`test:watch`, `lint:fix`); not task ids. The
+ * `test:coverage`, `test:storybook` and `test:cypress` scripts are the ones the reusable `test:unit` workflow runs
+ * (`pnpm test:storybook`) and `sync readme` lists, so a repo made from a template keeps them.
+ */
+const VARIANT_SCRIPTS: ReadonlySet<string> = new Set([
+	"test:watch",
+	"lint:fix",
+	"test:coverage",
+	"test:storybook",
+	"test:cypress",
+]);
 
 /** `true` when a script's body hands the work back to turbo or the CLI. */
 function callsTheTaskMachinery(command: string): boolean {

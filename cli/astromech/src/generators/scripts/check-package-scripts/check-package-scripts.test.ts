@@ -17,6 +17,9 @@ describe("checkPackageScripts", () => {
 					"test:watch": "vitest",
 					dev: "astro dev",
 					"lint:fix": "eslint --fix .",
+					"test:coverage": "vitest run --coverage",
+					"test:storybook": "vitest run --project storybook",
+					"test:cypress": "cypress open",
 				},
 				"package"
 			)

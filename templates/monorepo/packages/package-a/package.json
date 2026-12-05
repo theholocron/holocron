@@ -26,24 +26,24 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "lint": "eslint .",
-    "test": "vitest run",
+    "lint:code": "eslint .",
     "test:coverage": "vitest run --coverage",
+    "test:unit": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@codecov/rollup-plugin": "catalog:",
-    "@theholocron/eslint-config": "catalog:configs",
-    "@theholocron/prettier-config": "catalog:configs",
-    "@theholocron/tsconfig": "catalog:configs",
-    "@theholocron/tsdown-config": "catalog:configs",
-    "@theholocron/vitest-config": "catalog:configs",
+    "@codecov/rollup-plugin": "catalog:packages",
+    "@theholocron/eslint-config": "catalog:",
+    "@theholocron/prettier-config": "catalog:",
+    "@theholocron/tsconfig": "catalog:",
+    "@theholocron/tsdown-config": "catalog:packages",
+    "@theholocron/vitest-config": "catalog:packages",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
+    "@vitest/coverage-v8": "catalog:packages",
     "prettier": "catalog:",
-    "tsdown": "catalog:",
+    "tsdown": "catalog:packages",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:packages"
   },
   "engines": {
     "node": ">=22.0.0"

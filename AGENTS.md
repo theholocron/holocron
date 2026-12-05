@@ -103,6 +103,9 @@ so that one file shows what the repo uses. A manifest's `dependencies`,
 - used by **two or more groups** (a top-level folder: `cli`, `clients`,
   `configs`, `plugins`, ...) → the default `catalog:`
 - used by **one group** → that group's named catalog, e.g. `catalog:configs`
+- **The root is no group.** A dependency that only the root `package.json` uses may sit in the one named catalog all its
+  entries name (`catalog:holocron` for the CLI and its plugins, `catalog:configs`), so a repo made from a template, which
+  has no group folders, passes `probe deps check`. Any use from a workspace package goes by the rules above.
 - **`peerDependencies` stay out of catalogs.** A peer range is a compatibility
   range for consumers, and `catalog:` would publish one pinned version in its
   place.

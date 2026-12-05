@@ -20,6 +20,7 @@ const withChecks: Capability = {
 		{ name: "lint:editorconfig", required: true, sentinel: true },
 		{ name: "lint:markdown", required: true, sentinel: true },
 		{ name: "lint:commits", required: true, sentinel: true },
+		{ name: "validate:deps", required: true },
 	],
 };
 
