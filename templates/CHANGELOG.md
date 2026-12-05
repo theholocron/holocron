@@ -1,3 +1,9 @@
+## [1.3.5](https://github.com/theholocron/holocron/compare/templates-v1.3.4...templates-v1.3.5) (2026-12-05)
+
+### Bug Fixes
+
+* **templates:** 🐛 ship the wiki scaffolding and pass knip and the docs build ([#3044](https://github.com/theholocron/holocron/issues/3044)) ([5a5aaae](https://github.com/theholocron/holocron/commit/5a5aaaefbae1a798f08b0218ec801ff30f243375)), closes [#3024](https://github.com/theholocron/holocron/issues/3024), references [#3026](https://github.com/theholocron/holocron/issues/3026)
+
 ## [1.3.4](https://github.com/theholocron/holocron/compare/templates-v1.3.3...templates-v1.3.4) (2026-12-05)
 
 ### Bug Fixes
