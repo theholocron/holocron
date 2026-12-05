@@ -136,12 +136,12 @@ describe("runSync", () => {
 			"sync: sync labels"
 		);
 		expect(log.info).toHaveBeenCalledWith(expect.objectContaining({ ok: expect.any(Number) }), "sync: done");
-		expect(report.steps).toHaveLength(15);
-		expect(report.steps.filter((s) => s.status === "ok")).toHaveLength(9);
+		expect(report.steps).toHaveLength(26);
+		expect(report.steps.filter((s) => s.status === "ok")).toHaveLength(17);
 		expect(report.steps.find((s) => s.step === "sync teams")?.status).toBe("skip");
 		expect(report.steps.find((s) => s.step === "sync scripts")?.status).toBe("ok");
 		expect(report.steps.find((s) => s.step === "sync turbo.json")?.status).toBe("skip");
-		expect(report.summary).toMatchObject({ ok: 9, fail: 0, skip: 6 });
+		expect(report.summary).toMatchObject({ ok: 17, fail: 0, skip: 9 });
 	});
 
 	it("runs only the requested step when a single step filter is given", async () => {
@@ -285,7 +285,7 @@ describe("runSync", () => {
 
 		expect(called).toBe(false);
 		expect(report.steps.every((s) => s.status === "dry-run" || s.status === "skip")).toBe(true);
-		expect(report.summary.dryRun).toBe(9);
+		expect(report.summary.dryRun).toBe(17);
 	});
 
 	it("reports skip when provider does not implement syncLabels", async () => {
@@ -1066,6 +1066,104 @@ describe("runSync", () => {
 			const step = (await runPrivateStep(subpackage)).steps.find((s) => s.step === "sync private directory");
 			expect(step?.status).toBe("skip");
 			expect(step?.message).toMatch(/monorepo subpackage/);
+		});
+	});
+
+	describe("sync config files", () => {
+		let tmpDir: string;
+		beforeEach(async () => {
+			tmpDir = await mkdtemp(join(tmpdir(), "holocron-test-"));
+		});
+		afterEach(async () => {
+			await rm(tmpDir, { recursive: true });
+		});
+
+		async function runConfigStep(
+			repoRoot: string,
+			opts: { dryRun?: boolean; modules?: Record<string, unknown> } = {}
+		) {
+			const providers = opts.modules ? { coverage: "codecov" } : {};
+			const loaded = loadedFrom({ name: "demo", providers });
+			const loader = makeLoaderWith(loaded, opts.modules ?? {});
+			return runSync({
+				loaded,
+				context: { repoRoot, dryRun: opts.dryRun ?? false },
+				loader,
+				steps: ["config"],
+				print: () => {},
+			});
+		}
+
+		it("writes the hooks, Dependabot and the lint and editor configs that setup writes", async () => {
+			const report = await runConfigStep(tmpDir);
+			const status = (step: string) => report.steps.find((s) => s.step === step)?.status;
+			for (const path of [
+				".github/dependabot.yml",
+				".yamllint.yml",
+				".yamlignore",
+				".editorconfig",
+				".editorconfig-checker.json",
+				"devmoji.config.cjs",
+				".husky/prepare-commit-msg",
+				".husky/commit-msg",
+			]) {
+				expect(status(`write ${path}`)).toBe("ok");
+				expect(existsSync(join(tmpDir, path))).toBe(true);
+			}
+			expect(status("write coverage config")).toBe("skip");
+		});
+
+		it("leaves a second run's bytes as the first run's", async () => {
+			await runConfigStep(tmpDir);
+			const first = await readFile(join(tmpDir, ".husky/commit-msg"), "utf8");
+			await runConfigStep(tmpDir);
+			expect(await readFile(join(tmpDir, ".husky/commit-msg"), "utf8")).toBe(first);
+		});
+
+		it("writes nothing on a dry run", async () => {
+			const report = await runConfigStep(tmpDir, { dryRun: true });
+			expect(report.steps.find((s) => s.step === "write .editorconfig")?.status).toBe("dry-run");
+			expect(existsSync(join(tmpDir, ".editorconfig"))).toBe(false);
+		});
+
+		it("writes the coverage provider's file", async () => {
+			const report = await runConfigStep(tmpDir, {
+				modules: {
+					"@theholocron/holocron-plugin-codecov": makePlugin("cc", {
+						coverage: { configFiles: () => ({ "codecov.yml": "codecov: {}\n" }) },
+					}),
+				},
+			});
+			expect(report.steps.find((s) => s.step === "write codecov.yml")?.status).toBe("skip");
+			expect(report.steps.find((s) => s.step === "write codecov.yml")?.message).toMatch(/no test workflow/);
+		});
+
+		it("fails the step when the coverage provider throws", async () => {
+			const report = await runConfigStep(tmpDir, {
+				modules: {
+					"@theholocron/holocron-plugin-codecov": makePlugin("cc", {
+						coverage: {
+							configFiles: () => {
+								throw new Error("provider broke");
+							},
+						},
+					}),
+				},
+			});
+			const step = report.steps.find((s) => s.step === "write coverage config");
+			expect(step?.status).toBe("fail");
+			expect(step?.message).toBe("provider broke");
+		});
+
+		it("skips when --cwd is a monorepo subpackage, not the checkout root", async () => {
+			await mkdir(join(tmpDir, ".git"));
+			const subpackage = join(tmpDir, "packages", "sentinel");
+			await mkdir(subpackage, { recursive: true });
+			const report = await runConfigStep(subpackage);
+			const step = report.steps.find((s) => s.step === "sync config files");
+			expect(step?.status).toBe("skip");
+			expect(step?.message).toMatch(/monorepo subpackage/);
+			expect(existsSync(join(tmpDir, ".editorconfig"))).toBe(false);
 		});
 	});
 

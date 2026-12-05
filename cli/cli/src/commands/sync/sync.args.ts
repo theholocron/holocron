@@ -9,7 +9,7 @@ export const syncArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			array: true,
 			describe:
-				"Steps to run: labels, properties, teams, topics, keywords, description, homepage, readme, workflows, scripts, wiki (default: all); or a workspace app's name with --env",
+				"Steps to run: labels, properties, teams, topics, keywords, description, homepage, readme, workflows, config, scripts, wiki (default: all); or a workspace app's name with --env",
 		})
 		.option("env", {
 			type: "string",
