@@ -1,3 +1,14 @@
+## [5.5.1](https://github.com/theholocron/holocron/compare/v5.5.0...v5.5.1) (2026-12-05)
+
+### Bug Fixes
+
+* **cli:** new repo installs packages without repository tokens in the environment ([#2952](https://github.com/theholocron/holocron/issues/2952)) ([5aa1b2e](https://github.com/theholocron/holocron/commit/5aa1b2e0b600689c1a562fac85fd6a737b6acf9d)), closes [#2951](https://github.com/theholocron/holocron/issues/2951), references [#2951](https://github.com/theholocron/holocron/issues/2951)
+* **cli:** new repo scaffolds the package-less base template ([#2954](https://github.com/theholocron/holocron/issues/2954)) ([c354e12](https://github.com/theholocron/holocron/commit/c354e12d186056c0970d7d43973098106b112686)), closes [#2953](https://github.com/theholocron/holocron/issues/2953), references [#2953](https://github.com/theholocron/holocron/issues/2953)
+
+### Documentation
+
+* **templates:** spec layered templates and the command that applies them ([#2947](https://github.com/theholocron/holocron/issues/2947)) ([d241ccf](https://github.com/theholocron/holocron/commit/d241ccf733fa1441cc29a19aa4170536d290909f)), references [#2946](https://github.com/theholocron/holocron/issues/2946) [#2906](https://github.com/theholocron/holocron/issues/2906)
+
 ## [5.5.0](https://github.com/theholocron/holocron/compare/v5.4.0...v5.5.0) (2026-12-04)
 
 ### Features
