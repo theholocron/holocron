@@ -65,6 +65,10 @@ export default {
 	// DSN is a public ingest key built to be embedded in client code; the CLI's telemetry reads it before `SENTRY_DSN`.
 	// SENTINEL_GITHUB_APP_ID is public (shown on the App's settings page); the workflows read `vars.` first, then the old secret.
 	variables: {
+		// Switches the release's `Publish the templates` step from a dry run to a real publish of the eight template repos
+		// (#2960): `holocron setup` writes it, and the step reads it as `vars.HOLOCRON_TEMPLATES_PUBLISH`. Delete the line and
+		// run setup with `prune`, or set it to anything but `true`, to go back to a dry run on every push.
+		repo: { HOLOCRON_TEMPLATES_PUBLISH: "true" },
 		sync: [
 			{
 				layer: "ci",

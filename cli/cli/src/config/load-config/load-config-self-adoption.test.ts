@@ -260,6 +260,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			org: { AXIOM_DATASET: "holocron-ci", CLOUDFLARE_ACCOUNT_ID: expect.any(String), TURBO_TEAM: "iamnewton" },
 		});
 		repoBefore.variables = {
+			// And (#3036): the switch that makes the release publish the templates.
+			repo: { HOLOCRON_TEMPLATES_PUBLISH: "true" },
 			sync: [
 				{
 					environment: `${SLUG} - ci`,

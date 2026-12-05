@@ -37,7 +37,7 @@ step 3 of epic #2906) is a step of `sync`, a `workspace` command like `sync rele
   `templates-v1` follows the newest minor. A failure there is that template's `fail` row.
 - **Run by the release** (#2934). `ci/workflows/release.yml` (the reusable behind `ci.release.yml`; edit that source, then
   `holocron sync`) has a `Publish the templates` step in the `release` job, for `inputs.group == 'templates'`, after the
-  Release step: `node cli/cli/dist/cli.mjs sync templates`, which is `--dry-run` for every push to `main` and for a `dry_run` run, and `--yes` only when the repository variable `HOLOCRON_TEMPLATES_PUBLISH` is `true` or the run is a manual one with `dry_run` off (#2960: the first publish writes to eight other repositories, so it is switched on on purpose). It runs even when the run
+  Release step: `node cli/cli/dist/cli.mjs sync templates`, which is `--dry-run` for every push to `main` and for a `dry_run` run, and `--yes` only when the repository variable `HOLOCRON_TEMPLATES_PUBLISH` is `true` (declared in `.holocron/repo.ts` as `variables.repo`, written by `holocron setup`, #3036) or the run is a manual one with `dry_run` off (#2960: the first publish writes to eight other repositories, so it is switched on on purpose). It runs even when the run
   made no release, so a sync that failed after its tag is finished by the next one, and only from `main` (the group's
   release is `main` only, and an alpha tree must never reach the tags people pin); a dry run only reads, so it may run
   from any branch. The CLI is built by the setup action when `dist/` is missing, as it is for the `ci` group's own
