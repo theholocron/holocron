@@ -1,3 +1,4 @@
+export * from "./generate-actionlint-files.js";
 export * from "./generate-agent-files.js";
 export * from "./generate-claude-files.js";
 export * from "./generate-config-files.js";
