@@ -1,3 +1,25 @@
+## [5.6.0](https://github.com/theholocron/holocron/compare/v5.5.1...v5.6.0) (2026-12-05)
+
+### Features
+
+* **templates:** ✨ ⚛️ conform react as templates/react ([#2943](https://github.com/theholocron/holocron/issues/2943)) ([f20d22b](https://github.com/theholocron/holocron/commit/f20d22b281521eeadbd1fe3306d56ea7fc77defb)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+* **templates:** ✨ 🏗️ conform monorepo as templates/monorepo ([#2945](https://github.com/theholocron/holocron/issues/2945)) ([4607a4d](https://github.com/theholocron/holocron/commit/4607a4da0e22fff2e5bd33df332c849109aa78ff)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+* **templates:** ✨ 🧩 conform the nextjs template as templates/nextjs ([#2944](https://github.com/theholocron/holocron/issues/2944)) ([98b1f33](https://github.com/theholocron/holocron/commit/98b1f33cee5696df0bac49dff08042a5a0206fe6)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+* **templates:** conform base, cli, react, nextjs and monorepo templates ([#2940](https://github.com/theholocron/holocron/issues/2940)) ([5fbc4da](https://github.com/theholocron/holocron/commit/5fbc4da89a9d324195eff3ab511dbaa7ea4bfc3a)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+* **templates:** conform base, cli, react, nextjs and monorepo templates ([#2942](https://github.com/theholocron/holocron/issues/2942)) ([85eee64](https://github.com/theholocron/holocron/commit/85eee6427d86ce5652885ccc5dab036c05a6a2b8)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+
+### Bug Fixes
+
+* **ci:** the templates release only dry-runs the sync unless publishing is switched on ([#2961](https://github.com/theholocron/holocron/issues/2961)) ([cc76081](https://github.com/theholocron/holocron/commit/cc76081d913514fb14fb023cd972d21240fa5b82)), closes [#2960](https://github.com/theholocron/holocron/issues/2960), references [#2960](https://github.com/theholocron/holocron/issues/2960) [#2941](https://github.com/theholocron/holocron/issues/2941)
+
+### CI
+
+* **templates:** 👷 ✨ the templates release runs sync templates and moves the major tag ([#2938](https://github.com/theholocron/holocron/issues/2938)) ([6771609](https://github.com/theholocron/holocron/commit/67716092bb6d8830d54b5ed13b12651d634bf654)), references [#2934](https://github.com/theholocron/holocron/issues/2934) [#2906](https://github.com/theholocron/holocron/issues/2906) [#1229](https://github.com/theholocron/holocron/issues/1229)
+
+### Tests
+
+* **templates:** prove sync templates and new repo against real repositories ([#2939](https://github.com/theholocron/holocron/issues/2939)) ([d87ee9a](https://github.com/theholocron/holocron/commit/d87ee9a8b336e5466569a370fac82e68cb7b325b)), references [#2935](https://github.com/theholocron/holocron/issues/2935) [#2906](https://github.com/theholocron/holocron/issues/2906) [#2941](https://github.com/theholocron/holocron/issues/2941)
+
 ## [5.5.1](https://github.com/theholocron/holocron/compare/v5.5.0...v5.5.1) (2026-12-05)
 
 ### Bug Fixes
