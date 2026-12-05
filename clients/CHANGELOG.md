@@ -1,3 +1,13 @@
+## [2.3.0](https://github.com/theholocron/holocron/compare/clients-v2.2.0...clients-v2.3.0) (2026-12-05)
+
+### Features
+
+* **cli:** ✨ sync templates publishes one commit per template ([#2971](https://github.com/theholocron/holocron/issues/2971)) ([a22cd6d](https://github.com/theholocron/holocron/commit/a22cd6d9fd64524448be9bb53e1c9200855f9501)), references [#2962](https://github.com/theholocron/holocron/issues/2962)
+
+### CI
+
+* **templates:** 👷 ✨ the templates release runs sync templates and moves the major tag ([#2938](https://github.com/theholocron/holocron/issues/2938)) ([6771609](https://github.com/theholocron/holocron/commit/67716092bb6d8830d54b5ed13b12651d634bf654)), references [#2934](https://github.com/theholocron/holocron/issues/2934) [#2906](https://github.com/theholocron/holocron/issues/2906) [#1229](https://github.com/theholocron/holocron/issues/1229)
+
 ## [2.2.0](https://github.com/theholocron/holocron/compare/clients-v2.1.0...clients-v2.2.0) (2026-12-04)
 
 ### Features
