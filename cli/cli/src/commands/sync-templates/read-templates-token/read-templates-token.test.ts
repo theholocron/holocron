@@ -5,7 +5,8 @@ import type { PluginLoader } from "../../../plugin/index.js";
 import { readTemplatesToken } from "./read-templates-token.js";
 import type { ReadTemplatesTokenInput } from "./read-templates-token.type.js";
 
-const loader = (load = vi.fn(async () => {})) => ({ load }) as unknown as PluginLoader;
+const loader = (load = vi.fn(async () => {}), failures: unknown[] = []) =>
+	({ load, loadFailures: () => failures }) as unknown as PluginLoader;
 const input = (extra: Partial<ReadTemplatesTokenInput> = {}): ReadTemplatesTokenInput => ({
 	tokens: {},
 	env: {},
@@ -37,6 +38,12 @@ describe("readTemplatesToken", () => {
 		expect(await readTemplatesToken(input({ ci: true, makeLoader: make }))).toEqual({});
 		expect(load).not.toHaveBeenCalled();
 	});
+	it("names a failed read of an Environment in the note", async () => {
+		const failures = [{ key: "credentials", provider: "1password", error: new Error("not signed in") }];
+		const note = await readTemplatesToken(input({ makeLoader: () => loader(undefined, failures) }));
+		expect(note.note).toContain("1password: not signed in");
+	});
+
 	it("gives a note, never a failure, when none is found or the load throws", async () => {
 		expect(await readTemplatesToken(input())).toMatchObject({
 			note: expect.stringContaining("no HOLOCRON_TEMPLATES_TOKEN"),
