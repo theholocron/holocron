@@ -18,7 +18,7 @@
  *  10. Print next steps.
  */
 
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -29,6 +29,7 @@ import { stringifyJson } from "@theholocron/json-utils";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
+import { defaultExec } from "./default-exec/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
 
 const env = createEnvLookup();
@@ -271,18 +272,6 @@ function preflight(): void {
 
 // ── Defaults ──────────────────────────────────────────────────────────
 
-function defaultExec(
-	cmd: string,
-	args: string[],
-	opts: { cwd: string; stdio: "inherit"; env?: Record<string, string> }
-): void {
-	execFileSync(cmd, args, {
-		cwd: opts.cwd,
-		stdio: opts.stdio,
-		...(opts.env && Object.keys(opts.env).length > 0 ? { env: { ...process.env, ...opts.env } } : {}),
-	});
-}
-
 function keychainLookup(key: string): string | undefined {
 	const result = spawnSync("security", ["find-generic-password", "-s", "com.theholocron.cli", "-a", key, "-w"], {
 		encoding: "utf8",
@@ -469,7 +458,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print("");
 		print("  Installing dependencies…");
 		try {
-			execFn("pnpm", ["install"], { cwd: repoDir, stdio: "inherit" });
+			// The install runs the lifecycle scripts of every dependency: they get no credential variables.
+			execFn("pnpm", ["install"], { cwd: repoDir, stdio: "inherit", cleanEnv: true });
 		} catch (err) {
 			print(`  ✗ pnpm install failed — ${errorMessage(err)}`);
 			return {

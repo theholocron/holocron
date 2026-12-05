@@ -44,9 +44,9 @@ function makeFs(files: Record<string, FakeFile> = {}) {
 }
 
 function makeExec() {
-	const calls: Array<{ cmd: string; args: string[]; env?: Record<string, string> }> = [];
-	const exec = (cmd: string, args: string[], opts?: { env?: Record<string, string> }) => {
-		calls.push({ cmd, args, env: opts?.env });
+	const calls: Array<{ cmd: string; args: string[]; env?: Record<string, string>; cleanEnv?: boolean }> = [];
+	const exec = (cmd: string, args: string[], opts?: { env?: Record<string, string>; cleanEnv?: boolean }) => {
+		calls.push({ cmd, args, env: opts?.env, cleanEnv: opts?.cleanEnv });
 	};
 	return { exec, calls };
 }
@@ -361,6 +361,20 @@ describe("runNew — happy path", () => {
 		const report = await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: (l) => lines.push(l) });
 		expect(report.status).toBe("ok");
 		expect(lines.some((l) => l.includes("holocron setup failed"))).toBe(true);
+	});
+
+	it("installs packages with the credential variables removed, and no other step does", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+
+		await runNew({ ...BASE, token: "admin", exec, readFile, writeFile, walkFiles, print: () => {} });
+		const install = calls.find((c) => c.cmd === "pnpm" && c.args.includes("install"));
+		expect(install?.cleanEnv).toBe(true);
+		const others = calls.filter((c) => c !== install);
+		expect(others.length).toBeGreaterThan(0);
+		expect(others.every((c) => c.cleanEnv === undefined)).toBe(true);
 	});
 
 	it("runs pnpm install and holocron setup unless --no-verify", async () => {
