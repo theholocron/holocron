@@ -40,10 +40,13 @@ describe("runConfAdd", () => {
 		expect(mockConfig.set).toHaveBeenCalledWith("list", ["a", "b"]);
 	});
 
-	it("merges into an existing object", () => {
-		mockConfig.get.mockReturnValueOnce({ x: "1" }).mockReturnValueOnce({ x: "1", obj: "2" });
-		runConfAdd({ name: "obj", value: "2" });
-		expect(mockConfig.set).toHaveBeenCalledWith("obj", { x: "1", obj: "2" });
+	it("refuses a plain value for an existing object and leaves it alone", () => {
+		mockConfig.get.mockReturnValue({ x: "1" });
+		const report = runConfAdd({ name: "obj", value: "2" });
+		expect(mockConfig.set).not.toHaveBeenCalled();
+		expect(report.status).toBe("fail");
+		expect(report.message).toContain("obj.<key>");
+		expect(report.value).toEqual({ x: "1" });
 	});
 
 	it("calls print with the result message", () => {
@@ -61,6 +64,13 @@ describe("handler", () => {
 		mockConfig.get.mockReturnValue("bar");
 		handler({ name: "key", value: "bar" });
 		expect(mockLog.success).toHaveBeenCalled();
+	});
+
+	it("reports a failed add with log.error and sets exitCode", () => {
+		mockConfig.get.mockReturnValue({ x: "1" });
+		handler({ name: "obj", value: "2" });
+		expect(mockLog.error).toHaveBeenCalledWith("conf add", expect.stringContaining("obj.<key>"));
+		expect(process.exitCode).toBe(1);
 	});
 
 	it("calls log.error and sets exitCode on CLIError", () => {

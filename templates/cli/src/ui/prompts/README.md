@@ -8,14 +8,11 @@ Inquirer prompts
 import { prompt } from "@/ui";
 
 async function main() {
-  const [, , project] = process.argv;
-
-  try {
-    const filepath = await prompt.search(project, undefined, undefined, {});
-    console.log(filepath);
-  } catch (error) {
-    console.error("Error:", error);
-  }
+  const term = await prompt.search([
+    { name: "alpha", value: "alpha" },
+    { name: "beta", value: "beta" },
+  ]);
+  console.log(term);
 }
 
 main();
@@ -23,13 +20,18 @@ main();
 
 ## API
 
-### `project(message?: string)`
+### `prompt.search(source, message?)`
 
-Returns a string of the directory selected.
+Searches `source` as the user types and returns the `value` of the choice picked. `message` defaults to "Search a term".
 
-#### message
+### `prompt.select(selected, message, choices)`
 
-The message to display to the user.
+Returns `selected` as it is when it is not `null`; otherwise asks with a checkbox list and returns the values ticked.
 
-Type: `string`
-Default: "Enter a project:"
+### `prompt.confirm(message, callback, error?)`
+
+Asks a yes or no question; runs `callback` on yes and `error` (a no-op by default) on no.
+
+### `prompt.validate`
+
+Validators for the prompts that take input; `validate.isNotEmpty` refuses an empty answer.

@@ -80,6 +80,18 @@ describe("when CLI_TEMPLATE_NO_TELEMETRY is set", () => {
 	});
 });
 
+describe.each([false, 0, "0", "false"])("when CLI_TEMPLATE_NO_TELEMETRY is %j", (value) => {
+	it("still opts out: any value is an opt-out", () => {
+		mockGet.mockImplementation((key: string) => {
+			if (key === "no_telemetry") return value;
+			if (key === "sentry_dsn") return "https://test@sentry.io/1";
+			return undefined;
+		});
+		init("1.0.0");
+		expect(Sentry.init).not.toHaveBeenCalled();
+	});
+});
+
 describe("when CLI_TEMPLATE_SENTRY_DSN is not set", () => {
 	beforeEach(() => {
 		mockGet.mockReturnValue(undefined);

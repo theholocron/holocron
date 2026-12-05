@@ -22,13 +22,10 @@ export function runConfView(input: RunConfViewInput): ConfViewReport {
 	const { name, print = console.log } = input;
 
 	if (name && name.length > 0) {
-		const items = name.reduce(
-			(acc, key) => {
-				acc[key] = config.get(key) as unknown;
-				return acc;
-			},
-			{} as Record<string, unknown>
-		);
+		const items = name.reduce<Record<string, unknown>>((acc, key) => {
+			acc[key] = config.get(key);
+			return acc;
+		}, {});
 		print(items);
 		return { status: "ok", value: items };
 	}

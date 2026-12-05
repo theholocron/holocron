@@ -15,6 +15,8 @@ const schema: Schema<ConfigSchema> = {
 	},
 	preferences: {
 		type: "object",
+		// Without this the nested defaults (preferences.logs, ...) are never filled in on a first run.
+		default: {},
 		properties: preferences,
 	},
 };

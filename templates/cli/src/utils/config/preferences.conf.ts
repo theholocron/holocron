@@ -5,6 +5,7 @@ import { HOME, OS } from "@/const";
 export interface PreferencesSchema {
 	debug: boolean;
 	ignoredFolders: string[];
+	logs: string;
 	notifications: boolean;
 }
 
