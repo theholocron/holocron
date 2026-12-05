@@ -2,8 +2,13 @@
 
 import { Suspense, use } from "react";
 
+// Mocking is for development. A production build only mocks when it is asked to
+// (NEXT_PUBLIC_API_MOCKING=enabled, for `pnpm preview` of the sample), so a real
+// deployment never answers its own requests with fixtures.
+const mockingEnabled = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
+
 const mockingEnabledPromise =
-	typeof window !== "undefined"
+	mockingEnabled && typeof window !== "undefined"
 		? import("./browser").then(async ({ worker }) => {
 				await worker.start({
 					onUnhandledRequest(request, print) {

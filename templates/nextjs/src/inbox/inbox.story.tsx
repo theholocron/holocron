@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, findByRole, within } from "storybook/test";
 
-import { taskListErrorHandler, taskListHandler } from "../tasks/handlers";
+import { taskListErrorHandler, taskListHandler, taskListLoadingHandler } from "../tasks/handlers";
 import { Inbox } from "./inbox";
 
 const meta = {
@@ -21,13 +21,27 @@ export const Default = {
 } satisfies Story;
 
 export const Error = {
-	args: {
-		error: "Something",
-	},
 	parameters: {
 		msw: {
 			handlers: [taskListErrorHandler],
 		},
+	},
+	play: async ({ canvas }) => {
+		// A failed request shows the error page, not an empty inbox.
+		await expect(await canvas.findByText("Something went wrong")).toBeInTheDocument();
+	},
+} satisfies Story;
+
+export const Loading = {
+	parameters: {
+		msw: {
+			handlers: [taskListLoadingHandler],
+		},
+	},
+	play: async ({ canvas }) => {
+		// While the request is pending the list shows its loading rows, not "You have no tasks".
+		await expect(await canvas.findByTestId("loading")).toBeInTheDocument();
+		await expect(canvas.queryByText("You have no tasks")).not.toBeInTheDocument();
 	},
 } satisfies Story;
 

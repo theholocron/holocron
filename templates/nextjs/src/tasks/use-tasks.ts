@@ -13,7 +13,13 @@ export interface TaskResponse {
 	tasks: ITask[];
 }
 
-const getTasks = (options: RequestInit): Promise<TaskResponse> => fetch("/tasks", options).then((res) => res.json());
+const getTasks = (options: RequestInit): Promise<TaskResponse> =>
+	fetch("/tasks", options).then((res) => {
+		if (!res.ok) {
+			throw new Error(`Loading the tasks failed with status ${res.status}`);
+		}
+		return res.json();
+	});
 
 const updateTask = (tasks: ITask[], id: string, updatedTask: Partial<ITask>): ITask[] =>
 	tasks.map((task) => (task.id === id ? { ...task, ...updatedTask } : task));
@@ -47,8 +53,14 @@ export function reducer(tasks: ITask[], action: TaskAction): ITask[] {
 	}
 }
 
-export function useTasks(): [ITask[], React.Dispatch<TaskAction>] {
+export interface TasksStatus {
+	loading: boolean;
+	error: string;
+}
+
+export function useTasks(): [ITask[], React.Dispatch<TaskAction>, TasksStatus] {
 	const [tasks, dispatch] = React.useReducer(reducer, []);
+	const [status, setStatus] = React.useState<TasksStatus>({ loading: true, error: "" });
 
 	React.useEffect(() => {
 		const abortController = new AbortController();
@@ -57,10 +69,15 @@ export function useTasks(): [ITask[], React.Dispatch<TaskAction>] {
 		getTasks({ signal })
 			.then(({ tasks }) => {
 				dispatch({ type: "UPDATE_TASKS", tasks });
+				setStatus({ loading: false, error: "" });
 			})
 			.catch((error) => {
 				if (!abortController.signal.aborted) {
-					console.log(error);
+					console.error(error);
+					setStatus({
+						loading: false,
+						error: error instanceof Error ? error.message : "Something went wrong",
+					});
 				}
 			});
 
@@ -69,5 +86,5 @@ export function useTasks(): [ITask[], React.Dispatch<TaskAction>] {
 		};
 	}, []);
 
-	return [tasks, dispatch];
+	return [tasks, dispatch, status];
 }
