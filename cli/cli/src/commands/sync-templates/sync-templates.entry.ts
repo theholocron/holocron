@@ -5,6 +5,6 @@ export const syncTemplatesEntry: MenuEntry = {
 	description: "Publish each templates/<type>/ folder to its template repo and tag it with the templates version",
 	positionals: [],
 	options: [],
-	skipOptions: ["yes"],
+	skipOptions: ["yes", "template"],
 	supportsDryRun: true,
 };
