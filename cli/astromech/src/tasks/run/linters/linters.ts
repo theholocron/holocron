@@ -71,7 +71,10 @@ export const LINTERS: Record<string, LinterDef> = {
 		validate: ["VALIDATE_GITLEAKS"],
 		always: true,
 		localBin: "gitleaks",
-		localArgs: ["dir", "--no-banner", "--config", ".gitleaks.toml"],
+		// No `--config`: gitleaks reads `.gitleaks.toml` at the scan root by itself, and falls back to its default rules
+		// when the repo has none. Naming the file made a repo without one fail with "unable to load gitleaks config"
+		// (a new repo made from a template has none, #3005).
+		localArgs: ["dir", "--no-banner"],
 		installHint: "brew install gitleaks",
 	},
 	editorconfig: {

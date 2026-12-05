@@ -40,7 +40,7 @@ describe("scriptsFor in a monorepo", () => {
 		expect(scripts["lint:markdown"]).toBe('markdownlint-cli2 "**/*.md"');
 		expect(scripts["lint:editorconfig"]).toBe("editorconfig-checker");
 		expect(scripts["lint:unused"]).toBe("knip");
-		expect(scripts["scan:secrets"]).toBe("gitleaks dir --no-banner --config .gitleaks.toml");
+		expect(scripts["scan:secrets"]).toBe("gitleaks dir --no-banner");
 		expect(scripts["format"]).toBe("prettier --write .");
 	});
 
