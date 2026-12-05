@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/theholocron/holocron/compare/templates-v1.2.1...templates-v1.3.0) (2026-12-05)
+
+### Features
+
+* **templates:** ✨ let Sentinel post the lint checks and run the monorepo checks on what changed ([#3014](https://github.com/theholocron/holocron/issues/3014)) ([02572aa](https://github.com/theholocron/holocron/commit/02572aa67bbcadb4b894b7956228d61b5105017e)), references [#3012](https://github.com/theholocron/holocron/issues/3012)
+
+### Documentation
+
+* **templates:** 📚️ 📝 install the node sample package as a dependency ([#3004](https://github.com/theholocron/holocron/issues/3004)) ([aa5e275](https://github.com/theholocron/holocron/commit/aa5e2759497395f768903ef5edaf8c2354f1f06d)), references [#2982](https://github.com/theholocron/holocron/issues/2982)
+
 ## [1.2.1](https://github.com/theholocron/holocron/compare/templates-v1.2.0...templates-v1.2.1) (2026-12-05)
 
 ### Bug Fixes
