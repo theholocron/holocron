@@ -1,15 +1,30 @@
 import { defineConfig } from "@theholocron/cli";
+import type { Capability } from "@theholocron/cli/presets";
 import { compose, withCapabilities } from "@theholocron/cli/presets";
 
 const { withDocs, withMonorepo, withNextjs, withNode, withTypecheck, withWiki } = withCapabilities;
 
+// Sentinel (its App is installed on every repository) posts the three diff-only lint checks, so no Actions
+// workflow runs them; `affected` runs only the packages a pull request changes (`turbo --affected`).
+const withChecks: Capability = {
+	id: "checks",
+	requires: ["node"],
+	tasks: [
+		{ name: "lint:editorconfig", required: true, sentinel: true },
+		{ name: "lint:markdown", required: true, sentinel: true },
+		{ name: "lint:commits", required: true, sentinel: true },
+		{ name: "typecheck", required: true, with: { affected: true } },
+	],
+};
+
 const preset = compose(
 	withNode(),
 	withTypecheck(),
-	...withNextjs({ test: { "wait-on-url": "http://localhost:3000", "run-chromatic": true } }),
+	...withNextjs({ test: { affected: true, "wait-on-url": "http://localhost:3000", "run-chromatic": true } }),
 	withDocs(),
 	withWiki(),
-	withMonorepo()
+	withMonorepo(),
+	withChecks
 );
 
 // `holocron new repo` renames `monorepo-nextjs-template` and fills `<description>` and `<homepage>`; `holocron sync` then

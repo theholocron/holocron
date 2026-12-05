@@ -25,6 +25,13 @@ import type { TemplateShapeOptions } from "./describe-template.type.js";
 /** Files `generateRepoFiles()` rewrites in a template that already has them (a merge), not ones it adds. */
 const MERGED = ["AGENTS.md", "package.json", "pnpm-workspace.yaml", ".gitignore", ".claude/settings.json"];
 
+/** The fields of a task entry these checks read. */
+interface TaskShape {
+	name: string;
+	sentinel?: boolean;
+	with?: Record<string, unknown>;
+}
+
 /** Paths no template keeps, whatever its type. */
 const NEVER = ["pnpm-lock.yaml", "CHANGELOG.md", ".git", ".github", ".husky", "codecov.yml", "fern"];
 
@@ -52,6 +59,7 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 		required: [],
 		merged: [],
 		absent: [],
+		affected: false,
 		slug: `${type}-template`,
 		...options,
 	};
@@ -113,6 +121,23 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			if (shape.config === "ts") expect(source).toContain("@theholocron/cli/presets");
 			if (shape.packageJson)
 				expect(readFileSync(join(template, "package.json"), "utf8")).not.toContain("holocron-config");
+		});
+
+		it("uses the checks the system has: Sentinel's lint checks and the options of its type (#3012)", async () => {
+			const loaded = await loadConfig(copy);
+			const tasks = (loaded.resolved.tasks as Array<string | TaskShape>).map((task) =>
+				typeof task === "string" ? { name: task } : task
+			);
+			const byName = new Map(tasks.map((task) => [task.name, task]));
+			// A template on the node preset lists the three diff-only lint checks, which Sentinel's App posts.
+			for (const name of ["lint:commits", "lint:editorconfig", "lint:markdown"]) {
+				expect(byName.has(name), name).toBe(shape.config === "ts");
+				if (byName.has(name)) expect(byName.get(name)?.sentinel, name).toBe(true);
+			}
+			for (const name of ["test:unit", "typecheck"]) {
+				const affected = (byName.get(name)?.with as { affected?: boolean } | undefined)?.affected;
+				expect(affected === true, name).toBe(shape.affected);
+			}
 		});
 
 		it("pins no version of the CLI or a plugin of its own", () => {
