@@ -10,7 +10,7 @@ describe("taskCheckContexts", () => {
 	it("returns [] when tasks exist but none are required", () => {
 		expect(
 			taskCheckContexts({
-				tasks: ["sourceQuality.staticAnalysis", "verification.unitTests", { name: "verification.typeSafety" }],
+				tasks: ["lint:code", "test:unit", { name: "typecheck" }],
 			})
 		).toEqual([]);
 	});
@@ -19,9 +19,9 @@ describe("taskCheckContexts", () => {
 		expect(
 			taskCheckContexts({
 				tasks: [
-					{ name: "sourceQuality.staticAnalysis", required: true },
-					{ name: "verification.unitTests", required: true },
-					{ name: "verification.typeSafety", required: true },
+					{ name: "lint:code", required: true },
+					{ name: "test:unit", required: true },
+					{ name: "typecheck", required: true },
 				],
 			})
 		).toEqual([
@@ -35,10 +35,10 @@ describe("taskCheckContexts", () => {
 		expect(
 			taskCheckContexts({
 				tasks: [
-					{ name: "verification.unitTests", required: true },
-					{ name: "verification.typeSafety", required: true },
-					{ name: "sourceQuality.staticAnalysis", required: true },
-					{ name: "delivery.bundleSize", required: true },
+					{ name: "test:unit", required: true },
+					{ name: "typecheck", required: true },
+					{ name: "lint:code", required: true },
+					{ name: "measure:bundle", required: true },
 				],
 			})
 		).toEqual([
@@ -52,7 +52,7 @@ describe("taskCheckContexts", () => {
 	it("appends extraRequiredChecks after the task contexts, in declared order", () => {
 		expect(
 			taskCheckContexts({
-				tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+				tasks: [{ name: "lint:code", required: true }],
 				extraRequiredChecks: ["codecov/patch", "codecov/project", "tsdown (every workspace)"],
 			})
 		).toEqual([
@@ -66,14 +66,14 @@ describe("taskCheckContexts", () => {
 	it("de-duplicates a context that appears as both a task context and an extra", () => {
 		expect(
 			taskCheckContexts({
-				tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+				tasks: [{ name: "lint:code", required: true }],
 				extraRequiredChecks: ["lint:code / Run eslint, actionlint and prettier", "codecov/patch"],
 			})
 		).toEqual(["lint:code / Run eslint, actionlint and prettier", "codecov/patch"]);
 	});
 
 	it("ignores a required task with no known check context", () => {
-		expect(taskCheckContexts({ tasks: [{ name: "delivery.deploy", required: true }] })).toEqual([]);
+		expect(taskCheckContexts({ tasks: [{ name: "deploy", required: true }] })).toEqual([]);
 	});
 
 	it("gives a task spelled with a flat id the context of its own workflow", () => {
@@ -105,9 +105,7 @@ describe("taskCheckContexts", () => {
 	});
 
 	it("accepts a bare string task (never required)", () => {
-		expect(taskCheckContexts({ tasks: ["sourceQuality.staticAnalysis"], extraRequiredChecks: ["X"] })).toEqual([
-			"X",
-		]);
+		expect(taskCheckContexts({ tasks: ["lint:code"], extraRequiredChecks: ["X"] })).toEqual(["X"]);
 	});
 
 	it("appends the required statuses a coverage provider reports once, after the extras", () => {

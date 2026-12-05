@@ -17,7 +17,7 @@ on: # yamllint disable-line rule:truthy
           here (empty or otherwise) can make a *disabled* Chromatic job
           disappear from PR checks -- only not generating this job's thin
           caller in the first place can. A repo that doesn't want Chromatic
-          simply omits `verification.visualRegression` from its `tasks:`.
+          simply omits `test:visual` from its `tasks:`.
         type: string
         required: true
     secrets:

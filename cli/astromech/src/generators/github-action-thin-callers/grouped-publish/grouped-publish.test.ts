@@ -247,7 +247,7 @@ describe("generateThinCallerContent for release", () => {
 	});
 
 	it("does not treat groups on another workflow specially", () => {
-		expect(generateThinCallerContent("verification.unitTests", { groups: "x" })).not.toContain("plan:");
+		expect(generateThinCallerContent("test:unit", { groups: "x" })).not.toContain("plan:");
 	});
 });
 

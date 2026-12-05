@@ -69,7 +69,7 @@
  * - **Repo validation** (`validateAdrs → postAdrsCheck`,
  *   `validateDocsPresence → postDocsPresenceCheck`, holocron#913):
  *   `pull_request.*` only, and only for a repo whose valid config declares
- *   `platform.repoValidation` -- Sentinel's ports of that task's CI
+ *   `validate:specs` or `validate:docs` -- Sentinel's ports of those tasks' CI
  *   jobs, kept as separate checks. ADR/spec frontmatter errors
  *   fail and post a PR review (same
  *   `postErrorReview()` split as eslint/actionlint); docs presence is
@@ -101,10 +101,7 @@
  *   (holocron#864 follow-up: every fix is mechanical and deterministic,
  *   so there's no human judgment call for a finding to surface in the
  *   first place); opt out via `{ name: "format", with: { autoFix: false } }`
- *   in `holocron.config.ts`'s `tasks` array (the deprecated alias
- *   `sourceQuality.formatting` still works; `readAutoFix` resolves both
- *   through astromech's `resolveTaskName`, the flat id winning when both
- *   are present). Reuses PR
+ *   in `holocron.config.ts`'s `tasks` array. Reuses PR
  *   Config Validation's own PR-branch read above — the PR's own branch
  *   gets the final say when it declares an explicit value (letting a PR
  *   opt itself in or out before that same config change merges to main);
@@ -1251,7 +1248,7 @@ async function handleChecks(event: SentinelEvent, repo: string, env: Env): Promi
 	const taskNames = normalizedTasks.map((t) => t.name);
 
 	// Repo validation (holocron#913): Sentinel's ports of the
-	// platform.repoValidation CI jobs, kept as separate checks -- ADRs and
+	// validate:specs and validate:docs CI jobs, kept as separate checks -- ADRs and
 	// specs can fail, docs presence is advisory
 	// only. Unlike the config-free Bucket 1 checks above, both only run for a repo whose
 	// valid config declares that task: a repo that doesn't keep ADRs, specs or a packages/ monorepo has
@@ -1286,8 +1283,7 @@ async function handleChecks(event: SentinelEvent, repo: string, env: Env): Promi
 
 	// Auto-fix-commit (holocron#820) -- default-on (holocron#864 follow-up),
 	// opt-out either via the repo's merged `with: { autoFix: false }` on the
-	// `format` task (or its deprecated alias `sourceQuality.formatting`, see
-	// readAutoFix), or via that same flag freshly added in
+	// `format` task (see readAutoFix), or via that same flag freshly added in
 	// the PR's own branch (reusing PR Config Validation's own PR-branch read
 	// above, holocron#827 -- no second fetch). The PR's own branch has the
 	// final say when it declares an explicit value (letting a PR opt itself

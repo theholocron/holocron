@@ -8,7 +8,7 @@ import { type DeployOnReleaseArgs, deployOnReleaseArgs } from "./deploy-on-relea
 export const deployOnReleaseCommand: CommandModule<DeployArgs, DeployOnReleaseArgs> = {
 	command: "on-release",
 	describe:
-		"Deploy every workspace package whose delivery.deploy task is `on: release` — run by the delivery.publish workflow's deploy job",
+		"Deploy every workspace package whose deploy task is `on: release` — run by the release workflow's deploy job",
 	builder: deployOnReleaseArgs,
 	handler: async (argv) => {
 		const print = (line: string) => console.log(line);

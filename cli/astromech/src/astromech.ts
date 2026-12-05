@@ -30,7 +30,7 @@ import {
 import { TASKS } from "./registry/index.js";
 import { runCi, type RunDeps, runWords } from "./tasks/index.js";
 import { noopLogger, realExec, realLookPath } from "./utils/index.js";
-import { resolveTaskName, workflowKeys } from "./vocabulary/index.js";
+import { resolveTaskName, workflowKey } from "./vocabulary/index.js";
 
 /**
  * Creates the Holocron task runner: `run` / `ci`, the generated workflows, `package.json` scripts, linter set and required
@@ -49,7 +49,6 @@ export function createAstromech(options: AstromechOptions): Astromech {
 	const env = options.env ?? process.env;
 
 	const items = (): TaskEntry[] => (options.config?.tasks ?? []).map((i) => normalizeTaskEntry(i));
-	const warn = options.warn ?? ((line: string) => console.error(line));
 
 	/**
 	 * Task names this repo's manifest can actually run locally — shared by
@@ -66,10 +65,8 @@ export function createAstromech(options: AstromechOptions): Astromech {
 			// `local: null` alone means genuinely no local equivalent
 			// (scan:code, deploy); a `linterGroup`
 			// task still runs locally even though its own `local` is null.
-			const runnable = resolveTaskName(entry.name).some(({ id }) => {
-				const def = TASKS[id];
-				return def !== undefined && !(def.local === null && !def.linterGroup);
-			});
+			const def = TASKS[resolveTaskName(entry.name) ?? entry.name];
+			const runnable = def !== undefined && !(def.local === null && !def.linterGroup);
 			if (entry.local === false || !runnable) continue;
 			out.push(entry.name);
 		}
@@ -95,7 +92,6 @@ export function createAstromech(options: AstromechOptions): Astromech {
 				...(opts.filter ? { filter: opts.filter } : {}),
 				...(opts.affected ? { affected: true, env } : {}),
 				...(opts.base ? { base: opts.base } : {}),
-				warn,
 			}),
 
 		ci: (opts = {}) =>
@@ -110,9 +106,8 @@ export function createAstromech(options: AstromechOptions): Astromech {
 		thinCallers: () => {
 			const orgCtx = options.orgContext ?? {};
 			const out = new Map<string, string>();
-			// One caller per workflow an entry needs: `validate` has two, each leaf its own.
-			const wanted = items().flatMap((entry) => workflowKeys(entry.name).map((key) => ({ entry, key })));
-			for (const { entry, key } of wanted) {
+			for (const entry of items()) {
+				const key = workflowKey(entry.name);
 				// `deploy`, `deploy-docs`, and `deploy-components` all
 				// share the same combined production+preview reusable pair
 				// (`deploy.yml` / `preview.yml`) — the two new tasks are
@@ -128,11 +123,12 @@ export function createAstromech(options: AstromechOptions): Astromech {
 				// treatment these tasks exist for, unless it explicitly opts out
 				// with `preview: false`. They're allowed through the
 				// `KNOWN_WORKFLOWS` gate explicitly since neither is in it.
-				// The workflow tables are keyed by the flat id of the template that carries the workflow, so an entry spelled with an
-				// old name finds it, and a task that has no workflow of its own (`format`) generates no caller.
+				// The workflow tables are keyed by the flat id of the template that carries the workflow, and a task that has no
+				// workflow of its own (`format`) generates no caller.
 				const isDocsSite = key === "deploy-docs";
 				const isComponents = key === "deploy-components";
-				if (resolveTaskName(entry.name).every(({ id }) => TASKS[id]?.workflow === false)) continue;
+				const id = resolveTaskName(entry.name);
+				if (id === undefined || TASKS[id]?.workflow === false) continue;
 				if (
 					entry.ci === false ||
 					entry.sentinel === true ||
@@ -222,10 +218,10 @@ export function createAstromech(options: AstromechOptions): Astromech {
 		turboConfig: () => resolveTurboConfig(options.config ?? {}, { monorepo: hasWorkspaceFile() }),
 
 		ensureRootWorkspaceMember: (workspaceYaml: string, rootScripts: Readonly<Record<string, string>>) => {
-			// The scripts a task fanned out by turbo can already have at the root: under its key, or its flat name.
+			// The scripts a task fanned out by turbo can already have at the root.
 			const taskNames = planTasks(options.config ?? {}, TASKS)
 				.filter((task) => task.kind === "turbo")
-				.flatMap((task) => [task.key, task.script]);
+				.map((task) => task.script);
 			return resolveEnsureRootWorkspaceMember(workspaceYaml, rootScripts, taskNames);
 		},
 

@@ -6,7 +6,7 @@ import { idFromSource, workflowFile } from "@theholocron/ci";
 import { describe, expect, it } from "vitest";
 
 import { TASKS } from "../../registry/index.js";
-import { LEGACY_NAMES } from "../../vocabulary/index.js";
+import { WORKFLOW_ONLY_TASKS } from "../../vocabulary/index.js";
 import { WORKFLOW_TEMPLATES } from "../github-action-thin-callers/index.js";
 
 /** The workflows that are not a leaf of the registry: no suite, no local task, or not run by a repo's own caller. */
@@ -24,7 +24,6 @@ function ymlFiles(dir: string): string[] {
 }
 
 const sources = ymlFiles(join(repoRoot, "ci", "workflows"));
-const workflowOnlyIds = Object.values(LEGACY_NAMES).flatMap((targets) => targets.map((target) => target.id));
 
 describe("the layout of ci/workflows", () => {
 	it("has the workflows this test is about", () => {
@@ -39,7 +38,7 @@ describe("the layout of ci/workflows", () => {
 	});
 
 	it("names only workflows that the registry, the workflow-only ids or the hand list know", () => {
-		const known = new Set([...Object.keys(TASKS), ...workflowOnlyIds, ...OUTSIDE_THE_REGISTRY]);
+		const known = new Set([...Object.keys(TASKS), ...WORKFLOW_ONLY_TASKS, ...OUTSIDE_THE_REGISTRY]);
 		expect(sources.map(idFromSource).filter((id) => !known.has(id))).toEqual([]);
 	});
 

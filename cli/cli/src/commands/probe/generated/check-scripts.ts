@@ -16,42 +16,25 @@ export interface CheckScriptsInput {
 	turboKeys: ReadonlySet<string>;
 }
 
-export interface ScriptProblems {
-	/** Lines that fail the check. */
-	fail: string[];
-	/** Lines that only say something (a deprecated name accepted for a window). */
-	info: string[];
-}
-
 /**
- * Problems with the scripts: a root script that differs from what `scriptsFor` writes (a hand edit is drift, as it is
- * for any generated file), and in every `package.json` a script that breaks a naming or recursion rule
- * (`checkPackageScripts`). A deprecated dotted name is reported once for the whole repo, not failed, while the old
- * names are accepted.
+ * The lines that fail the check: a root script that differs from what `scriptsFor` writes (a hand edit is drift, as it
+ * is for any generated file), and in every `package.json` a script that breaks a naming or recursion rule
+ * (`checkPackageScripts`).
  */
-export function checkScripts({ packages, desired, turboKeys }: CheckScriptsInput): ScriptProblems {
-	const problems: ScriptProblems = { fail: [], info: [] };
-	const deprecated: string[] = [];
+export function checkScripts({ packages, desired, turboKeys }: CheckScriptsInput): string[] {
+	const problems: string[] = [];
 	for (const { location, scripts } of packages) {
 		const file = location === "." ? "package.json" : `${location}/package.json`;
 		if (location === "." && desired !== null) {
 			for (const name of mergeScripts(scripts, desired, turboKeys).changed) {
-				problems.fail.push(
+				problems.push(
 					`${file}: script "${name}" is ${scripts[name] === undefined ? "missing" : JSON.stringify(scripts[name])}, holocron generates ${JSON.stringify(desired[name])}; run \`holocron sync\` and commit the result`
 				);
 			}
 		}
-		const found = checkPackageScripts(scripts, location === "." ? "root" : "package");
-		for (const problem of found.filter((p) => p.level === "fail"))
-			problems.fail.push(`${file}: ${problem.message}`);
-		const names = found.filter((p) => p.level === "warn").map((p) => p.script);
-		if (names.length > 0) deprecated.push(`${file} (${names.join(", ")})`);
-	}
-	if (deprecated.length > 0) {
-		const [first] = deprecated;
-		problems.info.push(
-			`deprecated task names still used as scripts in ${deprecated.length} package.json file(s), for example ${first}: rename them to flat ids`
-		);
+		for (const problem of checkPackageScripts(scripts, location === "." ? "root" : "package")) {
+			problems.push(`${file}: ${problem.message}`);
+		}
 	}
 	return problems;
 }

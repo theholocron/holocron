@@ -1,6 +1,6 @@
 /**
  * `holocron run <suite>` — run a list of tasks in sequence and report each: the configured leaves of a suite
- * (`holocron run test`) or, for an old intent-group name, the tasks that group held (`holocron run sourceQuality`).
+ * (`holocron run test`).
  * `Astromech.run()` builds the list; this runs it.
  *
  * Every task always runs — one task's failure never skips the rest, same as `runCi`'s own loop — so a single

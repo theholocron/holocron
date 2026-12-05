@@ -369,7 +369,7 @@ cp .agents/skills/adr/assets/template.md docs/wiki/decisions/000N-short-title.md
 \`\`\`
 
 \`madr\` has no CLI — creation is manual. Frontmatter is validated in CI
-via \`holocron probe specs check\` (the \`adrs\` job of \`platform.repoValidation\`).
+via \`holocron probe specs check\` (the \`adrs\` job of \`validate:specs\`).
 
 ## Status values
 

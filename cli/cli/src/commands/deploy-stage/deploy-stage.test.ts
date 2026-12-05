@@ -196,7 +196,7 @@ describe("stageDeploy", () => {
 		write("package.json", "{}");
 		const report = stageDeploy({ packageDir: dir, resolveVersion });
 		expect(report).toMatchObject({ status: "fail" });
-		expect(report.message).toContain("delivery.build");
+		expect(report.message).toContain("pnpm build");
 	});
 
 	it("fails naming the dependency that is not installed", () => {

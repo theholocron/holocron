@@ -9,16 +9,12 @@ const configOf = (tasks: unknown[]): ResolvedHolocronConfig =>
 const preview = { project: "acme-preview", domain: "preview.acme.dev" };
 
 describe("previewConfigOf", () => {
-	it.each([
-		"deploy",
-		"deploy-docs",
-		"deploy-components",
-		"delivery.deploy",
-		"knowledge.docs",
-		"knowledge.components",
-	])("reads the preview block of the %s task", (name) => {
-		expect(previewConfigOf(configOf([{ name, with: { preview } }]))).toEqual(preview);
-	});
+	it.each(["deploy", "deploy-docs", "deploy-components", "deploy", "deploy-docs", "deploy-components"])(
+		"reads the preview block of the %s task",
+		(name) => {
+			expect(previewConfigOf(configOf([{ name, with: { preview } }]))).toEqual(preview);
+		}
+	);
 
 	it("derives the project and domain from the org when preview is true", () => {
 		expect(previewConfigOf(configOf([{ name: "deploy", with: { preview: true } }]))).toEqual({

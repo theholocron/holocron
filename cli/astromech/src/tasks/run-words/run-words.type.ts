@@ -18,6 +18,4 @@ export interface RunWordsInput extends RunDeps {
 	affected?: boolean;
 	base?: string;
 	env?: Record<string, string | undefined>;
-	/** Where a deprecation notice goes (stderr). */
-	warn: (line: string) => void;
 }

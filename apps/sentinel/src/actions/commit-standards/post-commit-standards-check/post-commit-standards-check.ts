@@ -1,6 +1,6 @@
 /**
  * Posts one check run reflecting `lintCommits()`'s result — the org-wide,
- * centralized replacement for every repo's own `platform.commitStandards.yml`
+ * centralized replacement for every repo's own `lint:commits`
  * CI job (holocron#769/#771, `docs/wiki/specifications/tech-sentinel-enforcement.spec.md`).
  * Calls `@theholocron/github-client`'s `checks.createCheckRun()` directly,
  * same shape as `post-check-run.ts`'s own capability-compliance check —

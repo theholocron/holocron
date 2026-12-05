@@ -12,8 +12,8 @@ describe("aggregateChecks", () => {
 		expect(
 			aggregateChecks({
 				tasks: [
-					{ name: "verification.typeSafety", required: true },
-					{ name: "verification.unitTests", required: true },
+					{ name: "typecheck", required: true },
+					{ name: "test:unit", required: true },
 					{ name: "sourceQuality.formatting" },
 				],
 			})
@@ -35,7 +35,7 @@ describe("aggregateChecks", () => {
 	it("sends the `codecov/` extras to `statuses` and the other extras to `expected` by their id", () => {
 		expect(
 			aggregateChecks({
-				tasks: [{ name: "verification.typeSafety", required: true }],
+				tasks: [{ name: "typecheck", required: true }],
 				extraRequiredChecks: [
 					"codecov/patch",
 					"codecov/project",
@@ -66,7 +66,7 @@ describe("aggregateChecks", () => {
 		expect(
 			aggregateChecks(
 				{
-					tasks: [{ name: "verification.typeSafety", required: true }],
+					tasks: [{ name: "typecheck", required: true }],
 					extraRequiredChecks: ["cov/patch", "codecov/patch", "Generated files / Check"],
 				},
 				[

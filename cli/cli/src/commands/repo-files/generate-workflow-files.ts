@@ -6,7 +6,7 @@ import {
 	resolveTaskName,
 	TASKS,
 	workflowFile,
-	workflowKeys,
+	workflowKey,
 } from "@theholocron/astromech";
 import { findRootSync } from "@theholocron/fs-utils";
 
@@ -57,13 +57,12 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 	const hosting = hostsReusables(gitRoot);
 
 	const entries: (GeneratedWorkflowFile | SkippedRepoFile)[] = [];
-	// One caller per workflow an entry needs (`validate` has two). A task with no workflow of its own (`format`, a step of
-	// `lint:code`) writes none.
+	// One caller per entry. A task with no workflow of its own (`format`, a step of `lint:code`) writes none.
 	const wanted = tasks.flatMap((entry) => {
 		const name = typeof entry === "string" ? entry : entry.name;
-		const ids = resolveTaskName(name);
-		if (ids.length > 0 && ids.every(({ id }) => TASKS[id]?.workflow === false)) return [];
-		return workflowKeys(name).map((key) => ({ name, key }));
+		const id = resolveTaskName(name);
+		if (id !== undefined && TASKS[id]?.workflow === false) return [];
+		return [{ name, key: workflowKey(name) }];
 	});
 	for (const { name, key } of wanted) {
 		// deploy-docs / deploy-components have no static template: their content is always generated.

@@ -156,7 +156,7 @@ async function loadRepoConfig(input: ValidateConfigInput): Promise<ValidateConfi
 		// top of holocron.config's own tasks by datapad's loadLayeredFromContent(),
 		// the content counterpart of the loadLayered() that astromech's
 		// loadTasksConfig() uses for `holocron run` / `ci` / `sync`, so a
-		// task declared only there (this repo's platform.repoValidation)
+		// task declared only there
 		// is visible to every Sentinel gate, not just the CLI. The parent is
 		// the config already loaded above, with its areas placed.
 		let layered;
@@ -176,10 +176,10 @@ async function loadRepoConfig(input: ValidateConfigInput): Promise<ValidateConfi
 		}
 		const config: TasksConfig = { ...loaded.config, ...layered?.config };
 
-		// A task-array entry is legitimate if it resolves to either a real
-		// runnable task (KNOWN_TASKS, e.g. "verification.unitTests") or a
-		// workflow-only community-health automation with no local runner at
-		// all (KNOWN_WORKFLOWS, e.g. "stale"/"greetings"/"bookkeeping") --
+		// A task-array entry is valid if it is either a real runnable task
+		// id (KNOWN_TASKS, e.g. "test:unit") or a workflow-only
+		// community-health automation with no local runner at all
+		// (KNOWN_WORKFLOWS, e.g. "mark-stale"/"greet"/"label") --
 		// thinCallers() itself accepts either shape when generating CI, so
 		// validation here needs to match. Checking KNOWN_TASKS alone flagged
 		// every repo using these bare workflow-only names as "unknown-tasks",

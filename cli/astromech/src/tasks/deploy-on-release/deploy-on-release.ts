@@ -1,18 +1,18 @@
 /**
  * Deploy workspace packages once a release has published (holocron#930).
  *
- * A package opts in with a `delivery.deploy` task in its own `holocron.config`
+ * A package opts in with a `deploy` task in its own `holocron.config`
  * whose `with.on` is `"release"`:
  *
  * ```ts
  * // packages/<app>/holocron.config.ts
- * tasks: [{ name: "delivery.deploy", with: { on: "release", channel: "alpha" } }];
+ * tasks: [{ name: "deploy", with: { on: "release", channel: "alpha" } }];
  * ```
  *
  * `channel` defaults to `main` (a stable release); set a prerelease identifier
  * such as `alpha` to deploy those releases instead.
  *
- * The shared `delivery.publish` workflow runs this (`holocron deploy on-release`)
+ * The shared `release` workflow runs this (`holocron deploy on-release`)
  * as its own `deploy` job after the release job, so a deploy is a separate,
  * re-runnable check rather than a step buried in the release log. Each package
  * with such a task deploys when the release is on its `channel` and changes a file under its paths: the package itself plus its
@@ -20,7 +20,7 @@
  * `with.paths`. It first waits for npm to serve the release's new versions of
  * those dependencies ({@link waitForPublished}) — the registry can lag a version
  * it has just accepted, and the deploy installs them — then runs
- * `pnpm --filter <package> run deploy` (its old `delivery.deploy` script when that is the one it has).
+ * `pnpm --filter <package> run deploy`.
  *
  * Each package diffs from the commit it was last deployed at, not from the previous release: a successful deploy
  * is recorded as a `deployed/<package>` tag at the release commit ({@link markerTag}), so a release whose deploy job
@@ -32,7 +32,7 @@
  * it fails this job instead, loudly and re-runnable on its own. A task is
  * `skip`ped (not failed) only when it doesn't apply to this release.
  *
- * A `delivery.deploy` task with `on: "release"` generates no CI workflow.
+ * A `deploy` task with `on: "release"` generates no CI workflow.
  */
 
 import { writeFileSync } from "node:fs";
@@ -40,7 +40,7 @@ import { writeFileSync } from "node:fs";
 import { loadTasksConfig } from "../../config/load/index.js";
 import type { TasksConfig } from "../../config/schema/index.js";
 import { defaultListDirs, defaultReadJson, defaultRun, defaultSleep } from "../../utils/index.js";
-import { MAIN_CHANNEL, WAIT_TIMEOUT_MS } from "./constants.js";
+import { DEPLOY_SCRIPT, MAIN_CHANNEL, WAIT_TIMEOUT_MS } from "./constants.js";
 import { defaultPaths } from "./default-paths/index.js";
 import { markerTag, readMarker } from "./deploy-marker/index.js";
 import type {
@@ -49,7 +49,6 @@ import type {
 	DeployOnReleaseReport,
 	DeployOnReleaseResult,
 } from "./deploy-on-release.type.js";
-import { deployScript } from "./deploy-script/index.js";
 import { deployTargets } from "./deploy-targets/index.js";
 import type { DeployRecordFile } from "./record-deploys/index.js";
 import { shouldDeploy } from "./should-deploy/index.js";
@@ -89,7 +88,7 @@ export async function deployOnRelease(
 	}
 	const targets = deployTargets(packages, manifests);
 	if (targets.length === 0) {
-		print("No package declares a release-time delivery.deploy (with.on: release).");
+		print("No package declares a release-time deploy (with.on: release).");
 		return { status: "skip", results: [] };
 	}
 
@@ -164,7 +163,7 @@ export async function deployOnRelease(
 
 		print(`${name}: deploying because ${decision.reason}${since}.`);
 		// `run` spells the script out: `deploy` is also a pnpm built-in, which `pnpm --filter <pkg> deploy` would run instead.
-		const result = run("pnpm", ["--filter", name, "run", deployScript(readJson, target.pkg.dir)], {
+		const result = run("pnpm", ["--filter", name, "run", DEPLOY_SCRIPT], {
 			cwd,
 			env: process.env,
 			stdio: "inherit",

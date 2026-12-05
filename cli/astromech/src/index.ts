@@ -123,23 +123,17 @@ export type {
 	DeployOnReleaseResult,
 } from "./tasks/deploy-on-release/index.js";
 export { deployOnRelease, recordDeploys } from "./tasks/deploy-on-release/index.js";
-export type { LegacyTarget } from "./vocabulary/index.js";
-export { legacyFile } from "./vocabulary/index.js";
 export {
 	describeTasks,
 	isTask,
 	KNOWN_TASKS,
-	LEGACY_NAMES,
-	legacyName,
 	PNPM_BUILTIN_COMMANDS,
 	RESERVED_SCRIPT_NAMES,
 	resolveTaskName,
 	scriptName,
 	suiteMembers,
 	SUITES,
-	taskKey,
 	workflowKey,
-	workflowKeys,
 } from "./vocabulary/index.js";
 export { idFromSource, workflowFile } from "@theholocron/ci";
 // Aliased: codecov's own, differently-shaped WorkspacePackage ({ slug, name,
@@ -154,7 +148,6 @@ export type { WorkspacePackage as DeployWorkspacePackage } from "./tasks/deploy-
 export { workspacePackages } from "./tasks/deploy-on-release/workspace-packages/index.js";
 export type { GroupJobReport, GroupOptions, GroupReport } from "./tasks/group/index.js";
 export { runGroup } from "./tasks/group/index.js";
-export { matchNamespace } from "./tasks/match-namespace/index.js";
 export { type ExecFn, type RunLogger, runTask, type RunTaskInput, type RunTaskReport } from "./tasks/run/index.js";
 export { createConfig as createCommitMsg } from "./templates/configs/commit-msg/index.js";
 export type { DependabotConfigOptions } from "./templates/configs/dependabot/index.js";

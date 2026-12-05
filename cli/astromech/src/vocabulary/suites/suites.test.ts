@@ -27,7 +27,7 @@ describe("suiteMembers", () => {
 
 describe("KNOWN_TASKS", () => {
 	it("holds flat ids, workflow-only ids and the old names", () => {
-		const names = ["test:unit", "format", "label", "verification.unitTests", "stale"];
+		const names = ["test:unit", "format", "label", "test:unit", "mark-stale"];
 		expect(names.filter((name) => !KNOWN_TASKS.has(name))).toEqual([]);
 	});
 

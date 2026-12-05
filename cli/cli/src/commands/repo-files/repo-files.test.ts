@@ -69,7 +69,7 @@ describe("generateConfigFiles", () => {
 	});
 
 	it("writes the hooks and the labeler when they apply, and no DCO config (#1044)", async () => {
-		const loaded = loadedFrom({ name: "x", tasks: ["bookkeeping"], repo: { protection: "strict" } });
+		const loaded = loadedFrom({ name: "x", tasks: ["label"], repo: { protection: "strict" } });
 		const entries = generateConfigFiles({ loaded, repoRoot: root, logger: getLogger() });
 		const file = (path: string) => entries.find((e) => e.kind === "file" && e.path === path);
 		expect(file(".github/labeler.yml")).toBeDefined();
@@ -151,15 +151,15 @@ describe("generateWorkflowFiles", () => {
 		expect(generateWorkflowFiles({ loaded: loadedFrom({ name: "x" }), repoRoot: root })).toEqual([]);
 
 		const entries = generateWorkflowFiles({
-			loaded: loadedFrom({ name: "x", tasks: ["stale", "no.such.task"] }),
+			loaded: loadedFrom({ name: "x", tasks: ["mark-stale", "no.such.task"] }),
 			repoRoot: root,
 			logger: getLogger(),
 		});
 		expect(entries[0]).toMatchObject({
 			kind: "file",
 			path: ".github/workflows/mark-stale.yml",
-			step: "write workflow stale",
-			syncStep: "sync workflow stale",
+			step: "write workflow mark-stale",
+			syncStep: "sync workflow mark-stale",
 			workflow: { task: "mark-stale", filename: "mark-stale.yml" },
 		});
 		expect(entries[1]).toMatchObject({
@@ -183,7 +183,7 @@ describe("generateWorkflowFiles writes the notifications workflow (#1579)", () =
 			: [];
 
 	it("watches the workflow of each task by default and carries the generated header and package marker", () => {
-		const entry = notifications({ name: "x", tasks: ["stale", "verification.unitTests"] });
+		const entry = notifications({ name: "x", tasks: ["mark-stale", "test:unit"] });
 		expect(entry).toMatchObject({
 			kind: "file",
 			step: "write workflow notifications",
@@ -199,14 +199,14 @@ describe("generateWorkflowFiles writes the notifications workflow (#1579)", () =
 	it("watches the names notifications.workflows lists instead of the tasks", () => {
 		const entry = notifications({
 			name: "x",
-			tasks: ["stale"],
+			tasks: ["mark-stale"],
 			notifications: { workflows: ["deploy-sentinel", "release"] },
 		});
 		expect(watched(entry)).toEqual(["deploy-sentinel", "release"]);
 	});
 
 	it("writes none with notifications.workflow false, with no tasks, or with only a task that has no workflow of its own", () => {
-		expect(notifications({ name: "x", tasks: ["stale"], notifications: { workflow: false } })).toBeUndefined();
+		expect(notifications({ name: "x", tasks: ["mark-stale"], notifications: { workflow: false } })).toBeUndefined();
 		expect(notifications({ name: "x" })).toBeUndefined();
 		expect(notifications({ name: "x", tasks: ["format"] })).toBeUndefined();
 	});
@@ -215,7 +215,7 @@ describe("generateWorkflowFiles writes the notifications workflow (#1579)", () =
 		mkdirSync(join(root, "apps", "web"), { recursive: true });
 		const entries = generateWorkflowFiles({
 			loaded: {
-				...loadedFrom({ name: "x", tasks: ["stale"] }),
+				...loadedFrom({ name: "x", tasks: ["mark-stale"] }),
 				filepath: join(root, "apps", "web", "holocron.config.json"),
 			},
 			repoRoot: root,
@@ -236,7 +236,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 		generateWorkflowFiles({
 			loaded: loadedFrom({
 				name: "x",
-				tasks: ["stale", "verification.unitTests"],
+				tasks: ["mark-stale", "test:unit"],
 				notifications: { workflow: false },
 			}),
 			repoRoot: root,
@@ -299,7 +299,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 			generateWorkflowFiles({
 				loaded: loadedFrom({
 					name: "x",
-					tasks: ["stale", { name: "typecheck", required: true }],
+					tasks: ["mark-stale", { name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch", "Generated files / Check"],
 				}),
 				repoRoot: root,
@@ -324,7 +324,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 			const entries = generateWorkflowFiles({
 				loaded: loadedFrom({
 					name: "x",
-					tasks: ["stale", { name: "typecheck", required: true }],
+					tasks: ["mark-stale", { name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch", "Generated files / Check"],
 				}),
 				repoRoot: root,
@@ -345,7 +345,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 			const entries = generateWorkflowFiles({
 				loaded: loadedFrom({
 					name: "x",
-					tasks: ["stale", { name: "typecheck", required: true }],
+					tasks: ["mark-stale", { name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch"],
 					ci: { aggregate: "sentinel" },
 				}),
@@ -365,7 +365,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 			const entries = generateWorkflowFiles({
 				loaded: loadedFrom({
 					name: "x",
-					tasks: ["stale", { name: "typecheck", required: true }],
+					tasks: ["mark-stale", { name: "typecheck", required: true }],
 					ci: { aggregate: "none" },
 				}),
 				repoRoot: root,
@@ -382,7 +382,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 			const entries = generateWorkflowFiles({
 				loaded: loadedFrom({
 					name: "x",
-					tasks: ["stale", { name: "typecheck", required: true }],
+					tasks: ["mark-stale", { name: "typecheck", required: true }],
 					extraRequiredChecks: ["codecov/patch"],
 					ci: { aggregate: "actions" },
 				}),
@@ -465,10 +465,8 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 				".github/workflows/lint-markdown.yml",
 			]);
 			expect(tasks(["lint:markdown"])).toEqual([".github/workflows/lint-markdown.yml"]);
-			expect(tasks(["sourceQuality.formatting"])).toEqual([
-				".github/workflows/lint-editorconfig.yml",
-				".github/workflows/lint-markdown.yml",
-			]);
+			// the old dotted name is no task: it writes no caller, and is reported as unknown
+			expect(tasks(["sourceQuality.formatting"])).toEqual(["skip write workflow sourceQuality.formatting"]);
 			expect(tasks([{ name: "lint:markdown", ci: false }])).toEqual([]);
 			expect(tasks([{ name: "lint:markdown", sentinel: true }])).toEqual([]);
 			// `format` alone has never written one
@@ -486,20 +484,14 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 				.filter((entry) => entry.kind === "file" && entry.step.startsWith("write workflow"))
 				.map((entry) => (entry.kind === "file" ? entry.path : ""));
 
-		it("writes one caller per leaf, and the alias `validate` writes both", () => {
+		it("writes one caller per leaf listed, and none for the suite name or the old names", () => {
 			host();
 			expect(paths(["validate:specs", "validate:docs"])).toEqual([
 				".github/workflows/ci.validate-specs.yml",
 				".github/workflows/ci.validate-docs.yml",
 			]);
-			expect(paths(["validate"])).toEqual([
-				".github/workflows/ci.validate-specs.yml",
-				".github/workflows/ci.validate-docs.yml",
-			]);
-			expect(paths(["platform.repoValidation"])).toEqual([
-				".github/workflows/ci.validate-specs.yml",
-				".github/workflows/ci.validate-docs.yml",
-			]);
+			expect(paths(["validate:specs"])).toEqual([".github/workflows/ci.validate-specs.yml"]);
+			expect(paths(["validate", "platform.repoValidation"])).toEqual([]);
 		});
 
 		it("names each caller for its leaf and has it call its own reusable", () => {
@@ -516,11 +508,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 		});
 
 		it("gives a repo that does not host the reusables both flat callers", () => {
-			expect(paths(["validate"])).toEqual([
-				".github/workflows/validate-specs.yml",
-				".github/workflows/validate-docs.yml",
-			]);
-			expect(paths(["platform.repoValidation"])).toEqual([
+			expect(paths(["validate:specs", "validate:docs"])).toEqual([
 				".github/workflows/validate-specs.yml",
 				".github/workflows/validate-docs.yml",
 			]);
@@ -538,7 +526,7 @@ describe("generateWorkflowFiles in the repo that hosts the reusables", () => {
 		mkdirSync(join(root, "apps", "web"));
 		const entries = generateWorkflowFiles({
 			loaded: {
-				...loadedFrom({ name: "x", tasks: ["stale"] }),
+				...loadedFrom({ name: "x", tasks: ["mark-stale"] }),
 				filepath: join(root, "apps", "web", "holocron.config.json"),
 			},
 			repoRoot: root,
@@ -565,7 +553,7 @@ describe("generateTurboFiles", () => {
 		writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x", scripts: { build: "tsc" } }, null, 2));
 		writeFileSync(join(root, "pnpm-workspace.yaml"), "packages:\n  - packages/*\n");
 		const entries = await generateTurboFiles({
-			loaded: loadedFrom({ name: "x", tasks: ["verification.typeSafety"] }),
+			loaded: loadedFrom({ name: "x", tasks: ["typecheck"] }),
 			repoRoot: root,
 			logger: getLogger(),
 		});
@@ -576,13 +564,11 @@ describe("generateTurboFiles", () => {
 describe("generateRepoFiles", () => {
 	it("gives the workflows, then the config files, then turbo.json", async () => {
 		const entries = await generateRepoFiles({
-			loaded: loadedFrom({ name: "x", tasks: ["verification.typeSafety"] }),
+			loaded: loadedFrom({ name: "x", tasks: ["typecheck"] }),
 			repoRoot: root,
 		});
 		const steps = entries.map((e) => e.step);
-		expect(steps.indexOf("write workflow verification.typeSafety")).toBeLessThan(
-			steps.indexOf("write .yamllint.yml")
-		);
+		expect(steps.indexOf("write workflow typecheck")).toBeLessThan(steps.indexOf("write .yamllint.yml"));
 		expect(steps.indexOf("write .yamllint.yml")).toBeLessThan(steps.indexOf("write turbo.json"));
 	});
 });

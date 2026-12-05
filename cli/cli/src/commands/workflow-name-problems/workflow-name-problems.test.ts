@@ -18,10 +18,10 @@ describe("workflowNameProblems", () => {
 		]);
 	});
 
-	it("names an old group name, an old task name and an id that no task has", () => {
+	it("names an old group name and an id that no task has, an old bare task name among them", () => {
 		expect(workflowNameProblems(listing("Delivery", "stale", "no-such-task"))).toEqual([
 			"Delivery: an old group name; a caller's workflow is named for its task id",
-			"stale: an old task name; a caller's workflow is named for its task id",
+			"stale: no task has this id, so no run carries this workflow name",
 			"no-such-task: no task has this id, so no run carries this workflow name",
 		]);
 	});

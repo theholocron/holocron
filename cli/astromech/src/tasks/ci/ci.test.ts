@@ -53,14 +53,14 @@ describe("runCi", () => {
 	it("runs only the required tasks, in CI_ORDER", () => {
 		const { run, exec } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "verification.typeSafety", "sourceQuality.staticAnalysis"]),
+			"turbo.json": TURBO(["test:unit", "typecheck", "lint:code"]),
 		});
 		const report = run({
 			tasks: [
-				{ name: "sourceQuality.staticAnalysis", required: true },
-				{ name: "verification.unitTests", required: true },
-				{ name: "verification.typeSafety", required: true },
-				"delivery.build", // not required → excluded
+				{ name: "lint:code", required: true },
+				{ name: "test:unit", required: true },
+				{ name: "typecheck", required: true },
+				"build", // not required → excluded
 			],
 		});
 		expect(report.status).toBe("ok");
@@ -70,7 +70,7 @@ describe("runCi", () => {
 			"lint:code / Run eslint, actionlint and prettier",
 			"test:unit / Conclusion",
 		]);
-		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "verification.typeSafety"], {
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "typecheck"], {
 			cwd: CWD,
 		});
 	});
@@ -78,12 +78,12 @@ describe("runCi", () => {
 	it("orders by CI_ORDER regardless of manifest order", () => {
 		const { run } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "verification.typeSafety"]),
+			"turbo.json": TURBO(["test:unit", "typecheck"]),
 		});
 		const report = run({
 			tasks: [
-				{ name: "verification.unitTests", required: true },
-				{ name: "verification.typeSafety", required: true },
+				{ name: "test:unit", required: true },
+				{ name: "typecheck", required: true },
 			],
 		});
 		expect(report.jobs.map((j) => j.task)).toEqual(["typecheck", "test:unit"]);
@@ -92,16 +92,11 @@ describe("runCi", () => {
 	it("--all runs every ci:true known task", () => {
 		const { run } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "verification.typeSafety", "delivery.build"]),
+			"turbo.json": TURBO(["test:unit", "typecheck", "build"]),
 		});
 		const report = run(
 			{
-				tasks: [
-					"verification.unitTests",
-					"verification.typeSafety",
-					"delivery.build",
-					{ name: "security.codeScanning", ci: false },
-				],
+				tasks: ["test:unit", "typecheck", "build", { name: "scan:code", ci: false }],
 			},
 			{ scope: "all" }
 		);
@@ -111,19 +106,19 @@ describe("runCi", () => {
 	it("falls back to all ci:true tasks when nothing is required", () => {
 		const { run, lines } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "sourceQuality.staticAnalysis"]),
+			"turbo.json": TURBO(["test:unit", "lint:code"]),
 		});
-		const report = run({ tasks: ["verification.unitTests", "sourceQuality.staticAnalysis"] });
+		const report = run({ tasks: ["test:unit", "lint:code"] });
 		expect(report.jobs.map((j) => j.task)).toEqual(["lint:code", "test:unit"]);
 		expect(lines.join("\n")).toMatch(/no required tasks in the manifest/);
 	});
 
 	it("reports a local:null task with no repo runner as skipped, never a failure", () => {
-		const { run } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) });
+		const { run } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) });
 		const report = run({
 			tasks: [
-				{ name: "verification.unitTests", required: true },
-				{ name: "security.codeScanning", required: true },
+				{ name: "test:unit", required: true },
+				{ name: "scan:code", required: true },
 			],
 		});
 		expect(report.status).toBe("ok");
@@ -132,114 +127,114 @@ describe("runCi", () => {
 		expect(codeScanning.message).toMatch(/enforced in CI/);
 	});
 
-	it("runs each validate leaf under its own check context, and an old name that stood for both runs both", () => {
+	it("runs each validate leaf under its own check context", () => {
 		const { run, exec, lines } = makeCi({ "package.json": PKG });
-		for (const name of ["platform.repoValidation", "validate"]) {
-			exec.mockClear();
-			lines.length = 0;
-			const report = run({ tasks: [{ name, required: true }] });
-			expect(report.status).toBe("ok");
-			expect(report.jobs.map((j) => [j.task, j.checkContext])).toEqual([
-				["validate:specs", "validate:specs / Validate ADRs and specs"],
-				["validate:docs", "validate:docs / Validate docs"],
-			]);
-			const out = lines.join("\n");
-			expect(out.indexOf("▶ validate:specs /")).toBeLessThan(out.indexOf("▶ validate:docs /"));
-			expect(exec.mock.calls.map((c) => c[1])).toEqual([
-				[process.argv[1], "probe", "specs", "check"],
-				[process.argv[1], "probe", "docs", "validate"],
-			]);
-		}
+		const report = run({
+			tasks: [
+				{ name: "validate:specs", required: true },
+				{ name: "validate:docs", required: true },
+			],
+		});
+		expect(report.status).toBe("ok");
+		expect(report.jobs.map((j) => [j.task, j.checkContext])).toEqual([
+			["validate:specs", "validate:specs / Validate ADRs and specs"],
+			["validate:docs", "validate:docs / Validate docs"],
+		]);
+		const out = lines.join("\n");
+		expect(out.indexOf("▶ validate:specs /")).toBeLessThan(out.indexOf("▶ validate:docs /"));
+		expect(exec.mock.calls.map((c) => c[1])).toEqual([
+			[process.argv[1], "probe", "specs", "check"],
+			[process.argv[1], "probe", "docs", "validate"],
+		]);
 	});
 
 	it("runs a local:null task via an explicit package.json script", () => {
 		const { run, exec } = makeCi({
-			"package.json": JSON.stringify({ name: "@scope/x", scripts: { "security.codeScanning": "some-scan" } }),
+			"package.json": JSON.stringify({ name: "@scope/x", scripts: { "scan:code": "some-scan" } }),
 		});
-		const report = run({ tasks: [{ name: "security.codeScanning", required: true }] });
+		const report = run({ tasks: [{ name: "scan:code", required: true }] });
 		expect(report.status).toBe("ok");
 		expect(report.jobs[0]!.status).toBe("ok");
-		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/pnpm$/), ["run", "security.codeScanning"], {
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/pnpm$/), ["run", "scan:code"], {
 			cwd: CWD,
 		});
 	});
 
 	it("fails the run when a local:null task's explicit script exits non-zero", () => {
 		const { run } = makeCi(
-			{ "package.json": JSON.stringify({ name: "@scope/x", scripts: { "security.codeScanning": "some-scan" } }) },
+			{ "package.json": JSON.stringify({ name: "@scope/x", scripts: { "scan:code": "some-scan" } }) },
 			{ exec: () => ({ exitCode: 1 }) }
 		);
-		const report = run({ tasks: [{ name: "security.codeScanning", required: true }] });
+		const report = run({ tasks: [{ name: "scan:code", required: true }] });
 		expect(report.status).toBe("fail");
 	});
 
 	it("a required task with no runnable local runner fails the run", () => {
 		const { run } = makeCi({ "package.json": PKG }); // no turbo, no build tooling
-		const report = run({ tasks: [{ name: "delivery.build", required: true }] });
+		const report = run({ tasks: [{ name: "build", required: true }] });
 		expect(report.status).toBe("fail");
 		expect(report.jobs[0]!.status).toBe("fail");
 	});
 
 	it("a non-required task with no runner skips cleanly (--all)", () => {
 		const { run } = makeCi({ "package.json": PKG });
-		const report = run({ tasks: ["delivery.build"] }, { scope: "all" });
+		const report = run({ tasks: ["build"] }, { scope: "all" });
 		expect(report.status).toBe("ok");
 		expect(report.jobs[0]!.status).toBe("skip");
 	});
 
 	it("propagates a non-zero exit as a failure", () => {
 		const { run } = makeCi(
-			{ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) },
+			{ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) },
 			{ exec: () => ({ exitCode: 1 }) }
 		);
-		const report = run({ tasks: [{ name: "verification.unitTests", required: true }] });
+		const report = run({ tasks: [{ name: "test:unit", required: true }] });
 		expect(report.status).toBe("fail");
 	});
 
 	it("--dry-run prints the plan and runs nothing", () => {
 		const { run, exec, lines } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "verification.typeSafety"]),
+			"turbo.json": TURBO(["test:unit", "typecheck"]),
 		});
 		const report = run(
 			{
 				tasks: [
-					{ name: "verification.unitTests", required: true },
-					{ name: "verification.typeSafety", required: true },
+					{ name: "test:unit", required: true },
+					{ name: "typecheck", required: true },
 				],
 			},
 			{ dryRun: true }
 		);
 		expect(report.status).toBe("ok");
 		expect(exec).not.toHaveBeenCalled();
-		expect(lines.join("\n")).toMatch(/would run: .*turbo run verification\.typeSafety/);
+		expect(lines.join("\n")).toMatch(/would run: .*turbo run typecheck/);
 		expect(lines.join("\n")).toMatch(/plan only/);
 	});
 
 	it("--filter is forwarded to turbo", () => {
-		const { run, exec } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) });
-		run({ tasks: [{ name: "verification.unitTests", required: true }] }, { filter: "@scope/cli" });
+		const { run, exec } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) });
+		run({ tasks: [{ name: "test:unit", required: true }] }, { filter: "@scope/cli" });
 		expect(exec).toHaveBeenCalledWith(
 			expect.stringMatching(/turbo$/),
-			["run", "verification.unitTests", "--filter=@scope/cli"],
+			["run", "test:unit", "--filter=@scope/cli"],
 			{ cwd: CWD }
 		);
 	});
 
 	it("--affected and --base reach turbo", () => {
-		const { run, exec } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) });
-		run({ tasks: [{ name: "verification.unitTests", required: true }] }, { affected: true, base: "abc", env: {} });
-		expect(exec).toHaveBeenCalledWith(
-			expect.stringMatching(/turbo$/),
-			["run", "verification.unitTests", "--affected"],
-			{ cwd: CWD, env: { TURBO_SCM_BASE: "abc" } }
-		);
+		const { run, exec } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) });
+		run({ tasks: [{ name: "test:unit", required: true }] }, { affected: true, base: "abc", env: {} });
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit", "--affected"], {
+			cwd: CWD,
+			env: { TURBO_SCM_BASE: "abc" },
+		});
 	});
 
 	it("de-dupes task entries by name (last wins)", () => {
-		const { run } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) });
+		const { run } = makeCi({ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) });
 		const report = run({
-			tasks: [{ name: "verification.unitTests" }, { name: "verification.unitTests", required: true }],
+			tasks: [{ name: "test:unit" }, { name: "test:unit", required: true }],
 		});
 		expect(report.jobs.map((j) => j.task)).toEqual(["test:unit"]);
 	});
@@ -249,32 +244,21 @@ describe("runCi", () => {
 			{ "package.json": PKG },
 			{ lookPath: (_c, b) => (b === "prettier" ? `/usr/local/bin/${b}` : null) }
 		);
-		run({ tasks: [{ name: "sourceQuality.formatting", required: true }] });
+		run({ tasks: [{ name: "format", required: true }] });
 		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/prettier$/), ["--check", "."], { cwd: CWD });
 	});
 
-	it("runs the old formatting name as its three successors, prettier read-only, and never fails for a missing tool", () => {
-		const { run, exec } = makeCi(
-			{ "package.json": PKG },
-			{ lookPath: (_c, b) => (b === "prettier" ? `/usr/local/bin/${b}` : null) }
-		);
+	it("runs nothing for an old dotted name: it is no task any more", () => {
+		const { run, exec } = makeCi({ "package.json": PKG });
 		const report = run({ tasks: [{ name: "sourceQuality.formatting", required: true }] });
-		expect(report.status).toBe("ok");
-		expect(report.jobs.map((j) => j.task)).toEqual(["lint:editorconfig", "lint:markdown", "format"]);
-		// prettier is a step of `lint:code`, so `format` has no context of its own
-		expect(report.jobs.map((j) => j.checkContext)).toEqual([
-			"lint:editorconfig / Run editorconfig-checker",
-			"lint:markdown / Run markdownlint",
-			null,
-		]);
-		expect(exec).toHaveBeenCalledTimes(1);
-		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/prettier$/), ["--check", "."], { cwd: CWD });
+		expect(report.jobs).toEqual([]);
+		expect(exec).not.toHaveBeenCalled();
 	});
 
 	it("accepts the flat ids in the manifest, in the same order", () => {
 		const { run } = makeCi({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.unitTests", "verification.typeSafety"]),
+			"turbo.json": TURBO(["test:unit", "typecheck"]),
 		});
 		const report = run({
 			tasks: [
@@ -300,8 +284,8 @@ describe("runCi", () => {
 		const { run, lines } = makeCi({ "package.json": PKG }); // no turbo, no tooling
 		const report = run({
 			tasks: [
-				{ name: "delivery.build", required: true }, // no runner → fail
-				{ name: "security.codeScanning", required: true }, // local: null → skip
+				{ name: "build", required: true }, // no runner → fail
+				{ name: "scan:code", required: true }, // local: null → skip
 			],
 		});
 		expect(report.status).toBe("fail");
@@ -312,8 +296,8 @@ describe("runCi", () => {
 		const { run, lines } = makeCi({ "package.json": PKG });
 		run({
 			tasks: [
-				{ name: "delivery.build", required: true }, // no runner → fail
-				{ name: "security.codeScanning", required: true }, // local: null → skip
+				{ name: "build", required: true }, // no runner → fail
+				{ name: "scan:code", required: true }, // local: null → skip
 			],
 		});
 		const summary = lines.slice(lines.findIndex((l) => l.startsWith("✗ ")));

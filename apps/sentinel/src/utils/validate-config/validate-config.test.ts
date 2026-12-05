@@ -47,7 +47,7 @@ describe("validateConfig", () => {
 			{
 				status: 200,
 				body: {
-					content: b64(JSON.stringify({ name: "demo", tasks: ["verification.unitTests", "delivery.build"] })),
+					content: b64(JSON.stringify({ name: "demo", tasks: ["test:unit", "build"] })),
 				},
 			},
 		]);
@@ -133,7 +133,7 @@ describe("validateConfig", () => {
 			'import { defineConfig } from "@theholocron/cli";',
 			"export default defineConfig({",
 			'  name: "demo",',
-			'  tasks: ["verification.typeSafety"],',
+			'  tasks: ["typecheck"],',
 			"});",
 			"",
 		].join("\n");
@@ -161,8 +161,8 @@ describe("validateConfig", () => {
 	});
 
 	it("accepts KNOWN_WORKFLOWS-only entries (community-health automations with no local runner) as valid, not unknown-tasks", async () => {
-		// Found live against theholocron/clients's real config: "stale"/"greetings"/
-		// "bookkeeping"/"dependencies"/"review" are legitimate thinCallers()
+		// Found live against theholocron/clients's real config: "mark-stale"/"greet"/
+		// "label"/"update-deps"/"annotate" are valid thinCallers()
 		// entries (real generated workflows) but were never in KNOWN_TASKS,
 		// which only covers runnable astromech tasks.
 		const { client } = makeClient([
@@ -176,7 +176,7 @@ describe("validateConfig", () => {
 					content: b64(
 						JSON.stringify({
 							name: "demo",
-							tasks: ["stale", "greetings", "bookkeeping", "dependencies", "review"],
+							tasks: ["mark-stale", "greet", "label", "update-deps", "annotate"],
 						})
 					),
 				},
@@ -186,6 +186,26 @@ describe("validateConfig", () => {
 		const result = await validateConfig({ client, repo: "acme/demo" });
 
 		expect(result.status).toBe("valid");
+	});
+
+	it("rejects an old dotted task name as an unknown task", async () => {
+		const { client } = makeClient([
+			{ status: 404 },
+			{ status: 404 },
+			{ status: 404 },
+			{ status: 404 },
+			{
+				status: 200,
+				body: {
+					content: b64(JSON.stringify({ name: "demo", tasks: ["verification.unitTests", "test:unit"] })),
+				},
+			},
+		]);
+
+		const result = await validateConfig({ client, repo: "acme/demo" });
+
+		expect(result.status).toBe("unknown-tasks");
+		expect((result as { unknownTasks: string[] }).unknownTasks).toEqual(["verification.unitTests"]);
 	});
 
 	it("accepts object-form task entries, checking their name against the registry", async () => {
@@ -200,7 +220,7 @@ describe("validateConfig", () => {
 					content: b64(
 						JSON.stringify({
 							name: "demo",
-							tasks: [{ name: "verification.unitTests", ci: false }, "not-a-real-one"],
+							tasks: [{ name: "test:unit", ci: false }, "not-a-real-one"],
 						})
 					),
 				},
@@ -279,7 +299,7 @@ describe("validateConfig", () => {
 			"export default defineConfig({",
 			"  ...preset,",
 			'  name: "demo",',
-			'  tasks: ["verification.typeSafety"],',
+			'  tasks: ["typecheck"],',
 			"});",
 			"",
 		].join("\n");
@@ -308,7 +328,7 @@ describe("validateConfig", () => {
 			{ status: 404 },
 			{
 				status: 200,
-				body: { content: b64(JSON.stringify({ name: "demo", tasks: ["verification.typeSafety"] })) },
+				body: { content: b64(JSON.stringify({ name: "demo", tasks: ["typecheck"] })) },
 			},
 		];
 		const dedicatedJson = (body: unknown) => [
@@ -323,7 +343,7 @@ describe("validateConfig", () => {
 			// A branch name with a slash is never named in a trees request, so only the per-level listing is asked for (one 404).
 			const { client, calls } = makeClient(
 				HOLOCRON_JSON,
-				dedicatedJson({ tasks: [{ name: "platform.repoValidation", required: true }], syncScripts: false }),
+				dedicatedJson({ tasks: [{ name: "validate:specs", required: true }], syncScripts: false }),
 				[{ status: 404 }]
 			);
 
@@ -332,7 +352,7 @@ describe("validateConfig", () => {
 			expect(result.status).toBe("valid");
 			expect((result as { config: unknown }).config).toEqual({
 				name: "demo",
-				tasks: ["verification.typeSafety", { name: "platform.repoValidation", required: true }],
+				tasks: ["typecheck", { name: "validate:specs", required: true }],
 				syncScripts: false,
 			});
 			expect(calls.every((c) => decodeURIComponent(c.url).includes("ref=pr/head-sha"))).toBe(true);
@@ -341,7 +361,7 @@ describe("validateConfig", () => {
 		it("executes astromech.config.ts through defineConfig from @theholocron/astromech/config, this repo's real shape", async () => {
 			const source = [
 				'import { defineConfig } from "@theholocron/astromech/config";',
-				'export default defineConfig({ tasks: ["platform.repoValidation"] });',
+				'export default defineConfig({ tasks: ["validate:specs"] });',
 				"",
 			].join("\n");
 			const { client } = makeClient(HOLOCRON_JSON, [{ status: 200, body: { content: b64(source) } }]);
@@ -349,10 +369,7 @@ describe("validateConfig", () => {
 			const result = await validateConfig({ client, repo: "acme/demo" });
 
 			expect(result.status).toBe("valid");
-			expect((result as { config: { tasks: unknown[] } }).config.tasks).toEqual([
-				"verification.typeSafety",
-				"platform.repoValidation",
-			]);
+			expect((result as { config: { tasks: unknown[] } }).config.tasks).toEqual(["typecheck", "validate:specs"]);
 		}, 15000);
 
 		it("validates the merged list, so an unknown task in the dedicated file is reported too", async () => {

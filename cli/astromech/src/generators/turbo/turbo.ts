@@ -25,7 +25,7 @@ import { addWorkspaceMember } from "@theholocron/pkg-utils";
 import { normalizeTaskEntry, type TasksConfig } from "../../config/schema/index.js";
 import { TASKS } from "../../registry/index.js";
 import { formatJson } from "../../utils/index.js";
-import { resolveTaskName, taskKey } from "../../vocabulary/index.js";
+import { resolveTaskName, scriptName } from "../../vocabulary/index.js";
 import { isGeneratedScript } from "../scripts/merge-scripts/index.js";
 import { planSuites } from "../scripts/plan-suites/index.js";
 import { planTasks } from "../scripts/plan-tasks/index.js";
@@ -72,13 +72,12 @@ function validatedGlobList(
 
 /**
  * A turbo task reference (`build`, `^build`, `@x/config#build`) with a flat id in it spelled as the key that id has in
- * this manifest (`keys`), or, for a task the manifest does not list, as the entry that mentions it would spell it;
- * anything else (an old name, a `//#` root task) is kept.
+ * `turbo.json` (its script spelling); anything else (a `//#` root task) is kept.
  */
-function turboRef(ref: string, keys: ReadonlyMap<string, string>, entryName: string): string {
+function turboRef(ref: string): string {
 	const prefix = ref.startsWith("^") ? "^" : "";
 	const [task, ...scope] = ref.slice(prefix.length).split("#").reverse();
-	const known = TASKS[task] ? (keys.get(task) ?? taskKey(entryName, task)) : task;
+	const known = TASKS[task] ? scriptName(task) : task;
 	return `${prefix}${[known, ...scope].reverse().join("#")}`;
 }
 
@@ -89,8 +88,8 @@ function turboRef(ref: string, keys: ReadonlyMap<string, string>, entryName: str
  * made from a template, #3026) hits on `test:unit`. A `^task` reference (upstream packages) is kept: it has nothing to
  * find in a package with no workspace dependencies. A registry default has no other kind of reference.
  */
-function ownTaskListed(ref: string, keys: ReadonlyMap<string, string>): boolean {
-	return ref.startsWith("^") || keys.has(ref);
+function ownTaskListed(ref: string, listed: ReadonlySet<string>): boolean {
+	return ref.startsWith("^") || listed.has(ref);
 }
 
 /** What `turboConfig` needs to know about the repo besides its manifest. */
@@ -124,58 +123,50 @@ export function turboConfig(config: TasksConfig, options: TurboConfigOptions = {
 	const entries = (config.tasks ?? []).map(normalizeTaskEntry);
 	const tasks: Record<string, TurboTask> = {};
 
-	// The key each id has: it follows how its entry is spelled (see `taskKey`).
-	const keys = new Map<string, string>();
+	// The ids this manifest lists: a registry default only waits on a task of the same package when the manifest has it.
+	const listed = new Set<string>();
 	for (const entry of entries) {
-		if (entry.local === false) continue;
-		for (const { id } of resolveTaskName(entry.name)) {
-			if (!keys.has(id)) keys.set(id, taskKey(entry.name, id));
-		}
+		if (entry.local !== false) listed.add(resolveTaskName(entry.name) ?? entry.name);
 	}
 
 	for (const entry of entries) {
 		if (entry.local === false) continue;
-		for (const { id } of resolveTaskName(entry.name)) {
-			const registered = TASKS[id]?.turbo;
-			if (!registered) continue;
-			const key = keys.get(id)!;
-			const turbo = {
-				...registered,
-				dependsOn: registered.dependsOn
-					.filter((ref) => ownTaskListed(ref, keys))
-					.map((ref) => turboRef(ref, keys, entry.name)),
-			};
+		const id = resolveTaskName(entry.name) ?? entry.name;
+		const registered = TASKS[id]?.turbo;
+		if (!registered) continue;
+		const key = scriptName(id);
+		const turbo = {
+			...registered,
+			dependsOn: registered.dependsOn.filter((ref) => ownTaskListed(ref, listed)).map(turboRef),
+		};
 
-			const extraEnv = validatedGlobList(entry.turbo?.passThroughEnv, entry.name, "passThroughEnv");
-			const extraInputs = validatedGlobList(entry.turbo?.inputs, entry.name, "inputs");
-			const extraDependsOn = validatedGlobList(entry.turbo?.dependsOn, entry.name, "dependsOn").map((ref) =>
-				turboRef(ref, keys, entry.name)
-			);
+		const extraEnv = validatedGlobList(entry.turbo?.passThroughEnv, entry.name, "passThroughEnv");
+		const extraInputs = validatedGlobList(entry.turbo?.inputs, entry.name, "inputs");
+		const extraDependsOn = validatedGlobList(entry.turbo?.dependsOn, entry.name, "dependsOn").map(turboRef);
 
-			// A task declared in more than one config layer accumulates onto
-			// whatever an earlier entry for the same name already contributed,
-			// rather than a later, override-less entry silently overwriting it
-			// (review on holocron#845) — mergeLayers() concatenates `tasks`
-			// arrays rather than deduping by name, so the same task can
-			// legitimately appear twice (once from holocron.config.ts's own
-			// `tasks`, once from a dedicated astromech.config.ts merged on top).
-			const current = tasks[key] ?? turbo;
-			const passThroughEnv =
-				extraEnv.length > 0 ? [...(current.passThroughEnv ?? []), ...extraEnv] : current.passThroughEnv;
-			// Appended, not replaced — a flat-layout package adds its own glob
-			// (e.g. "**/*.ts") without losing the registry's other tracked
-			// inputs (package.json, tsdown.config.ts, …).
-			const inputs = extraInputs.length > 0 ? [...current.inputs!, ...extraInputs] : current.inputs;
-			// Appended too, and a task already waiting on it is not listed twice.
-			const dependsOn = [...new Set([...current.dependsOn!, ...extraDependsOn])];
+		// A task declared in more than one config layer accumulates onto
+		// whatever an earlier entry for the same name already contributed,
+		// rather than a later, override-less entry silently overwriting it
+		// (review on holocron#845) — mergeLayers() concatenates `tasks`
+		// arrays rather than deduping by name, so the same task can
+		// legitimately appear twice (once from holocron.config.ts's own
+		// `tasks`, once from a dedicated astromech.config.ts merged on top).
+		const current = tasks[key] ?? turbo;
+		const passThroughEnv =
+			extraEnv.length > 0 ? [...(current.passThroughEnv ?? []), ...extraEnv] : current.passThroughEnv;
+		// Appended, not replaced — a flat-layout package adds its own glob
+		// (e.g. "**/*.ts") without losing the registry's other tracked
+		// inputs (package.json, tsdown.config.ts, …).
+		const inputs = extraInputs.length > 0 ? [...current.inputs!, ...extraInputs] : current.inputs;
+		// Appended too, and a task already waiting on it is not listed twice.
+		const dependsOn = [...new Set([...current.dependsOn!, ...extraDependsOn])];
 
-			tasks[key] = {
-				...turbo,
-				inputs,
-				dependsOn,
-				...(passThroughEnv && passThroughEnv.length > 0 ? { passThroughEnv } : {}),
-			};
-		}
+		tasks[key] = {
+			...turbo,
+			inputs,
+			dependsOn,
+			...(passThroughEnv && passThroughEnv.length > 0 ? { passThroughEnv } : {}),
+		};
 	}
 
 	if (options.monorepo) {
@@ -187,7 +178,9 @@ export function turboConfig(config: TasksConfig, options: TurboConfigOptions = {
 			}
 		}
 		for (const [suite, leaves] of suites) {
-			tasks[suite] = { dependsOn: leaves.map((leaf) => (leaf.kind === "tool" ? `//#${leaf.script}` : leaf.key)) };
+			tasks[suite] = {
+				dependsOn: leaves.map((leaf) => (leaf.kind === "tool" ? `//#${leaf.script}` : leaf.script)),
+			};
 		}
 	}
 
@@ -215,8 +208,8 @@ export function turboConfig(config: TasksConfig, options: TurboConfigOptions = {
  * Detection is narrow and specific: root only needs to be an explicit
  * workspace member if its *own* `package.json` has a script literally named
  * after one of the tasks turbo.json is about to fan out — a plain
- * orchestrator root (`holocron`'s own `"build": "turbo run delivery.build"`,
- * which has no `delivery.build` script itself) never trips this; only a root
+ * orchestrator root (`holocron`'s own `"build": "turbo run build"`,
+ * which has no `build` script itself) never trips this; only a root
  * that's genuinely a directly-buildable package does. Confirmed the fix
  * empirically too — adding `.` to `packages:` makes turbo pick root back up
  * (`Packages in scope: docs, root-lib`) without disturbing the sibling

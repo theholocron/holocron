@@ -26,7 +26,7 @@ function newPublicPackages(addedFiles: readonly string[], io: DocsPresenceIo): s
  * root `index`) with no docs signal for that package: its README, a docs page named after it, or a doc comment added
  * in its source. `[skip docs] <reason>` in the PR description (`PR_BODY`) or a commit message excuses it, scoped with
  * `[skip docs: <package>]`; a marker with no reason excuses nothing. This is the `docsEnforcement` job of
- * `platform.repoValidation`. The base to diff against is `HOLOCRON_BASE_SHA`, else `BASE_SHA` (default `HEAD~1`); the title and body are `HOLOCRON_PR_TITLE` / `HOLOCRON_PR_BODY`, else `PR_TITLE` / `PR_BODY`.
+ * `validate:specs`. The base to diff against is `HOLOCRON_BASE_SHA`, else `BASE_SHA` (default `HEAD~1`); the title and body are `HOLOCRON_PR_TITLE` / `HOLOCRON_PR_BODY`, else `PR_TITLE` / `PR_BODY`.
  */
 export function docsPresenceProbe(io: DocsPresenceIo): Probe {
 	return {

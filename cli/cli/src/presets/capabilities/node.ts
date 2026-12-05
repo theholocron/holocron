@@ -12,8 +12,7 @@ import type { Capability } from "../../config/compose/index.js";
  * `annotate` caller from this preset must delete that generated workflow by hand (#2338).
  * The gating tasks (lint leaves, `format`, `scan:secrets`, `test:unit`) are marked
  * `required` — `holocron setup` derives their branch-protection check contexts from
- * the manifest. A repo overrides a task by listing it again; `compose()` also lets
- * the old dotted name (`verification.unitTests`, …) override the id it became.
+ * the manifest. A repo overrides a task by listing it again; `compose()` merges tasks by flat id.
  */
 export function node(): Capability {
 	return {

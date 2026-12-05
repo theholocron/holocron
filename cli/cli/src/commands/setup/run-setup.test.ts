@@ -793,7 +793,7 @@ describe("runSetup", () => {
 			docs: { build: "workflow", domain: "acme.dev", https: true },
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: true, preview: { project: "acme-preview", domain: "preview.acme.dev" } },
 				},
 			],
@@ -899,7 +899,7 @@ describe("runSetup", () => {
 			name: "my-docs",
 			org: "acme",
 			domain: "acme.dev",
-			tasks: [{ name: "delivery.deploy", with: { docs: true, preview: true } }],
+			tasks: [{ name: "deploy", with: { docs: true, preview: true } }],
 			providers: { vault: "1password", deployment: "cloudflare", dns: "cloudflare" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1060,7 +1060,7 @@ describe("runSetup", () => {
 		const customDomainCalls: string[] = [];
 		const loaded = loadedFrom({
 			name: "my-docs",
-			tasks: [{ name: "delivery.deploy", with: { docs: true, preview: { project: "acme-preview" } } }],
+			tasks: [{ name: "deploy", with: { docs: true, preview: { project: "acme-preview" } } }],
 			providers: { vault: "1password", deployment: "cloudflare" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1088,7 +1088,7 @@ describe("runSetup", () => {
 			name: "my-docs",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: true, preview: { project: "acme-preview", domain: "preview.acme.dev" } },
 				},
 			],
@@ -1117,7 +1117,7 @@ describe("runSetup", () => {
 			name: "my-docs",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: true, preview: { project: "acme-preview", domain: "preview.acme.dev" } },
 				},
 			],
@@ -1328,7 +1328,7 @@ describe("runSetup", () => {
 		let defaultSetupEnabled = false;
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "security.codeScanning"],
+			tasks: ["lint:code", "scan:code"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1366,7 +1366,7 @@ describe("runSetup", () => {
 		let defaultSetupEnabled = false;
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis"],
+			tasks: ["lint:code"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1481,7 +1481,7 @@ describe("runSetup", () => {
 	it("skips disableDefaultCodeScanning when the API returns 403 plan restriction", async () => {
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["security.codeScanning"],
+			tasks: ["scan:code"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1631,7 +1631,7 @@ describe("runSetup", () => {
 				protection: "strict",
 				requiredChecks: ["typecheck / Run tsc --noEmit", "format / Run prettier"],
 			},
-			tasks: [{ name: "verification.unitTests", required: true }],
+			tasks: [{ name: "test:unit", required: true }],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1670,9 +1670,9 @@ describe("runSetup", () => {
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
 			tasks: [
-				{ name: "sourceQuality.staticAnalysis", required: true },
-				{ name: "verification.unitTests", required: true },
-				{ name: "verification.typeSafety", required: true },
+				{ name: "lint:code", required: true },
+				{ name: "test:unit", required: true },
+				{ name: "typecheck", required: true },
 				"security", // not required → no context
 			],
 			providers: { vault: "1password", source: "github" },
@@ -1720,7 +1720,7 @@ describe("runSetup", () => {
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
 			extraRequiredChecks: ["some-extra-check"],
-			tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+			tasks: [{ name: "lint:code", required: true }],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1766,7 +1766,7 @@ describe("runSetup", () => {
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
 			extraRequiredChecks: ["codecov/patch"],
-			tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+			tasks: [{ name: "lint:code", required: true }],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1813,7 +1813,7 @@ describe("runSetup", () => {
 				name: "demo",
 				repo: { name: "theholocron/demo", protection: "strict" },
 				...(ci ? { ci } : {}),
-				tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+				tasks: [{ name: "lint:code", required: true }],
 				providers: { vault: "1password", source: "github" },
 			});
 			const loader = makeLoaderWith(loaded, {
@@ -1873,7 +1873,7 @@ describe("runSetup", () => {
 		const loaded = loadedFrom({
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
-			tasks: [{ name: "sourceQuality.staticAnalysis", required: true }],
+			tasks: [{ name: "lint:code", required: true }],
 			providers: { vault: "1password", source: "github", coverage: "codecov" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -1915,11 +1915,11 @@ describe("runSetup", () => {
 		const loaded = loadedFrom({
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
-			// "verification.unitTests" appears twice — simulates ...tasks spread +
+			// "test:unit" appears twice — simulates ...tasks spread +
 			// explicit override; dedup by name
 			tasks: [
-				{ name: "verification.unitTests", required: true },
-				{ name: "verification.unitTests", required: true, with: { "run-unit": true } },
+				{ name: "test:unit", required: true },
+				{ name: "test:unit", required: true, with: { "run-unit": true } },
 			],
 			providers: { vault: "1password", source: "github" },
 		});
@@ -2355,7 +2355,7 @@ describe("runSetup", () => {
 		const loaded = loadedFrom({
 			name: "demo",
 			repo: { name: "theholocron/demo", protection: "strict" },
-			tasks: ["sourceQuality.staticAnalysis", "verification.unitTests"],
+			tasks: ["lint:code", "test:unit"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2518,7 +2518,7 @@ describe("runSetup", () => {
 		const written: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "verification.unitTests", "verification.typeSafety"],
+			tasks: ["lint:code", "test:unit", "typecheck"],
 			notifications: { workflow: false },
 			providers: { vault: "1password", source: "github" },
 		});
@@ -2554,11 +2554,11 @@ describe("runSetup", () => {
 		expect(workflowSteps.every((s) => s.status === "ok")).toBe(true);
 	});
 
-	it("writes standard deploy.yml (no preview job) when delivery.deploy has no preview: key", async () => {
+	it("writes standard deploy.yml (no preview job) when deploy has no preview: key", async () => {
 		const written: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: [{ name: "delivery.deploy", with: { docs: true } }],
+			tasks: [{ name: "deploy", with: { docs: true } }],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2614,7 +2614,7 @@ describe("runSetup", () => {
 				const loaded: LoadedConfig = {
 					resolved: resolveConfig({
 						name: "demo",
-						tasks: [{ name: "delivery.previewDeploy", with: { cwd: "." } }],
+						tasks: [{ name: "deploy-preview", with: { cwd: "." } }],
 						providers: { source: "github" },
 					}),
 					filepath: join(configDir, "holocron.config.json"),
@@ -2648,7 +2648,7 @@ describe("runSetup", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "write workflow delivery.previewDeploy");
+			const step = report.steps.find((s) => s.step === "write workflow deploy-preview");
 			expect(step?.status).toBe("fail");
 			expect(step?.message).toMatch(/apps\/sentinel/);
 			expect(step?.message).toMatch(/holocron#1026/);
@@ -2670,7 +2670,7 @@ describe("runSetup", () => {
 			const loaded: LoadedConfig = {
 				resolved: resolveConfig({
 					name: "demo",
-					tasks: [{ name: "delivery.previewDeploy", with: { cwd: "." } }],
+					tasks: [{ name: "deploy-preview", with: { cwd: "." } }],
 					providers: { source: "github" },
 				}),
 				filepath: join(sentinel, "holocron.config.json"),
@@ -2701,7 +2701,7 @@ describe("runSetup", () => {
 				print: () => {},
 			});
 
-			const step = report.steps.find((s) => s.step === "write workflow delivery.previewDeploy");
+			const step = report.steps.find((s) => s.step === "write workflow deploy-preview");
 			expect(step?.status).toBe("ok");
 			expect(written["deploy-preview.yml"]).toBe(firstContent);
 		} finally {
@@ -2712,7 +2712,7 @@ describe("runSetup", () => {
 	it("propagates a readWorkflowFile error instead of treating it as no collision (holocron#1068)", async () => {
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: [{ name: "delivery.previewDeploy", with: { cwd: "." } }],
+			tasks: [{ name: "deploy-preview", with: { cwd: "." } }],
 			providers: { source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2734,12 +2734,12 @@ describe("runSetup", () => {
 
 		const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
 
-		const step = report.steps.find((s) => s.step === "write workflow delivery.previewDeploy");
+		const step = report.steps.find((s) => s.step === "write workflow deploy-preview");
 		expect(step?.status).toBe("fail");
 		expect(step?.message).toMatch(/boom: network error/);
 	});
 
-	it("auto-computes delivery.previewDeploy's paths from workspace:* dependencies (holocron#1023)", async () => {
+	it("auto-computes deploy-preview's paths from workspace:* dependencies (holocron#1023)", async () => {
 		const tmpDir = await mkdtemp(join(tmpdir(), "holocron-setup-preview-paths-"));
 		try {
 			await mkdir(join(tmpDir, ".git"));
@@ -2761,7 +2761,7 @@ describe("runSetup", () => {
 			const loaded: LoadedConfig = {
 				resolved: resolveConfig({
 					name: "demo",
-					tasks: [{ name: "delivery.previewDeploy", with: { cwd: "apps/sentinel" } }],
+					tasks: [{ name: "deploy-preview", with: { cwd: "apps/sentinel" } }],
 					providers: { source: "github" },
 				}),
 				filepath: join(sentinel, "holocron.config.json"),
@@ -2788,13 +2788,13 @@ describe("runSetup", () => {
 		}
 	});
 
-	it("writes combined deploy.yml with preview job when delivery.deploy config has preview:", async () => {
+	it("writes combined deploy.yml with preview job when deploy config has preview:", async () => {
 		const written: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "my-docs",
 			org: "acme",
 			docs: { build: "workflow", domain: "acme.dev", https: true },
-			tasks: [{ name: "delivery.deploy", with: { docs: true, preview: { project: "acme-preview" } } }],
+			tasks: [{ name: "deploy", with: { docs: true, preview: { project: "acme-preview" } } }],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2822,13 +2822,13 @@ describe("runSetup", () => {
 		expect(written["deploy.yml"]).toContain("cloudflare-project: acme-preview");
 	});
 
-	it("writes knowledge.docs / knowledge.components even though neither has a static template (combined-content family)", async () => {
+	it("writes deploy-docs / deploy-components even though neither has a static template (combined-content family)", async () => {
 		const written: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "demo",
 			org: "acme",
 			domain: "acme.dev",
-			tasks: [{ name: "knowledge.docs", with: { preview: true } }, "knowledge.components"],
+			tasks: [{ name: "deploy-docs", with: { preview: true } }, "deploy-components"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2886,7 +2886,7 @@ describe("runSetup", () => {
 	it("reports skip for an unknown workflow name", async () => {
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "not-a-real-workflow"],
+			tasks: ["lint:code", "not-a-real-workflow"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2920,7 +2920,7 @@ describe("runSetup", () => {
 		const written: string[] = [];
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", { name: "verification.unitTests", ci: false }],
+			tasks: ["lint:code", { name: "test:unit", ci: false }],
 			providers: { source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2940,13 +2940,13 @@ describe("runSetup", () => {
 		const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
 
 		expect(written).not.toContain("test-unit.yml");
-		expect(report.steps.some((s) => s.step === "write workflow verification.unitTests")).toBe(false);
+		expect(report.steps.some((s) => s.step === "write workflow test:unit")).toBe(false);
 	});
 
 	it("rejects when the test workflow has both run-unit and run-storybook set to false", async () => {
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: [{ name: "verification.unitTests", with: { "run-unit": false, "run-storybook": false } }],
+			tasks: [{ name: "test:unit", with: { "run-unit": false, "run-storybook": false } }],
 			providers: { source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2970,7 +2970,7 @@ describe("runSetup", () => {
 		const written: string[] = [];
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: [{ name: "verification.unitTests", with: { "run-unit": true, "run-storybook": false } }],
+			tasks: [{ name: "test:unit", with: { "run-unit": true, "run-storybook": false } }],
 			providers: { source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -2993,13 +2993,13 @@ describe("runSetup", () => {
 		expect(written.some((c) => c.includes("run-unit: true"))).toBe(true);
 	});
 
-	it("writes chromatic-projects as JSON on the verification.visualRegression thin caller", async () => {
+	it("writes chromatic-projects as JSON on the test:visual thin caller", async () => {
 		const written: string[] = [];
 		const loaded = loadedFrom({
 			name: "demo",
 			tasks: [
 				{
-					name: "verification.visualRegression",
+					name: "test:visual",
 					with: {
 						"chromatic-projects": [
 							{ tokenName: "WEB", workingDir: "apps/web" },
@@ -3038,7 +3038,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "verification.visualRegression",
+					name: "test:visual",
 					with: {
 						"chromatic-projects": [
 							{
@@ -3080,7 +3080,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.publish",
+					name: "release",
 					with: { "run-build": true, "extra-tags": ["v1", "latest"] as unknown as boolean },
 				},
 			],
@@ -3112,7 +3112,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: {
 						docs: true,
 						storybook: [
@@ -3153,7 +3153,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: {
 						docs: true,
 						storybook: [
@@ -3196,7 +3196,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: true },
 				},
 			],
@@ -3232,7 +3232,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: {
 						storybook: [{ name: "ui", path: "packages/ui" }],
 					},
@@ -3268,7 +3268,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: {
 						storybook: [{ name: "ui", path: "." }],
 					},
@@ -3303,7 +3303,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { storybook: [{ name: "app" }] },
 				},
 			],
@@ -3337,7 +3337,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { storybook: [{ name: "ui", path: "" }] },
 				},
 			],
@@ -3370,7 +3370,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: true },
 					paths: ["packages/my-docs/**"],
 				},
@@ -3404,7 +3404,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: { path: "packages/site" } },
 				},
 			],
@@ -3437,7 +3437,7 @@ describe("runSetup", () => {
 			name: "demo",
 			tasks: [
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { docs: { path: "." } },
 				},
 			],
@@ -3467,7 +3467,7 @@ describe("runSetup", () => {
 		let writeCallCount = 0;
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "verification.unitTests"],
+			tasks: ["lint:code", "test:unit"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -3577,12 +3577,12 @@ describe("runSetup", () => {
 		expect(checkerStep?.status).toBe("ok");
 	});
 
-	it("writes .github/labeler.yml when bookkeeping workflow is configured", async () => {
+	it("writes .github/labeler.yml when the label task is configured", async () => {
 		const written: Record<string, string> = {};
 		const workflowFiles: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "bookkeeping"],
+			tasks: ["lint:code", "label"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -3618,11 +3618,11 @@ describe("runSetup", () => {
 		expect(workflowFiles["label.yml"]).toContain("pull-requests: write");
 	});
 
-	it("does not write .github/labeler.yml when bookkeeping is not configured", async () => {
+	it("does not write .github/labeler.yml when the label task is not configured", async () => {
 		const written: Record<string, string> = {};
 		const loaded = loadedFrom({
 			name: "demo",
-			tasks: ["sourceQuality.staticAnalysis", "verification.unitTests"],
+			tasks: ["lint:code", "test:unit"],
 			providers: { vault: "1password", source: "github" },
 		});
 		const loader = makeLoaderWith(loaded, {
@@ -4832,7 +4832,7 @@ describe("setup: config files from the coverage provider", () => {
 		const loaded: LoadedConfig = {
 			resolved: resolveConfig({
 				name: "demo",
-				tasks: ["verification.typeSafety"],
+				tasks: ["typecheck"],
 				providers: { source: "github" },
 			}),
 			filepath: join(tmpDir, "holocron.config.json"),
@@ -4841,19 +4841,16 @@ describe("setup: config files from the coverage provider", () => {
 		const report = await runSetup({ loaded, context: { repoRoot: tmpDir }, loader, print: () => {} });
 
 		expect(written["turbo.json"]).toBeDefined();
-		expect(written["turbo.json"]).toContain("verification.typeSafety");
+		expect(written["turbo.json"]).toContain("typecheck");
 		expect(report.steps.find((s) => s.step === "write turbo.json")?.status).toBe("ok");
 	});
 
 	it("prints the turbo.json step once, and the follow-up fixes it triggers", async () => {
-		await writeFile(
-			join(tmpDir, "package.json"),
-			JSON.stringify({ name: "demo", scripts: { "delivery.build": "tsdown" } })
-		);
+		await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo", scripts: { build: "tsdown" } }));
 		await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "docs"\n');
 		const loader = makeLoaderWithSource(tmpDir, { writeRepoFile: async () => {} });
 		const loaded: LoadedConfig = {
-			resolved: resolveConfig({ name: "demo", tasks: ["delivery.build"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["build"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 		const lines: string[] = [];
@@ -4871,7 +4868,7 @@ describe("setup: config files from the coverage provider", () => {
 		const loaded: LoadedConfig = {
 			resolved: resolveConfig({
 				name: "demo",
-				tasks: ["verification.typeSafety"],
+				tasks: ["typecheck"],
 				providers: { source: "github" },
 			}),
 			filepath: join(tmpDir, "holocron.config.json"),
@@ -4891,9 +4888,9 @@ describe("setup: config files from the coverage provider", () => {
 			},
 		});
 		const loaded: LoadedConfig = {
-			// platform.repoSync has no `turbo` entry in the registry — whole-repo,
+			// sync-repo has no `turbo` entry in the registry — whole-repo,
 			// never fanned out.
-			resolved: resolveConfig({ name: "demo", tasks: ["platform.repoSync"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["sync-repo"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 
@@ -4907,12 +4904,9 @@ describe("setup: config files from the coverage provider", () => {
 
 	it("fixes pnpm-workspace.yaml when root has a fan-out-eligible script it isn't a workspace member for (#692)", async () => {
 		// theholocron/observability's actual shape: root IS the real package
-		// (delivery.build: tsdown), pnpm-workspace.yaml lists only the
+		// (build: tsdown), pnpm-workspace.yaml lists only the
 		// unrelated docs site.
-		await writeFile(
-			join(tmpDir, "package.json"),
-			JSON.stringify({ name: "demo", scripts: { "delivery.build": "tsdown" } })
-		);
+		await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo", scripts: { build: "tsdown" } }));
 		await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "docs"\n');
 		const written: Record<string, string> = {};
 		const loader = makeLoaderWithSource(tmpDir, {
@@ -4921,7 +4915,7 @@ describe("setup: config files from the coverage provider", () => {
 			},
 		});
 		const loaded: LoadedConfig = {
-			resolved: resolveConfig({ name: "demo", tasks: ["delivery.build"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["build"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 
@@ -4935,10 +4929,10 @@ describe("setup: config files from the coverage provider", () => {
 
 	it("does not touch pnpm-workspace.yaml when root has no fan-out-eligible script", async () => {
 		// holocron's own shape: root's "build" script just orchestrates turbo,
-		// it isn't itself a "delivery.build" script — nothing to fix.
+		// it isn't itself a "build" script — nothing to fix.
 		await writeFile(
 			join(tmpDir, "package.json"),
-			JSON.stringify({ name: "demo", scripts: { build: "turbo run delivery.build" } })
+			JSON.stringify({ name: "demo", scripts: { build: "turbo run build" } })
 		);
 		await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n');
 		const written: Record<string, string> = {};
@@ -4948,7 +4942,7 @@ describe("setup: config files from the coverage provider", () => {
 			},
 		});
 		const loaded: LoadedConfig = {
-			resolved: resolveConfig({ name: "demo", tasks: ["delivery.build"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["build"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 
@@ -4962,7 +4956,7 @@ describe("setup: config files from the coverage provider", () => {
 
 	it("does not touch pnpm-workspace.yaml when root's matching script is a pre-existing holocron run <task> -- wrapper (#846)", async () => {
 		// theholocron/clients' actual shape: root already had
-		// "verification.typeSafety": "holocron run verification.typeSafety --"
+		// "typecheck": "holocron run typecheck --"
 		// before any of this tooling ever touched the repo. Adding "." here
 		// would make turbo invoke that wrapper, which re-delegates to turbo
 		// again — #747's infinite recursion, confirmed empirically (~410
@@ -4971,7 +4965,7 @@ describe("setup: config files from the coverage provider", () => {
 			join(tmpDir, "package.json"),
 			JSON.stringify({
 				name: "demo",
-				scripts: { "verification.typeSafety": "holocron run verification.typeSafety --" },
+				scripts: { typecheck: "holocron run typecheck --" },
 			})
 		);
 		await writeFile(join(tmpDir, "pnpm-workspace.yaml"), 'packages:\n  - "packages/*"\n');
@@ -4984,7 +4978,7 @@ describe("setup: config files from the coverage provider", () => {
 		const loaded: LoadedConfig = {
 			resolved: resolveConfig({
 				name: "demo",
-				tasks: ["verification.typeSafety"],
+				tasks: ["typecheck"],
 				providers: { source: "github" },
 			}),
 			filepath: join(tmpDir, "holocron.config.json"),
@@ -5007,7 +5001,7 @@ describe("setup: config files from the coverage provider", () => {
 			},
 		});
 		const loaded: LoadedConfig = {
-			resolved: resolveConfig({ name: "demo", tasks: ["delivery.build"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["build"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 
@@ -5030,7 +5024,7 @@ describe("setup: config files from the coverage provider", () => {
 			},
 		});
 		const loaded: LoadedConfig = {
-			resolved: resolveConfig({ name: "demo", tasks: ["delivery.build"], providers: { source: "github" } }),
+			resolved: resolveConfig({ name: "demo", tasks: ["build"], providers: { source: "github" } }),
 			filepath: join(tmpDir, "holocron.config.json"),
 		};
 

@@ -371,7 +371,7 @@ describe("runTask", () => {
 		const { call } = makeRun({ "package.json": PKG() });
 		const report = call("frobnicate");
 		expect(report.status).toBe("unknown");
-		expect(report.message).toBe('unknown task "frobnicate"');
+		expect(report.message).toMatch(/^unknown task "frobnicate" \(the task ids are test:unit, /);
 	});
 
 	it("propagates a non-zero exit from the tool", () => {

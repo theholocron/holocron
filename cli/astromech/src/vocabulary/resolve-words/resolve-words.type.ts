@@ -1,13 +1,10 @@
-import type { LegacyTarget } from "../legacy-names/index.js";
-
-/** The words name one task, or the several successors of an old name. */
+/** The words name one task. */
 export interface ResolvedTask {
 	kind: "task";
-	targets: LegacyTarget[];
+	/** The flat id. */
+	id: string;
 	/** The words left after the name: forwarded to the task, with the passthrough. */
 	rest: string[];
-	/** The old dotted name that was used, when one was (for the deprecation notice). */
-	legacy?: string;
 }
 
 /** The words name a suite (`test`): every configured leaf. */

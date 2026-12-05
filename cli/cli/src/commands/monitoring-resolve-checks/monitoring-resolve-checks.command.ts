@@ -11,7 +11,7 @@ import { type MonitoringResolveChecksArgs, monitoringResolveChecksArgs } from ".
 export const monitoringResolveChecksCommand: CommandModule<GlobalArgs, MonitoringResolveChecksArgs> = {
 	command: "checks",
 	describe:
-		"Load config/plugins and write the configured `monitoring` checks to a file as JSON — the untrusted half of the delivery.previewCheck split (holocron#1030/#1032)",
+		"Load config/plugins and write the configured `monitoring` checks to a file as JSON — the untrusted half of the check-preview split (holocron#1030/#1032)",
 	builder: monitoringResolveChecksArgs,
 	handler: async (argv) => {
 		const tokens = tokenContext(argv.token);

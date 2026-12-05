@@ -1,7 +1,6 @@
 import type { TasksConfig } from "../../../config/schema/index.js";
 import type { TaskDef } from "../../../registry/index.js";
 import { TASKS } from "../../../registry/index.js";
-import { isLegacySpelling } from "../../../vocabulary/index.js";
 import { planSuites } from "../plan-suites/index.js";
 import { planTasks } from "../plan-tasks/index.js";
 import type { RepoShape } from "./scripts-for.type.js";
@@ -22,12 +21,10 @@ function runWords(id: string): string {
  * A repo with a generated `turbo.json` ({@link RepoShape.monorepo}) gets root scripts that call turbo:
  * `turbo run <key>` for a package-scoped leaf and for each suite (an aggregator task), and, for a repo-scoped leaf with
  * a local tool, the tool's own command (`prettier --write .`), because `turbo run <id>` would call itself. A leaf with no
- * local command has no script. The key a leaf has in turbo follows the manifest entry's spelling.
+ * local command has no script.
  *
  * A single package gets `holocron run <words> --` for every task it can run locally; the trailing `--` is there because
- * pnpm appends arguments as typed, and `holocron run` would otherwise reject a flag meant for the tool. An entry written
- * with an old dotted name keeps its old script, named as the entry is, and no suite scripts, until the list is
- * rewritten with flat ids.
+ * pnpm appends arguments as typed, and `holocron run` would otherwise reject a flag meant for the tool.
  */
 export function scriptsFor(
 	config: TasksConfig,
@@ -39,7 +36,7 @@ export function scriptsFor(
 
 	if (repo.monorepo) {
 		for (const task of planned) {
-			if (task.kind === "turbo") out[task.script] = `turbo run ${task.key}`;
+			if (task.kind === "turbo") out[task.script] = `turbo run ${task.script}`;
 			else if (task.kind === "tool") out[task.script] = task.command!;
 		}
 		for (const suite of planSuites(planned, registry).keys()) out[suite] = `turbo run ${suite}`;
@@ -47,12 +44,11 @@ export function scriptsFor(
 	}
 
 	for (const task of planned) {
-		if (isLegacySpelling(task.entry)) out[task.entry] = `holocron run ${task.entry} --`;
-		else out[task.script] = `holocron run ${runWords(task.id)} --`;
+		out[task.script] = `holocron run ${runWords(task.id)} --`;
 	}
 	for (const task of planned) {
 		const suite = registry[task.id].suite;
-		if (suite !== undefined && !isLegacySpelling(task.entry)) out[suite] = `holocron run ${suite} --`;
+		if (suite !== undefined) out[suite] = `holocron run ${suite} --`;
 	}
 	return out;
 }

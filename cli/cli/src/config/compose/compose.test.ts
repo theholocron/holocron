@@ -8,14 +8,14 @@ const node = (): Capability => ({
 	id: "node",
 	providers: { source: "github", ci: "github" },
 	repo: { protection: "strict", properties: { lifecycle: "active" } },
-	tasks: ["sourceQuality.staticAnalysis", "verification.unitTests", "security.codeScanning"],
+	tasks: ["lint:code", "test:unit", "scan:code"],
 	extraRequiredChecks: ["Static Analysis / Static Analysis", "Test / Conclusion"],
 });
 
 const typecheck = (): Capability => ({
-	id: "verification.typeSafety",
+	id: "typecheck",
 	requires: ["node"],
-	tasks: ["verification.typeSafety"],
+	tasks: ["typecheck"],
 	extraRequiredChecks: ["Typecheck / tsc --noEmit"],
 });
 
@@ -26,45 +26,43 @@ const docs = (): Capability => ({
 	domain: "theholocron.dev",
 	docs: { build: "workflow", https: true },
 	providers: { deployment: "cloudflare" },
-	tasks: [{ name: "delivery.deploy", with: { docs: true, preview: true } }],
+	tasks: [{ name: "deploy", with: { docs: true, preview: true } }],
 	extraRequiredChecks: ["codecov/patch", "codecov/project"],
 });
 
 const audit = (): Capability => ({
-	id: "sourceQuality.deadCodeAnalysis",
+	id: "lint:unused",
 	requires: ["node"],
-	tasks: ["sourceQuality.deadCodeAnalysis"],
+	tasks: ["lint:unused"],
 	extraRequiredChecks: ["Dead Code Analysis / Dead Code Analysis"],
 });
 
 describe("compose()", () => {
 	it("merges tasks from multiple capabilities", () => {
 		const preset = compose(node(), typecheck());
-		expect(preset.tasks).toContainEqual("sourceQuality.staticAnalysis");
-		expect(preset.tasks).toContainEqual("verification.unitTests");
-		expect(preset.tasks).toContainEqual("verification.typeSafety");
+		expect(preset.tasks).toContainEqual("lint:code");
+		expect(preset.tasks).toContainEqual("test:unit");
+		expect(preset.tasks).toContainEqual("typecheck");
 	});
 
 	it("deduplicates tasks by name — last writer wins", () => {
 		const override: Capability = {
 			id: "override",
-			tasks: [{ name: "verification.unitTests", with: { "run-unit": false } }],
+			tasks: [{ name: "test:unit", with: { "run-unit": false } }],
 		};
 		const preset = compose(node(), override);
-		const testEntry = preset.tasks.find((w) => (typeof w === "string" ? w : w.name) === "verification.unitTests");
-		expect(testEntry).toEqual({ name: "verification.unitTests", with: { "run-unit": false } });
-		expect(
-			preset.tasks.filter((w) => (typeof w === "string" ? w : w.name) === "verification.unitTests")
-		).toHaveLength(1);
+		const testEntry = preset.tasks.find((w) => (typeof w === "string" ? w : w.name) === "test:unit");
+		expect(testEntry).toEqual({ name: "test:unit", with: { "run-unit": false } });
+		expect(preset.tasks.filter((w) => (typeof w === "string" ? w : w.name) === "test:unit")).toHaveLength(1);
 	});
 
 	it("lets an old dotted name override the flat id it became, and the reverse", () => {
 		const flat: Capability = { id: "flat", tasks: [{ name: "test:unit", required: true }] };
 		const dotted: Capability = {
 			id: "dotted",
-			tasks: [{ name: "verification.unitTests", with: { affected: true } }],
+			tasks: [{ name: "test:unit", with: { affected: true } }],
 		};
-		expect(compose(flat, dotted).tasks).toEqual([{ name: "verification.unitTests", with: { affected: true } }]);
+		expect(compose(flat, dotted).tasks).toEqual([{ name: "test:unit", with: { affected: true } }]);
 		expect(compose(dotted, flat).tasks).toEqual([{ name: "test:unit", required: true }]);
 	});
 
@@ -265,17 +263,17 @@ describe("compose()", () => {
 	it("deduplicates capabilities by id — last wins", () => {
 		const first: Capability = {
 			id: "x",
-			tasks: ["sourceQuality.staticAnalysis"],
+			tasks: ["lint:code"],
 			extraRequiredChecks: ["Static Analysis / Static Analysis"],
 		};
 		const second: Capability = {
 			id: "x",
-			tasks: ["verification.unitTests"],
+			tasks: ["test:unit"],
 			extraRequiredChecks: ["Test / Conclusion"],
 		};
 		const preset = compose(first, second);
-		expect(preset.tasks).toContainEqual("verification.unitTests");
-		expect(preset.tasks).not.toContainEqual("sourceQuality.staticAnalysis");
+		expect(preset.tasks).toContainEqual("test:unit");
+		expect(preset.tasks).not.toContainEqual("lint:code");
 		expect(preset.extraRequiredChecks).toContain("Test / Conclusion");
 		expect(preset.extraRequiredChecks).not.toContain("Static Analysis / Static Analysis");
 	});
@@ -283,17 +281,17 @@ describe("compose()", () => {
 	it("flattens nested Capability[] from bundle presets", () => {
 		const bundle = (): Capability[] => [typecheck(), audit()];
 		const preset = compose(node(), bundle());
-		expect(preset.tasks).toContainEqual("verification.typeSafety");
-		expect(preset.tasks).toContainEqual("sourceQuality.deadCodeAnalysis");
+		expect(preset.tasks).toContainEqual("typecheck");
+		expect(preset.tasks).toContainEqual("lint:unused");
 	});
 
 	it("throws ConfigError listing all unmet dependencies at once", () => {
 		expect(() => compose(typecheck())).toThrow(ConfigError);
-		expect(() => compose(typecheck())).toThrow('"verification.typeSafety" requires "node"');
+		expect(() => compose(typecheck())).toThrow('"typecheck" requires "node"');
 	});
 
 	it("throws for multiple missing deps in one message", () => {
-		const cap: Capability = { id: "big", requires: ["node", "verification.typeSafety"] };
+		const cap: Capability = { id: "big", requires: ["node", "typecheck"] };
 		expect(() => compose(cap)).toThrow(ConfigError);
 		const err = (() => {
 			try {
@@ -303,7 +301,7 @@ describe("compose()", () => {
 			}
 		})();
 		expect(err?.message).toContain('"big" requires "node"');
-		expect(err?.message).toContain('"big" requires "verification.typeSafety"');
+		expect(err?.message).toContain('"big" requires "typecheck"');
 	});
 
 	it("does not throw when all requirements are satisfied", () => {

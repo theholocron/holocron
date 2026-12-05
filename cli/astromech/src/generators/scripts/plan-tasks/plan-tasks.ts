@@ -1,7 +1,7 @@
 import { normalizeTaskEntry, type TasksConfig } from "../../../config/schema/index.js";
 import type { TaskDef } from "../../../registry/index.js";
 import { toolCommand } from "../../../tasks/run/tool-command/index.js";
-import { resolveTaskName, scriptName, taskKey } from "../../../vocabulary/index.js";
+import { resolveTaskName, scriptName } from "../../../vocabulary/index.js";
 import type { PlannedTask } from "./plan-tasks.type.js";
 
 /**
@@ -16,20 +16,17 @@ export function planTasks(config: TasksConfig, registry: Record<string, TaskDef>
 	const planned = new Map<string, PlannedTask>();
 	for (const entry of (config.tasks ?? []).map(normalizeTaskEntry)) {
 		if (entry.local === false) continue;
-		for (const { id } of resolveTaskName(entry.name)) {
-			const def = registry[id];
-			if (def === undefined || planned.has(id)) continue;
-			if (def.local === null && !def.linterGroup) continue;
-			const command = def.turbo ? null : toolCommand(def);
-			planned.set(id, {
-				entry: entry.name,
-				id,
-				script: scriptName(id),
-				key: taskKey(entry.name, id),
-				kind: def.turbo ? "turbo" : command === null ? "cli" : "tool",
-				...(command === null ? {} : { command }),
-			});
-		}
+		const id = resolveTaskName(entry.name) ?? entry.name;
+		const def = registry[id];
+		if (def === undefined || planned.has(id)) continue;
+		if (def.local === null && !def.linterGroup) continue;
+		const command = def.turbo ? null : toolCommand(def);
+		planned.set(id, {
+			id,
+			script: scriptName(id),
+			kind: def.turbo ? "turbo" : command === null ? "cli" : "tool",
+			...(command === null ? {} : { command }),
+		});
 	}
 	return [...planned.values()];
 }

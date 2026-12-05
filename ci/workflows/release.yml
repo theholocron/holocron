@@ -60,7 +60,7 @@ on: # yamllint disable-line rule:truthy
         description: >
           When true, runs a separate `deploy` job after a successful release
           (holocron#930): `holocron deploy on-release` deploys every workspace
-          package whose `delivery.deploy` task is `with: { on: release }`, when
+          package whose `deploy` task is `with: { on: release }`, when
           the release is on its channel and changes its paths. The job is its
           own check, re-runnable on its own, and gets VERCEL_TOKEN; the release
           job never sees it. Off by default, so a repo that doesn't deploy from

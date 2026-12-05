@@ -10,10 +10,8 @@ import type { TaskDef } from "./registry.type.js";
  * the suite named before it": `test`, `lint`, `scan`,
  * `validate` and `measure` are suites, declared here by the `suite` field of their leaves
  * and never ids of their own. A hyphen is part of a verb phrase and implies no
- * suite. The old dotted names (`verification.unitTests`, …) are accepted for a
- * window through {@link LEGACY_NAMES} and still name the generated workflow
- * files, turbo tasks and `package.json` scripts until the later phases move
- * those (see {@link legacyName}).
+ * suite. The old dotted names (`verification.unitTests`, …) are no longer
+ * accepted: a name that is not one of these ids is an unknown task.
  *
  * Every other artifact (`KNOWN_TASKS`, `CI_ORDER`, the suites) derives from
  * these keys rather than hand-duplicating them — including the GitHub App

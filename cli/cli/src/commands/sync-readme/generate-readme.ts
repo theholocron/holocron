@@ -34,8 +34,8 @@ export function pnpmCommand(script: string): string {
 /** The `holocron run` call that does what a script does (a suite, or one task: `test:unit` is `test unit`); none for a dev script. */
 function holocronEquivalent(script: string): string {
 	if (SUITES.includes(script)) return `\`holocron run ${script}\``;
-	const [target] = resolveTaskName(script);
-	return target === undefined ? "—" : `\`holocron run ${target.id.replace(":", " ")}\``;
+	const id = resolveTaskName(script);
+	return id === undefined ? "—" : `\`holocron run ${id.replace(":", " ")}\``;
 }
 
 export function generateReadme(config: RepoTemplateConfig): ReadmeSections {

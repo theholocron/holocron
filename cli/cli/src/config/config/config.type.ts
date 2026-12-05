@@ -711,7 +711,7 @@ export interface EnvConfig {
 }
 
 /**
- * A single Chromatic project entry in a `verification.visualRegression`
+ * A single Chromatic project entry in a `test:visual`
  * task's `chromatic-projects` config.
  * Each entry produces one matrix job in CI, publishing to a separate Chromatic project.
  *
@@ -778,7 +778,7 @@ export interface StorybookDeployProject {
 /**
  * Typed `with:` inputs for reusable workflows.
  *
- * `chromatic-projects` (on the `verification.visualRegression` task) takes a
+ * `chromatic-projects` (on the `test:visual` task) takes a
  * `ChromaticProjectConfig[]` directly; each entry's `untraced` glob list may
  * be authored as an array and is newline-joined for you.
  *
@@ -884,38 +884,33 @@ export interface HolocronConfig {
 	 * single source for `holocron run` / `holocron run ci` / the generated CI
 	 * workflows / `package.json` scripts.
 	 *
-	 * Supported values (intent-facing vocabulary — epic #672, D3):
-	 *   "verification.unitTests" | "verification.visualRegression" | "verification.typeSafety" | "verification.performance" |
-	 *   "sourceQuality.staticAnalysis" | "sourceQuality.formatting" |
-	 *   "sourceQuality.structuredDataValidation" | "sourceQuality.deadCodeAnalysis" |
-	 *   "security.secretDetection" | "security.codeScanning" | "security.tokenExpiry" |
-	 *   "delivery.build" | "delivery.publish" | "delivery.deploy" | "delivery.bundleSize" |
-	 *   "platform.repoSync" | "platform.notifyCheck" | "platform.commitStandards" | "platform.repoValidation" |
-	 *   "knowledge.wiki" | "knowledge.docs" | "knowledge.components" |
-	 *   "review" | "tag" | "stale" | "greetings" | "dependencies" | "bookkeeping"
+	 * Supported values: the flat task ids of astromech's registry (`test:unit`, `lint:code`, `typecheck`, `build`,
+	 * `release`, `deploy`, `deploy-docs`, `deploy-components`, ...; `holocron run --help` lists them) and the workflow-only
+	 * ids `label`, `greet`, `mark-stale`, `update-deps` and `annotate`. The old dotted names (`verification.unitTests`, ...)
+	 * are no longer accepted.
 	 *
 	 * `holocron setup` writes `.github/workflows/<name>.yml` for each entry,
 	 * calling the corresponding reusable workflow in `theholocron/.github`.
 	 * Files are overwritten on each run — they are generated artifacts.
 	 *
-	 * ### delivery.deploy / knowledge.docs / knowledge.components
-	 * `delivery.deploy` uses `docs` and/or `storybook` in `with:` — setup
+	 * ### deploy / deploy-docs / deploy-components
+	 * `deploy` uses `docs` and/or `storybook` in `with:` — setup
 	 * derives `paths:` automatically. `docs: true` uses the org-standard
 	 * `docs/` directory; `docs: { path: "custom" }` overrides it.
-	 * `knowledge.docs` / `knowledge.components` are the same underlying
+	 * `deploy-docs` / `deploy-components` are the same underlying
 	 * mechanism, each dedicated to exactly one type — they imply the
 	 * corresponding shorthand, so a repo using them never has to spell out
 	 * `docs: true` / `storybook: […]` itself.
 	 *
 	 * ```ts
 	 * // Docs only (standard layout)
-	 * { name: "delivery.deploy", with: { docs: true } }
+	 * { name: "deploy", with: { docs: true } }
 	 * // …or equivalently, the dedicated task:
-	 * "knowledge.docs"
+	 * "deploy-docs"
 	 *
 	 * // Docs + monorepo storybooks
 	 * {
-	 *   name: "delivery.deploy",
+	 *   name: "deploy",
 	 *   with: {
 	 *     docs: true,
 	 *     storybook: [
@@ -926,11 +921,11 @@ export interface HolocronConfig {
 	 * }
 	 *
 	 * // Non-standard docs location
-	 * { name: "delivery.deploy", with: { docs: { path: "packages/site" } } }
+	 * { name: "deploy", with: { docs: { path: "packages/site" } } }
 	 * ```
 	 *
-	 * ### verification.visualRegression
-	 * Its own task, not a `verification.unitTests` sub-job (holocron#394/#1062)
+	 * ### test:visual
+	 * Its own task, not a `test:unit` sub-job (holocron#394/#1062)
 	 * — GitHub evaluates a job's `if:` before expanding its `strategy.matrix`,
 	 * so no `chromatic-projects` default can make a *disabled* Chromatic job
 	 * disappear from PR checks; only not generating the job at all does. Omit
@@ -941,7 +936,7 @@ export interface HolocronConfig {
 	 * secret with `tokenName: "default"`:
 	 * ```ts
 	 * {
-	 *   name: "verification.visualRegression",
+	 *   name: "test:visual",
 	 *   with: { "chromatic-projects": [{ tokenName: "default", workingDir: "." }] },
 	 * }
 	 * ```
@@ -949,7 +944,7 @@ export interface HolocronConfig {
 	 * For monorepos with multiple Storybooks, list one entry per project:
 	 * ```ts
 	 * {
-	 *   name: "verification.visualRegression",
+	 *   name: "test:visual",
 	 *   with: {
 	 *     "chromatic-projects": [
 	 *       { tokenName: "WEB", workingDir: "apps/web" },
@@ -962,8 +957,8 @@ export interface HolocronConfig {
 	 * `CHROMATIC_PROJECT_TOKEN_<TOKENNAME>`.
 	 *
 	 * @example
-	 * ["sourceQuality.staticAnalysis", { "name": "delivery.publish", "with": { "run-build": false } }]
-	 * { "name": "delivery.deploy", "with": { "docs": true } }
+	 * ["lint:code", { "name": "release", "with": { "run-build": false } }]
+	 * { "name": "deploy", "with": { "docs": true } }
 	 */
 	tasks?: Array<string | TaskEntryConfig>;
 	/**

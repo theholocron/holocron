@@ -11,13 +11,13 @@ run-name: "${{ (github.event_name == 'pull_request' || github.event_name == 'pul
 on: # yamllint disable-line rule:truthy
   push:
     branches-ignore:
-      - main # delivery.publish builds before publishing
+      - main # release builds before publishing
   pull_request:
     branches:
       - main
 
 concurrency:
-  group: delivery.build-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

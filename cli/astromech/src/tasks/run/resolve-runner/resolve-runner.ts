@@ -15,14 +15,14 @@ const mkRunner = (tool: string, args: string[] = []): { tool: string; args: stri
  * The dependency fallback matters once a Bucket A migration (#680) deletes
  * a build tool's own config file (`tsdown.config.ts`, `vite.config.ts`, …):
  * that file was the *only* signal `detect[]` had to offer, so removing it
- * used to make `delivery.build` report "no task for this repo" and silently
+ * used to make `build` report "no task for this repo" and silently
  * skip the build, even though the tool is still very much in use — a
  * package can't actually build with `tsdown` without it in
  * `dependencies`/`devDependencies`, so that's a signal at least as reliable
  * as the config file, and one deleting the file doesn't remove.
  *
  * **Per-candidate, not two full passes** (#750 follow-up — the first
- * shipped version got this wrong): `delivery.build`'s own `detect[]` ends
+ * shipped version got this wrong): `build`'s own `detect[]` ends
  * with `{ when: /^tsconfig\.json$/, tool: "tsc" }` as its last-resort
  * fallback, and `tsconfig.json` exists in essentially every package
  * regardless of build tool. A "check every candidate's filename, *then*

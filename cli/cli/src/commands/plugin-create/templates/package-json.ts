@@ -31,12 +31,12 @@ export function render(inputs: TemplateInputs): string {
 				scripts: {
 					// Each task calls its tool directly, like every other package in
 					// the repo (no `holocron run` indirection).
-					"delivery.build": "tsdown",
-					"sourceQuality.staticAnalysis": "eslint .",
+					build: "tsdown",
+					"lint:code": "eslint .",
 					"test:watch": "vitest",
 					validate: "tsx scripts/validate.mjs",
-					"verification.typeSafety": "tsc --noEmit",
-					"verification.unitTests": "vitest run",
+					typecheck: "tsc --noEmit",
+					"test:unit": "vitest run",
 				},
 				devDependencies: {
 					"@theholocron/cli": "workspace:*",
@@ -46,7 +46,7 @@ export function render(inputs: TemplateInputs): string {
 					"@theholocron/tsconfig": "workspace:^",
 					// Kept even though the build config lives at the repo root: the
 					// root config imports this preset's dist, and the devDependency is
-					// what makes turbo build the preset first (`^delivery.build`).
+					// what makes turbo build the preset first (`^build`).
 					"@theholocron/tsdown-config": "workspace:^",
 					"@theholocron/vitest-config": "workspace:^",
 					"@types/node": "catalog:",

@@ -173,13 +173,13 @@ describe("validateConfig with a .holocron/ directory", () => {
 			"",
 		].join("\n");
 		const { client } = makeClient(config, [
-			{ name: "shared.ts", content: 'export const tasks = ["verification.typeSafety"];\n' },
+			{ name: "shared.ts", content: 'export const tasks = ["typecheck"];\n' },
 		]);
 
 		const result = await validateConfig({ client, repo: "acme/demo" });
 
 		expect(result.status).toBe("valid");
-		expect(validConfig(result).tasks).toEqual(["verification.typeSafety"]);
+		expect(validConfig(result).tasks).toEqual(["typecheck"]);
 	});
 
 	it("lists and fetches the tree at the ref the config was read at", async () => {

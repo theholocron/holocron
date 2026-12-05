@@ -395,11 +395,11 @@ function extractPermissionRanks(yaml: string): Map<string, number> {
 }
 
 describe("thin caller permissions must be a superset of the reusable workflow's own job permissions", () => {
-	it("delivery.previewCheck's thin caller grants at least as much as the reusable workflow requests (holocron#1059 follow-up)", () => {
+	it("check-preview's thin caller grants at least as much as the reusable workflow requests (holocron#1059 follow-up)", () => {
 		// GitHub hard-fails the whole run at startup -- zero jobs
 		// dispatched, no annotation anywhere but the run's own error
 		// banner -- if a `uses:` job requests more than its caller
-		// granted. Confirmed live: delivery.previewCheck's reusable
+		// granted. Confirmed live: check-preview's reusable
 		// workflow gained a job-level `pull-requests: read` for its
 		// author-trust step (holocron#1058) without the thin caller
 		// template being updated to match, and a real PR's

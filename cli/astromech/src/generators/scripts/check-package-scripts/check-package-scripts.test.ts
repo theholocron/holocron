@@ -67,15 +67,8 @@ describe("checkPackageScripts", () => {
 		expect(checkPackageScripts({ deps: "turbo run x", "docs:build": "turbo run y" }, "package")).toEqual([]);
 	});
 
-	it("warns, but does not fail, on an old dotted name", () => {
-		const problems = checkPackageScripts({ "verification.unitTests": "vitest run" }, "package");
-		expect(problems).toEqual([
-			{
-				level: "warn",
-				script: "verification.unitTests",
-				message: '"verification.unitTests" is a deprecated task name: use test:unit',
-			},
-		]);
+	it("treats an old dotted name as any other script: it is no task name any more", () => {
+		expect(checkPackageScripts({ "verification.unitTests": "vitest run" }, "package")).toEqual([]);
 	});
 
 	it("fails a script that looks like a suite member but is none, so `test:unt` is caught", () => {

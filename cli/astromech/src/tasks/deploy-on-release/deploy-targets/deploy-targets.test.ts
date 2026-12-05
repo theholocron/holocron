@@ -9,14 +9,14 @@ describe("deployTargets", () => {
 	const all = workspacePackages("/repo", TREE);
 	const manifest = (tasks: TasksConfig["tasks"]) => new Map([["/repo/packages/app", { tasks }]]);
 
-	it("picks only delivery.deploy tasks with on: release, resolving their options", () => {
+	it("picks only deploy tasks with on: release, resolving their options", () => {
 		const targets = deployTargets(
 			all,
 			manifest([
-				"verification.unitTests",
-				{ name: "delivery.deploy", with: { on: "push" } },
+				"test:unit",
+				{ name: "deploy", with: { on: "push" } },
 				{
-					name: "delivery.deploy",
+					name: "deploy",
 					with: { on: "release", channel: "beta", paths: ["docs/"] },
 				},
 			])
@@ -31,17 +31,17 @@ describe("deployTargets", () => {
 	});
 
 	it("defaults the channel to main (stable), with no explicit paths or requirements", () => {
-		const [target] = deployTargets(all, manifest([{ name: "delivery.deploy", with: { on: "release" } }]));
+		const [target] = deployTargets(all, manifest([{ name: "deploy", with: { on: "release" } }]));
 		expect(target).toMatchObject({ channel: "main", paths: undefined });
 	});
 
-	it("picks a release-time deploy spelled `deploy` as well as `delivery.deploy`", () => {
-		const targets = deployTargets(all, manifest([{ name: "deploy", with: { on: "release" } }]));
-		expect(targets).toHaveLength(1);
+	it("does not pick the old spelling `delivery.deploy`, which is no task any more", () => {
+		const targets = deployTargets(all, manifest([{ name: "delivery.deploy", with: { on: "release" } }]));
+		expect(targets).toEqual([]);
 	});
 
-	it("ignores a bare delivery.deploy and packages with no manifest", () => {
-		expect(deployTargets(all, manifest(["delivery.deploy"]))).toEqual([]);
+	it("ignores a bare deploy and packages with no manifest", () => {
+		expect(deployTargets(all, manifest(["deploy"]))).toEqual([]);
 		expect(deployTargets(all, new Map())).toEqual([]);
 	});
 });

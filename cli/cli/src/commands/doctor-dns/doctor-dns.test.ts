@@ -114,9 +114,7 @@ describe("doctor dns", () => {
 		const config = loadedWith(
 			{ dns: "cloudflare", deployment: "cloudflare", notifications: ["discord"] },
 			{
-				tasks: [
-					{ name: "delivery.deploy", with: { preview: { project: "pv", domain: "preview.example.dev" } } },
-				],
+				tasks: [{ name: "deploy", with: { preview: { project: "pv", domain: "preview.example.dev" } } }],
 			}
 		);
 		const listRecords = vi.fn(async (zone: string) =>
@@ -268,7 +266,7 @@ describe("doctor dns", () => {
 				{
 					tasks: [
 						{
-							name: "delivery.deploy",
+							name: "deploy",
 							with: { preview: { project: "pv", domain: "preview.example.dev" } },
 						},
 					],
@@ -289,7 +287,7 @@ describe("doctor dns", () => {
 			const previewNoDomain = await run(
 				loadedWith(
 					{ dns: "cloudflare", deployment: "cloudflare" },
-					{ tasks: [{ name: "delivery.deploy", with: { preview: { project: "pv" } } }] }
+					{ tasks: [{ name: "deploy", with: { preview: { project: "pv" } } }] }
 				),
 				{ dns: dns([]), deployment: deployment() }
 			);

@@ -33,8 +33,6 @@ export interface AstromechOptions {
 	logger?: RunLogger;
 	/** User-facing line printer. Defaults to `console.log`. */
 	print?: (line: string) => void;
-	/** Where a deprecation notice goes (an old task name, a group name). Defaults to `console.error`, so it is on stderr. */
-	warn?: (line: string) => void;
 	/** Injectable subprocess runner (tests). Defaults to `spawnSync` (stdio inherit). */
 	exec?: ExecFn;
 	/** Injectable fs (tests). Default to `node:fs`. */
@@ -81,12 +79,11 @@ export interface RunOptions {
 /** The task runner: one manifest drives local runs, the CI pre-flight and the generated workflows and scripts. */
 export interface Astromech {
 	/**
-	 * Run a task, a suite or an old name locally. The words (`task`, `opts.job`, `opts.args`) are joined with `:` and the
+	 * Run a task or a suite locally. The words (`task`, `opts.job`, `opts.args`) are joined with `:` and the
 	 * longest match against the registry wins: `test:unit` and `test unit` are one leaf, `test` is the suite (every
 	 * configured leaf, in registry order, as a {@link GroupReport}), and what is left over is forwarded to the
-	 * task. An old dotted name (`verification.unitTests`) still works and prints a deprecation notice; one that
-	 * stood for several tasks (`sourceQuality.formatting`) or an old group name (`"sourceQuality"`) runs each in
-	 * sequence as a {@link GroupReport}.
+	 * task. A name that is no task id (an old dotted name such as `verification.unitTests`) runs nothing and reports
+	 * `unknown`.
 	 */
 	run(task: string, opts?: RunOptions): RunTaskReport | GroupReport;
 	/**

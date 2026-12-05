@@ -120,7 +120,7 @@ function makeFetch(
 }
 
 describe("runSyncGithub: the files that moved to holocron", () => {
-	const workflow = ".github/workflows/verification.unitTests.yml";
+	const workflow = ".github/workflows/test-unit.yml";
 	const action = ".github/actions/setup/action.yml";
 	const live = "# AUTO-GENERATED — do not edit in theholocron/.github directly.\n# Source:  x\n\nname: Test\n";
 	const blobsOf = (calls: FetchCall[]) => calls.filter((c) => c.method === "POST" && c.url.includes("/git/blobs"));

@@ -22,7 +22,7 @@ describe("readmeScriptProblems", () => {
 	});
 
 	it("counts a suite and a hyphen compound in its script spelling, and an old name", () => {
-		expect(readmeScriptProblems("pnpm lint, pnpm deploy:preview, pnpm verification.unitTests", {})).toHaveLength(3);
+		expect(readmeScriptProblems("pnpm lint, pnpm deploy:preview, pnpm test:unit", {})).toHaveLength(3);
 	});
 
 	it("ignores pnpm's own commands and words that are not tasks", () => {

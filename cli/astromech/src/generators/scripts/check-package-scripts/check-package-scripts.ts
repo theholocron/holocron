@@ -1,11 +1,4 @@
-import {
-	LEGACY_NAMES,
-	RESERVED_SCRIPT_NAMES,
-	resolveTaskName,
-	scriptName,
-	suiteMembers,
-	SUITES,
-} from "../../../vocabulary/index.js";
+import { RESERVED_SCRIPT_NAMES, resolveTaskName, scriptName, suiteMembers, SUITES } from "../../../vocabulary/index.js";
 import type { PackageRole, PackageScriptProblem } from "./check-package-scripts.type.js";
 
 /**
@@ -39,7 +32,6 @@ function callsTheTaskMachinery(command: string): boolean {
  * - a script named by a task id's hyphen spelling (`deploy-preview`) where the script spelling takes a colon
  *   (`deploy:preview`): `holocron run` looks the script up by the script spelling, so the task would find none and be
  *   skipped as "enforced in CI" (#1929);
- * - an old dotted task name, as a `warn` while those are accepted.
  */
 export function checkPackageScripts(
 	scripts: Readonly<Record<string, string>>,
@@ -50,7 +42,7 @@ export function checkPackageScripts(
 		const fail = (message: string): void => {
 			problems.push({ level: "fail", script, message });
 		};
-		const isLeaf = resolveTaskName(script).length > 0;
+		const isLeaf = resolveTaskName(script) !== undefined;
 		const suite = script.split(":")[0];
 
 		if (RESERVED_SCRIPT_NAMES.has(script) && !(role === "root" && script === "prepare")) {
@@ -67,9 +59,6 @@ export function checkPackageScripts(
 			fail(
 				`"${script}" is a task id: a script for it is named "${scriptName(script)}", which is what \`holocron run\` looks up`
 			);
-		} else if (LEGACY_NAMES[script]) {
-			const ids = LEGACY_NAMES[script].map((target) => target.id).join(", ");
-			problems.push({ level: "warn", script, message: `"${script}" is a deprecated task name: use ${ids}` });
 		} else if (script.includes(":") && !isLeaf && !VARIANT_SCRIPTS.has(script) && SUITES.includes(suite)) {
 			fail(
 				`"${script}" looks like a member of the ${suite} suite but is not one (${suiteMembers(suite).join(", ")})`

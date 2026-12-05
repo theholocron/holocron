@@ -11,14 +11,12 @@ const TURBO = (tasks: string[]) => JSON.stringify({ tasks: Object.fromEntries(ta
 function setup(files: Record<string, string>, overrides: Partial<RunWordsInput> = {}) {
 	const exec = vi.fn((_c: string, _a: string[], _o: { cwd: string }) => ({ exitCode: 0 }));
 	const lines: string[] = [];
-	const warnings: string[] = [];
 	const rel = (p: string) => (p === CWD ? "" : p.startsWith(CWD + "/") ? p.slice(CWD.length + 1) : p);
 	const run = (words: string[], opts: Partial<RunWordsInput> = {}) =>
 		runWords({
 			words,
 			cwd: CWD,
 			print: (l) => lines.push(l),
-			warn: (l) => warnings.push(l),
 			logger: noopLogger,
 			exec,
 			readFile: (p) => {
@@ -32,19 +30,19 @@ function setup(files: Record<string, string>, overrides: Partial<RunWordsInput> 
 			...overrides,
 			...opts,
 		});
-	return { run, exec, lines, warnings };
+	return { run, exec, lines };
 }
 
 describe("runWords — a suite", () => {
 	it("runs the leaves the repo lists, in registry order, whatever the order of the manifest", () => {
 		const { run, exec } = setup({
 			"package.json": PKG,
-			"turbo.json": TURBO(["verification.typeSafety", "sourceQuality.staticAnalysis"]),
+			"turbo.json": TURBO(["typecheck", "lint:code"]),
 		});
 		const report = run(["lint"], { config: { tasks: ["lint:data", "lint:code", "typecheck"] } });
 		expect(report).toMatchObject({ status: "ok", jobs: [{ task: "lint:code" }, { task: "lint:data" }] });
 		// lint:code through turbo (found under its old name), lint:data is yamllint, absent here: skipped.
-		expect(exec).toHaveBeenCalledWith("turbo", ["run", "sourceQuality.staticAnalysis"], { cwd: CWD });
+		expect(exec).toHaveBeenCalledWith("turbo", ["run", "lint:code"], { cwd: CWD });
 	});
 
 	it("does not run a leaf the repo does not list", () => {
@@ -55,7 +53,7 @@ describe("runWords — a suite", () => {
 
 	it("accepts the old names in the manifest", () => {
 		const { run } = setup({ "package.json": PKG });
-		const report = run(["scan"], { config: { tasks: ["security.secretDetection"] } });
+		const report = run(["scan"], { config: { tasks: ["scan:secrets"] } });
 		expect((report as { jobs: Array<{ task: string }> }).jobs.map((j) => j.task)).toEqual(["scan:secrets"]);
 	});
 
@@ -79,36 +77,30 @@ describe("runWords — a suite", () => {
 	});
 
 	it("forwards arguments to the only leaf the repo lists", () => {
-		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["sourceQuality.staticAnalysis"]) });
+		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["lint:code"]) });
 		run(["lint"], { config: { tasks: ["lint:code"] }, passthrough: ["--fix"] });
-		expect(exec).toHaveBeenCalledWith("turbo", ["run", "sourceQuality.staticAnalysis", "--", "--fix"], {
+		expect(exec).toHaveBeenCalledWith("turbo", ["run", "lint:code", "--", "--fix"], {
 			cwd: CWD,
 		});
 	});
 
-	it("runs the validate suite's configured leaves, and the old names for it run both", () => {
-		const both = [
-			[process.argv[1], "probe", "specs", "check"],
-			[process.argv[1], "probe", "docs", "validate"],
-		];
-		for (const name of ["validate", "platform.repoValidation"]) {
-			const { run, exec } = setup({ "package.json": PKG });
-			run(["validate"], { config: { tasks: [name] } });
-			expect(exec.mock.calls.map((c) => c[1])).toEqual(both);
-		}
-		const { run, exec } = setup({ "package.json": PKG });
-		run(["validate"], { config: { tasks: ["validate:docs"] } });
-		expect(exec.mock.calls.map((c) => c[1])).toEqual([[process.argv[1], "probe", "docs", "validate"]]);
+	it("runs the validate suite's configured leaves", () => {
+		const specs = [process.argv[1], "probe", "specs", "check"];
+		const docs = [process.argv[1], "probe", "docs", "validate"];
+		const both = setup({ "package.json": PKG });
+		both.run(["validate"], { config: { tasks: ["validate:specs", "validate:docs"] } });
+		expect(both.exec.mock.calls.map((c) => c[1])).toEqual([specs, docs]);
+		const one = setup({ "package.json": PKG });
+		one.run(["validate"], { config: { tasks: ["validate:docs"] } });
+		expect(one.exec.mock.calls.map((c) => c[1])).toEqual([docs]);
 	});
 
-	it("runs the measure suite's configured leaves, and the old hyphen ids run the same one", () => {
+	it("runs the measure suite's configured leaves", () => {
 		const docs = [process.argv[1], "probe", "docs", "coverage"];
-		for (const name of ["measure:docs", "measure-docs"]) {
-			const { run, exec } = setup({ "package.json": PKG });
-			run(["measure"], { config: { tasks: [name] } });
-			expect(exec.mock.calls.map((c) => c[1])).toEqual([docs]);
-		}
 		const { run, exec } = setup({ "package.json": PKG });
+		run(["measure"], { config: { tasks: ["measure:docs"] } });
+		expect(exec.mock.calls.map((c) => c[1])).toEqual([docs]);
+		exec.mockClear();
 		run(["measure", "docs"], { config: { tasks: ["measure:docs", "measure:bundle"] } });
 		expect(exec.mock.calls.map((c) => c[1])).toEqual([docs]);
 	});
@@ -118,7 +110,7 @@ describe("runWords — a suite", () => {
 		const { run, exec } = setup(files, {
 			cwd: "/repo/pkgs/a",
 			fileExists: (p) => p === "/repo/pkgs/a/package.json" || p === "/repo/turbo.json",
-			readFile: () => TURBO(["verification.unitTests"]),
+			readFile: () => TURBO(["test:unit"]),
 		});
 		const report = run(["test"]) as { jobs: Array<{ task: string; status: string; message?: string }> };
 		expect(report.jobs).toEqual([
@@ -135,17 +127,15 @@ describe("runWords — a suite", () => {
 
 describe("runWords — a task", () => {
 	it("`test unit` and `test:unit` are one call, and what is left is the job argument", () => {
-		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["verification.unitTests"]) });
+		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["test:unit"]) });
 		run(["test", "unit"]);
 		run(["test:unit"]);
 		expect(exec).toHaveBeenCalledTimes(2);
 		expect(exec.mock.calls[0]).toEqual(exec.mock.calls[1]);
 		run(["test", "unit", "storybook"], { passthrough: ["--watch"] });
-		expect(exec).toHaveBeenLastCalledWith(
-			"turbo",
-			["run", "verification.unitTests", "--", "storybook", "--watch"],
-			{ cwd: CWD }
-		);
+		expect(exec).toHaveBeenLastCalledWith("turbo", ["run", "test:unit", "--", "storybook", "--watch"], {
+			cwd: CWD,
+		});
 	});
 
 	it("runs a hyphen compound spelled any of three ways", () => {
@@ -157,30 +147,6 @@ describe("runWords — a task", () => {
 			});
 		}
 		expect(lines).toHaveLength(3);
-	});
-
-	it("an old dotted name still runs, and says on stderr that it is deprecated", () => {
-		const { run, exec, warnings } = setup({ "package.json": PKG, "turbo.json": TURBO(["delivery.build"]) });
-		expect(run(["delivery.build"]).status).toBe("ok");
-		expect(exec).toHaveBeenCalledWith("turbo", ["run", "delivery.build"], { cwd: CWD });
-		expect(warnings).toEqual(['"delivery.build" is a deprecated task name: use build']);
-	});
-
-	it("an old name that stood for several tasks runs each, prettier read-only", () => {
-		const { run, exec, warnings } = setup({ "package.json": PKG });
-		const report = run(["sourceQuality.formatting"], { dryRun: true });
-		expect(report).toMatchObject({
-			status: "dry-run",
-			jobs: [
-				{ task: "lint:editorconfig" },
-				{ task: "lint:markdown" },
-				{ task: "format", command: "prettier --check ." },
-			],
-		});
-		expect(exec).not.toHaveBeenCalled();
-		expect(warnings).toEqual([
-			'"sourceQuality.formatting" is a deprecated task name: use lint:editorconfig, lint:markdown, format',
-		]);
 	});
 
 	it("`format` writes, and `--check` is the read-only form that no package script stands in for", () => {
@@ -195,33 +161,24 @@ describe("runWords — a task", () => {
 		expect(exec).toHaveBeenLastCalledWith(expect.stringMatching(/prettier$/), ["--check", "."], { cwd: CWD });
 	});
 
-	it("an old name that stood for the two validate leaves runs both and says it is deprecated", () => {
-		const { run, exec, warnings } = setup({ "package.json": PKG });
-		expect(run(["platform.repoValidation"]).status).toBe("ok");
-		expect(exec.mock.calls.map((c) => c[1])).toEqual([
-			[process.argv[1], "probe", "specs", "check"],
-			[process.argv[1], "probe", "docs", "validate"],
-		]);
-		expect(warnings).toEqual([
-			'"platform.repoValidation" is a deprecated task name: use validate:specs, validate:docs',
-		]);
+	it("an old dotted name is an unknown task, names the task ids and runs nothing", () => {
+		const { run, exec, lines } = setup({ "package.json": PKG, "turbo.json": TURBO(["build"]) });
+		for (const old of ["delivery.build", "sourceQuality.formatting", "platform.repoValidation"]) {
+			lines.length = 0;
+			const report = run([old]);
+			expect(report).toMatchObject({ status: "unknown" });
+			expect(lines.join("\n")).toMatch(
+				new RegExp(`unknown task "${old.replace(".", "\\.")}" \\(the task ids are test:unit, `)
+			);
+		}
+		expect(exec).not.toHaveBeenCalled();
 	});
 
-	it("an old intent-group name runs the configured tasks that were under it, and says it is deprecated", () => {
-		const { run, warnings } = setup({ "package.json": PKG });
-		const report = run(["sourceQuality"], {
-			config: { tasks: ["sourceQuality.formatting", "lint:data", "test:unit"] },
-			dryRun: true,
-		});
-		expect((report as { jobs: Array<{ task: string }> }).jobs.map((j) => j.task)).toEqual([
-			"lint:editorconfig",
-			"lint:markdown",
-			"format",
-			"lint:data",
-		]);
-		expect(warnings).toEqual([
-			'"sourceQuality" is a deprecated group name: use a suite (test, lint, scan) or the task ids it held',
-		]);
+	it("an old intent-group name is an unknown task too: run a suite (test, lint, scan) or a task id", () => {
+		const { run, exec } = setup({ "package.json": PKG });
+		const report = run(["sourceQuality"], { config: { tasks: ["lint:data", "test:unit"] }, dryRun: true });
+		expect(report).toMatchObject({ status: "unknown" });
+		expect(exec).not.toHaveBeenCalled();
 	});
 
 	it("a name that is nothing is still run when the repo has a script of that name, else it is unknown", () => {
@@ -234,9 +191,9 @@ describe("runWords — a task", () => {
 	});
 
 	it("passes --filter, --affected, --base and --required to the task", () => {
-		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["delivery.build"]) });
+		const { run, exec } = setup({ "package.json": PKG, "turbo.json": TURBO(["build"]) });
 		run(["build"], { filter: "web", affected: true, base: "abc", env: {} });
-		expect(exec).toHaveBeenCalledWith("turbo", ["run", "delivery.build", "--filter=web", "--affected"], {
+		expect(exec).toHaveBeenCalledWith("turbo", ["run", "build", "--filter=web", "--affected"], {
 			cwd: CWD,
 			env: { TURBO_SCM_BASE: "abc" },
 		});

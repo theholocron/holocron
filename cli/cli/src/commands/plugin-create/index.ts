@@ -14,8 +14,8 @@
  *      plugins/holocron-plugin-<slug>/<path>. Tests sit beside their source;
  *      tsdown.config.ts is written only when the workspace has no root one.
  *   5. Verify (unless --no-verify) — runs pnpm install +
- *      pnpm --filter <pkg> verification.typeSafety, sourceQuality.staticAnalysis,
- *      verification.unitTests.
+ *      pnpm --filter <pkg> typecheck, lint:code,
+ *      test:unit.
  *   6. Print next steps.
  */
 
@@ -177,9 +177,9 @@ export function runPluginCreate(input: RunPluginCreateInput): PluginCreateReport
 		print("  Verifying scaffold…");
 		try {
 			execFn("pnpm", ["install", "--frozen-lockfile=false"], { cwd, stdio: "inherit" });
-			execFn("pnpm", ["--filter", pkg, "verification.typeSafety"], { cwd, stdio: "inherit" });
-			execFn("pnpm", ["--filter", pkg, "sourceQuality.staticAnalysis"], { cwd, stdio: "inherit" });
-			execFn("pnpm", ["--filter", pkg, "verification.unitTests"], { cwd, stdio: "inherit" });
+			execFn("pnpm", ["--filter", pkg, "typecheck"], { cwd, stdio: "inherit" });
+			execFn("pnpm", ["--filter", pkg, "lint:code"], { cwd, stdio: "inherit" });
+			execFn("pnpm", ["--filter", pkg, "test:unit"], { cwd, stdio: "inherit" });
 			print("  ✓ scaffold verified");
 		} catch (err) {
 			const message = errorMessage(err);
@@ -297,10 +297,10 @@ function printNextSteps(print: (line: string) => void, inputs: TemplateInputs, f
 	print(
 		`    1. pnpm install                                                        # picks up the workspace package`
 	);
-	print(`    2. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} verification.typeSafety   # green`);
-	print(`    3. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} sourceQuality.staticAnalysis   # green`);
+	print(`    2. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} typecheck   # green`);
+	print(`    3. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} lint:code   # green`);
 	print(
-		`    4. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} verification.unitTests   # green (stubs pass, real tests are it.todo)`
+		`    4. pnpm --filter @theholocron/holocron-plugin-${inputs.slug} test:unit   # green (stubs pass, real tests are it.todo)`
 	);
 	print(`    5. Implement ${inputs.capabilityClass} methods in src/capabilities/${inputs.capability}.ts`);
 	print(`    6. Replace it.todo(...) with real tests in src/capabilities/${inputs.capability}.test.ts`);

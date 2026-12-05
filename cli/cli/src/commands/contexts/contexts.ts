@@ -47,7 +47,7 @@ export const COMMAND_CONTEXTS = {
 
 	run: "repo-aware",
 	"run ci": "repo-aware",
-	// Reads each package's `holocron.config` and runs `pnpm --filter <pkg> delivery.deploy`
+	// Reads each package's `holocron.config` and runs `pnpm --filter <pkg> deploy`
 	// — no plugins of its own (the package's deploy script resolves them).
 	"deploy on-release": "repo-aware",
 	// Copies a built package and pins its dependency versions; loads no plugin.
@@ -143,7 +143,7 @@ export const COMMAND_CONTEXTS = {
 	"resolve checks": "workspace",
 	// Reads an already-resolved checks file + a plain URL — no
 	// holocron.config.ts, no plugins at all (holocron#1030/#1032's
-	// delivery.previewCheck split).
+	// check-preview split).
 	"check resolved": "global",
 	sync: "workspace",
 	"cleanup branches": "workspace",

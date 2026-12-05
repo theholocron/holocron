@@ -31,7 +31,7 @@ export function codecovFlagNames(packages: WorkspacePackage[]): string[] {
 }
 
 /**
- * The `uploads` input of the `verification.unitTests` workflow: a JSON list of `{ flag, files }`, one per package
+ * The `uploads` input of the `test:unit` workflow: a JSON list of `{ flag, files }`, one per package
  * that has a flag. `files` is where the package writes its lcov report (`<location>/coverage/lcov.info`), unless
  * `lcovPaths` names another for that slug (a package whose test runner writes it elsewhere).
  */

@@ -895,8 +895,8 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 		});
 	});
 
-	it("runs both checks against the PR's ref when the config declares platform.repoValidation", async () => {
-		withTasks(["lint", { name: "platform.repoValidation" }]);
+	it("runs both checks against the PR's ref when the config declares validate:specs", async () => {
+		withTasks(["lint", { name: "validate:specs" }]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: prEvent() });
 
 		const res = await handleWebhookRequest(req(), ENV);
@@ -941,7 +941,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 		expect(validateDocsPresence).toHaveBeenCalled();
 	});
 
-	it("skips both when the config doesn't declare platform.repoValidation", async () => {
+	it("skips both when the config doesn't declare validate:specs", async () => {
 		withTasks(["lint"]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: prEvent() });
 
@@ -954,7 +954,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 	});
 
 	it("skips both on push.default-branch -- no PR files to validate", async () => {
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({
 			handled: true,
 			event: {
@@ -972,7 +972,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 	});
 
 	it("passes empty strings when the payload carries no title or description", async () => {
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		const event = prEvent();
 		vi.mocked(parseWebhookEvent).mockReturnValue({
 			handled: true,
@@ -988,7 +988,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 	});
 
 	it("re-runs only docs presence when the title or description is edited", async () => {
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: editedEvent() });
 
 		const res = await handleWebhookRequest(req(), ENV);
@@ -1006,7 +1006,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 		});
 	});
 
-	it("does nothing on an edit when the config doesn't declare platform.repoValidation or isn't valid", async () => {
+	it("does nothing on an edit when the config doesn't declare validate:specs or isn't valid", async () => {
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: editedEvent() });
 
 		withTasks(["lint"]);
@@ -1028,7 +1028,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 	});
 
 	it("does nothing on an edit of a payload without a PR number", async () => {
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		const event = editedEvent();
 		vi.mocked(parseWebhookEvent).mockReturnValue({
 			handled: true,
@@ -1041,7 +1041,7 @@ describe("handler — repo validation pipeline (holocron#913, #925)", () => {
 	});
 
 	it("soft-skips each check independently -- an ADR failure doesn't stop docs presence, and vice versa", async () => {
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: prEvent() });
 		vi.mocked(validateAdrs).mockRejectedValue(new Error("contents API down"));
 
@@ -1321,27 +1321,27 @@ describe("handler — auto-fix-commit pipeline (holocron#820)", () => {
 		expect(body.formattingFixResult).toBeUndefined();
 	});
 
-	it("honours the deprecated alias `sourceQuality.formatting` for the opt-out, merged and PR-branch (holocron#1697)", async () => {
-		const aliased = {
+	it("honours the `format` opt-out from the PR branch when the merged config declares nothing", async () => {
+		const optedOut = {
 			status: "valid" as const,
 			filepath: "x",
-			config: { tasks: [{ name: "sourceQuality.formatting", with: { autoFix: false } }] },
+			config: { tasks: [{ name: "format", with: { autoFix: false } }] },
 		};
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: prEvent() });
 		vi.mocked(lintFormatting).mockResolvedValue(invalidLintResult);
 
-		// merged config opts out through the alias; the PR branch declares nothing
+		// merged config opts out; the PR branch declares nothing
 		vi.mocked(validateConfig).mockImplementation(async (input) =>
 			input.ref === "pr-head-sha"
 				? { status: "valid", filepath: "x", config: { tasks: [{ name: "format" }] } }
-				: aliased
+				: optedOut
 		);
 		await handleWebhookRequest(req(), ENV);
 		expect(commitFormattingFix).not.toHaveBeenCalled();
 
-		// PR branch opts out through the alias; the merged config declares nothing
+		// PR branch opts out; the merged config declares nothing
 		vi.mocked(validateConfig).mockImplementation(async (input) =>
-			input.ref === "pr-head-sha" ? aliased : { status: "valid", filepath: "x", config: { tasks: [] } }
+			input.ref === "pr-head-sha" ? optedOut : { status: "valid", filepath: "x", config: { tasks: [] } }
 		);
 		await handleWebhookRequest(req(), ENV);
 		expect(commitFormattingFix).not.toHaveBeenCalled();
@@ -2426,7 +2426,7 @@ describe("handler — error tracking (holocron#1045)", () => {
 
 	it("reports a failing docs presence check", async () => {
 		const failure = new Error("rate limited");
-		withTasks(["platform.repoValidation"]);
+		withTasks(["validate:specs"]);
 		vi.mocked(parseWebhookEvent).mockReturnValue({ handled: true, event: prEvent() });
 		vi.mocked(validateDocsPresence).mockRejectedValue(failure);
 		await handleWebhookRequest(req(), ENV);

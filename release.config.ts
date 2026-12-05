@@ -6,7 +6,7 @@ const branches = RELEASE_BRANCHES.map((name) => (name === PRERELEASE_CHANNEL ? {
 const holocron = "node cli/cli/dist/cli.mjs";
 const tag = "${nextRelease.channel || 'latest'}";
 
-// The folders that release on their own line (listed under `groups` in the `delivery.publish`
+// The folders that release on their own line (listed under `groups` in the `release`
 // task, which also drives the generated workflow). The workflow runs one release per group with
 // RELEASE_GROUP set, plus the repo-wide release for everything else without it.
 const groups = releaseGroups(await loadTasksConfig(process.cwd()));

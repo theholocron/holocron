@@ -19,11 +19,8 @@ export const probeCommand: CommandModule<GlobalArgs, ProbeArgs> = {
 		if (!tokens) return;
 		const loaded = await loadConfig(argv.cwd);
 		applyResolvedConfig(argv, loaded.resolved);
-		// The `tasks names` flags travel with the probe's arguments, which is all a probe sees.
 		const args = [
 			...(argv.args ?? []).map(String),
-			...(argv.warn ? ["--warn"] : []),
-			...(argv.files ? ["--files"] : []),
 			...(argv.only ?? []).flatMap((name) => ["--only", String(name)]),
 			...(argv.copy ? ["--copy"] : []),
 			// What follows a bare `--` is the probe's own options (`probe github issue-types -- --since 2026-09-01`).
