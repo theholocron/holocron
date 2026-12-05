@@ -75,7 +75,7 @@ GitHub copied the files and ran nothing, so do the steps `new repo` would have d
 ## Installation
 
 ```bash
-pnpm install --save-dev @theholocron/node-template
+pnpm add @theholocron/node-template
 ```
 
 ## Usage
