@@ -1,3 +1,9 @@
+## [1.3.4](https://github.com/theholocron/holocron/compare/templates-v1.3.3...templates-v1.3.4) (2026-12-05)
+
+### Bug Fixes
+
+* **templates:** 🐛 a repo made from node-template passes knip, markdownlint and the docs build ([#3037](https://github.com/theholocron/holocron/issues/3037)) ([b63d1bf](https://github.com/theholocron/holocron/commit/b63d1bfdcc5bc68c85df95e36d8ed032b4b3f0bd)), references [#3026](https://github.com/theholocron/holocron/issues/3026)
+
 ## [1.3.3](https://github.com/theholocron/holocron/compare/templates-v1.3.2...templates-v1.3.3) (2026-12-05)
 
 ### Bug Fixes
