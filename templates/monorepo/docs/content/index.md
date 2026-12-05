@@ -52,5 +52,5 @@ To work on a single package:
 
 ```bash
 pnpm --filter package-a build
-pnpm --filter package-a test
+pnpm --filter package-a test:unit
 ```

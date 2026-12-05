@@ -84,15 +84,35 @@ field): `monorepo` through `withChecks`, `monorepo-react` and `monorepo-nextjs` 
 of `withReact()` / `withNextjs()`, because a `test:unit` entry in `withChecks` would replace the preset's own `with`.
 `describeTemplate()` asserts both (`affected` option; the `sentinel` check applies to every `ts` template).
 
-**Left out on purpose: `validate:generated` and `validate:deps`.** Both fail on a fresh repo, so a template that listed
-them would start with a red check. After `holocron sync` on a copy of each template, `probe generated check` fails
-because `sync` does not write `.editorconfig`, `.editorconfig-checker.json`, `devmoji.config.cjs`, `.yamllint.yml`,
-`.yamlignore` or `.husky/*` (`setup` does, and needs a token: issues #3008 and #3009), and, independently, because of the
-templates' own `package.json` scripts (`test:coverage`, `test:cypress`, `test:storybook` outside the `test` suite, and
-`lint` / `test` suite names in the monorepo packages). `probe deps check` fails in all templates (`catalog:configs` that
-the check wants in `catalog:`, `packages` / `apps` catalogs, `turbo` written with a version by `sync`, an unused
-`@commitlint/types`). Add them to the templates once those are fixed; `base` would pass `validate:generated` as soon as
-#3008 and #3009 land.
+**`validate:deps` is on, `validate:generated` is left out (#3015).** Every template with a `package.json` lists
+`{ name: "validate:deps", required: true }` in its `withChecks`, and `describeTemplate()` runs `checkDeps(planDeps(copy))`
+and `checkPackageScripts()` on the copy (the same rules as `probe deps check` and `probe generated check`'s script rules).
+What had to change for a repo made from a template to pass:
+
+- _Template:_ `turbo` is a `catalog:` entry and a `devDependency` in `node`, `cli`, `react` and `nextjs` (otherwise `sync`
+  writes `turbo` with a literal version, `ensureTurboDependency()`); the unused `@commitlint/types` catalog entry is gone
+  (`node`, `react`, `nextjs`, `monorepo`); in the three monorepo templates a dependency used only by `packages/*` is in
+  `catalogs.packages`, one used only by `apps/*` in `catalogs.apps`, and one used by the root and a package (`eslint-config`,
+  `prettier-config`, `tsconfig`, `vitest`, ...) in the default catalog, as the rule in `AGENTS.md` says; the packages'
+  `lint` and `test` scripts are `lint:code` and `test:unit` (a suite name in a package would run twice under turbo, and the
+  generated `turbo.json` has the leaves), and the root `lint` and `test` call those.
+- _Check, `.` in `packages:`:_ `holocron sync` adds `.` to `pnpm-workspace.yaml` (the root as a workspace member, #692), and
+  `workspaceDirs()` counted it as a second package of the root with a group of its own (`.`), so every root dependency
+  looked shared by two groups. `.` is now the root and is listed once.
+- _Check, root-only dependencies:_ the root is no group, so the rule has nothing to say about where its own tooling goes,
+  and the org's convention is a catalog per family (`catalogs.holocron`, which `missing-plugin-hint` tells a repo to write,
+  and `catalogs.configs`). A dependency that only the root manifest uses may sit in the one named catalog all its entries
+  name (`rootOnlyCatalog()` in `plan-deps.ts`); a literal version, two different catalogs, or any use from a package still
+  go by the old rule. This also loosens the check for this repo's own root-only tooling.
+- _Check, script variants:_ `test:coverage`, `test:storybook` and `test:cypress` are accepted like `test:watch`: the
+  reusable `test:unit` workflow runs `pnpm test:storybook` and `sync readme` lists the three.
+
+`validate:generated` stays out: after `holocron sync` on a copy of each template the check still fails on the 11 files only
+`setup` writes (`.github/dependabot.yml`, `.yamllint.yml`, `.yamlignore`, `.editorconfig`, `.editorconfig-checker.json`,
+`devmoji.config.cjs`, `codecov.yml` and `.husky/*`, issue #3009), and nothing else (the script rules pass). Add
+`validate:generated` to the `withChecks` of every template that runs `sync-repo` once #3009 lands, and re-run both probes on
+a scratch copy first. Known and not changed here: the monorepos' root `test:coverage`, `test:cypress` and `test:storybook`
+scripts call `turbo run <script>`, and the generated `turbo.json` has no such task.
 
 `new repo` also rewrites a TypeScript template's `holocron.config.ts` from the wizard's answers
 (`generateHolocronConfig()`), so these entries reach a repo made by the button on GitHub, not one made by `new repo`,

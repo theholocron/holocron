@@ -113,6 +113,7 @@
     "storybook-addon-pseudo-states": "catalog:",
     "stylelint": "catalog:",
     "tsc-files": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vite": "catalog:",

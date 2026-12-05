@@ -75,6 +75,7 @@
     "semantic-release": "catalog:",
     "sort-package-json": "catalog:",
     "tsdown": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:"

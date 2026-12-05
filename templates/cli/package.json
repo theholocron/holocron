@@ -95,6 +95,7 @@
     "sort-package-json": "catalog:",
     "tsdown": "catalog:",
     "tsx": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:"

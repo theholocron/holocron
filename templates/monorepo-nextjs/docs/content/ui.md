@@ -19,11 +19,11 @@ pnpm --filter ui build             # compile the library
 | `pnpm --filter ui start:storybook` | Start Storybook dev server on port 6007 |
 | `pnpm --filter ui build`           | Compile the component library (Vite)    |
 | `pnpm --filter ui build:storybook` | Build static Storybook                  |
-| `pnpm --filter ui test`            | Run unit tests                          |
+| `pnpm --filter ui test:unit`       | Run unit tests                          |
 | `pnpm --filter ui test:coverage`   | Run unit tests with coverage            |
 | `pnpm --filter ui test:storybook`  | Run Storybook interaction tests         |
 | `pnpm --filter ui typecheck`       | Run TypeScript type-checking            |
-| `pnpm --filter ui lint`            | Run ESLint                              |
+| `pnpm --filter ui lint:code`       | Run ESLint                              |
 
 ## Testing
 
