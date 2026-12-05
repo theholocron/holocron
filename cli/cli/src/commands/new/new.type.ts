@@ -30,6 +30,8 @@ export interface RunNewInput {
 	isTemplate?: boolean;
 	/** GitHub org that owns both the template and the new repo. Default: "theholocron". */
 	org?: string;
+	/** npm scope of the new repo's packages, with or without the `@`. Default: the org. */
+	scope?: string;
 	/** GitHub admin token forwarded to `holocron setup` during verify. */
 	token?: string;
 	dryRun?: boolean;

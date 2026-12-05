@@ -34,6 +34,7 @@ vi.mock("../../interactive-menu/index.js", async (importActual) => ({
 }));
 
 import { PluginCreateError } from "../plugin-create/index.js";
+import { ScopeError } from "../rename-scope/index.js";
 import { runCommand } from "../run-command.testing.js";
 import { NewError } from "./index.js";
 import { newCommand } from "./new.command.js";
@@ -152,6 +153,15 @@ describe("new repo", () => {
 		expect(process.exitCode).toBe(1);
 		runNew.mockRejectedValue(new Error("boom"));
 		await expect(go(["repo"])).rejects.toThrow("boom");
+	});
+
+	it("passes --scope to the scaffolding and reports a scope npm would refuse", async () => {
+		await go(["repo", "node", "lib", "--scope", "widgets"]);
+		expect(runNew.mock.calls[0]![0]).toMatchObject({ scope: "widgets" });
+		runNew.mockRejectedValue(new ScopeError("bad scope"));
+		await go(["repo"]);
+		expect(reportError).toHaveBeenCalledWith("new: bad scope");
+		expect(process.exitCode).toBe(1);
 	});
 
 	it("stops when --token cannot be parsed", async () => {
