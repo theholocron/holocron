@@ -35,7 +35,7 @@ A job name may carry a suffix after the id (`release ${{ matrix.group }}`). Only
 
 - **`tag`:** `theholocron/holocron` has the `ci-v1` tag every generated caller pins the hosted files to.
 - **`refs`:** each workflow file and action that this repository's workflows name at `ci-v1` (`theholocron/holocron/<path>@ci-v1`, in a job or a step) exists at the tag. A missing one fails the row with the files that name it.
-- **`frozen`:** every workflow still in `theholocron/.github` carries the `DEPRECATED — frozen copy` notice. A file without it fails the row by name, since a repo may still call it unmarked.
+- **`frozen`:** every workflow still in `theholocron/.github` carries the `DEPRECATED — frozen copy` notice. A file without it fails the row by name, since a repo may still call it unmarked. A file marked `# HAND-MAINTAINED` (`tag.yml`, the org's own Release Please) is live, not a copy, so it is left out; with only those left the row passes.
 
 `holocron doctor --all` runs these three rows too (they read public URLs and need no token).
 

@@ -146,6 +146,26 @@ describe("frozenRow", () => {
 		expect(row).toMatchObject({ status: "fail", detail: "1 of 2 carry no notice" });
 		expect(row.problems).toEqual(['test.yml: no "DEPRECATED — frozen copy" notice']);
 	});
+	it("leaves out a hand-maintained workflow, and passes when only those are left", async () => {
+		const live = "# HAND-MAINTAINED\nname: Tag\n";
+		const tagOnly = JSON.stringify([{ name: "tag.yml" }]);
+		expect(
+			await frozenRow(
+				reader({
+					[LISTING]: { status: 200, text: tagOnly },
+					[`${FROZEN}/tag.yml`]: { status: 200, text: live },
+				})
+			)
+		).toMatchObject({ status: "ok", detail: "none left (1 hand-maintained)" });
+		const row = await frozenRow(
+			reader({
+				[LISTING]: { status: 200, text: JSON.stringify([{ name: "tag.yml" }, { name: "lint.yml" }]) },
+				[`${FROZEN}/tag.yml`]: { status: 200, text: live },
+				[`${FROZEN}/lint.yml`]: { status: 200, text: "name: lint\n" },
+			})
+		);
+		expect(row).toMatchObject({ status: "fail", detail: "1 of 1 carry no notice" });
+	});
 	it("skips when the listing, its JSON or a file cannot be read", async () => {
 		expect(await frozenRow(reader({ [LISTING]: 500 }))).toMatchObject({
 			status: "skip",
