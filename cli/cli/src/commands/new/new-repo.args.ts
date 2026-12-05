@@ -10,7 +10,7 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			describe:
 				"Template type — maps to theholocron/<type>-template " +
-				"(e.g. cli, react, nextjs, node, monorepo, base)",
+				"(e.g. cli, react, nextjs, node, monorepo, monorepo-react, base)",
 		})
 		.positional("name", {
 			type: "string",

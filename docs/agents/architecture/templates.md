@@ -56,3 +56,7 @@ steps after the "Use this template" button. The old block named `npx @theholocro
 command, under a "Getting Started" heading the org README rule forbids. `base` has no `package.json`, so its steps have no
 install and run the CLI with `pnpm dlx`. `template-readme.test.ts` reads every folder of `templates/` and requires the block,
 the exact command for the type, and that the pattern `new repo` strips it with leaves nothing of it behind.
+
+## The monorepo-react type (#2963)
+
+`templates/monorepo-react` is `monorepo` plus React: its one package is `packages/package-b` (a Vite library with a `Button`, Storybook, Vitest in browser mode, Cypress and Chromatic configs), and the root keeps the Cypress and Lighthouse configs. `holocron.config.ts` is `compose(withNode(), withTypecheck(), withReact({ test }), withMonorepo(), withDocs(), withStorybookDeploy, withWiki())` (the inline capability adds `package-b`'s Storybook to `deploy-docs`, as `react` does) with `scan:secrets`, `build` and `sync-repo`; the v4 `extraRequiredChecks` names are gone because the presets list the checks v5 posts. The pnpm settings sit in the template's `pnpm-workspace.yaml`, `new repo` offers the type (`monorepo-react`), and `describeTemplate("monorepo-react", ...)` is its test. Not covered: `pnpm install`, a Storybook build or a Chromatic run in a copy.
