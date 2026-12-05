@@ -291,6 +291,42 @@ describe("runCleanupPreview", () => {
 		);
 	});
 
+	describe("--closed (a config with no source provider, #3022)", () => {
+		it("skips the pull request lookup and names the PR and project when the source is missing without it", async () => {
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "cloudflare" } });
+			const deployment = makeDeployment();
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cloudflare", { deployment }),
+			});
+			const err = await runCleanupPreview({
+				loaded,
+				context: { repoRoot: "/tmp/test" },
+				prNumber: 42,
+				project: "my-project",
+				yes: true,
+				loader,
+				print: () => {},
+			}).catch((e: unknown) => e);
+			expect((err as Error).message).toMatch(/PR #42 cannot be looked up \(project my-project\)/);
+			expect((err as Error).message).toMatch(/--closed/);
+
+			const report = await runCleanupPreview({
+				loaded,
+				context: { repoRoot: "/tmp/test" },
+				prNumber: 42,
+				project: "my-project",
+				repo: "theholocron/holocron",
+				yes: true,
+				closed: true,
+				loader,
+				print: () => {},
+			});
+			expect(deployment.listPreviewDeployments).toHaveBeenCalledWith("my-project", "holocron-pr-42");
+			expect(deployment.deletePreviewDeployments).toHaveBeenCalledWith("my-project", [DEPLOYMENT.id]);
+			expect(report).toMatchObject({ status: "ok", found: 1, deleted: 1 });
+		});
+	});
+
 	describe("--yes (CI, holocron#1021)", () => {
 		it("deletes every deployment found without asking", async () => {
 			const { loaded, loader, deployment } = makePlugins(PR_MERGED);

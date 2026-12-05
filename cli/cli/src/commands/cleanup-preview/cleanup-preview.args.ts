@@ -18,6 +18,12 @@ export const cleanupPreviewArgs = (y: Argv<DeployArgs>) =>
 			type: "string",
 			describe: "GitHub repo as owner/name — defaults to the repo in holocron.config",
 		})
+		.option("closed", {
+			type: "boolean",
+			default: false,
+			describe:
+				"The pull request is known to be closed (CI runs on close): skip looking it up, so no source provider is needed.",
+		})
 		.option("yes", {
 			type: "boolean",
 			default: false,
