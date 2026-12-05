@@ -144,7 +144,7 @@ Tokens, by name:
 - `HOLOCRON_ADMIN_TOKEN` (`github.admin`): `new repo` reads it from `--token` or the keyring only, not from the environment or the 1Password Environment (Gap 11), and `--token` puts the value in the child's arguments (Gap 9). So prefer the `--no-verify` flow below and give the token to `sync` yourself, on that one command.
 - `HOLOCRON_ORG_TOKEN` (`github.org`) and `HOLOCRON_DEPLOY_TOKEN` (`github.deploy`): used by `setup` (teams, custom properties, Pages); leave `setup` for a later step.
 
-What it does, in order, and what to see: `gh repo create ... --template=theholocron/node-template --private --clone`; `gh repo edit --visibility=private`; `Detected template slug: node-template`; `<N> files patched`; `Generated holocron.config.ts`; a commit `chore: bootstrap from node-template` (signed off); `pnpm install`; `Running holocron sync…`; `Running holocron setup…`; the `Next:` list.
+What it does, in order, and what to see: `gh repo create ... --template=theholocron/node-template --private --clone`; `gh repo edit --visibility=private`; `Detected template slug: node-template`; `<N> files patched`; `Generated holocron.config.ts`; a commit `chore: bootstrap from node-template` (signed off); `pnpm install`; `Running holocron sync…`; `Running holocron setup…`; `Updating pnpm-lock.yaml to match package.json…` (a second `pnpm install`, #3008: `sync` adds the `turbo` devDependency, so the lockfile from the first install is stale until this one); the `Next:` list.
 
 If `pnpm install` fails the run stops with `status: fail` (exit 1) and neither `sync` nor `setup` ran; the repo and clone exist.
 
@@ -155,9 +155,10 @@ h new repo node <throwaway> --description "Live proof of #2935; delete me" --no-
 cd <throwaway>
 pnpm install                                   # no repository token in this shell's environment
 HOLOCRON_ADMIN_TOKEN=... h sync                # the token on this one command, from your 1Password Environment
+pnpm install                                   # again, with no token: sync edited package.json, and the lockfile has to match it (#3008)
 ```
 
-Leave `setup` for a later step. The full command above (without `--no-verify`) is what a person runs; it needs the token in `--token` or the keyring (Gap 11) and installs packages in a process that holds it.
+Leave `setup` for a later step (run the last `pnpm install` after it too, when it changes `package.json`). Without that last install the lockfile is stale and every job of the new repo fails at Setup with `ERR_PNPM_OUTDATED_LOCKFILE`. The full command above (without `--no-verify`) is what a person runs; it needs the token in `--token` or the keyring (Gap 11) and installs packages in a process that holds it.
 
 ### Checks after step 6 (in the clone, `cd <throwaway>`)
 

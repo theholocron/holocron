@@ -15,7 +15,8 @@
  *   7. Generate and write `holocron.config.ts` based on wizard answers.
  *   8. Commit the patched files (-s for DCO).
  *   9. Unless --no-verify: `pnpm install`, then `sync` and `setup` of this same CLI in the new repo, the admin token
- *      in their environment (`HOLOCRON_ADMIN_TOKEN`), not on their command line.
+ *      in their environment (`HOLOCRON_ADMIN_TOKEN`), not on their command line, then `pnpm install` again so the
+ *      lockfile matches the package.json that `sync` edited (#3008).
  *  10. Print next steps.
  */
 
@@ -286,6 +287,17 @@ function defaultWriteFile(filepath: string, content: string): void {
 }
 
 // ── Orchestrator ──────────────────────────────────────────────────────
+
+/** The second install, after `sync` and `setup` edited package.json; a failure is a warning, the repo is made. */
+function refreshLockfile(execFn: typeof defaultExec, repoDir: string, print: (line: string) => void): void {
+	print("");
+	print("  Updating pnpm-lock.yaml to match package.json…");
+	try {
+		execFn("pnpm", ["install"], { cwd: repoDir, stdio: "inherit", cleanEnv: true });
+	} catch (err) {
+		print(`  ✗ pnpm install failed (${errorMessage(err)}) — run it by hand: cd ${repoDir} && pnpm install`);
+	}
+}
 
 export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const cwd = input.cwd ?? process.cwd();
@@ -560,6 +572,10 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		} catch {
 			print("  ✗ holocron setup failed — run it manually after checking your config");
 		}
+
+		// Last, after every step that edits package.json: sync adds `turbo`, and a lockfile written before that fails
+		// every CI job at Setup with ERR_PNPM_OUTDATED_LOCKFILE (#3008).
+		if (hasPackageJson) refreshLockfile(execFn, repoDir, print);
 	}
 
 	print("");
@@ -571,7 +587,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print(`    2. pnpm install`);
 		print(`    3. holocron sync   # thin callers, org AGENTS.md block, generated files`);
 		print(`    4. holocron setup  # wire up secrets, teams, labels, etc.`);
-		print(`    5. git push -u origin HEAD`);
+		print(`    5. pnpm install    # again: sync edits package.json, and the lockfile has to match it`);
+		print(`    6. git push -u origin HEAD`);
 	} else {
 		print(`    2. git push -u origin HEAD`);
 	}

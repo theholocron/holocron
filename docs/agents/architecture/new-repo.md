@@ -2,7 +2,15 @@
 
 `holocron new repo` (`cli/cli/src/commands/new/new.ts`, #2924, rollout step 2 of `tech-template-repos`, epic #2906)
 creates the repo from `<org>/<type>-template`, renames the template's slug, writes `holocron.config.ts`, commits the
-bootstrap, and unless `--no-verify` then runs `pnpm install`, `holocron sync` and `holocron setup`, in that order.
+bootstrap, and unless `--no-verify` then runs `pnpm install`, `holocron sync`, `holocron setup` and `pnpm install` again,
+in that order.
+
+- **The lockfile is refreshed last** (#3008). `sync` needs the first install (the config it loads imports the CLI from
+  `node_modules`) and then adds the `turbo` devDependency and fixes `pnpm-workspace.yaml`, so the lockfile of the first
+  install no longer matches `package.json` and every Actions job fails at Setup with `ERR_PNPM_OUTDATED_LOCKFILE`.
+  `refreshLockfile()` (`new.ts`) runs `pnpm install` once more, with `cleanEnv`, after sync and setup, only when the
+  template has a `package.json`; a failure prints `cd <repoDir> && pnpm install` and stays `ok`. The `--no-verify` next
+  steps list the second install after setup.
 
 - **The sync runs the CLI that was started**, not a PATH lookup: `RunNewInput.selfCommand` defaults to
   `[process.execPath, process.argv[1]]`, so the new repo's thin callers (`holocron@ci-v1`), the org `AGENTS.md` block and
