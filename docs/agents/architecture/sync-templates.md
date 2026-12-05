@@ -7,7 +7,7 @@ step 3 of epic #2906) is a step of `sync`, a `workspace` command like `sync rele
   `node_modules` or dot folders are not templates), `template-files/` (`templateFiles()`: a folder's files as
   `TemplateFile` (`path`, `mode`, `content` as a Buffer), sorted; an `lstat` walk that lists a regular file with `100755`
   when the owner's execute bit is set, else `100644`, and a symlink as `120000` whose content is its `readlink` target,
-  never followed; `.git` and `node_modules` skipped; a binary file is just bytes), `blob-sha/` (`blobSha()`:
+  never followed; `.git` and `node_modules` skipped; a binary file is its bytes), `blob-sha/` (`blobSha()`:
   `sha1("blob <size>\0" + bytes)`, what `git hash-object` prints), `templates-version/` (`templatesVersion()`: the group
   version from `templates/package.json`), `plan-template-sync/` (`planTemplateSync()`: the folder against the repo's
   tree entries by path, mode and blob sha, giving `create`, `update`, `remove`, `modes` and the `changes` for one
