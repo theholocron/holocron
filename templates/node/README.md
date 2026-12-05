@@ -72,6 +72,8 @@ GitHub copied the files and ran nothing, so do the steps `new repo` would have d
 
 <!-- /holocron:template-only -->
 
+<!-- holocron:installation -->
+
 ## Installation
 
 ```bash
@@ -87,6 +89,8 @@ function App(options: SomethingOptions) {
   return doSomething(options);
 }
 ```
+
+<!-- /holocron:installation -->
 
 ## Development
 

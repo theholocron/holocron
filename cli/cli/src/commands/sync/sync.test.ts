@@ -2199,6 +2199,23 @@ describe("runSync", () => {
 			expect(content).toContain(`expected: '["typecheck"]'`);
 		});
 
+		it("writes .github/actionlint.yaml with the callers that carry cache-mode, like setup (#3006)", async () => {
+			const loaded = loadedFrom({ name: "demo", tasks: ["greet"], providers: {} });
+			const loader = makeLoaderWith(loaded, {});
+
+			const report = await runSync({
+				loaded,
+				context: { repoRoot: tmpDir },
+				loader,
+				steps: ["workflows"],
+				print: () => {},
+			});
+
+			expect(report.steps.find((s) => s.step === "write .github/actionlint.yaml")?.status).toBe("ok");
+			const content = await readFile(join(tmpDir, ".github", "actionlint.yaml"), "utf8");
+			expect(content).toContain('unexpected key "cache-mode"');
+		});
+
 		it("writes a plain workflow thin caller to .github/workflows/", async () => {
 			const loaded = loadedFrom({
 				name: "demo",
