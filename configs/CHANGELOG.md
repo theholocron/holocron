@@ -1,3 +1,9 @@
+## [9.1.0](https://github.com/theholocron/holocron/compare/configs-v9.0.0...configs-v9.1.0) (2026-12-05)
+
+### Features
+
+* **templates:** conform base, cli, react, nextjs and monorepo templates ([#2940](https://github.com/theholocron/holocron/issues/2940)) ([5fbc4da](https://github.com/theholocron/holocron/commit/5fbc4da89a9d324195eff3ab511dbaa7ea4bfc3a)), references [#2936](https://github.com/theholocron/holocron/issues/2936)
+
 ## [9.0.0](https://github.com/theholocron/holocron/compare/configs-v8.9.0...configs-v9.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES

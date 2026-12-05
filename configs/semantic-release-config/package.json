@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/semantic-release-config",
-  "version": "9.0.0",
+  "version": "9.1.0",
   "description": "A semantic-release configuration for automated versioning and publishing.",
   "keywords": [
     "semantic-release",
