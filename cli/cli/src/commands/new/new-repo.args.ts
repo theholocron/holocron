@@ -76,7 +76,8 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 		.option("verify", {
 			type: "boolean",
 			default: true,
-			describe: "Run pnpm install + holocron setup after bootstrapping (--no-verify skips)",
+			describe:
+				"Run pnpm install, holocron sync and holocron setup after bootstrapping (--no-verify skips all three)",
 		});
 
 export type NewRepoArgs = InferArgs<typeof newRepoArgs>;
