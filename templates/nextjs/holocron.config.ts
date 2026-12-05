@@ -1,0 +1,40 @@
+import { defineConfig } from "@theholocron/cli";
+import { compose, withCapabilities } from "@theholocron/cli/presets";
+
+const { withDocs, withNextjs, withNode, withTypecheck, withWiki } = withCapabilities;
+
+const preset = compose(
+	withNode(),
+	withTypecheck(),
+	...withNextjs({ test: { "wait-on-url": "http://localhost:3000", "run-chromatic": true } }),
+	withDocs(),
+	withWiki()
+);
+
+// `holocron new repo` renames `nextjs-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes
+// the workflows, hooks and configs this template does not keep.
+export default defineConfig({
+	...preset,
+	description: "<description>",
+	homepage: "<homepage>",
+	repo: {
+		...preset.repo,
+		name: "theholocron/nextjs-template",
+		teams: [{ slug: "gatekeepers", permission: "maintain" }],
+		topics: ["nextjs", "react", "template", "typescript"],
+	},
+	tasks: [
+		...preset.tasks,
+		// The secret scan is no per-template decision: every repo made from a template runs it.
+		{ name: "scan:secrets", required: true },
+		{ name: "release", with: { "run-build": true } },
+		"sync-repo",
+		{ name: "deploy-docs", with: { preview: true, storybook: [{ name: "" }] } },
+	],
+	providers: {
+		...preset.providers,
+		wiki: ["fern", { domain: "wiki.theholocron.dev", fernOrg: "holocron", icon: "fa-duotone fa-copy" }],
+	},
+	agent: "claude",
+	skills: ["git-safety", "pr-workflow", "commit-standards", "security-review"],
+});

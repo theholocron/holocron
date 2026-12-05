@@ -149,6 +149,8 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			});
 
 			expect(report.status).toBe("ok");
+			const create = calls.find((call) => call[0] === "gh" && call[1] === "repo" && call[2] === "create");
+			expect(create).toContain(`--template=theholocron/${shape.slug}`);
 			const dir = join(work, "my-library");
 			if (shape.packageJson) {
 				const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Record<string, string>;
