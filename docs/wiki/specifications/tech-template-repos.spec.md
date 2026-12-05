@@ -87,18 +87,18 @@ Nothing outside this repository changes until step 3.
 
 Step 3 above (and the sync of step 2) was built and tested with fakes. An agent cannot run the live steps; the maintainer runs them from [the runbook](../../agents/architecture/templates-live-proof.md), which gives each command, the expected output, the tokens by name, what to check in GitHub and how to roll back. The runbook also lists ten gaps found by reading the code that can make a live step fail (the token chain of `sync templates`, the symlink and file mode a template cannot carry, the config `new repo` writes, the branch rules of a template repo).
 
-| Step                                                          | Writes to GitHub | Status      |
-| ------------------------------------------------------------- | ---------------- | ----------- |
-| `sync templates --dry-run` against `node-template`            | no               | not yet run |
-| `sync templates` for real: commits, tag `templates-v1.0.0`    | yes              | not yet run |
-| rerun writes nothing and the tag is left alone                | no               | not yet run |
-| `new repo node <throwaway> --dry-run`                         | no               | not yet run |
-| `new repo node <throwaway>`: rename, install, `sync`, `setup` | yes              | not yet run |
-| the new repo passes its required checks with no hand edits    | yes              | not yet run |
-| `holocron probe generated check` is clean in the new repo     | no               | not yet run |
-| rollback: throwaway repo deleted, template repo restored      | yes              | not yet run |
+| Step                                                          | Writes to GitHub | Status                                                                                 |
+| ------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `sync templates --dry-run` against the templates              | no               | run 2026-12-05: plans only content differences, no mode or symlink differences         |
+| `sync templates` for real: commits, tag `templates-v1.3.2`    | yes              | done in all eight template repos, each through a merged pull request (#3028)           |
+| rerun writes nothing and the tag is left alone                | no               | done: the second dry run plans nothing in all eight repos                              |
+| `new repo node <throwaway> --dry-run`                         | no               | run                                                                                    |
+| `new repo node <throwaway>`: rename, install, `sync`, `setup` | yes              | done by hand in part: #3030, #3033 and a source-run loader error broke steps           |
+| the new repo passes its required checks with no hand edits    | yes              | **fails**: 8 required checks failed (#3026), `sync wiki` needs `fern/docs.yml` (#3024) |
+| `holocron probe generated check` is clean in the new repo     | no               | **fails** on the `test:coverage` script the node template ships (#3032)                |
+| rollback: throwaway repo deleted, template repo restored      | yes              | not done: the token lacks `delete_repo`                                                |
 
-Proved so far: only what the tests cover with fakes (the plan, the rows, idempotence, the rename). Nothing is verified against a real repository.
+Proved: `sync templates` against the real template repos, its idempotence and the pull request route. Not proved: that a repo made from `templates/node` passes its required checks with no hand edits. The breaks found, each its own issue: #3024, #3026, #3030, #3032, #3033. A pull request the sync merges carries no `Signed-off-by`; the template repos accepted it, a repo that enforces DCO would not.
 
 ## Risks
 
