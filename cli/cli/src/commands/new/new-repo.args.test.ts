@@ -16,3 +16,21 @@ describe("the org coordinate defaults", () => {
 		expect(argv.repo).toBe(DOT_GITHUB_REPO);
 	});
 });
+
+describe("`new repo --protection` (#3030)", () => {
+	const parse = (value: string) =>
+		newRepoArgs(yargs([]) as never)
+			.exitProcess(false)
+			.fail((message: string) => {
+				throw new Error(message);
+			})
+			.parseSync(["--protection", value]) as { protection: string };
+
+	it.each(["strict", "balanced", "none"])("takes %s, a value the organization's property allows", (value) => {
+		expect(parse(value).protection).toBe(value);
+	});
+
+	it("refuses minimal, which the property never allowed", () => {
+		expect(() => parse("minimal")).toThrow(/minimal/);
+	});
+});
