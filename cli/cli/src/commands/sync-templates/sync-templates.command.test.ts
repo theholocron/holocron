@@ -10,8 +10,6 @@ vi.mock("../../config/index.js", async (importActual) => ({
 }));
 vi.mock("./run-sync-templates/index.js", () => ({ runSyncTemplates }));
 vi.mock("./read-templates-token/index.js", () => ({ readTemplatesToken }));
-const resolveEnvironmentId = vi.hoisted(() => vi.fn());
-vi.mock("../secrets-sync/resolve-environment-id/index.js", () => ({ resolveEnvironmentId }));
 vi.mock("../../plugin/index.js", () => ({ PluginLoader: class {} }));
 vi.mock("../token-context/index.js", () => ({ tokenContext }));
 vi.mock("../apply-resolved-config/index.js", () => ({ applyResolvedConfig: vi.fn() }));
@@ -47,16 +45,13 @@ describe("sync templates", () => {
 		expect(context).not.toHaveProperty("cliToken");
 	});
 
-	it("hands the reader the layer resolver and a loader over the config", async () => {
-		readTemplatesToken.mockImplementation(
-			async (input: { resolveEnvironment(l: "ci"): Promise<string>; makeLoader(): unknown }) => {
-				await input.resolveEnvironment("ci");
-				expect(input.makeLoader()).toBeDefined();
-				return {};
-			}
-		);
+	it("hands the reader a loader over the config", async () => {
+		readTemplatesToken.mockImplementation(async (input: { makeLoader(): unknown }) => {
+			expect(input.makeLoader()).toBeDefined();
+			return {};
+		});
 		await go("--yes");
-		expect(resolveEnvironmentId).toHaveBeenCalledWith("ci", { repoRoot: "/repo" });
+		expect(readTemplatesToken).toHaveBeenCalled();
 	});
 
 	it("keeps the --token values when the Environment gave none", async () => {

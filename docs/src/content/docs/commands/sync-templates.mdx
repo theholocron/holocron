@@ -35,7 +35,7 @@ Not verified live: a run against the real template repos.
 
 ## From your terminal
 
-On a maintainer's machine `holocron sync templates --yes` needs no token on the command line. When no `--token` is given, the run is not CI and the process environment has no `HOLOCRON_TEMPLATES_TOKEN`, the command reads `HOLOCRON_TEMPLATES_TOKEN` from this repository's `ci` 1Password Environment (`<org/repo> - ci`, the one `sync secrets --env ci` copies it from) and publishes with it, the way `holocron deploy sentinel --env prod` reads `prod`. The value stays in memory: it is never printed, written or put in an argument. A vault that is not signed in, or an Environment without the entry, is a warning and the command goes on to the usual chain (`--token`, the environment, the keyring), so it never fails for this alone. A CI run keeps using the workflow's mapping above.
+On a maintainer's machine `holocron sync templates --yes` needs no token on the command line. When no `--token` is given and the run is not CI, the command finds `HOLOCRON_TEMPLATES_TOKEN` the way the CLI finds its other values: the process environment, the repository's `.env`, then the Environments this machine reads, `<org/repo> - local` and then `- dev`. Put the PAT in your `local` Environment (a person's own token, never synced; `ci` holds the workflow's copy, and the `agent` layer must not hold it). The value stays in memory: it is never printed, written or put in an argument. Nothing found is a warning (`--log warn` shows it) and the command goes on to the usual chain (`--token`, the environment, the keyring), so it never fails for this alone. A CI run keeps using the workflow's mapping above.
 
 ```sh
 holocron sync templates --dry-run   # read the eight repositories, write nothing
