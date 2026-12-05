@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { access, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { createEnvLookup, firstEnv } from "@theholocron/env-utils/lookup";
@@ -315,6 +315,21 @@ export async function runSyncWiki(input: RunSyncWikiInput): Promise<SetupStepRes
 	}
 
 	const docsYmlPath = join(input.context.repoRoot, "fern", "docs.yml");
+
+	// `setup` provisions the file, and a repo made from a template is synced before it is set up (#3024): skip, not fail.
+	if (
+		!(await access(docsYmlPath).then(
+			() => true,
+			() => false
+		))
+	) {
+		return {
+			capability: "local",
+			step: "sync wiki",
+			status: "skip",
+			message: "no fern/docs.yml yet; `holocron setup` provisions it, then run sync again",
+		};
+	}
 
 	try {
 		const repos = await discoverWikiRepos(org, token, input.fetch);
