@@ -82,6 +82,17 @@ function turboRef(ref: string, keys: ReadonlyMap<string, string>, entryName: str
 	return `${prefix}${[known, ...scope].reverse().join("#")}`;
 }
 
+/**
+ * Whether a registry default's `dependsOn` reference can be kept: a bare reference to another task of this package
+ * (`build`) only when the manifest lists that task. Turbo fails the whole run with `Could not find "<pkg>#build" in root
+ * turbo.json` for a reference to a task that has no entry, which a single-package repo that lists no `build` (a repo
+ * made from a template, #3026) hits on `test:unit`. A `^task` reference (upstream packages) is kept: it has nothing to
+ * find in a package with no workspace dependencies. A registry default has no other kind of reference.
+ */
+function ownTaskListed(ref: string, keys: ReadonlyMap<string, string>): boolean {
+	return ref.startsWith("^") || keys.has(ref);
+}
+
 /** What `turboConfig` needs to know about the repo besides its manifest. */
 export interface TurboConfigOptions {
 	/**
@@ -130,7 +141,9 @@ export function turboConfig(config: TasksConfig, options: TurboConfigOptions = {
 			const key = keys.get(id)!;
 			const turbo = {
 				...registered,
-				dependsOn: registered.dependsOn.map((ref) => turboRef(ref, keys, entry.name)),
+				dependsOn: registered.dependsOn
+					.filter((ref) => ownTaskListed(ref, keys))
+					.map((ref) => turboRef(ref, keys, entry.name)),
 			};
 
 			const extraEnv = validatedGlobList(entry.turbo?.passThroughEnv, entry.name, "passThroughEnv");

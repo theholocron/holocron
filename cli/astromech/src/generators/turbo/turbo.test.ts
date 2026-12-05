@@ -113,6 +113,14 @@ describe("turboConfig", () => {
 		expect(flat.tasks["test:unit"]!.dependsOn).toEqual(["build", "^build"]);
 	});
 
+	it("leaves out the own-package build a task waits on when the manifest lists no build (#3026)", () => {
+		const parsed = JSON.parse(turboConfig({ tasks: ["typecheck", "test:unit"] })!) as {
+			tasks: Record<string, { dependsOn: string[] }>;
+		};
+		expect(parsed.tasks["test:unit"]!.dependsOn).toEqual(["^build"]);
+		expect(parsed.tasks.typecheck!.dependsOn).toEqual(["^build"]);
+	});
+
 	it("spells a flat id in a dependsOn override like the entry, and leaves other references alone", () => {
 		const parse = (content: string | null) =>
 			(JSON.parse(content!) as { tasks: Record<string, { dependsOn: string[] }> }).tasks;
