@@ -1,3 +1,16 @@
+## [1.2.1](https://github.com/theholocron/holocron/compare/templates-v1.2.0...templates-v1.2.1) (2026-12-05)
+
+### Bug Fixes
+
+* **templates:** 🐛 fix the react template's review findings ([#3001](https://github.com/theholocron/holocron/issues/3001)) ([8c7e2db](https://github.com/theholocron/holocron/commit/8c7e2dbfc2fa9c9b4e8d9baf053c3549f1638876)), closes [#2984](https://github.com/theholocron/holocron/issues/2984) [#2985](https://github.com/theholocron/holocron/issues/2985) [#2986](https://github.com/theholocron/holocron/issues/2986) [#2988](https://github.com/theholocron/holocron/issues/2988), references [#2984](https://github.com/theholocron/holocron/issues/2984) [#2985](https://github.com/theholocron/holocron/issues/2985) [#2986](https://github.com/theholocron/holocron/issues/2986) [#2988](https://github.com/theholocron/holocron/issues/2988) [#2957](https://github.com/theholocron/holocron/issues/2957)
+* **templates:** 🐛 fix the review findings on the cli template's sample code ([#3002](https://github.com/theholocron/holocron/issues/3002)) ([6ddfc63](https://github.com/theholocron/holocron/commit/6ddfc632f6891902e5eff3a501e7f6fccd0ecaab)), closes [#2993](https://github.com/theholocron/holocron/issues/2993) [#2994](https://github.com/theholocron/holocron/issues/2994) [#2997](https://github.com/theholocron/holocron/issues/2997) [#2999](https://github.com/theholocron/holocron/issues/2999) [#3000](https://github.com/theholocron/holocron/issues/3000), references [#2956](https://github.com/theholocron/holocron/issues/2956)
+* **templates:** 🐛 fix the review findings on the nextjs template's sample code ([#3003](https://github.com/theholocron/holocron/issues/3003)) ([e26edd6](https://github.com/theholocron/holocron/commit/e26edd64f546ce9caa887baae32d25c2ecdeae58)), closes [#2992](https://github.com/theholocron/holocron/issues/2992) [#2995](https://github.com/theholocron/holocron/issues/2995) [#2996](https://github.com/theholocron/holocron/issues/2996) [#2998](https://github.com/theholocron/holocron/issues/2998), references [#2958](https://github.com/theholocron/holocron/issues/2958)
+* **templates:** 🐛 install the monorepo sample package as a dependency ([#2983](https://github.com/theholocron/holocron/issues/2983)) ([6e69c2a](https://github.com/theholocron/holocron/commit/6e69c2af3e74a1565732d046787550bbb7498b2e)), closes [#2982](https://github.com/theholocron/holocron/issues/2982), references [#2959](https://github.com/theholocron/holocron/issues/2959)
+
+### Chores
+
+* **templates:** 🔧 🔥 drop tool configs the CLI and Sentinel already supply ([#2977](https://github.com/theholocron/holocron/issues/2977)) ([7453a00](https://github.com/theholocron/holocron/commit/7453a007be0bb2acb7f684fccfcb2a07407fa55a)), closes [#2976](https://github.com/theholocron/holocron/issues/2976)
+
 ## [1.2.0](https://github.com/theholocron/holocron/compare/templates-v1.1.0...templates-v1.2.0) (2026-12-05)
 
 ### Features
