@@ -358,6 +358,17 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	// Detect template slug from cloned package.json
 	let templateSlug = `${input.type}-template`;
 	const pkgJsonPath = path.join(repoDir, "package.json");
+	// Read through `readFn`, as the rest of the scaffolding does, so what the template holds is what decides.
+	const canRead = (file: string): boolean => {
+		try {
+			readFn(file);
+			return true;
+		} catch {
+			return false;
+		}
+	};
+	const hasPackageJson = canRead(pkgJsonPath);
+	const hasJsonConfig = canRead(path.join(repoDir, "holocron.config.json"));
 	if (existsSync(pkgJsonPath)) {
 		try {
 			const pkg = JSON.parse(readFn(pkgJsonPath)) as { name?: string };
@@ -425,28 +436,34 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		// non-fatal — no tsconfig or no display field
 	}
 
-	// Generate and write holocron.config.ts
-	const configContent = generateHolocronConfig({
-		name: input.name,
-		type: input.type,
-		org,
-		description: input.description,
-		homepage: input.homepage,
-		vaultProvider: input.vaultProvider,
-		vaultProject: input.vaultProject,
-		vaultConfig: input.vaultConfig,
-		deploymentProvider: input.deploymentProvider,
-		agent: input.agent,
-		runtimeEnvironment: input.runtimeEnvironment,
-		protection: input.protection,
-		openSource: input.openSource,
-		usesExternalPackages: input.usesExternalPackages,
-		topics: input.topics,
-		skills: input.skills,
-	});
-	const configPath = path.join(repoDir, "holocron.config.ts");
-	writeFn(configPath, configContent);
-	print(`  Generated holocron.config.ts`);
+	// A template with its own `holocron.config.json` (one with no `package.json`, which cannot load the TypeScript
+	// format) keeps it: a `holocron.config.ts` next to it would be read first and replace its tasks and settings.
+	if (hasJsonConfig) {
+		print(`  Kept holocron.config.json`);
+	} else {
+		// Generate and write holocron.config.ts
+		const configContent = generateHolocronConfig({
+			name: input.name,
+			type: input.type,
+			org,
+			description: input.description,
+			homepage: input.homepage,
+			vaultProvider: input.vaultProvider,
+			vaultProject: input.vaultProject,
+			vaultConfig: input.vaultConfig,
+			deploymentProvider: input.deploymentProvider,
+			agent: input.agent,
+			runtimeEnvironment: input.runtimeEnvironment,
+			protection: input.protection,
+			openSource: input.openSource,
+			usesExternalPackages: input.usesExternalPackages,
+			topics: input.topics,
+			skills: input.skills,
+		});
+		const configPath = path.join(repoDir, "holocron.config.ts");
+		writeFn(configPath, configContent);
+		print(`  Generated holocron.config.ts`);
+	}
 
 	execFn("git", ["add", "-A"], { cwd: repoDir, stdio: "inherit" });
 	execFn("git", ["commit", "-s", "-m", `chore: bootstrap from ${templateSlug}`], {
@@ -457,17 +474,22 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	if (!input.noVerify) {
 		print("");
 		print("  Installing dependencies…");
-		try {
-			// The install runs the lifecycle scripts of every dependency: they get no credential variables.
-			execFn("pnpm", ["install"], { cwd: repoDir, stdio: "inherit", cleanEnv: true });
-		} catch (err) {
-			print(`  ✗ pnpm install failed — ${errorMessage(err)}`);
-			return {
-				status: "fail",
-				repoDir,
-				filesPatched,
-				message: "pnpm install failed; inspect output above",
-			};
+		if (!hasPackageJson) {
+			// A template with no package.json (`base`) has nothing for pnpm to install, and pnpm fails on it.
+			print("  No package.json: skipping pnpm install");
+		} else {
+			try {
+				// The install runs the lifecycle scripts of every dependency: they get no credential variables.
+				execFn("pnpm", ["install"], { cwd: repoDir, stdio: "inherit", cleanEnv: true });
+			} catch (err) {
+				print(`  ✗ pnpm install failed — ${errorMessage(err)}`);
+				return {
+					status: "fail",
+					repoDir,
+					filesPatched,
+					message: "pnpm install failed; inspect output above",
+				};
+			}
 		}
 
 		// Admin token: drives rulesets, repo settings, workflows, Pages.
