@@ -48,3 +48,11 @@ A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, 
 ## The monorepo type (#2936)
 
 `templates/monorepo` keeps the workspace layout: `packages/package-a` (a sample library with its own `tsconfig.json`, `tsdown.config.ts`, `vitest.config.ts` and tests) and the root scripts that call `turbo run`. `turbo.json` is not kept (`generateRepoFiles()` writes it, so `holocron sync` adds it), and `docs/` is a workspace package next to `packages/*` in the template's own `pnpm-workspace.yaml`. The config is `compose(withNode(), withTypecheck(), withDocs(), withWiki(), withMonorepo())`, `extraRequiredChecks` keeps `codecov/project/package-a`, and the old `alex` dependency is gone (the check is Sentinel's). `turbo` and `@codecov/rollup-plugin` are catalog entries. The nested packages are covered by the same root ignores as the rest of the template (`templates/*/**` matches any depth), and `describeTemplate("monorepo", ...)` checks the root `package.json` only, so the packages' own `@theholocron/*` entries are kept to `catalog:configs` by hand.
+
+**The template README** (#2968). The section that every `templates/<type>/README.md` carries between the
+`holocron:template-only` markers, right after the description, is the guide for someone who lands on the template repository:
+the one command (`pnpm dlx @theholocron/cli new repo <type> <name> ...`, public unless `--no-open-source`) and the by-hand
+steps after the "Use this template" button. The old block named `npx @theholocron/cli new <type> ...`, which is a v4
+command, under a "Getting Started" heading the org README rule forbids. `base` has no `package.json`, so its steps have no
+install and run the CLI with `pnpm dlx`. `template-readme.test.ts` reads every folder of `templates/` and requires the block,
+the exact command for the type, and that the pattern `new repo` strips it with leaves nothing of it behind.

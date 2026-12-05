@@ -50,7 +50,7 @@ This also makes `holocron probe generated check` the test of a template: generat
 
 ### One list of types
 
-`new repo` reads its types from one place. The eight repos are `base`, `node`, `cli`, `react`, `nextjs`, `monorepo`, `monorepo-react`, `monorepo-nextjs`; the two that nothing can create (`monorepo-react`, `monorepo-nextjs`) are archived (see Decisions).
+`new repo` reads its types from one place. The eight repos are `base`, `node`, `cli`, `react`, `nextjs`, `monorepo`, `monorepo-react`, `monorepo-nextjs`; all eight are kept and listed (decision 2 was revised on 2026-12-05: the maintainer keeps all eight, because other repositories and services use them).
 
 ### The templates are one release group
 
@@ -67,7 +67,7 @@ Decided 2026-12-04; each recommendation below was accepted. The template repos s
 1. **Where the templates live.** The groups `configs`, `clients`, `utils` and `observability` moved into this repo as folders. Options:
    - **A (recommended): a `templates/` folder in this repo**, one folder per type, published to the template repos by a sync (like `holocron sync github` does for `.github`). The template and the CLI that generates its files change in one pull request, and `probe generated check` can run against every template in CI.
    - **B: keep eight repos as the source** and add a scheduled check that opens a sync pull request in each. Less to move, but the drift problem stays and needs a watcher.
-2. **How many templates.** `monorepo-react` and `monorepo-nextjs` are a monorepo plus a framework. Options: keep both and list them in `new repo`; fold them into `monorepo` with a `--with react|nextjs` choice; or archive them (recommended, because no command reaches them and nobody has changed them since 2026-10-30).
+2. **How many templates.** `monorepo-react` and `monorepo-nextjs` are a monorepo plus a framework. Options: keep both and list them in `new repo`; fold them into `monorepo` with a `--with react|nextjs` choice; or archive them. **Revised 2026-12-05: keep both and list them in `new repo`**; the maintainer wants all eight templates, since other repositories and services use them (#2963, #2964). Under the layered-templates spec (#2946) they become layers over `monorepo`.
 3. **Which CLI line a new repo starts on.** The v5 alpha, or the last stable. (Recommended: whatever `main` publishes as `latest` at the time, so a template never asks a person for an alpha.)
 4. **`base-template`'s release tool.** release-please there, semantic-release everywhere else. Recommended: semantic-release, so one convention.
 5. **One version line or one per template.** Recommended: one (`templates-v*`), like the other groups. Eight lines would let `node` stay still while `react` moves, at the cost of eight tag families and eight release configs.
@@ -104,7 +104,6 @@ Proved so far: only what the tests cover with fakes (the plan, the rows, idempot
 
 - A repo made while step 2 is half done gets callers from one CLI version and files from another. Mitigation: `new repo` runs the sync with the CLI it was started from, and step 3 proves it before the rest.
 - `sync` needs tokens a new contributor may not hold. Mitigation: `new repo` prints the one command to run if the sync is skipped and does not fail the creation.
-- Archiving a template breaks anyone who made a repo from it and expects to pull updates. GitHub templates do not push updates, so nothing is lost; the archive note names the replacement.
 
 ## Not in scope
 
