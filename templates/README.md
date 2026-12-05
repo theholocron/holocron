@@ -8,7 +8,7 @@ A release tags `templates-v1.x.y` and moves the major tag `templates-v1`, from `
 [the template repos spec](../docs/wiki/specifications/tech-template-repos.spec.md) and
 [`AGENTS.md`](../AGENTS.md).
 
-The template content is added one type per pull request (epic #2906). So far: `node/`, `base/`, `cli/`, `react/`, `nextjs/`, `monorepo/` and `monorepo-react/`.
+The template content is added one type per pull request (epic #2906). So far: `node/`, `base/`, `cli/`, `react/`, `nextjs/`, `monorepo/`, `monorepo-react/` and `monorepo-nextjs/`.
 
 ## How a template is shaped
 
