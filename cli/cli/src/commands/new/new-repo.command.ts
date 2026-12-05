@@ -15,6 +15,13 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 	builder: newRepoArgs,
 	handler: async (argv) => {
 		try {
+			// Whether the repo is public is never guessed: a flag, or a person at a terminal who is asked. Checked first, so a
+			// run that cannot be asked stops before it touches anything, a dry run included.
+			if (argv["open-source"] === undefined && process.stdin.isTTY !== true) {
+				reportError("new: say whether the repo is public: pass --open-source or --no-open-source");
+				process.exitCode = 1;
+				return;
+			}
 			const tokens = tokenContext(argv.token);
 			if (!tokens) return;
 			const adminToken = tokens.cliTokens?.["github"] ?? tokens.cliToken;
@@ -55,7 +62,7 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 				agent: (agent as "claude" | "none") ?? "claude",
 				runtimeEnvironment: (runtimeEnvironment as "node" | "browser" | "universal" | "none") ?? "node",
 				protection: protection ?? "strict",
-				openSource: openSource ?? true,
+				openSource,
 				usesExternalPackages: usesExternalPackages ?? true,
 				topics,
 				skills,

@@ -50,7 +50,8 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 		})
 		.option("open-source", {
 			type: "boolean",
-			describe: "Whether the repo is open source (default: true)",
+			describe:
+				"Make the repo public (--open-source) or private (--no-open-source); required, asked on a terminal",
 		})
 		.option("uses-external-packages", {
 			type: "boolean",

@@ -51,7 +51,7 @@ A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, 
 
 **The template README** (#2968). The section that every `templates/<type>/README.md` carries between the
 `holocron:template-only` markers, right after the description, is the guide for someone who lands on the template repository:
-the one command (`pnpm dlx @theholocron/cli new repo <type> <name> ...`, public unless `--no-open-source`) and the by-hand
+the one command (`pnpm dlx @theholocron/cli new repo <type> <name> ...`, with `--open-source` or `--no-open-source` required) and the by-hand
 steps after the "Use this template" button. The old block named `npx @theholocron/cli new <type> ...`, which is a v4
 command, under a "Getting Started" heading the org README rule forbids. `base` has no `package.json`, so its steps have no
 install and run the CLI with `pnpm dlx`. `template-readme.test.ts` reads every folder of `templates/` and requires the block,

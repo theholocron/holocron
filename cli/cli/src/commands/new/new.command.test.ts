@@ -74,6 +74,15 @@ beforeEach(() => {
 });
 afterEach(() => void (process.exitCode = undefined));
 
+// A person at a terminal, unless a test says otherwise.
+const stdinTTY = process.stdin.isTTY;
+beforeEach(() => {
+	process.stdin.isTTY = true;
+});
+afterEach(() => {
+	process.stdin.isTTY = stdinTTY;
+});
+
 describe("new repo", () => {
 	it("scaffolds the repo from the answers, with the admin token, the org and the flags", async () => {
 		await go(["repo", "node", "lib", "--org", "acme", "--dry-run", "--no-verify"]);
@@ -125,10 +134,27 @@ describe("new repo", () => {
 			agent: "claude",
 			runtimeEnvironment: "node",
 			protection: "strict",
-			openSource: true,
 			usesExternalPackages: true,
 			noVerify: false,
 		});
+	});
+
+	it("with no terminal and neither flag, exits 1 naming both flags, before anything is asked or made, dry run included", async () => {
+		process.stdin.isTTY = false;
+		await go(["repo", "node", "lib", "--dry-run"]);
+		expect(reportError).toHaveBeenCalledWith(expect.stringContaining("--open-source or --no-open-source"));
+		expect(process.exitCode).toBe(1);
+		expect(tokenContext).not.toHaveBeenCalled();
+		expect(ask).not.toHaveBeenCalled();
+		expect(runNew).not.toHaveBeenCalled();
+	});
+
+	it("with no terminal, an explicit flag is enough, either way", async () => {
+		process.stdin.isTTY = false;
+		await go(["repo", "node", "lib", "--open-source"]);
+		await go(["repo", "node", "lib", "--no-open-source"]);
+		expect(runNew).toHaveBeenCalledTimes(2);
+		expect(process.exitCode).toBeUndefined();
 	});
 
 	it("says a template type and a name are required, and exits 1", async () => {
