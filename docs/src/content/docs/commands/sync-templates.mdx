@@ -37,6 +37,8 @@ Not verified live: a run against the real template repos.
 
 On a maintainer's machine `holocron sync templates --yes` needs no token on the command line. When no `--token` is given and the run is not CI, the command finds `HOLOCRON_TEMPLATES_TOKEN` the way the CLI finds its other values: the process environment, the repository's `.env`, then the Environments this machine reads, `<org/repo> - local` and then `- dev`. Put the PAT in your `local` Environment (a person's own token, never synced; `ci` holds the workflow's copy, and the `agent` layer must not hold it). The value stays in memory: it is never printed, written or put in an argument. Nothing found is a warning (`--log warn` shows it) and the command goes on to the usual chain (`--token`, the environment, the keyring), so it never fails for this alone. A CI run keeps using the workflow's mapping above.
 
+With more than one 1Password account signed in, `op` cannot pick one for the Environment read, and the warning then names the 1Password error. Set `OP_ACCOUNT` for the command (`OP_ACCOUNT=<account> holocron sync templates --dry-run`, or per directory with a tool such as `direnv`), or put `HOLOCRON_TEMPLATES_TOKEN` in the repository's git-ignored `.env`, which is read first and skips 1Password. A token in `.env` is plain text on disk: keep the file mode 600.
+
 ```sh
 holocron sync templates --dry-run   # read the eight repositories, write nothing
 holocron sync templates --yes       # publish and tag
