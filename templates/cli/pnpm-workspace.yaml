@@ -3,6 +3,7 @@ packages:
 
 # Shared dep versions for this repo.
 catalog:
+  "@astrojs/react": ^7.1.9
   "@astrojs/starlight": ^0.42.7
   "@commitlint/cli": ^21.2.1
   "@eslint/js": ^10.0.1

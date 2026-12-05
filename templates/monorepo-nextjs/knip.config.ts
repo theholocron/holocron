@@ -14,8 +14,7 @@ const config: KnipConfig = {
 			project: ["src/**/*.ts"],
 		},
 		"apps/*": {
-			// vitest.setup.ts referenced via setupFiles string in vitest.config — not a static import
-			entry: ["src/index.ts", "vitest.setup.ts", ".storybook/decorators.tsx", "app/msw/node.ts"],
+			entry: ["src/index.ts", ".storybook/decorators.tsx", "app/msw/node.ts"],
 			project: ["src/**/*.{ts,tsx,mdx}", "app/**/*.{ts,tsx}", "page/**/*.{ts,tsx}", "*.{ts,cjs}"],
 		},
 		"packages/*": {
@@ -26,8 +25,6 @@ const config: KnipConfig = {
 		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
 		"@theholocron/commitlint-config",
 		"@commitlint/cli",
-		// registered as an Astro integration by @theholocron/astro-config — not a direct import
-		"@astrojs/react",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import
@@ -39,7 +36,6 @@ const config: KnipConfig = {
 		// skills referenced as strings in holocron.config.ts
 		"@theholocron/skills",
 		// config packages loaded via config file resolution — not static imports
-		"@theholocron/eslint-config",
 		"@theholocron/lighthouse-config",
 		"@theholocron/prettier-config",
 		"@theholocron/storybook-config",
@@ -48,9 +44,10 @@ const config: KnipConfig = {
 		// binary tools — invoked via CLI or hooks, not module imports
 		"chromatic",
 		"playwright",
-		"prettier",
 		"sort-package-json",
 	],
+	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
 	ignoreExportsUsedInFile: true,
 };
 

@@ -8,7 +8,7 @@ export interface TemplateShapeOptions {
 	required?: string[];
 	/** Paths `generateRepoFiles()` merges into rather than adds, besides `AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore` and `.claude/settings.json` (default none). */
 	merged?: string[];
-	/** Paths that must not exist besides the lockfile, changelog, git directory, `.github`, `.husky`, `codecov.yml` and `fern` (default none). */
+	/** Paths that must not exist besides the lockfile, changelog, git directory, `.github`, `.husky`, and `codecov.yml` (default none; `fern/` is kept exactly when the config declares a wiki). */
 	absent?: string[];
 	/** The template repository's name, which `new repo` renames (default `<type>-template`). */
 	slug?: string;

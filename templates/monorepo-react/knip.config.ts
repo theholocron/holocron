@@ -7,7 +7,8 @@ const config: KnipConfig = {
 			entry: ["holocron.config.ts"],
 			project: ["*.ts", "*.cjs"],
 			// standalone tool configs — not imported by project code
-			ignoreFiles: ["lighthouse.config.cjs"],
+			// (devmoji.config.cjs is written by holocron sync and read by the commit hook)
+			ignoreFiles: ["devmoji.config.cjs", "lighthouse.config.cjs"],
 			// astro.config.ts is the docs build config, not an Astro workspace — disable plugin
 			astro: false,
 		},
@@ -18,26 +19,18 @@ const config: KnipConfig = {
 		},
 		"packages/*": {
 			// src/index.ts, vite.config.ts, vitest.config.ts, eslint.config.ts auto-detected by Knip plugins
-			project: ["src/**/*.{ts,tsx}", "*.ts"],
+			project: ["src/**/*.{ts,tsx,mdx}", "*.ts"],
 			ignoreDependencies: [
-				// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
+				// the package's prettier config is named by its `prettier` key, which Knip does not follow
 				"@theholocron/prettier-config",
-				"@theholocron/commitlint-config",
-				"@commitlint/cli",
-				"prettier",
-				// run by CI (`chromatic` binary) and by the Vitest browser provider, not imported
+				// run by CI (`chromatic` binary), not imported
 				"chromatic",
-				"@vitest/browser",
-				"@vitest/browser-playwright",
-				"@vitest/coverage-v8",
-				"jsdom",
-				"playwright",
 			],
 		},
 	},
 	ignoreDependencies: [
-		// registered as an Astro integration by @theholocron/astro-config — not a direct import
-		"@astrojs/react",
+		// tool configs are not files here: the CLI falls back to the shared package (holocron run), which must stay installed
+		"@commitlint/cli",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import
@@ -49,13 +42,12 @@ const config: KnipConfig = {
 		"@theholocron/skills",
 		// config packages loaded via config file resolution — not static imports
 		"@theholocron/commitlint-config",
-		"@theholocron/eslint-config",
 		"@theholocron/lighthouse-config",
-		"@theholocron/prettier-config",
 		// binary tools — invoked via CLI or hooks, not module imports
-		"prettier",
 		"sort-package-json",
 	],
+	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
 	ignoreExportsUsedInFile: true,
 };
 

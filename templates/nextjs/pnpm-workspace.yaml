@@ -3,6 +3,7 @@ packages:
 
 # Shared dep versions for this repo.
 catalog:
+  "@astrojs/react": ^7.1.9
   "@astrojs/starlight": ^0.41.10
   "@chromatic-com/storybook": ^5.3.0
   "@codecov/nextjs-webpack-plugin": ^2.0.1

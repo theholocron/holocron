@@ -87,7 +87,6 @@ catalogs:
     "@storybook/addon-designs": ^11.1.4
     "@storybook/addon-links": ^10.5.10
     "@storybook/nextjs-vite": ^10.5.10
-    "@storybook/react": ^10.5.10
     stylelint: ^17.14.1
     "@theholocron/storybook-config": ^9.0.0
     "@theholocron/stylelint-config": ^9.0.0

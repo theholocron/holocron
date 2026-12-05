@@ -24,8 +24,8 @@ A template is source plus a config. Each `templates/<type>/` folder keeps only w
   `.gitattributes`, `.npmrc`, `.node-version` and `.devcontainer/`.
 
 It keeps no file that `holocron sync` or `holocron setup` writes: no thin-caller workflows, `turbo.json`,
-`codecov.yml`, dependabot file, `CODEOWNERS`, git hooks, `.editorconfig`, linter configs for YAML and the editor, the
-Fern wiki config, or the org `AGENTS.md` block. It has no lockfile, `CHANGELOG.md` or `.git`.
+`codecov.yml`, dependabot file, `CODEOWNERS`, git hooks, `.editorconfig`, linter configs for YAML and the editor,
+or the org `AGENTS.md` block. It has no lockfile, `CHANGELOG.md` or `.git`. It does keep `fern/` (`docs.yml` and `fern.config.json`) when its config declares a wiki, so a new repository has one from the start.
 
 A template pins no `@theholocron/*` version of its own: the dependencies are `catalog:`, `catalog:configs` or
 `catalog:holocron` entries, and the versions are in the template's own `pnpm-workspace.yaml`.

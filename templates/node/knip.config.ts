@@ -21,8 +21,6 @@ const config: KnipConfig = {
 		"@theholocron/tsdown-config",
 		// commitlint "extends" names it as a string, which Knip does not follow
 		"@theholocron/commitlint-config",
-		// run by .husky/pre-commit (generated, and off until hooks are enabled), so nothing here imports it
-		"lint-staged",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
 		// loaded at runtime by the holocron plugin system — not a static import

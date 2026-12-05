@@ -11,7 +11,21 @@
 
 ## What it must not keep
 
-Whatever `generateRepoFiles()` returns as a file the template does not already merge into (`AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore` and `.claude/settings.json` are merged, not added): the thin-caller workflows, `turbo.json`, `codecov.yml`, `.github/dependabot.yml`, `.github/labeler.yml`, `.yamllint.yml`, `.yamlignore`, `.editorconfig`, `.editorconfig-checker.json`, `devmoji.config.cjs` and `.husky/*`. Also not kept: files `setup` writes through the provider (`CODEOWNERS`, `.github/dco.yml`, `.github/config.yml`), the Fern wiki config (`fern/`, written by `sync wiki`), the obsolete `.alexrc.json` and `.alexignore`, a lockfile, `CHANGELOG.md` and `.git`.
+Whatever `generateRepoFiles()` returns as a file the template does not already merge into (`AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore` and `.claude/settings.json` are merged, not added): the thin-caller workflows, `turbo.json`, `codecov.yml`, `.github/dependabot.yml`, `.github/labeler.yml`, `.yamllint.yml`, `.yamlignore`, `.editorconfig`, `.editorconfig-checker.json`, `devmoji.config.cjs` and `.husky/*`. Also not kept: files `setup` writes through the provider (`CODEOWNERS`, `.github/dco.yml`, `.github/config.yml`), the obsolete `.alexrc.json` and `.alexignore`, a lockfile, `CHANGELOG.md` and `.git`.
+
+## The wiki scaffolding (#3024)
+
+Wikis are available for every repo made from a template, so each template whose config declares a wiki (all but `base`) ships `fern/docs.yml` and `fern/fern.config.json`: what `holocron setup`'s wiki step would write for the repository, named after the template (`holocron.docs.buildwithfern.com/<type>-template`, `wiki.theholocron.dev/<type>-template`, `edit-this-page` on `<type>-template`), so `new repo`'s rename of the slug makes it the new repository's own. The navigation points at the three `docs/wiki/*/README.md` seeds. Without it `sync wiki` failed and `publish-wiki` had no directory. `describeTemplate()` checks it for any type whose config declares a wiki (the instance, domain and `edit-this-page` carry the slug, the Fern organization matches `providers.wiki`, every page the navigation names exists) and checks that `base` has none. Each template README has a `## Wiki` section.
+
+## What a new repo needs beyond the generated files (#3026)
+
+The live proof of `new repo` found these, and they are fixed at their root:
+
+- **`scan:secrets`**: the gitleaks linter passes no `--config`, so a repo with no `.gitleaks.toml` scans with the default rules (#3013); the template ships none.
+- **`test:unit` and `build`**: `turboConfig()` leaves out the own-package `build` a task's registry default waits on when the manifest lists no `build` task (a single-package repo from a template lists none), because turbo fails the run on a reference to a task with no entry. `^build` is kept.
+- **`deploy-docs`**: the `docs/package.json` of every template has the `build-docs` script the reusable runs, and `@astrojs/react` is a dev dependency (`@theholocron/astro-config` registers it as an integration and pnpm does not hoist a peer to the root, so the docs build failed to resolve it).
+- **`lint:unused`** (knip): each template's `knip.config.ts` lists the system-path tools `holocron run` calls (`ignoreBinaries`) and no ignore that knip reports as no longer needed; `describeTemplate()` does not run knip, so re-check with `pnpm exec knip` in a copy after `holocron sync` when a template's dependencies change.
+- Not a template issue: GitHub code scanning's "Advanced Security must be enabled" is a setting of a private repository.
 
 ## Versions
 
@@ -39,7 +53,7 @@ A template is not a workspace package (`pnpm-workspace.yaml` lists `templates`, 
 
 ## The react type (#2936)
 
-`templates/react` is `node`'s shape plus the React specifics (`app/`, `src/`, `public/`, `index.html`, the Vite, Storybook, Cypress, Chromatic, Lighthouse and Stylelint configs). Its `holocron.config.ts` composes `withNode()`, `withTypecheck()`, `withReact({ test })` (the `run-user-flow` and `run-chromatic` overrides stay), `withDocs()`, a small inline capability that adds the Storybook to the `deploy-docs` task, and `withWiki()`; the old `deploy` and `sync` tasks became `deploy-docs` and `sync-repo`, and `@theholocron/holocron-config` is gone. The lockfile, the generated workflows, hooks and editor files, `fern/` and the unused `Configure.mdx.bak` are not kept. `lint` is now `eslint . && stylelint "**/*.css"` in place of the super-linter container, which the Sentinel and Actions checks replace. The test is one `describeTemplate("react", ...)` call.
+`templates/react` is `node`'s shape plus the React specifics (`app/`, `src/`, `public/`, `index.html`, the Vite, Storybook, Cypress, Chromatic, Lighthouse and Stylelint configs). Its `holocron.config.ts` composes `withNode()`, `withTypecheck()`, `withReact({ test })` (the `run-user-flow` and `run-chromatic` overrides stay), `withDocs()`, a small inline capability that adds the Storybook to the `deploy-docs` task, and `withWiki()`; the old `deploy` and `sync` tasks became `deploy-docs` and `sync-repo`, and `@theholocron/holocron-config` is gone. The lockfile, the generated workflows, hooks and editor files, the unused `Configure.mdx.bak` are not kept. `lint` is now `eslint . && stylelint "**/*.css"` in place of the super-linter container, which the Sentinel and Actions checks replace. The test is one `describeTemplate("react", ...)` call.
 
 ## The `nextjs` type (#2936)
 

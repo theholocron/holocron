@@ -35,7 +35,7 @@ interface TaskShape {
 }
 
 /** Paths no template keeps, whatever its type. */
-const NEVER = ["pnpm-lock.yaml", "CHANGELOG.md", ".git", ".github", ".husky", "codecov.yml", "fern"];
+const NEVER = ["pnpm-lock.yaml", "CHANGELOG.md", ".git", ".github", ".husky", "codecov.yml"];
 
 /** This package (`@theholocron/cli`), built: what a template's `holocron.config.ts` imports. */
 const CLI = resolve(fileURLToPath(new URL("../../../../..", import.meta.url)));
@@ -161,6 +161,34 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			}
 		});
 
+		it("ships the wiki scaffolding when its config declares a wiki, and none when it does not (#3024)", async () => {
+			const loaded = await loadConfig(copy);
+			const wiki = loaded.resolved.providers.wiki;
+			if (wiki === undefined) {
+				expect(existsSync(join(template, "fern"))).toBe(false);
+				return;
+			}
+			const { domain, fernOrg } = (wiki as { tuple: { options: unknown } }).tuple.options as {
+				domain: string;
+				fernOrg: string;
+			};
+			const docs = readFileSync(join(template, "fern", "docs.yml"), "utf8");
+			const fernConfig = JSON.parse(readFileSync(join(template, "fern", "fern.config.json"), "utf8")) as {
+				organization: string;
+				version: string;
+			};
+			// What `setup` would write for this repository, named after the template so `new repo` renames it.
+			expect(docs).toContain(`url: ${fernOrg}.docs.buildwithfern.com/${shape.slug}\n`);
+			expect(docs).toContain(`custom-domain: ${domain}/${shape.slug}\n`);
+			expect(docs).toContain(`repo: ${shape.slug}\n`);
+			expect(fernConfig.organization).toBe(fernOrg);
+			expect(fernConfig.version).toMatch(/^\d+\.\d+\.\d+$/);
+			// Every page the navigation names is a file the template keeps.
+			const pages = [...docs.matchAll(/^\s+path: (\S+)$/gm)].map((match) => match[1]);
+			expect(pages.length).toBeGreaterThan(0);
+			for (const page of pages) expect(existsSync(join(template, "fern", page)), page).toBe(true);
+		});
+
 		it("pins no version of the CLI or a plugin of its own", () => {
 			if (!shape.packageJson) return;
 			const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8")) as {
@@ -214,6 +242,11 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			expect(readFileSync(join(dir, "AGENTS.md"), "utf8")).toContain("My library description");
 			expect(readFileSync(join(dir, configFile), "utf8")).toContain("My library description");
 			expect(lstatSync(join(dir, "CLAUDE.md")).isSymbolicLink()).toBe(true);
+			if (existsSync(join(template, "fern"))) {
+				const docs = readFileSync(join(dir, "fern", "docs.yml"), "utf8");
+				expect(docs).toContain("/my-library\n");
+				expect(docs).not.toContain(shape.slug);
+			}
 			expect(calls).toContainEqual(["git", "commit", "-s", "-m", `chore: bootstrap from ${shape.slug}`]);
 		});
 	});
