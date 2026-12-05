@@ -155,15 +155,9 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			const packages = readWorkspacePackages(copy).map((pkg) => pkg.path ?? `${pkg.dir}/${pkg.slug}`);
 			for (const location of [".", ...packages]) {
 				const file = join(copy, location, "package.json");
-				const scripts = (JSON.parse(readFileSync(file, "utf8")) as { scripts?: Record<string, string> })
-					.scripts;
-				const failing = checkPackageScripts(scripts ?? {}, location === "." ? "root" : "package").filter(
-					(problem) => problem.level === "fail"
-				);
-				expect(
-					failing.map((problem) => problem.message),
-					location
-				).toEqual([]);
+				const { scripts } = JSON.parse(readFileSync(file, "utf8")) as { scripts: Record<string, string> };
+				const problems = checkPackageScripts(scripts, location === "." ? "root" : "package");
+				expect(problems, location).not.toContainEqual(expect.objectContaining({ level: "fail" }));
 			}
 		});
 
