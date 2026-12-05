@@ -21,6 +21,7 @@ export const newRepoEntry: MenuEntry = {
 		"verify",
 		// `new repo` declares its own `--org` (the organization to create in); the command asks for it on a terminal.
 		"org",
+		"scope",
 	],
 	supportsDryRun: true,
 };

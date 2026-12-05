@@ -27,3 +27,15 @@ tokens they need (#2951, found in the review of #2939).
 (pnpm fails on a directory with no manifest), and with a `holocron.config.json` it prints `Kept holocron.config.json` and
 writes no `holocron.config.ts` (the loader reads the TypeScript file first, so one next to the JSON would replace its tasks
 and settings). Every other template still gets the generated `holocron.config.ts`.
+
+**The template's packages move to the new scope** (#2991). The slug rename already turned `@theholocron/<slug>` into
+`@<org>/<name>`, but a sample package with a name of its own (`@theholocron/package-a`, `-b` in the monorepo templates)
+kept the template's scope. `runNew()` now lists the `name` of every `package.json` in the clone that is in the templates'
+scope (`collectPackageNames()`, `commands/rename-scope/`) and puts one pair per name in front of the slug pairs
+(`scopeVariants()`: a name that starts with the slug takes the new repo's name, any other keeps its own and takes only the
+scope; longest first), so dependencies on siblings, `--filter` in scripts, imports, tsconfig paths and docs follow in one
+pass. A name that is not a package of the template (`@theholocron/eslint-config`) is not listed and stays. The scope is
+`--scope` (`resolveScope()`, with or without the `@`, a `ScopeError` for one npm would refuse, before `gh repo create`),
+else the org; GitHub URLs keep using the org. The call site in `new.ts` is the `resolveScope()` line after `preflight()`
+and the `variants.unshift(...scopeVariants(...))` call. `templates/rename-templates.test.ts` renames a copy of every real
+`templates/*` folder and fails on any remaining package name or `<type>-template`.

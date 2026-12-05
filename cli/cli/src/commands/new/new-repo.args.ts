@@ -69,6 +69,10 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 			default: DEFAULT_ORG,
 			describe: "GitHub org that owns the template and will own the new repo",
 		})
+		.option("scope", {
+			type: "string",
+			describe: "npm scope for the packages the template ships (default: the org, so @<org>/<name>)",
+		})
 		.option("verify", {
 			type: "boolean",
 			default: true,

@@ -4,20 +4,25 @@ description: Scaffold a new repository from a GitHub template.
 ---
 
 ```bash
-holocron new repo [type] [name] [--description <text>] [--org <org>] [--no-verify]
+holocron new repo [type] [name] [--description <text>] [--org <org>] [--scope <scope>] [--no-verify]
 ```
 
 Creates a new GitHub repository from a `theholocron/<type>-template` template renames the template's name everywhere, and runs `pnpm install` in the cloned result. The install runs with the credential variables (`GITHUB_TOKEN`, `GH_TOKEN`, `HOLOCRON_*_TOKEN` and the like) removed from its environment, because it runs the lifecycle scripts of every dependency; the tokens go only to `sync` and `setup`. A template with no `package.json` (`base`) skips the install, since there is nothing for pnpm to install, and a template that has its own `holocron.config.json` keeps it: `new repo` writes no `holocron.config.ts` next to it. Then it runs `holocron sync` there, with the same CLI that is running `new repo` (not whatever `holocron` is first on `PATH`), so the new repo gets its workflow callers at `holocron@ci-v1`, the org block of `AGENTS.md` and the other generated files. It then runs `holocron setup`. If `type` or `name` are omitted, the CLI prompts interactively.
 
 ## Arguments and options
 
-| Argument / Option | Default                 | Description                                                 |
-| ----------------- | ----------------------- | ----------------------------------------------------------- |
-| `[type]`          | _(prompted)_            | Template type — maps to `theholocron/<type>-template`       |
-| `[name]`          | _(prompted)_            | New repo name in kebab-case                                 |
-| `--description`   | _(prompted, skippable)_ | Short description replacing `<description>` placeholders    |
-| `--org`           | `theholocron`           | GitHub org that owns the template and will own the new repo |
-| `--no-verify`     | `false`                 | Skip `pnpm install`, `holocron sync` and `holocron setup`   |
+| Argument / Option | Default                 | Description                                                           |
+| ----------------- | ----------------------- | --------------------------------------------------------------------- |
+| `[type]`          | _(prompted)_            | Template type — maps to `theholocron/<type>-template`                 |
+| `[name]`          | _(prompted)_            | New repo name in kebab-case                                           |
+| `--description`   | _(prompted, skippable)_ | Short description replacing `<description>` placeholders              |
+| `--org`           | `theholocron`           | GitHub org that owns the template and will own the new repo           |
+| `--scope`         | the org                 | npm scope of the packages the template ships, with or without the `@` |
+| `--no-verify`     | `false`                 | Skip `pnpm install`, `holocron sync` and `holocron setup`             |
+
+## Package names and scope
+
+The rename moves every package the template ships, not only the repo name. A package whose name starts with the template's (`@theholocron/monorepo-template`, `@theholocron/monorepo-template-site`) becomes `@<scope>/<name>` and `@<scope>/<name>-site`; a sample package with a name of its own (`@theholocron/package-a`, `@theholocron/package-b`) keeps its name and takes the scope (`@<scope>/package-a`). It happens in every file, so the `dependencies` on a sibling workspace package, `--filter` in scripts, imports, `tsconfig` paths, tool configs, docs and READMEs follow. The scope is the org (`--org`), so `--org acme` gives `@acme/<name>`; `--scope widgets` (or `--scope @widgets`) chooses another, and the GitHub URLs still use the org. A dependency on a package of ours that the template does not ship (`@theholocron/eslint-config`, `@theholocron/cli`) stays. A scope npm would refuse is an error before anything is created. `--dry-run` prints the scope.
 
 ## Available template types
 

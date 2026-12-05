@@ -156,6 +156,29 @@ describe("runNew — dry-run", () => {
 		expect(lines.some((l) => l.includes("A cool tool"))).toBe(true);
 	});
 
+	it("says which scope the template's packages move to", async () => {
+		const lines: string[] = [];
+		await runNew({ ...BASE, org: "acme", dryRun: true, exec: () => {}, print: (l) => lines.push(l) });
+		await runNew({
+			...BASE,
+			org: "acme",
+			scope: "@widgets",
+			dryRun: true,
+			exec: () => {},
+			print: (l) => lines.push(l),
+		});
+		expect(lines).toContain("  Would move the template's packages from @theholocron/ to @acme/");
+		expect(lines).toContain("  Would move the template's packages from @theholocron/ to @widgets/");
+	});
+
+	it("refuses a scope npm would refuse before it creates anything", async () => {
+		const { exec, calls } = makeExec();
+		await expect(runNew({ ...BASE, scope: "Not A Scope", exec, print: () => {} })).rejects.toThrow(
+			/not an npm scope/
+		);
+		expect(calls).toHaveLength(0);
+	});
+
 	it("prints runtime_environment replacement in dry-run when provided", async () => {
 		const lines: string[] = [];
 		await runNew({
@@ -274,6 +297,44 @@ describe("runNew — happy path", () => {
 		expect(written["/workspace/my-tool/README.md"]).toContain("my-tool");
 		expect(written["/workspace/my-tool/README.md"]).not.toContain("cli-template");
 		expect(written["/workspace/my-tool/package.json"]).toContain("My cool tool");
+	});
+
+	it("moves the template's own packages to the scope and keeps the dependencies on ours", async () => {
+		const { exec } = makeExec();
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/package.json": {
+				content: JSON.stringify({
+					name: "@theholocron/monorepo-template",
+					scripts: { x: "turbo --filter=@theholocron/package-a" },
+				}),
+			},
+			"/workspace/my-tool/packages/a/package.json": {
+				content: JSON.stringify({
+					name: "@theholocron/package-a",
+					devDependencies: { "@theholocron/eslint-config": "catalog:" },
+				}),
+			},
+			"/workspace/my-tool/README.md": {
+				content: "https://github.com/theholocron/monorepo-template and @theholocron/package-a",
+			},
+		});
+		await runNew({
+			...BASE,
+			type: "monorepo",
+			scope: "widgets",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		expect(written["/workspace/my-tool/package.json"]).toContain("@widgets/my-tool");
+		expect(written["/workspace/my-tool/package.json"]).toContain("--filter=@widgets/package-a");
+		expect(written["/workspace/my-tool/packages/a/package.json"]).toContain('"@widgets/package-a"');
+		expect(written["/workspace/my-tool/packages/a/package.json"]).toContain("@theholocron/eslint-config");
+		expect(written["/workspace/my-tool/README.md"]).toBe(
+			"https://github.com/theholocron/my-tool and @widgets/package-a"
+		);
 	});
 
 	it("detects template slug from cloned package.json", async () => {

@@ -29,6 +29,7 @@ import { stringifyJson } from "@theholocron/json-utils";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
+import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
 import { defaultExec } from "./default-exec/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
 
@@ -302,6 +303,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const self = input.selfCommand ?? [process.execPath, process.argv[1]];
 
 	preflight();
+	const scope = resolveScope(input.scope, org);
 
 	const templateRepo = `${org}/${input.type}-template`;
 	const newRepo = `${org}/${input.name}`;
@@ -312,6 +314,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print(`  Would create ${newRepo} from template ${templateRepo}`);
 		print(`  Would clone to ${repoDir}`);
 		print(`  Would patch all casing variants of "${input.type}-template" → "${input.name}"`);
+		print(`  Would move the template's packages from @${DEFAULT_ORG}/ to @${scope}/`);
 		if (input.description) print(`  Would replace <description> → "${input.description}"`);
 		if (input.homepage) print(`  Would replace <homepage> → "${input.homepage}"`);
 		if (input.runtimeEnvironment) print(`  Would replace <runtime_environment> → "${input.runtimeEnvironment}"`);
@@ -389,6 +392,22 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	// priority — e.g. "@theholocron/node-template" becomes "@<org>/<name>"
 	// rather than "@theholocron/<name>". The templates are owned by the default org whatever org the new repo goes to.
 	variants.unshift([`${DEFAULT_ORG}/${templateSlug}`, `${org}/${input.name}`]);
+	// The packages the template ships (`@theholocron/package-a`, `...-template-site`) take the new scope; a dependency
+	// on a package of ours (`@theholocron/eslint-config`) is not one of them and stays. They come before the pair above.
+	variants.unshift(
+		...scopeVariants({
+			packageNames: collectPackageNames({
+				dir: repoDir,
+				walkFiles: walkFn,
+				readFile: readFn,
+				templateScope: DEFAULT_ORG,
+			}),
+			templateSlug,
+			name: input.name,
+			scope,
+			templateScope: DEFAULT_ORG,
+		})
+	);
 	const filesPatched = patchFiles(
 		repoDir,
 		variants,

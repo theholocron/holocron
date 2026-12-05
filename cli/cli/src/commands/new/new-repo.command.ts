@@ -2,6 +2,7 @@ import type { CommandModule } from "yargs";
 
 import { reportError } from "../../observability/logger/index.js";
 import { type GlobalArgs } from "../global-args/index.js";
+import { ScopeError } from "../rename-scope/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { NewError, runNew } from "./index.js";
 import { type NewRepoArgs, newRepoArgs } from "./new-repo.args.js";
@@ -60,6 +61,7 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 				skills,
 				isTemplate,
 				org: argv.org,
+				scope: argv.scope,
 				token: adminToken,
 				dryRun: argv.dryRun,
 				noVerify: !argv.verify,
@@ -67,7 +69,7 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 			});
 			if (report.status === "fail") process.exitCode = 1;
 		} catch (err) {
-			if (err instanceof NewError) {
+			if (err instanceof NewError || err instanceof ScopeError) {
 				reportError(`new: ${err.message}`);
 				process.exitCode = 1;
 				return;
