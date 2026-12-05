@@ -7,7 +7,7 @@ description: Scaffold a new repository from a GitHub template.
 holocron new repo [type] [name] [--description <text>] [--org <org>] [--no-verify]
 ```
 
-Creates a new GitHub repository from a `theholocron/<type>-template` template renames the template's name everywhere, and runs `pnpm install` in the cloned result. The install runs with the credential variables (`GITHUB_TOKEN`, `GH_TOKEN`, `HOLOCRON_*_TOKEN` and the like) removed from its environment, because it runs the lifecycle scripts of every dependency; the tokens go only to `sync` and `setup`. A template with no `package.json` (`base`) skips the install, since there is nothing for pnpm to install, and a template that has its own `holocron.config.json` keeps it: `new repo` writes no `holocron.config.ts` next to it. Then it runs `holocron sync` there, with the same CLI that is running `new repo` (not whatever `holocron` is first on `PATH`), so the new repo gets its workflow callers at `holocron@ci-v1`, the org block of `AGENTS.md` and the other generated files. It then runs `holocron setup`. If `type` or `name` are omitted, the CLI prompts interactively.
+Creates a new GitHub repository from a `theholocron/<type>-template` template renames the template's name everywhere, and runs `pnpm install` in the cloned result. The install runs with the credential variables (`GITHUB_TOKEN`, `GH_TOKEN`, `HOLOCRON_*_TOKEN` and the like) removed from its environment, because it runs the lifecycle scripts of every dependency; the tokens go only to `sync` and `setup`. A template with no `package.json` (`base`) skips the install, since there is nothing for pnpm to install, and a template that has its own `holocron.config.json` keeps it: `new repo` writes no `holocron.config.ts` next to it. Then it runs `holocron sync` there, with the same CLI that is running `new repo` (not whatever `holocron` is first on `PATH`), so the new repo gets its workflow callers at `holocron@ci-v1`, the org block of `AGENTS.md` and the other generated files. It then runs `holocron setup`, also with the CLI that is running `new repo`. Before it creates anything it checks that `gh` is installed and logged in (`gh auth status`) and that `<org>/<type>-template` is flagged as a template repository, and stops with the command that fixes it when not. If `type` or `name` are omitted, the CLI prompts interactively.
 
 ## Arguments and options
 
@@ -47,8 +47,10 @@ holocron new repo node my-lib --no-verify
 
 ## The sync
 
-The files `sync` writes are left uncommitted in the new repo for you to review and commit. The sync never fails the creation: with no GitHub admin token (`--token`, or the `github.admin` keyring entry), or when `sync` exits non-zero, `new repo` prints the one command to run by hand, `cd <repo> && holocron sync`, and carries on. With `--dry-run` it prints `Would run holocron sync in <repo>`. With `--no-verify` it does not run, and the next steps list it.
+The files `sync` writes are left uncommitted in the new repo for you to review and commit. The sync never fails the creation: with no GitHub admin token (`--token`, `HOLOCRON_ADMIN_TOKEN` in the environment, a `.env` file or a credentials provider such as a 1Password Environment, or the `github.admin` keyring entry), or when `sync` exits non-zero, `new repo` prints the one command to run by hand, `cd <repo> && holocron sync`, and carries on. With `--dry-run` it prints `Would run holocron sync in <repo>`. With `--no-verify` it does not run, and the next steps list it.
 
 ## Authentication
+
+The admin token reaches `sync` and `setup` through their environment (`HOLOCRON_ADMIN_TOKEN`), never as `--token` on their command line, where `ps` would show it, and `new repo` never prints it.
 
 Uses `HOLOCRON_READ_TOKEN` / `github.read` keyring entry to create the repo from the template. The PAT needs `repo: read/write` (classic) or `contents: read/write`, `metadata: read` (fine-grained).
