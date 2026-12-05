@@ -11,11 +11,13 @@ const CACHE_MODE_KEY = /^ {4}cache-mode:/m;
  * does not (#1954), so `lint:code` fails on `unexpected key "cache-mode"` in a repo with no such file (#3006). Drop this
  * file, and `generateActionlintFiles()`, when the bundled actionlint knows the key.
  */
-export const ACTIONLINT_CONFIG = `paths:
-  .github/workflows/**/*.{yml,yaml}:
-    ignore:
-      - 'unexpected key "cache-mode" for "(job|workflow)" section'
-`;
+export const ACTIONLINT_CONFIG = [
+	"paths:",
+	"  .github/workflows/**/*.{yml,yaml}:",
+	"    ignore:",
+	`      - 'unexpected key "cache-mode" for "(job|workflow)" section'`,
+	"",
+].join("\n");
 
 /**
  * `.github/actionlint.yaml`, written only when one of the generated callers carries `cache-mode:`; a repo whose callers
