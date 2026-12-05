@@ -19,8 +19,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/react-template.es.js",
-      "require": "./dist/react-template.cjs.js",
-      "default": "./dist/react-template.cjs.js"
+      "require": "./dist/react-template.cjs",
+      "default": "./dist/react-template.cjs"
     },
     "./style": "./dist/style.css"
   },
@@ -30,7 +30,7 @@
   ],
   "scripts": {
     "audit": "knip",
-    "build": "vite build",
+    "build": "vite build && tsc --project tsconfig.build.json",
     "build:storybook": "storybook build",
     "build:storybook:chromatic": "STORYBOOK_IS_CHROMATIC=true storybook build",
     "dev": "vite",
@@ -39,13 +39,16 @@
     "docs:preview": "astro preview",
     "lint": "eslint . && stylelint \"**/*.css\"",
     "prepare": "husky",
-    "prepreview": "pnpm build --config vite.app.config.ts",
+    "prepreview": "vite build --config vite.app.config.ts --mode mock",
     "preview": "vite preview --config vite.app.config.ts",
     "release": "semantic-release",
     "start": "storybook dev -p 6006",
+    "pretest": "playwright install chromium",
     "test": "vitest",
+    "pretest:coverage": "playwright install chromium",
     "test:coverage": "vitest run --project storybook --coverage",
     "test:cypress": "cypress open",
+    "pretest:storybook": "playwright install chromium",
     "test:storybook": "vitest run --project storybook --coverage",
     "typecheck": "tsc --noEmit"
   },
@@ -95,6 +98,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/browser": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/eslint-plugin": "catalog:",
     "alex": "catalog:",

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { http, HttpResponse } from "msw";
 import { expect, findByRole, within } from "storybook/test";
 
 import { taskListErrorHandler, taskListHandler } from "../tasks/handlers";
@@ -40,6 +41,29 @@ export const Error = {
 		await expect(canvas.getByText("Oh no!")).toBeInTheDocument();
 		await expect(canvas.getByText("Something went wrong")).toBeInTheDocument();
 		await expect(canvas.queryByRole("listitem")).not.toBeInTheDocument();
+	},
+} satisfies Story;
+
+export const LoadFails = {
+	parameters: {
+		msw: {
+			handlers: [taskListErrorHandler],
+		},
+	},
+	play: async ({ canvas }) => {
+		await expect(await canvas.findByText("Something went wrong")).toBeInTheDocument();
+		await expect(canvas.queryByTestId("empty")).not.toBeInTheDocument();
+	},
+} satisfies Story;
+
+export const InvalidResponse = {
+	parameters: {
+		msw: {
+			handlers: [http.get("/tasks", () => HttpResponse.json([]))],
+		},
+	},
+	play: async ({ canvas }) => {
+		await expect(await canvas.findByText("Something went wrong")).toBeInTheDocument();
 	},
 } satisfies Story;
 
@@ -94,6 +118,23 @@ export const ArchiveTask = {
 			name: "archiveButton-2",
 		});
 		await userEvent.click(archiveButton);
+	},
+} satisfies Story;
+
+export const ArchiveTaskWithKeyboard = {
+	parameters: {
+		...Default.parameters,
+	},
+	play: async ({ canvas, userEvent }) => {
+		const item = await canvas.findByRole("listitem", { name: "task-2" });
+		const archiveButton = await findByRole(item, "button", { name: "archiveButton-2" });
+
+		archiveButton.focus();
+		await expect(archiveButton).toHaveFocus();
+		await userEvent.keyboard("{Enter}");
+
+		// An archived task has no pin button
+		await expect(within(item).queryByRole("button", { name: "pin" })).not.toBeInTheDocument();
 	},
 } satisfies Story;
 

@@ -11,7 +11,27 @@ export interface TaskResponse {
 	tasks: Task[];
 }
 
-const getTasks = (options: RequestInit): Promise<TaskResponse> => fetch("/tasks", options).then((res) => res.json());
+export interface TasksStatus {
+	loading: boolean;
+	error: string;
+}
+
+const isTaskResponse = (body: unknown): body is TaskResponse =>
+	typeof body === "object" && body !== null && Array.isArray((body as { tasks?: unknown }).tasks);
+
+async function getTasks(options: RequestInit): Promise<TaskResponse> {
+	const res = await fetch("/tasks", options);
+	if (!res.ok) {
+		throw new Error(`Could not load the tasks (${res.status})`);
+	}
+
+	const body: unknown = await res.json();
+	if (!isTaskResponse(body)) {
+		throw new Error("The tasks response has no list of tasks");
+	}
+
+	return body;
+}
 
 const updateTask = (tasks: Task[], id: string, updatedTask: Partial<Task>): Task[] =>
 	tasks.map((task) => (task.id === id ? { ...task, ...updatedTask } : task));
@@ -46,8 +66,9 @@ export function reducer(tasks: Task[], action: TaskAction): Task[] {
 	}
 }
 
-export function useTasks(): [Task[], React.Dispatch<TaskAction>] {
+export function useTasks(): [Task[], React.Dispatch<TaskAction>, TasksStatus] {
 	const [tasks, dispatch] = React.useReducer(reducer, []);
+	const [status, setStatus] = React.useState<TasksStatus>({ loading: true, error: "" });
 
 	React.useEffect(() => {
 		const abortController = new AbortController();
@@ -56,11 +77,15 @@ export function useTasks(): [Task[], React.Dispatch<TaskAction>] {
 		getTasks({ signal })
 			.then(({ tasks }) => {
 				dispatch({ type: "UPDATE_TASKS", tasks });
+				setStatus({ loading: false, error: "" });
 			})
-			.catch((error) => {
-				// c8 ignore next 3 — requires a network-level fetch rejection, not an HTTP error response
-				if (!abortController.signal.aborted) {
-					console.log(error);
+			.catch((error: unknown) => {
+				if (!signal.aborted) {
+					console.error(error);
+					setStatus({
+						loading: false,
+						error: error instanceof Error ? error.message : "Could not load the tasks",
+					});
 				}
 			});
 
@@ -69,5 +94,5 @@ export function useTasks(): [Task[], React.Dispatch<TaskAction>] {
 		};
 	}, []);
 
-	return [tasks, dispatch];
+	return [tasks, dispatch, status];
 }

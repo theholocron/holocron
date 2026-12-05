@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 const authenticate = http.post("/authenticate", async () => {
 	const user = {
 		user: {
+			id: "1",
 			name: "Alice Carr",
 			token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", // gitleaks:allow
 		},

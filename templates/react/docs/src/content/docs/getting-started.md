@@ -19,7 +19,7 @@ This will:
 
 1. Create `theholocron/my-app` from this template on GitHub
 2. Replace all `react-template` references with `my-app` throughout the repo
-3. Run `pnpm install` (including Playwright browser download)
+3. Run `pnpm install` (the tests download their Chromium on the first `pnpm test`)
 4. Run `holocron setup` to configure branch protection, labels, workflows, and repo settings
 
 ### Manual clone
