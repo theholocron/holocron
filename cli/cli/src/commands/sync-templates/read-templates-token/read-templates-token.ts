@@ -20,13 +20,16 @@ export const TEMPLATES_TOKEN = "TEMPLATES_TOKEN";
 export async function readTemplatesToken(input: ReadTemplatesTokenInput): Promise<ReadTemplatesTokenResult> {
 	if (input.tokens.cliToken || Object.keys(input.tokens.cliTokens ?? {}).length > 0) return {};
 	if (input.ci) return {};
+	const loader = input.makeLoader();
 	try {
-		await input.makeLoader().load();
+		await loader.load();
 	} catch (err) {
 		return { note: `could not load this machine's credentials: ${errorMessage(err)}` };
 	}
 	const token = resolveValue([TEMPLATES_TOKEN], input.env, { prefix: PREFIX });
-	return token
-		? { token }
-		: { note: "no HOLOCRON_TEMPLATES_TOKEN in the environment, .env or the local/dev Environment" };
+	if (token) return { token };
+	// The lookup above is what runs a deferred read of an Environment, so a failure of it is recorded only now.
+	const failed = loader.loadFailures().map((f) => `${f.provider}: ${errorMessage(f.error)}`);
+	const why = failed.length > 0 ? ` (${failed.join("; ")})` : "";
+	return { note: `no HOLOCRON_TEMPLATES_TOKEN in the environment, .env or the local/dev Environment${why}` };
 }
