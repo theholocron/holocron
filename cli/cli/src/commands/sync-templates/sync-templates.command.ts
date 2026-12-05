@@ -1,10 +1,15 @@
+import { isCI } from "@theholocron/env-utils/lookup";
 import type { Argv, CommandModule } from "yargs";
 
 import { loadConfig } from "../../config/index.js";
+import { getLogger } from "../../observability/logger/index.js";
+import { PluginLoader } from "../../plugin/index.js";
 import { applyResolvedConfig } from "../apply-resolved-config/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 import { resolveOrg } from "../resolve-org/index.js";
+import { resolveEnvironmentId } from "../secrets-sync/resolve-environment-id/index.js";
 import { tokenContext } from "../token-context/index.js";
+import { readTemplatesToken } from "./read-templates-token/index.js";
 import { runSyncTemplates } from "./run-sync-templates/index.js";
 
 type Args = GlobalArgs & { yes?: boolean };
@@ -20,9 +25,22 @@ export const syncTemplatesCommand: CommandModule<GlobalArgs, Args> = {
 		if (!tokens) return;
 		const loaded = await loadConfig(argv.cwd);
 		applyResolvedConfig(argv, loaded.resolved);
+		const org = resolveOrg(argv, loaded.resolved);
+		// A maintainer's terminal reads the templates token from the `ci` Environment, so there is nothing to copy.
+		const read = await readTemplatesToken({
+			cwd: argv.cwd,
+			loaded,
+			tokens,
+			env: process.env,
+			ci: isCI(),
+			resolveEnvironment: (layer) => resolveEnvironmentId(layer, { repoRoot: argv.cwd }),
+			makeLoader: () => new PluginLoader(loaded.resolved, { repoRoot: argv.cwd, dryRun: false, ...tokens, org }),
+		});
+		if (read.note) getLogger().warn(`sync templates: ${read.note}`);
+		const used = read.token ? { cliTokens: { github: read.token } } : tokens;
 		const report = await runSyncTemplates({
 			loaded,
-			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
+			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...used, org },
 			...(argv.yes ? { yes: true } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

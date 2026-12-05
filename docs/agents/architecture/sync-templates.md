@@ -51,3 +51,7 @@ step 3 of epic #2906) is a step of `sync`, a `workspace` command like `sync rele
   version. A group with no reachable tag computes `1.0.0` (a squash promotion leaves the old `templates-v*` tags off `main`),
   so plant a stand-in tag for the group before the first real run.
 - **Not done here.** Not verified against the real repos. A ruleset that needs a pull request or signed commits refuses the ref update (the commit is unsigned and has no `Signed-off-by`).
+- **From a terminal** (`read-templates-token/`). `readTemplatesToken()` reads `HOLOCRON_TEMPLATES_TOKEN` from the `ci`
+  layer's Environment (`resolveEnvironmentId("ci")`, `vault.readEnvironmentEntries`) and the command hands it to the
+  plugins as `cliTokens.github`, so `holocron sync templates --yes` needs no copy of the token. Not read when a `--token`
+  was given, in CI or when the process environment holds the variable; any failure is a logged note, never an error.
