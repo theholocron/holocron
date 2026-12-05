@@ -1,0 +1,94 @@
+{
+  "name": "@theholocron/package-b",
+  "version": "1.5.2",
+  "description": "React component library.",
+  "keywords": [
+    "react",
+    "component-library",
+    "storybook",
+    "typescript"
+  ],
+  "homepage": "https://github.com/theholocron/monorepo-react-template/tree/main/packages/package-b#readme",
+  "bugs": "https://github.com/theholocron/monorepo-react-template/issues",
+  "repository": "github:theholocron/monorepo-react-template",
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "build:storybook": "storybook build",
+    "dev": "vite",
+    "lint": "eslint .",
+    "prepreview": "vite build --config vite.app.config.ts",
+    "preview": "vite preview --config vite.app.config.ts",
+    "start:storybook": "storybook dev -p 6006",
+    "test": "vitest run --project storybook",
+    "test:coverage": "vitest run --project storybook --coverage",
+    "test:cypress": "cypress open",
+    "test:storybook": "vitest run --project storybook --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-coverage": "catalog:",
+    "@storybook/addon-designs": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-links": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@theholocron/eslint-config": "catalog:configs",
+    "@theholocron/prettier-config": "catalog:configs",
+    "@theholocron/tsconfig": "catalog:configs",
+    "@theholocron/vitest-config": "catalog:configs",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vitest/eslint-plugin": "catalog:",
+    "chromatic": "catalog:",
+    "cypress": "catalog:",
+    "eslint-plugin-cypress": "catalog:",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-storybook": "catalog:",
+    "jsdom": "catalog:",
+    "playwright": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "releases": "https://github.com/theholocron/monorepo-react-template/releases",
+  "wiki": "https://github.com/theholocron/monorepo-react-template/wiki"
+}

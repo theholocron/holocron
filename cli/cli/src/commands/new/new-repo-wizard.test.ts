@@ -66,6 +66,20 @@ describe("askNewRepoAnswers", () => {
 		expect(asked).toHaveLength(13);
 	});
 
+	it("offers every template type, among them `monorepo-react`", async () => {
+		let offered: string[] = [];
+		const p = {
+			input: () => Promise.resolve("x"),
+			select: (options: { message: string; choices?: Array<{ value: string }> }) => {
+				if (options.message === "Template type:") offered = (options.choices ?? []).map((c) => c.value);
+				return Promise.resolve(options.message === "Template type:" ? "monorepo-react" : "none");
+			},
+		} as unknown as WizardPrompts;
+		const answers = await askNewRepoAnswers(none as never, p);
+		expect(offered).toEqual(["node", "cli", "monorepo", "monorepo-react", "react", "nextjs", "base"]);
+		expect(answers).toMatchObject({ type: "monorepo-react" });
+	});
+
 	it("asks for nothing that was supplied as an argument", async () => {
 		const { asked, prompts: p } = prompts({});
 		const answers = await askNewRepoAnswers(

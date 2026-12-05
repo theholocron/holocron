@@ -9,7 +9,8 @@ import { askNewRepoAnswers } from "./new-repo-wizard.js";
 
 export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 	command: "repo [type] [name]",
-	describe: "Scaffold a new repo from a GitHub template (e.g. cli, react, nextjs, node, monorepo, base)",
+	describe:
+		"Scaffold a new repo from a GitHub template (e.g. cli, react, nextjs, node, monorepo, monorepo-react, base)",
 	builder: newRepoArgs,
 	handler: async (argv) => {
 		try {

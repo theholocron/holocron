@@ -78,6 +78,7 @@ export async function askNewRepoAnswers(
 					value: "cli",
 				},
 				{ name: "monorepo — Turbo monorepo", value: "monorepo" },
+				{ name: "monorepo-react — Turbo monorepo of React libraries", value: "monorepo-react" },
 				{ name: "react   — React component library", value: "react" },
 				{ name: "nextjs  — Next.js application", value: "nextjs" },
 				{ name: "base    — Minimal repo (no package.json)", value: "base" },
