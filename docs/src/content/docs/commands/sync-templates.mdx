@@ -32,3 +32,15 @@ The `templates` release group runs `sync templates` as a step of the reusable `r
 **Read the first release before trusting it.** Run the `release` workflow by hand with `group` set to `templates` and `dry_run=true`, and check the version it computes. A group with no tag that the branch can reach (a squash promotion leaves the old `templates-v*` tags off `main`) computes `1.0.0`, and the sync would publish and tag that. Plant a stand-in tag for the group on `main` before the first real run.
 
 Not verified live: a run against the real template repos.
+
+## From your terminal
+
+On a maintainer's machine `holocron sync templates --yes` needs no token on the command line. When no `--token` is given, the run is not CI and the process environment has no `HOLOCRON_TEMPLATES_TOKEN`, the command reads `HOLOCRON_TEMPLATES_TOKEN` from this repository's `ci` 1Password Environment (`<org/repo> - ci`, the one `sync secrets --env ci` copies it from) and publishes with it, the way `holocron deploy sentinel --env prod` reads `prod`. The value stays in memory: it is never printed, written or put in an argument. A vault that is not signed in, or an Environment without the entry, is a warning and the command goes on to the usual chain (`--token`, the environment, the keyring), so it never fails for this alone. A CI run keeps using the workflow's mapping above.
+
+```sh
+holocron sync templates --dry-run   # read the eight repositories, write nothing
+holocron sync templates --yes       # publish and tag
+holocron sync templates --yes --template base --template cli   # only these two
+```
+
+`--template <name>` (repeatable) publishes only the named templates, by folder name (`base`, `cli`, `node`, ...); the other repositories are not read. A name with no folder fails the run before anything is read. The version tag still comes from the group's version, so a partial publish leaves the other repositories at the previous tag until a full run.

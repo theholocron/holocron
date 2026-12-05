@@ -9,6 +9,8 @@ export interface RunSyncTemplatesInput {
 	context: RuntimeContext;
 	/** Write without asking (a workflow needs it). */
 	yes?: boolean;
+	/** Publish only these templates (folder names); every template when absent or empty. */
+	only?: string[];
 	/** The folder holding the templates. Defaults to `templates/` under the repo root. */
 	templatesDir?: string;
 	/** Builds the loader; tests pass one. */
