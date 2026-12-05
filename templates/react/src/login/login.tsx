@@ -33,7 +33,7 @@ export function LoginForm(props: LoginFormProps) {
 		>
 			<div className="login-form-wrapper">
 				<div role="group" className="login-form-group">
-					<label htmlFor="email" id="email-label" className="login-form-label">
+					<label htmlFor="username" id="email-label" className="login-form-label">
 						Email address
 					</label>
 					<input

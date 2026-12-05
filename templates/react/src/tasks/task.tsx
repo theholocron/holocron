@@ -32,7 +32,14 @@ export function Task(props: TaskProps) {
 				<span
 					className="checkbox-custom"
 					onClick={() => onArchiveTask("ARCHIVE_TASK", id)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter" || event.key === " ") {
+							event.preventDefault();
+							onArchiveTask("ARCHIVE_TASK", id);
+						}
+					}}
 					role="button"
+					tabIndex={0}
 					aria-label={`archiveButton-${id}`}
 				/>
 			</label>

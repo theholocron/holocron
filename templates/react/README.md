@@ -96,22 +96,22 @@ function App() {
 
 <!-- holocron:development -->
 
-| Script                | Command                                     |
-| --------------------- | ------------------------------------------- |
-| `pnpm build`          | `vite build`                                |
-| `pnpm dev`            | `vite`                                      |
-| `pnpm preview`        | `vite preview --config vite.app.config.ts`  |
-| `pnpm start`          | `storybook dev -p 6006`                     |
-| `pnpm docs:dev`       | `astro dev`                                 |
-| `pnpm docs:build`     | `astro build`                               |
-| `pnpm docs:preview`   | `astro preview`                             |
-| `pnpm lint`           | `eslint . && stylelint "**/*.css"`          |
-| `pnpm test`           | `vitest`                                    |
-| `pnpm test:coverage`  | `vitest run --project storybook --coverage` |
-| `pnpm test:storybook` | `vitest run --project storybook --coverage` |
-| `pnpm test:cypress`   | `cypress open`                              |
-| `pnpm typecheck`      | `tsc --noEmit`                              |
-| `pnpm audit`          | `knip`                                      |
+| Script                | Command                                           |
+| --------------------- | ------------------------------------------------- |
+| `pnpm build`          | `vite build && tsc --project tsconfig.build.json` |
+| `pnpm dev`            | `vite`                                            |
+| `pnpm preview`        | `vite preview --config vite.app.config.ts`        |
+| `pnpm start`          | `storybook dev -p 6006`                           |
+| `pnpm docs:dev`       | `astro dev`                                       |
+| `pnpm docs:build`     | `astro build`                                     |
+| `pnpm docs:preview`   | `astro preview`                                   |
+| `pnpm lint`           | `eslint . && stylelint "**/*.css"`                |
+| `pnpm test`           | `vitest`                                          |
+| `pnpm test:coverage`  | `vitest run --project storybook --coverage`       |
+| `pnpm test:storybook` | `vitest run --project storybook --coverage`       |
+| `pnpm test:cypress`   | `cypress open`                                    |
+| `pnpm typecheck`      | `tsc --noEmit`                                    |
+| `pnpm audit`          | `knip`                                            |
 
 <!-- /holocron:development -->
 
