@@ -444,9 +444,10 @@ describe("runNew — happy path", () => {
 		});
 
 		await runNew({ ...BASE, token: "admin", exec, readFile, writeFile, walkFiles, print: () => {} });
-		const install = calls.find((c) => c.cmd === "pnpm" && c.args.includes("install"));
-		expect(install?.cleanEnv).toBe(true);
-		const others = calls.filter((c) => c !== install);
+		const installs = calls.filter((c) => c.cmd === "pnpm" && c.args.includes("install"));
+		expect(installs.length).toBeGreaterThan(0);
+		expect(installs.every((c) => c.cleanEnv === true)).toBe(true);
+		const others = calls.filter((c) => !installs.includes(c));
 		expect(others.length).toBeGreaterThan(0);
 		expect(others.every((c) => c.cleanEnv === undefined)).toBe(true);
 	});
@@ -1484,6 +1485,41 @@ describe("runNew — holocron sync", () => {
 		expect(syncAt).toBeLessThan(names.findIndex((n) => n.endsWith(" setup")));
 	});
 
+	it("runs the last pnpm install after sync and setup, the steps that edit package.json (#3008)", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		await runNew({
+			...BASE,
+			token: "ghp_admin",
+			selfCommand: SELF,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		const names = calls.map((c) => `${c.cmd} ${c.args.join(" ")}`);
+		const installs = names.flatMap((n, i) => (n === "pnpm install" ? [i] : []));
+		expect(installs).toHaveLength(2);
+		expect(installs[1]).toBeGreaterThan(names.indexOf("/usr/bin/node /opt/holocron/cli.mjs sync"));
+		expect(installs[1]).toBeGreaterThan(names.findIndex((n) => n.endsWith(" setup")));
+		expect(installs[1]).toBe(names.length - 1);
+	});
+
+	it("warns with the command to run by hand when the second install fails, and stays ok", async () => {
+		const { readFile, writeFile, walkFiles } = makeFs(pkg);
+		let installs = 0;
+		const exec = (cmd: string, args: string[]) => {
+			if (cmd === "pnpm" && args.includes("install") && ++installs === 2) throw new Error("registry down");
+		};
+		const lines: string[] = [];
+		const report = await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: (l) => lines.push(l) });
+		expect(report.status).toBe("ok");
+		expect(
+			lines.some((l) => l.includes("registry down") && l.includes("cd /workspace/my-tool && pnpm install"))
+		).toBe(true);
+	});
+
 	it("defaults to this process's own binary and entry file", async () => {
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = makeFs(pkg);
@@ -1551,6 +1587,8 @@ describe("runNew — holocron sync", () => {
 		});
 		expect(calls.some((c) => c.args.includes("sync"))).toBe(false);
 		expect(lines.some((l) => l.includes("3. holocron sync"))).toBe(true);
+		expect(lines.some((l) => l.includes("5. pnpm install"))).toBe(true);
+		expect(lines.some((l) => l.includes("6. git push"))).toBe(true);
 	});
 
 	it("dry run says it would sync, and not with --no-verify", async () => {
