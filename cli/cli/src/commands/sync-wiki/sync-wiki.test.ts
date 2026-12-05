@@ -984,7 +984,7 @@ describe("runSyncWiki", () => {
 		expect(result.message).toContain("up to date");
 	});
 
-	it("returns fail when fern/docs.yml does not exist", async () => {
+	it("skips, and does not fail, when fern/docs.yml does not exist yet (#3024)", async () => {
 		await rm(join(tmpDir, "fern"), { recursive: true });
 
 		const loaded = loadedFrom({
@@ -1008,7 +1008,7 @@ describe("runSyncWiki", () => {
 			fetch: fetch as typeof globalThis.fetch,
 		});
 
-		expect(result.status).toBe("fail");
-		expect(result.message).toContain("fern/docs.yml not found");
+		expect(result.status).toBe("skip");
+		expect(result.message).toContain("no fern/docs.yml yet");
 	});
 });
