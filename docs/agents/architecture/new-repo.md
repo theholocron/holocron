@@ -6,12 +6,21 @@ bootstrap, and unless `--no-verify` then runs `pnpm install`, `holocron sync` an
 
 - **The sync runs the CLI that was started**, not a PATH lookup: `RunNewInput.selfCommand` defaults to
   `[process.execPath, process.argv[1]]`, so the new repo's thin callers (`holocron@ci-v1`), the org `AGENTS.md` block and
-  the `generateRepoFiles()` files come from the version that scaffolded it, not a second one. `holocron setup` still uses
-  the `holocron` on `PATH`, as before.
+  the `generateRepoFiles()` files come from the version that scaffolded it, not a second one. `holocron setup` runs through
+  the same `selfCommand` (#2941 gap 8); `--no-verify` skips install, sync and setup, and its help says so.
 - **It never fails the creation.** With no admin token (`input.token`, else the `github.admin` keyring entry) the sync is
   skipped; a non-zero exit is caught. Both print `cd <repoDir> && holocron sync`. The report stays `ok`.
-- The token is looked up once, before the sync, and the same value and the org and deploy tokens (in the child's
-  environment only) go to `setup`.
+- The admin token is looked up once, before the sync: `input.token`, then `resolveValue(["ADMIN_TOKEN"], …, { prefix })`
+  (the environment, `.env`, a credentials provider; #2941 gap 13), then the `github.admin` keyring entry. It goes to `sync`
+  and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy tokens, never as
+  `--token` on a command line (#2941 gap 9), and is never printed.
+- **Visibility is never guessed** (#2941 gap 7). `newRepoCommand` exits 1 with "pass --open-source or --no-open-source"
+  when neither flag is given and stdin is not a terminal, before the token, the wizard or `runNew()`, so a dry run stops
+  too. On a terminal the wizard asks "Open source (a public repository)?" with `No (private)` as the default.
+- **Preflight** (`gh-problem/`, `template-problem/`, `default-gh/`; #2941 gaps 6 and 10): `gh --version` and `gh auth
+status` run first (a clear `NewError` for a missing or logged-out `gh`, also on a dry run); on a real run
+  `gh repo view <org>/<type>-template --json isTemplate` must say `true` before `gh repo create` (a repo that cannot be
+  read, or is not flagged, stops with `gh repo edit <repo> --template`). `RunNewInput.gh` injects the runner.
 - `--dry-run` prints `Would run holocron sync in <repoDir>` (not with `--no-verify`); the files the sync writes are
   not committed.
 - Tests inject `exec` and `selfCommand`; not verified against a real `gh repo create` and a real sync.

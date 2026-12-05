@@ -46,6 +46,8 @@ async function rename(type: string, options: { scope?: string }): Promise<string
 		org: "acme",
 		scope: options.scope,
 		noVerify: true,
+		// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
+		gh: () => ({ status: 0, stdout: "true\n" }),
 		print: () => {},
 		exec: (cmd, args) => {
 			if (cmd === "gh" && args[1] === "create") {

@@ -66,6 +66,24 @@ describe("askNewRepoAnswers", () => {
 		expect(asked).toHaveLength(13);
 	});
 
+	it("asks whether the repo is public with `no` (private) as the default", async () => {
+		let seen: { default?: string; choices?: Array<{ value: string }> } = {};
+		const p = {
+			input: () => Promise.resolve("x"),
+			select: (options: { message: string; default?: string; choices?: Array<{ value: string }> }) => {
+				if (options.message.startsWith("Open source")) {
+					seen = options;
+					return Promise.resolve(options.default);
+				}
+				return Promise.resolve("none");
+			},
+		} as unknown as WizardPrompts;
+		const answers = await askNewRepoAnswers(none as never, p);
+		expect(seen.default).toBe("no");
+		expect(seen.choices?.map((c) => c.value)).toEqual(["no", "yes"]);
+		expect(answers.openSource).toBe(false);
+	});
+
 	it("offers every template type, among them `monorepo-react` and `monorepo-nextjs`", async () => {
 		let offered: string[] = [];
 		const p = {

@@ -25,7 +25,7 @@ pnpm dlx @theholocron/cli new repo cli my-repo \
 
 It creates `theholocron/my-repo` from this template, renames every `cli-template` reference, installs the packages, runs `holocron sync` (the workflows, hooks and settings files this template leaves out) and runs `holocron setup` (branch rules, labels and teams).
 
-- The repository is public unless you pass `--no-open-source`, as above.
+- Say whether the repository is public with `--open-source` or `--no-open-source`. On a terminal you are asked (the default is private); with no terminal and neither flag the command stops.
 - `--org <name>` creates it under another owner, and `--help` lists every option.
 - `holocron setup` needs tokens: [Tokens](https://docs.theholocron.dev/holocron/tokens/) says which ones and where to keep them. Add `--no-verify` to skip the install, sync and setup and run them yourself.
 

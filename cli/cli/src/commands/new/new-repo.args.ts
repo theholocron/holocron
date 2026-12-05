@@ -50,7 +50,8 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 		})
 		.option("open-source", {
 			type: "boolean",
-			describe: "Whether the repo is open source (default: true)",
+			describe:
+				"Make the repo public (--open-source) or private (--no-open-source); required, asked on a terminal",
 		})
 		.option("uses-external-packages", {
 			type: "boolean",
@@ -76,7 +77,8 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 		.option("verify", {
 			type: "boolean",
 			default: true,
-			describe: "Run pnpm install + holocron setup after bootstrapping (--no-verify skips)",
+			describe:
+				"Run pnpm install, holocron sync and holocron setup after bootstrapping (--no-verify skips all three)",
 		});
 
 export type NewRepoArgs = InferArgs<typeof newRepoArgs>;

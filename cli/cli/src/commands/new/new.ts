@@ -5,7 +5,7 @@
  * during the interactive wizard.
  *
  * Flow:
- *   1. Preflight — verify `gh` CLI is available.
+ *   1. Preflight — verify `gh` is installed and logged in, and that the template repo is flagged as a template.
  *   2. Resolve type, name, description, homepage, vault/deployment/agent options.
  *   3. `gh repo create <org>/<name> --template <org>/<type>-template --private --clone`
  *      → clones to `<cwd>/<name>/`
@@ -14,7 +14,8 @@
  *   6. Replace `<description>` and `<homepage>` placeholders.
  *   7. Generate and write `holocron.config.ts` based on wizard answers.
  *   8. Commit the patched files (-s for DCO).
- *   9. Unless --no-verify: `pnpm install` in the new repo.
+ *   9. Unless --no-verify: `pnpm install`, then `sync` and `setup` of this same CLI in the new repo, the admin token
+ *      in their environment (`HOLOCRON_ADMIN_TOKEN`), not on their command line.
  *  10. Print next steps.
  */
 
@@ -23,15 +24,19 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { DEFAULT_ORG } from "@theholocron/astromech";
-import { createEnvLookup } from "@theholocron/env-utils/lookup";
+import { createEnvLookup, PREFIX } from "@theholocron/env-utils/lookup";
 import { walkFilesSync } from "@theholocron/fs-utils";
 import { stringifyJson } from "@theholocron/json-utils";
+import { resolveValue } from "@theholocron/kyber/secrets";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
 import { defaultExec } from "./default-exec/index.js";
+import { defaultGh } from "./default-gh/index.js";
+import { ghProblem } from "./gh-problem/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
+import { templateProblem } from "./template-problem/index.js";
 
 const env = createEnvLookup();
 
@@ -262,15 +267,6 @@ function patchFiles(
 	return patched;
 }
 
-// ── Preflight ─────────────────────────────────────────────────────────
-
-function preflight(): void {
-	const result = spawnSync("gh", ["--version"], { encoding: "utf8" });
-	if (result.error != null || result.status !== 0) {
-		throw new NewError("`gh` CLI is not installed or not on PATH. Install it from https://cli.github.com");
-	}
-}
-
 // ── Defaults ──────────────────────────────────────────────────────────
 
 function keychainLookup(key: string): string | undefined {
@@ -302,7 +298,10 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const walkFn = input.walkFiles ?? defaultWalkFiles;
 	const self = input.selfCommand ?? [process.execPath, process.argv[1]];
 
-	preflight();
+	const gh = input.gh ?? defaultGh;
+
+	const ghIssue = ghProblem(gh);
+	if (ghIssue) throw new NewError(ghIssue);
 	const scope = resolveScope(input.scope, org);
 
 	const templateRepo = `${org}/${input.type}-template`;
@@ -327,6 +326,9 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	if (existsSync(repoDir)) {
 		throw new NewError(`\`${repoDir}\` already exists — delete it or pick a different name.`);
 	}
+
+	const templateIssue = templateProblem(gh, templateRepo);
+	if (templateIssue) throw new NewError(templateIssue);
 
 	print(`  Creating ${newRepo} from template ${templateRepo}…`);
 	const visibility = input.openSource ? "--public" : "--private";
@@ -512,9 +514,13 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		}
 
 		// Admin token: drives rulesets, repo settings, workflows, Pages.
-		// Prefer the value forwarded via --token; fall back to keychain.
-		const adminToken = input.token ?? keychainLookup("github.admin");
-		const tokenEnv: Record<string, string> = {};
+		// Prefer the value forwarded via --token, then the environment and the credentials providers, then the keychain.
+		const adminToken =
+			input.token ??
+			resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ??
+			keychainLookup("github.admin");
+		// The children get it through their environment, never on their command line, where `ps` would show it.
+		const tokenEnv: Record<string, string> = adminToken ? { HOLOCRON_ADMIN_TOKEN: adminToken } : {};
 
 		// Org token: drives team assignments and custom properties.
 		// Skip keychain if already in env (subprocess inherits it anyway).
@@ -536,7 +542,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		} else {
 			print("  Running holocron sync…");
 			try {
-				execFn(self[0], [...self.slice(1), "sync", "--token", adminToken], {
+				execFn(self[0], [...self.slice(1), "sync"], {
 					cwd: repoDir,
 					stdio: "inherit",
 					env: tokenEnv,
@@ -549,9 +555,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print("");
 		print("  Running holocron setup…");
 		try {
-			const setupArgs: string[] = ["setup"];
-			if (adminToken) setupArgs.push("--token", adminToken);
-			execFn("holocron", setupArgs, { cwd: repoDir, stdio: "inherit", env: tokenEnv });
+			// The same CLI that is scaffolding, as `sync` above, not whatever `holocron` is first on PATH.
+			execFn(self[0], [...self.slice(1), "setup"], { cwd: repoDir, stdio: "inherit", env: tokenEnv });
 		} catch {
 			print("  ✗ holocron setup failed — run it manually after checking your config");
 		}

@@ -180,11 +180,12 @@ export async function askNewRepoAnswers(
 
 	if (openSource === undefined) {
 		const ans = await choose({
-			message: "Open source?",
+			message: "Open source (a public repository)?",
 			choices: [
-				{ name: "Yes", value: "yes" },
-				{ name: "No", value: "no" },
+				{ name: "No (private)", value: "no" },
+				{ name: "Yes (public)", value: "yes" },
 			],
+			default: "no",
 		});
 		openSource = ans === "yes";
 	}
