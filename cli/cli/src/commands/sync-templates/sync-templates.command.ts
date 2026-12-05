@@ -7,7 +7,6 @@ import { PluginLoader } from "../../plugin/index.js";
 import { applyResolvedConfig } from "../apply-resolved-config/index.js";
 import type { GlobalArgs } from "../global-args/index.js";
 import { resolveOrg } from "../resolve-org/index.js";
-import { resolveEnvironmentId } from "../secrets-sync/resolve-environment-id/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { readTemplatesToken } from "./read-templates-token/index.js";
 import { runSyncTemplates } from "./run-sync-templates/index.js";
@@ -33,14 +32,11 @@ export const syncTemplatesCommand: CommandModule<GlobalArgs, Args> = {
 		const loaded = await loadConfig(argv.cwd);
 		applyResolvedConfig(argv, loaded.resolved);
 		const org = resolveOrg(argv, loaded.resolved);
-		// A maintainer's terminal reads the templates token from the `ci` Environment, so there is nothing to copy.
+		// A maintainer's terminal finds the templates token in its own Environment (`- local`, `- dev`): nothing to copy.
 		const read = await readTemplatesToken({
-			cwd: argv.cwd,
-			loaded,
 			tokens,
 			env: process.env,
 			ci: isCI(),
-			resolveEnvironment: (layer) => resolveEnvironmentId(layer, { repoRoot: argv.cwd }),
 			makeLoader: () => new PluginLoader(loaded.resolved, { repoRoot: argv.cwd, dryRun: false, ...tokens, org }),
 		});
 		if (read.note) getLogger().warn(`sync templates: ${read.note}`);

@@ -1,35 +1,32 @@
+import { PREFIX } from "@theholocron/env-utils/lookup";
+import { resolveValue } from "@theholocron/kyber/secrets";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import type { ReadTemplatesTokenInput, ReadTemplatesTokenResult } from "./read-templates-token.type.js";
 
-/** The variable the `ci` Environment holds the templates token under (`.holocron/repo.ts`, `tokens.mdx`). */
-export const TEMPLATES_TOKEN = "HOLOCRON_TEMPLATES_TOKEN";
+/** The variable a maintainer's Environment holds the templates token under (`tokens.mdx`). */
+export const TEMPLATES_TOKEN = "TEMPLATES_TOKEN";
 
 /**
- * The token `holocron sync templates` publishes with, read from the `ci` Environment of the vault, so a maintainer's
- * terminal needs no copy of it (the way `deploy <app> --env prod` reads `prod`). It reads nothing when a `--token` was
- * given, when the run is CI (the release workflow maps the secret onto the variables the plugin reads) or when the
- * process environment already holds it, and it never fails the command: a vault that is missing, not signed in or
- * without the entry gives a `note`, and the command goes on to the usual chain (flag, environment, keyring).
+ * The token `holocron sync templates` publishes with, found the way every other value is: the process environment, the
+ * repository's `.env`, then the Environments this machine reads (`- local`, then `- dev`), as
+ * `HOLOCRON_TEMPLATES_TOKEN`. So a maintainer's terminal needs no copy of it. It looks for nothing when a `--token` was
+ * given or the run is CI (the release workflow maps the secret itself), and it never fails the command: a load that
+ * throws gives a `note`, and the command goes on to the usual chain.
  *
- * @param input - Where the command ran, the tokens already given and what to read with.
- * @returns The token, or `{ note }` saying why none was read.
+ * @param input - The tokens already given, the environment and how to load the credentials.
+ * @returns The token, or `{ note }` saying why none was found.
  */
 export async function readTemplatesToken(input: ReadTemplatesTokenInput): Promise<ReadTemplatesTokenResult> {
 	if (input.tokens.cliToken || Object.keys(input.tokens.cliTokens ?? {}).length > 0) return {};
 	if (input.ci) return {};
-	const fromEnv = input.env[TEMPLATES_TOKEN];
-	if (fromEnv) return { token: fromEnv };
 	try {
-		const loader = input.makeLoader();
-		await loader.load();
-		const vault = loader.has("vault") ? loader.get("vault") : undefined;
-		if (!vault?.readEnvironmentEntries) return { note: "no vault that can read the ci Environment is configured" };
-		const environment = await input.resolveEnvironment("ci");
-		const entries = await vault.readEnvironmentEntries(environment);
-		const token = entries.find((entry) => entry.name === TEMPLATES_TOKEN)?.value;
-		return token ? { token } : { note: `${environment} holds no ${TEMPLATES_TOKEN}` };
+		await input.makeLoader().load();
 	} catch (err) {
-		return { note: `could not read ${TEMPLATES_TOKEN} from the ci Environment: ${errorMessage(err)}` };
+		return { note: `could not load this machine's credentials: ${errorMessage(err)}` };
 	}
+	const token = resolveValue([TEMPLATES_TOKEN], input.env, { prefix: PREFIX });
+	return token
+		? { token }
+		: { note: "no HOLOCRON_TEMPLATES_TOKEN in the environment, .env or the local/dev Environment" };
 }
