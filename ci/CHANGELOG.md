@@ -1,3 +1,13 @@
+## [1.0.6](https://github.com/theholocron/holocron/compare/ci-v1.0.5...ci-v1.0.6) (2026-12-05)
+
+### Bug Fixes
+
+* **ci:** the templates release only dry-runs the sync unless publishing is switched on ([#2961](https://github.com/theholocron/holocron/issues/2961)) ([cc76081](https://github.com/theholocron/holocron/commit/cc76081d913514fb14fb023cd972d21240fa5b82)), closes [#2960](https://github.com/theholocron/holocron/issues/2960), references [#2960](https://github.com/theholocron/holocron/issues/2960) [#2941](https://github.com/theholocron/holocron/issues/2941)
+
+### CI
+
+* **templates:** 👷 ✨ the templates release runs sync templates and moves the major tag ([#2938](https://github.com/theholocron/holocron/issues/2938)) ([6771609](https://github.com/theholocron/holocron/commit/67716092bb6d8830d54b5ed13b12651d634bf654)), references [#2934](https://github.com/theholocron/holocron/issues/2934) [#2906](https://github.com/theholocron/holocron/issues/2906) [#1229](https://github.com/theholocron/holocron/issues/1229)
+
 ## [1.0.5](https://github.com/theholocron/holocron/compare/ci-v1.0.4...ci-v1.0.5) (2026-12-04)
 
 ### Refactoring
