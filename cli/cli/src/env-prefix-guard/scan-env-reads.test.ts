@@ -82,8 +82,11 @@ describe("scanEnvReads", () => {
 	});
 });
 
-/** Every non-test TypeScript source file in the workspace. */
-function sources(dir: string, out: string[] = []): string[] {
+/**
+ * Every non-test TypeScript source file in the workspace. `templates/` is left out: a template is the source of another
+ * repository (the `cli` one reads its own `LOG_DIR`), copied by `new repo`, not Holocron code.
+ */
+function sources(dir: string, out: string[] = [], top = true): string[] {
 	for (const entry of readdirSync(dir, { withFileTypes: true })) {
 		if (entry.isDirectory()) {
 			if (
@@ -92,7 +95,8 @@ function sources(dir: string, out: string[] = []): string[] {
 				)
 			)
 				continue;
-			sources(join(dir, entry.name), out);
+			if (top && entry.name === "templates") continue;
+			sources(join(dir, entry.name), out, false);
 		} else if (/\.ts$/.test(entry.name) && !/\.(test|spec|d)\.ts$/.test(entry.name)) {
 			out.push(join(dir, entry.name));
 		}

@@ -1,0 +1,44 @@
+import { defineConfig } from "@theholocron/cli";
+import { compose, withCapabilities } from "@theholocron/cli/presets";
+
+const { withDocs, withNode, withTypecheck, withWiki } = withCapabilities;
+
+const preset = compose(withNode(), withTypecheck(), withDocs(), withWiki());
+
+// `holocron new repo` renames `cli-template` and fills `<description>` and `<homepage>`; `holocron sync` then writes
+// the workflows, hooks and configs this template does not keep.
+export default defineConfig({
+	...preset,
+	description: "<description>",
+	homepage: "<homepage>",
+	repo: {
+		...preset.repo,
+		name: "theholocron/cli-template",
+		teams: [{ slug: "gatekeepers", permission: "maintain" }],
+		topics: ["cli", "nodejs", "template", "typescript"],
+		properties: {
+			...preset.repo?.properties,
+			uses_external_packages: false,
+		},
+	},
+	tasks: [
+		...preset.tasks,
+		// The secret scan is no per-template decision: every repo made from a template runs it.
+		{ name: "scan:secrets", required: true },
+		"lint:unused",
+		{ name: "release", with: { "run-build": true } },
+		"sync-repo",
+	],
+	providers: {
+		...preset.providers,
+		secrets: "github",
+		wiki: ["fern", { domain: "wiki.theholocron.dev", fernOrg: "holocron", icon: "fa-duotone fa-copy" }],
+	},
+	agent: "claude",
+	skills: ["git-safety", "pr-workflow", "commit-standards", "security-review"],
+	env: {
+		// Replace CLI_TEMPLATE with your project's namespace throughout.
+		// HOLOCRON_* vars act as org-wide defaults; CLI_TEMPLATE_* overrides them.
+		namespaces: ["HOLOCRON", "CLI_TEMPLATE"],
+	},
+});
