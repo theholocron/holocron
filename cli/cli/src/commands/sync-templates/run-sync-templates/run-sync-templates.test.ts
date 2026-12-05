@@ -24,6 +24,7 @@ function put(rel: string, content: string) {
 /** An in-memory `source`: each repo is a map of path to text, and each tag the contents it was made at. */
 function fakeSource(repos: Record<string, Record<string, string>>, tags: Record<string, string | undefined> = {}) {
 	const log: string[] = [];
+	const moving: Record<string, string> = {};
 	const source = {
 		key: "source",
 		providerName: "fake",
@@ -53,6 +54,14 @@ function fakeSource(repos: Record<string, Record<string, string>>, tags: Record<
 			}
 			if (tags[key] !== content) throw new Error(`${repo} already has the tag ${tag} at other content`);
 			return false;
+		}),
+		moveTag: vi.fn(async (tag: string, repo?: string) => {
+			const content = JSON.stringify(repos[repo!]);
+			const key = `${repo}@${tag}`;
+			if (moving[key] === content) return false;
+			moving[key] = content;
+			log.push(`move ${key}`);
+			return true;
 		}),
 	};
 	return { source: source as unknown as Source, mock: source, log };
@@ -109,13 +118,16 @@ describe("runSyncTemplates", () => {
 			`update ${ORG}/node-template/src/b.ts`,
 			`remove ${ORG}/node-template/old.md`,
 			`tag ${ORG}/node-template@templates-v1.2.0`,
+			`move ${ORG}/node-template@templates-v1`,
 			`create ${ORG}/react-template/x.md`,
 			`tag ${ORG}/react-template@templates-v1.2.0`,
+			`move ${ORG}/react-template@templates-v1`,
 		]);
-		expect(report.templates.map((t) => [t.name, t.created, t.updated, t.removed, t.tagged])).toEqual([
-			["node", 0, 1, 1, true],
-			["react", 1, 0, 0, true],
+		expect(report.templates.map((t) => [t.name, t.created, t.updated, t.removed, t.tagged, t.majorMoved])).toEqual([
+			["node", 0, 1, 1, true, true],
+			["react", 1, 0, 0, true, true],
 		]);
+		expect(lines.join("\n")).toContain("templates-v1 moved here");
 		expect(lines.join("\n")).toContain("2 ok, 0 fail, 0 skipped");
 	});
 
@@ -135,8 +147,14 @@ describe("runSyncTemplates", () => {
 		const report = await promise;
 		expect(report.status).toBe("ok");
 		expect(log).toEqual([]);
-		expect(report.templates[0]).toMatchObject({ created: 0, updated: 0, removed: 0, tagged: false });
-		expect(lines.join("\n")).toContain("templates-v1.2.0 already there");
+		expect(report.templates[0]).toMatchObject({
+			created: 0,
+			updated: 0,
+			removed: 0,
+			tagged: false,
+			majorMoved: false,
+		});
+		expect(lines.join("\n")).toContain("templates-v1.2.0 already there; templates-v1 already here");
 	});
 
 	it("a missing template repo is a failing row, not a creation, and the others still run", async () => {
@@ -147,7 +165,11 @@ describe("runSyncTemplates", () => {
 		const report = await promise;
 		expect(report.status).toBe("fail");
 		expect(report.templates.find((t) => t.name === "node")).toMatchObject({ status: "fail" });
-		expect(log).toEqual([`create ${ORG}/react-template/x.md`, `tag ${ORG}/react-template@templates-v1.2.0`]);
+		expect(log).toEqual([
+			`create ${ORG}/react-template/x.md`,
+			`tag ${ORG}/react-template@templates-v1.2.0`,
+			`move ${ORG}/react-template@templates-v1`,
+		]);
 		expect(lines.join("\n")).toContain("1 ok, 1 fail, 0 skipped");
 	});
 
@@ -184,7 +206,9 @@ describe("runSyncTemplates", () => {
 		expect(report.status).toBe("ok");
 		expect(log).toEqual([]);
 		expect(report.templates[0]).toMatchObject({ status: "skip", created: 1, removed: 1 });
-		expect(lines.join("\n")).toContain("1 to create, 0 to replace, 1 to remove; would tag templates-v1.2.0");
+		expect(lines.join("\n")).toContain(
+			"1 to create, 0 to replace, 1 to remove; would tag templates-v1.2.0 and move templates-v1"
+		);
 	});
 
 	it("a dry run still reports a missing repo as failing", async () => {
@@ -201,9 +225,12 @@ describe("runSyncTemplates", () => {
 		const report = await run(source, { yes: false, interactive: true }).promise;
 		expect(report.status).toBe("ok");
 		expect(inquirerConfirm).toHaveBeenCalledWith(
-			expect.objectContaining({ message: "Publish 1 template(s) as templates-v1.2.0?", default: false })
+			expect.objectContaining({
+				message: "Publish 1 template(s) as templates-v1.2.0 (and templates-v1)?",
+				default: false,
+			})
 		);
-		expect(log).toHaveLength(2);
+		expect(log).toHaveLength(3);
 	});
 
 	it("uses an injected confirm, and a no writes nothing", async () => {
@@ -280,6 +307,44 @@ describe("runSyncTemplates", () => {
 		const partial = { ...source, ensureTag: undefined } as unknown as Source;
 		const report = await run(partial).promise;
 		expect(report.status).toBe("fail");
+	});
+
+	it("fails when the source provider cannot move a tag", async () => {
+		put("node/a.md", "A");
+		const { source } = fakeSource({});
+		const partial = { ...source, moveTag: undefined } as unknown as Source;
+		const report = await run(partial).promise;
+		expect(report.status).toBe("fail");
+	});
+
+	it("fails a template whose major tag cannot be moved, and goes on", async () => {
+		put("node/a.md", "A");
+		put("react/x.md", "X");
+		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: {}, [`${ORG}/react-template`]: {} });
+		mock.moveTag.mockRejectedValueOnce(new Error("no ref access"));
+		const report = await run(source).promise;
+		expect(report.status).toBe("fail");
+		expect(report.templates[0]).toMatchObject({ name: "node", status: "fail", reason: "no ref access" });
+		expect(report.templates[1]).toMatchObject({ name: "react", status: "ok", majorMoved: true });
+	});
+
+	it("moves the major tag to the new content when the version only changes the minor", async () => {
+		put("node/a.md", "A");
+		const { source, log } = fakeSource({ [`${ORG}/node-template`]: {} });
+		await run(source).promise;
+		writeFileSync(
+			join(templates, "package.json"),
+			JSON.stringify({ name: "@theholocron/templates", version: "1.3.0" })
+		);
+		put("node/a.md", "A2");
+		log.length = 0;
+		const report = await run(source).promise;
+		expect(report.status).toBe("ok");
+		expect(log).toEqual([
+			`update ${ORG}/node-template/a.md`,
+			`tag ${ORG}/node-template@templates-v1.3.0`,
+			`move ${ORG}/node-template@templates-v1`,
+		]);
 	});
 
 	it("prints to the console when no printer is given", async () => {

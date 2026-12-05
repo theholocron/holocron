@@ -3,6 +3,19 @@ import { ProviderApiError } from "@theholocron/http-client";
 import type { RestClient } from "../utils.js";
 import { filePath, repoBase, toBase64 } from "../utils.js";
 
+/** An annotated tag object (`GET /git/tags/:sha`): a tag with a message that points at another object. */
+export interface GitTag {
+	/** The tag object's SHA. */
+	sha: string;
+	/** The object the tag points at: a commit, or another tag. */
+	object: {
+		/** The target's SHA. */
+		sha: string;
+		/** The target's type: `commit`, `tag`, `tree` or `blob`. */
+		type: string;
+	};
+}
+
 /** A git reference (such as a branch) and the object it points at. */
 export interface GitRef {
 	/** The object the reference points at. */
@@ -298,6 +311,10 @@ export function git(rest: RestClient) {
 		/** `GET /repos/:repo/git/ref/tags/:tag` — the tag's reference; a missing tag is a 404 `ProviderApiError`. */
 		getTagRef: (repo: string, tag: string): Promise<GitRef> =>
 			rest.request<GitRef>(`${repoBase(repo)}/git/ref/tags/${tag.split("/").map(encodeURIComponent).join("/")}`),
+
+		/** `GET /repos/:repo/git/tags/:sha` — an annotated tag object, which `getTagRef` returns the SHA of for such a tag. */
+		getTag: (repo: string, sha: string): Promise<GitTag> =>
+			rest.request<GitTag>(`${repoBase(repo)}/git/tags/${sha}`),
 
 		createBlob: (repo: string, content: string, encoding = "utf-8"): Promise<GitBlob> =>
 			rest.request<GitBlob>(`${repoBase(repo)}/git/blobs`, {

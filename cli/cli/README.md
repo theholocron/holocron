@@ -871,10 +871,11 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
 - **`holocron sync templates [--dry-run] [--yes]`** — publishes each `templates/<type>/` folder to
   `<org>/<type>-template` (spec `tech-template-repos`, #2926): compares the folder with the repo's default branch,
   writes only the difference through the `source` provider (files made, replaced, and removed when the folder no longer
-  has them), then tags the repo `templates-v<version>` with the version in `templates/package.json`. A rerun writes
+  has them), then tags the repo `templates-v<version>` with the version in `templates/package.json` and moves its major tag
+  (`templates-v1`) to the same commit. The `templates` release runs it after tagging (#2934). A rerun writes
   nothing; a tag already at the same content is a success and one at other content is a failing row. It never creates
   or deletes a repository (a missing one fails its row), and one failing template does not stop the others. Needs a
-  `source` provider with the optional `listFiles`, `deleteFile` and `ensureTag` beside `readFile` and `writeFile`
+  `source` provider with the optional `listFiles`, `deleteFile`, `ensureTag` and `moveTag` beside `readFile` and `writeFile`
   (GitHub). See the [command page](../../docs/src/content/docs/commands/sync-templates.mdx).
 
 ## Syncing issues

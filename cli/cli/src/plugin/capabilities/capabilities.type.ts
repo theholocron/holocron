@@ -453,6 +453,14 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	ensureTag?(tag: string, repo?: string): Promise<boolean>;
 
 	/**
+	 * Point a tag that moves (a major tag such as `templates-v1`) at the head of a repository's default branch (default:
+	 * this repository), making it when it is missing. `true` when it made or moved the tag; `false` when it was already
+	 * at that commit. Unlike {@link Source.ensureTag} it moves a tag at other content; use it only for a floating tag.
+	 * Optional — providers without tags omit this.
+	 */
+	moveTag?(tag: string, repo?: string): Promise<boolean>;
+
+	/**
 	 * Set the repository description.
 	 * Optional — providers that don't support setting descriptions omit this.
 	 */

@@ -42,7 +42,7 @@ import {
 } from "@theholocron/github-client";
 
 import { patchCheckRun, postCheckRun, readCheckRuns, readCommitStatuses } from "./check-runs.js";
-import { deleteRepoFile, ensureRepoTag, listRepoFiles, readRepoFile, writeRepoFile } from "./files.js";
+import { deleteRepoFile, ensureRepoTag, listRepoFiles, moveRepoTag, readRepoFile, writeRepoFile } from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
@@ -422,6 +422,10 @@ export class GitHubSource implements Source {
 
 	async ensureTag(tag: string, repo: string = this.repo): Promise<boolean> {
 		return ensureRepoTag(this.userSyncClient ?? this.orgClient ?? this.client, repo, tag);
+	}
+
+	async moveTag(tag: string, repo: string = this.repo): Promise<boolean> {
+		return moveRepoTag(this.userSyncClient ?? this.orgClient ?? this.client, repo, tag);
 	}
 
 	async listBranches(repo?: string): Promise<SourceBranch[]> {

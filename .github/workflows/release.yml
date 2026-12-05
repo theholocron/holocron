@@ -152,6 +152,12 @@ on: # yamllint disable-line rule:truthy
       HOLOCRON_NOTIFY_WEBHOOK_RELEASES:
         description: The webhook of the `releases` channel, the announce job's post. Only used by that job.
         required: false
+      HOLOCRON_TEMPLATES_TOKEN:
+        description: >
+          Fine-grained PAT with Contents: read/write on the `*-template` repositories only. The `templates` group's
+          release hands it to `holocron sync templates`, which publishes each template and moves its tags. Only used
+          when `group` is `templates`.
+        required: false
 
 jobs:
   release:
@@ -270,6 +276,29 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.HOLOCRON_RELEASE_TOKEN || secrets.HOLOCRON_SYNC_TOKEN || github.token }}
           HUSKY: "0"
           NPM_CONFIG_PROVENANCE: true
+
+      # The `templates` group publishes nothing to npm: after its tag, each `templates/<type>/` folder goes to
+      # `<org>/<type>-template` and that repo gets `templates-v<version>` and the major tag `templates-v<major>`
+      # (`holocron sync templates`, #2934). It runs whether or not this run made a release, so a sync that failed
+      # after its tag is finished by the next run; with nothing to change it writes nothing.
+      # Only from `main`, like the group's release itself: the tags are what people pin, and an alpha tree must never
+      # reach them. A dry run only reads, so it may run from any branch; it previews the version in
+      # `templates/package.json`, which a dry run of the release does not bump, so the version the release will
+      # compute is the one semantic-release's own dry-run log names, not the tag shown here.
+      # One token, under the two names the CLI reads: the user-sync one is used for files outside this repository, and
+      # the GitHub source will not start without an admin or pulls token.
+      - name: Publish the templates
+        if: ${{ inputs.group == 'templates' && (github.ref_name == 'main' || inputs.dry-run == true) }}
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+          HOLOCRON_ADMIN_TOKEN: ${{ secrets.HOLOCRON_TEMPLATES_TOKEN }}
+          HOLOCRON_USER_SYNC_TOKEN: ${{ secrets.HOLOCRON_TEMPLATES_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node cli/cli/dist/cli.mjs sync templates --dry-run
+          else
+            node cli/cli/dist/cli.mjs sync templates --yes
+          fi
 
       - uses: theholocron/holocron/ci/actions/holocron@ci-v1
         name: Coverage for the release commit

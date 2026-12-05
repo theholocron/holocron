@@ -1330,4 +1330,67 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 		const broken = makeSource([...HEAD, { status: 500, body: {} }]);
 		await expect(broken.source.ensureTag("t")).rejects.toMatchObject({ status: 500 });
 	});
+
+	it("moveTag makes a missing tag on the default branch's head", async () => {
+		const { source, calls } = makeSource([...HEAD, { status: 404, body: {} }, { body: { ref: "refs/tags/v1" } }]);
+		expect(await source.moveTag("templates-v1", "theholocron/node-template")).toBe(true);
+		expect(calls[4]?.method).toBe("POST");
+		expect(calls[4]?.body).toEqual({ ref: "refs/tags/templates-v1", sha: "c1" });
+	});
+
+	it("moveTag leaves a tag already at the head alone", async () => {
+		const { source, calls } = makeSource([...HEAD, { body: { object: { sha: "c1" } } }]);
+		expect(await source.moveTag("templates-v1")).toBe(false);
+		expect(calls).toHaveLength(4);
+	});
+
+	it("moveTag moves a tag that is at another commit, with force", async () => {
+		const { source, calls } = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "c0" } } },
+			{ body: { ref: "refs/tags/templates-v1" } },
+		]);
+		expect(await source.moveTag("templates-v1")).toBe(true);
+		expect(calls[4]?.method).toBe("PATCH");
+		expect(calls[4]?.url).toContain("/git/refs/tags/templates-v1");
+		expect(calls[4]?.body).toEqual({ sha: "c1", force: true });
+	});
+
+	it("moveTag leaves an annotated tag alone when its commit is the head, following a tag that points at a tag", async () => {
+		const { source, calls } = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "t8", type: "tag" } } },
+			{ body: { sha: "t8", object: { sha: "t9", type: "tag" } } },
+			{ body: { sha: "t9", object: { sha: "c1", type: "commit" } } },
+		]);
+		expect(await source.moveTag("templates-v1")).toBe(false);
+		expect(calls[4]?.url).toContain("/git/tags/t8");
+		expect(calls[5]?.url).toContain("/git/tags/t9");
+		expect(calls).toHaveLength(6);
+	});
+
+	it("moveTag moves an annotated tag whose commit is not the head", async () => {
+		const { source, calls } = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "t9", type: "tag" } } },
+			{ body: { sha: "t9", object: { sha: "c0", type: "commit" } } },
+			{ body: { ref: "refs/tags/templates-v1" } },
+		]);
+		expect(await source.moveTag("templates-v1")).toBe(true);
+		expect(calls[5]?.method).toBe("PATCH");
+	});
+
+	it("ensureTag leaves an annotated tag alone when its commit is the head", async () => {
+		const { source } = makeSource([
+			...HEAD,
+			{ body: { object: { sha: "t9", type: "tag" } } },
+			{ body: { sha: "t9", object: { sha: "c1", type: "commit" } } },
+		]);
+		expect(await source.ensureTag("t")).toBe(false);
+	});
+
+	it("moveTag passes any other failure through", async () => {
+		const broken = makeSource([...HEAD, { status: 500, body: {} }]);
+		await expect(broken.source.moveTag("t")).rejects.toMatchObject({ status: 500 });
+	});
 });

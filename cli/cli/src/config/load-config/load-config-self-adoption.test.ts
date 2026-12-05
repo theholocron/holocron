@@ -338,7 +338,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			} as never,
 			{
 				...orgEntry,
-				keys: orgEntry.keys.filter((key) => onlyHolocron.includes(key)),
+				// And (#2934): the `templates` release reads the token that writes the template repos.
+				keys: [...orgEntry.keys.filter((key) => onlyHolocron.includes(key)), "HOLOCRON_TEMPLATES_TOKEN"].sort(),
 				repos: ["theholocron/holocron"],
 			} as never
 		);
