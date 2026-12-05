@@ -2,10 +2,11 @@
  * `holocron sync templates` -- publish each `templates/<type>/` folder to `<org>/<type>-template` and tag that repo
  * `templates-v<version>` (spec `tech-template-repos`, rollout step 3, #2926).
  *
- * Each folder is compared with its repo's default branch; only the difference is written through the `source`
- * capability (files made, replaced, and removed when the repo has them and the folder no longer does), then the repo is
- * tagged with the `templates` group's version from `templates/package.json`, and the major tag (`templates-v1`) is moved
- * to the same commit, so a caller that follows it gets the newest minor. A rerun writes nothing, a version tag already
+ * Each folder is compared with its repo's default branch by path, mode and git blob sha; only the difference is written
+ * through the `source` capability, as ONE commit per template (files made or replaced, symlinks and the executable bit
+ * included, and files removed when the repo has them and the folder no longer does), a fast-forward that is refused
+ * when the branch moved since it was read. Then the repo is tagged with the `templates` group's version from `templates/package.json`, and the major tag (`templates-v1`) is moved
+ * to the same commit, so a caller that follows it gets the newest minor. A rerun makes no commit, a version tag already
  * at the same content is left alone and a major tag already there stays. It never creates or deletes a repository: a missing template repo is a failing row.
  * One template failing does not stop the others. It writes, so it asks first; `--yes` skips the question and, without a
  * terminal, a run with neither `--yes` nor `--dry-run` refuses.
@@ -29,12 +30,17 @@ import type { RunSyncTemplatesInput, SyncTemplatesReport, TemplateSyncResult } f
 interface Planned {
 	name: string;
 	repo: string;
-	files: Record<string, string>;
+	/** The commit the plan was read at, so the commit is refused when the branch has moved. */
+	base: string;
 	plan: TemplateSyncPlan;
 }
 
 const counts = (p: TemplateSyncPlan): string =>
-	`${p.create.length} to create, ${p.update.length} to replace, ${p.remove.length} to remove`;
+	`${p.create.length} to create, ${p.update.length} to replace, ${p.remove.length} to remove${
+		p.modes.length > 0
+			? ` (modes: ${p.modes.map((m) => `${m.path} ${m.from ?? "new"} -> ${m.to}`).join(", ")})`
+			: ""
+	}`;
 
 export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<SyncTemplatesReport> {
 	const print = input.print ?? ((line: string) => console.log(line));
@@ -71,24 +77,17 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 	await loader.load();
 	assertPluginsResolvable(loader, "sync templates");
 	const source: Source | undefined = loader.has("source") ? loader.get("source") : undefined;
-	if (
-		!source?.readFile ||
-		!source.writeFile ||
-		!source.listFiles ||
-		!source.deleteFile ||
-		!source.ensureTag ||
-		!source.moveTag
-	) {
+	if (!source?.readTree || !source.commitFiles || !source.ensureTag || !source.moveTag) {
 		return stop(
 			"fail",
 			whyMissing(
 				loader,
 				"source",
-				"no `source` provider that can read, write, list and delete files and tag is available"
+				"no `source` provider that can read a file tree (`readTree`), commit files (`commitFiles`) and tag is available"
 			)
 		);
 	}
-	const { readFile, writeFile, listFiles, deleteFile, ensureTag, moveTag } = source;
+	const { readTree, commitFiles, ensureTag, moveTag } = source;
 
 	// Read first: what differs decides what is written, and nothing is written until it is asked.
 	const results: TemplateSyncResult[] = [];
@@ -97,13 +96,8 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 		const repo = `${org}/${name}-template`;
 		try {
 			const files = templateFiles(join(dir, name));
-			const remotePaths = await listFiles.call(source, repo);
-			const plan = await planTemplateSync({
-				files,
-				remotePaths,
-				read: (path) => readFile.call(source, path, repo),
-			});
-			planned.push({ name, repo, files, plan });
+			const tree = await readTree.call(source, repo);
+			planned.push({ name, repo, base: tree.commit, plan: planTemplateSync({ files, remote: tree.entries }) });
 		} catch (err) {
 			row("fail", name, repo, describeError(err));
 			results.push({
@@ -160,20 +154,16 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 	}
 
 	const message = `chore: sync from ${HOLOCRON_REPO} ${tag}`;
-	for (const { name, repo, files, plan } of planned) {
+	for (const { name, repo, base, plan } of planned) {
 		const result: TemplateSyncResult = { name, repo, status: "ok", created: 0, updated: 0, removed: 0 };
 		try {
-			for (const path of plan.create) {
-				await writeFile.call(source, path, files[path], { message, repo });
-				result.created++;
-			}
-			for (const { path, version: fileVersion } of plan.update) {
-				await writeFile.call(source, path, files[path], { message, version: fileVersion, repo });
-				result.updated++;
-			}
-			for (const path of plan.remove) {
-				await deleteFile.call(source, path, { message, repo });
-				result.removed++;
+			// Nothing to change makes no commit and no call; a rerun only finds the tags where they are.
+			if (plan.changes.length > 0) {
+				const done = await commitFiles.call(source, { repo, message, changes: plan.changes, base });
+				result.commit = done.commit;
+				result.created = plan.create.length;
+				result.updated = plan.update.length;
+				result.removed = plan.remove.length;
 			}
 			result.tagged = await ensureTag.call(source, tag, repo);
 			result.majorMoved = await moveTag.call(source, majorTag, repo);
@@ -181,7 +171,11 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 				"ok",
 				name,
 				repo,
-				`${result.created} created, ${result.updated} replaced, ${result.removed} removed; ${
+				`${
+					result.commit
+						? `committed ${result.commit.slice(0, 7)} (${result.created} created, ${result.updated} replaced, ${result.removed} removed)`
+						: "already up to date"
+				}; ${
 					result.tagged ? `tagged ${tag}` : `${tag} already there`
 				}; ${result.majorMoved ? `${majorTag} moved here` : `${majorTag} already here`}`
 			);

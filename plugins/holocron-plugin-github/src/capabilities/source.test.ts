@@ -1274,6 +1274,155 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 		await expect(broken.source.listFiles()).rejects.toMatchObject({ status: 500 });
 	});
 
+	it("readTree lists the files with their mode and blob sha, sorted, and the commit it read", async () => {
+		const { source, calls } = makeSource([
+			...HEAD,
+			{
+				body: {
+					sha: "t1",
+					truncated: false,
+					tree: [
+						{ path: "src", type: "tree", mode: "040000", sha: "a" },
+						{ path: "sub", type: "commit", mode: "160000", sha: "s" },
+						{ path: "src/b.ts", type: "blob", mode: "100755", sha: "b" },
+						{ path: "CLAUDE.md", type: "blob", mode: "120000", sha: "l" },
+						{ path: "a.md", type: "blob", mode: "100644", sha: "c" },
+					],
+				},
+			},
+		]);
+		expect(await source.readTree("theholocron/node-template")).toEqual({
+			commit: "c1",
+			entries: [
+				{ path: "CLAUDE.md", mode: "120000", sha: "l" },
+				{ path: "a.md", mode: "100644", sha: "c" },
+				{ path: "src/b.ts", mode: "100755", sha: "b" },
+			],
+		});
+		expect(calls[3]?.url).toContain("/git/trees/t1?recursive=1");
+	});
+
+	it("readTree reads this repo by default, and refuses a tree GitHub cut short", async () => {
+		const { source, calls } = makeSource([...HEAD, { body: { sha: "t1", truncated: true, tree: [] } }]);
+		await expect(source.readTree()).rejects.toThrow(/too large/);
+		expect(calls[0]?.url).toContain(`/repos/${REPO}`);
+	});
+
+	describe("commitFiles", () => {
+		const SAVED = [
+			{ body: { sha: "b1", url: "u" } },
+			{ body: { sha: "b2", url: "u" } },
+			{ body: { sha: "t2", truncated: false, tree: [] } },
+			{ body: { sha: "c2", tree: { sha: "t2" } } },
+			{ body: { ref: "refs/heads/main", object: { sha: "c2" } } },
+		];
+		const changes = [
+			{ path: "bin/run.sh", mode: "100755" as const, content: Buffer.from("#!/bin/sh\n") },
+			{ path: "logo.png", mode: "100644" as const, content: Buffer.from([0x89, 0x50, 0, 0xff]) },
+			{ path: "old.md", remove: true as const },
+		];
+
+		it("makes blobs, one tree on the head's tree, one commit on the head and a plain ref update", async () => {
+			const { source, calls } = makeSource([...HEAD, ...SAVED]);
+			const result = await source.commitFiles({
+				repo: "theholocron/node-template",
+				message: "chore: sync",
+				changes,
+				base: "c1",
+			});
+			expect(result).toEqual({ committed: true, commit: "c2" });
+			expect(calls.map((c) => c.method)).toEqual(["GET", "GET", "GET", "POST", "POST", "POST", "POST", "PATCH"]);
+			expect(calls[3]?.url).toContain("/repos/theholocron/node-template/git/blobs");
+			expect(calls[3]?.body).toEqual({
+				content: Buffer.from("#!/bin/sh\n").toString("base64"),
+				encoding: "base64",
+			});
+			expect(calls[4]?.body).toEqual({
+				content: Buffer.from([0x89, 0x50, 0, 0xff]).toString("base64"),
+				encoding: "base64",
+			});
+			expect(calls[5]?.body).toEqual({
+				base_tree: "t1",
+				tree: [
+					{ path: "bin/run.sh", mode: "100755", type: "blob", sha: "b1" },
+					{ path: "logo.png", mode: "100644", type: "blob", sha: "b2" },
+					{ path: "old.md", mode: "100644", type: "blob", sha: null },
+				],
+			});
+			expect(calls[6]?.body).toEqual({ message: "chore: sync", tree: "t2", parents: ["c1"] });
+			expect(calls[7]?.url).toContain("/repos/theholocron/node-template/git/refs/heads/main");
+			expect(calls[7]?.body).toEqual({ sha: "c2", force: false });
+		});
+
+		it("writes a symbolic link as a 120000 blob of its target, in this repo by default, with no base given", async () => {
+			const { source, calls } = makeSource([
+				...HEAD,
+				{ body: { sha: "b1", url: "u" } },
+				{ body: { sha: "t2", truncated: false, tree: [] } },
+				{ body: { sha: "c2", tree: { sha: "t2" } } },
+				{ body: { ref: "r", object: { sha: "c2" } } },
+			]);
+			await source.commitFiles({
+				message: "m",
+				changes: [{ path: "CLAUDE.md", mode: "120000", content: Buffer.from("AGENTS.md") }],
+			});
+			expect(calls[0]?.url).toContain(`/repos/${REPO}`);
+			expect(calls[4]?.body).toMatchObject({ tree: [{ path: "CLAUDE.md", mode: "120000", sha: "b1" }] });
+		});
+
+		it("makes no commit and calls nothing when there is nothing to change", async () => {
+			const { source, calls } = makeSource([]);
+			expect(await source.commitFiles({ message: "m", changes: [] })).toEqual({ committed: false });
+			expect(calls).toHaveLength(0);
+		});
+
+		it("refuses a branch that moved since it was read, before it writes anything", async () => {
+			const { source, calls } = makeSource([...HEAD]);
+			await expect(source.commitFiles({ message: "m", changes, base: "c0" })).rejects.toThrow(
+				/main moved since it was read \(c0 to c1\); nothing was changed/
+			);
+			expect(calls).toHaveLength(3);
+		});
+
+		it("fails with a clear message when the ref update is refused because the branch moved meanwhile", async () => {
+			for (const status of [422, 409]) {
+				const { source } = makeSource([
+					...HEAD,
+					...SAVED.slice(0, 4),
+					{ status, body: { message: "Update is not a fast forward" } },
+				]);
+				await expect(source.commitFiles({ message: "m", changes })).rejects.toThrow(
+					/moved while the commit was made.*not a fast-forward.*nothing was changed/
+				);
+			}
+		});
+
+		it("passes any other ref failure through, and says which permission is missing on a 403", async () => {
+			const broken = makeSource([...HEAD, ...SAVED.slice(0, 4), { status: 500, body: {} }]);
+			await expect(broken.source.commitFiles({ message: "m", changes })).rejects.toMatchObject({ status: 500 });
+			const denied = makeSource([...HEAD, { status: 403, body: {} }]);
+			await expect(denied.source.commitFiles({ message: "m", changes })).rejects.toThrow(/cannot write files/);
+		});
+
+		it("creates blobs in batches when there are many files", async () => {
+			const many = Array.from({ length: 10 }, (_, i) => ({
+				path: `f${i}.md`,
+				mode: "100644" as const,
+				content: Buffer.from(String(i)),
+			}));
+			const { source, calls } = makeSource([
+				...HEAD,
+				...many.map((_, i) => ({ body: { sha: `b${i}`, url: "u" } })),
+				{ body: { sha: "t2", truncated: false, tree: [] } },
+				{ body: { sha: "c2", tree: { sha: "t2" } } },
+				{ body: { ref: "r", object: { sha: "c2" } } },
+			]);
+			await source.commitFiles({ message: "m", changes: many });
+			expect(calls.filter((c) => c.url.includes("/git/blobs"))).toHaveLength(10);
+			expect((calls[13]?.body as { tree: unknown[] }).tree).toHaveLength(10);
+		});
+	});
+
 	it("deleteFile reads the file's sha and removes it from the repo it is given", async () => {
 		const { source, calls } = makeSource([
 			{ body: { content: "eA==", encoding: "base64", sha: "abc", name: "a", path: "a" } },

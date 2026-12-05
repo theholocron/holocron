@@ -158,6 +158,21 @@ describe("git", () => {
 		});
 	});
 
+	it("POST /repos/{owner}/{name}/git/blobs with base64 content for a binary file", async () => {
+		const { fetch, calls } = stubFetch([{ body: { sha: "blob456", url: "u" } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.git.createBlob(REPO, "iVBORw==", "base64");
+		expect(calls[0]?.body).toMatchObject({ content: "iVBORw==", encoding: "base64" });
+	});
+
+	it("POST /repos/{owner}/{name}/git/trees with a null sha, which removes the path from the base tree", async () => {
+		const entry = { path: "old.md", mode: "100644", type: "blob", sha: null };
+		const { fetch, calls } = stubFetch([{ body: { sha: "newtree", tree: [], truncated: false } }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.git.createTree(REPO, [entry], "basetree");
+		expect(calls[0]?.body).toMatchObject({ base_tree: "basetree", tree: [entry] });
+	});
+
 	it("POST /repos/{owner}/{name}/git/commits", async () => {
 		const { fetch, calls } = stubFetch([{ body: { sha: "newcommit", tree: { sha: "tree" } } }]);
 		const client = createGitHubClient({ token: TOKEN, fetch });
