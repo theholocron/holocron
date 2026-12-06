@@ -1,4 +1,7 @@
-import updateNotifier from "update-notifier";
+import * as path from "node:path";
+
+import { addGlobalOptions } from "@theholocron/kyber/flags";
+import { checkForUpdates } from "@theholocron/kyber/notifier";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 
@@ -15,6 +18,8 @@ const { parser } = utils.env;
 export interface CLIOptions {
 	d?: boolean;
 	debug?: boolean;
+	/** From kyber's global options: print what would change without changing it. */
+	dryRun?: boolean;
 	verbose?: boolean;
 }
 
@@ -28,7 +33,7 @@ init(pkg.version);
 let finishCommand: (ok: boolean) => void = () => {};
 
 try {
-	(await yargs(hideBin(process.argv))
+	(await addGlobalOptions(yargs(hideBin(process.argv)))
 		.middleware((argv) => {
 			const name = (argv._ as string[]).slice(0, 2).join(" ") || "unknown";
 			finishCommand = startCommand(name);
@@ -72,4 +77,10 @@ try {
 	await flush();
 }
 
-updateNotifier({ pkg }).notify();
+// Best-effort and at most once a day; says nothing in CI or with NO_UPDATE_NOTIFIER set.
+const notice = await checkForUpdates({
+	name: pkg.name,
+	currentVersion: pkg.version,
+	cacheDir: path.join(path.dirname(utils.config.get("preferences.logs")), "update-check"),
+});
+notice?.();

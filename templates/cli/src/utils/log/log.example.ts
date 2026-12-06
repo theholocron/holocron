@@ -1,4 +1,6 @@
-import { log, style } from "@/utils";
+import { style } from "@theholocron/kyber/ui";
+
+import { log } from "@/utils";
 
 const FN = "func";
 const options = { debug: true };

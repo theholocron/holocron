@@ -39,14 +39,13 @@
   },
   "prettier": "@theholocron/prettier-config",
   "dependencies": {
-    "@inquirer/prompts": "catalog:",
     "@sentry/node": "catalog:",
     "@theholocron/env-utils": "catalog:",
+    "@theholocron/kyber": "catalog:",
     "chalk": "catalog:",
     "conf": "catalog:",
     "dotenv": "catalog:",
     "ora": "catalog:",
-    "update-notifier": "catalog:",
     "winston": "catalog:",
     "yargs": "catalog:"
   },
@@ -76,7 +75,6 @@
     "@theholocron/tsdown-config": "catalog:configs",
     "@theholocron/vitest-config": "catalog:configs",
     "@types/node": "catalog:",
-    "@types/update-notifier": "catalog:",
     "@types/yargs": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/eslint-plugin": "catalog:",

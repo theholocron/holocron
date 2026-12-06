@@ -1,5 +1,6 @@
+import { style } from "@theholocron/kyber/ui";
+
 import { type CLIOptions } from "@/cli";
-import { style } from "@/utils/style";
 
 import { logger } from "./logger";
 
