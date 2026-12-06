@@ -215,8 +215,18 @@ describe("source capability tokens", () => {
 	/** A plugin whose every request is answered `[]` and whose bearer tokens are recorded, in order. */
 	function plugin(env: Record<string, string>) {
 		const seen: string[] = [];
-		const fakeFetch: typeof fetch = async (_input, init) => {
+		const fakeFetch: typeof fetch = async (input, init) => {
 			seen.push(new Headers(init?.headers).get("authorization") ?? "");
+			// A repository made from a template answers with the new repository (the client then waits for its first commit).
+			if (String(input).endsWith("/generate")) {
+				const made = {
+					id: 1,
+					default_branch: "main",
+					full_name: "theholocron/x",
+					clone_url: "https://github.com/theholocron/x.git",
+				};
+				return new Response(JSON.stringify(made), { status: 201 });
+			}
 			return new Response("[]", { status: 200 });
 		};
 		return {
@@ -239,7 +249,8 @@ describe("source capability tokens", () => {
 		await p.capabilities
 			.source()
 			.createRepoFromTemplate?.({ template: "theholocron/node-template", owner: "theholocron", name: "x" });
-		expect(seen).toEqual(["Bearer admin"]);
+		// The call that makes it and the look for its first commit (#3064).
+		expect(seen).toEqual(["Bearer admin", "Bearer admin"]);
 	});
 
 	it("uses the admin token for pull requests until the pull requests token is set", async () => {
