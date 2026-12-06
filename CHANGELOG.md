@@ -1,3 +1,9 @@
+## [5.9.1](https://github.com/theholocron/holocron/compare/v5.9.0...v5.9.1) (2026-12-06)
+
+### Bug Fixes
+
+* **cli:** 🐛 new repo reads the credentials providers and names the Environments it reads ([#3062](https://github.com/theholocron/holocron/issues/3062)) ([bc4fb96](https://github.com/theholocron/holocron/commit/bc4fb965bc380617239a19219c8be389b06a4167)), closes [#3061](https://github.com/theholocron/holocron/issues/3061)
+
 ## [5.9.0](https://github.com/theholocron/holocron/compare/v5.8.1...v5.9.0) (2026-12-06)
 
 ### Features
