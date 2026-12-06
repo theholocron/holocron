@@ -131,3 +131,7 @@ scripts call `turbo run <script>`, and the generated `turbo.json` has no such ta
 `new repo` also rewrites a TypeScript template's `holocron.config.ts` from the wizard's answers
 (`generateHolocronConfig()`), so these entries reach a repo made by the button on GitHub, not one made by `new repo`,
 until that rewrite keeps the template's tasks.
+
+## The link check (#2987)
+
+`cli/cli/src/commands/templates/template-links/template-links.test.ts` scans every Markdown and MDX file under `templates/` (the generated `CHANGELOG.md` files left out) and fails on a relative link to a missing file, a link into this repository at a branch other than `main` or at a path that is gone (`github.com/theholocron/holocron/tree|blob/...`), and a `docs.theholocron.dev/holocron/<page>` link with no `docs/src/content/docs/<page>.mdx`. It reads no network. The issue counted about 150 wiki links; by the time it was worked only three (the `env-utils` links in `templates/cli`, pointing at the stale `alpha` branch) were dead.
