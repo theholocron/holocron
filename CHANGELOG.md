@@ -1,3 +1,54 @@
+## [5.8.0](https://github.com/theholocron/holocron/compare/v5.7.0...v5.8.0) (2026-12-06)
+
+### Features
+
+* **cli:** ✨ new repo renames the package scope of the template ([#3007](https://github.com/theholocron/holocron/issues/3007)) ([0b4fc3b](https://github.com/theholocron/holocron/commit/0b4fc3b55b63cbbf0724f29d13fc8bcce95aae1d)), closes [#2991](https://github.com/theholocron/holocron/issues/2991), references [#2906](https://github.com/theholocron/holocron/issues/2906)
+* **cli:** ✨ sync templates reads its token from the ci Environment ([#2975](https://github.com/theholocron/holocron/issues/2975)) ([060d527](https://github.com/theholocron/holocron/commit/060d527ab149c1739b1c526ab3a37ce5d95334fa)), closes [#2974](https://github.com/theholocron/holocron/issues/2974), references [#2974](https://github.com/theholocron/holocron/issues/2974)
+* **templates:** ✨ let Sentinel post the lint checks and run the monorepo checks on what changed ([#3014](https://github.com/theholocron/holocron/issues/3014)) ([02572aa](https://github.com/theholocron/holocron/commit/02572aa67bbcadb4b894b7956228d61b5105017e)), references [#3012](https://github.com/theholocron/holocron/issues/3012)
+
+### Bug Fixes
+
+* **astromech:** 🐛 turbo.json leaves out an own-package build the manifest does not list ([#3043](https://github.com/theholocron/holocron/issues/3043)) ([074b90a](https://github.com/theholocron/holocron/commit/074b90a47759e9cc5ebca93d439d4cff1831e0a9)), references [#3026](https://github.com/theholocron/holocron/issues/3026)
+* **ci:** 🐛 👷 clean up a closed pull request's previews without a source provider ([#3042](https://github.com/theholocron/holocron/issues/3042)) ([c3beed4](https://github.com/theholocron/holocron/commit/c3beed46766239385a8d5bebfa626d51f606614f)), closes [#3022](https://github.com/theholocron/holocron/issues/3022)
+* **cli:** 🐛 close the live-path gaps of new repo, token off the command line ([#3011](https://github.com/theholocron/holocron/issues/3011)) ([7d39f9a](https://github.com/theholocron/holocron/commit/7d39f9a0a9f0dd613d8d5a9c2b0e9411521e4fdc)), references [#2941](https://github.com/theholocron/holocron/issues/2941)
+* **cli:** 🐛 doctor ci frozen row leaves out hand-maintained workflows ([#3017](https://github.com/theholocron/holocron/issues/3017)) ([b1ce7ca](https://github.com/theholocron/holocron/commit/b1ce7cabce96d4f5b8e43626672fda72f57d10a7)), references [#2923](https://github.com/theholocron/holocron/issues/2923)
+* **cli:** 🐛 new repo asks gh about github.com only ([#3025](https://github.com/theholocron/holocron/issues/3025)) ([e55506b](https://github.com/theholocron/holocron/commit/e55506bc19a81d5bb65ed85b0fc19d95a4bb40ea)), closes [#3023](https://github.com/theholocron/holocron/issues/3023)
+* **cli:** 🐛 new repo offers the protection levels the organization's property allows ([#3040](https://github.com/theholocron/holocron/issues/3040)) ([f15a88b](https://github.com/theholocron/holocron/commit/f15a88b993a167c74562e6856d9333d25f300944)), references [#3030](https://github.com/theholocron/holocron/issues/3030)
+* **cli:** 🐛 new repo sets visibility with the flag gh requires ([#3041](https://github.com/theholocron/holocron/issues/3041)) ([aa80f1b](https://github.com/theholocron/holocron/commit/aa80f1ba8296e0584e632ff281924feb6ea1f9cb)), references [#3033](https://github.com/theholocron/holocron/issues/3033)
+* **cli:** 🐛 refresh the lockfile after sync in new repo ([#3018](https://github.com/theholocron/holocron/issues/3018)) ([8431c29](https://github.com/theholocron/holocron/commit/8431c29c88ea9364c0da1789aa06da119d0a35e3)), closes [#3008](https://github.com/theholocron/holocron/issues/3008)
+* **cli:** 🐛 setup writes .github/actionlint.yaml where a caller carries cache-mode ([#3020](https://github.com/theholocron/holocron/issues/3020)) ([2ab489c](https://github.com/theholocron/holocron/commit/2ab489c2807c1ea7e3642b2c5408d85930e37ea7)), closes [#3006](https://github.com/theholocron/holocron/issues/3006), references [#3006](https://github.com/theholocron/holocron/issues/3006)
+* **cli:** 🐛 sync templates carries each commit through a pull request ([#3028](https://github.com/theholocron/holocron/issues/3028)) ([621b806](https://github.com/theholocron/holocron/commit/621b80623a9d6c654567f7dd2efb875f69cc61b2)), references [#2941](https://github.com/theholocron/holocron/issues/2941)
+* **cli:** 🐛 sync templates finds its token in the local or dev Environment ([#2979](https://github.com/theholocron/holocron/issues/2979)) ([15a20ba](https://github.com/theholocron/holocron/commit/15a20ba62335c3d2e23c71d4ad700bac4a514e1c)), closes [#2978](https://github.com/theholocron/holocron/issues/2978)
+* **cli:** 🐛 sync templates names why it found no token ([#2981](https://github.com/theholocron/holocron/issues/2981)) ([6790381](https://github.com/theholocron/holocron/commit/6790381a9946a7e117a421ed719786aea4be2eea)), closes [#2980](https://github.com/theholocron/holocron/issues/2980), references [#2980](https://github.com/theholocron/holocron/issues/2980)
+* **cli:** 🐛 sync wiki skips, not fails, before setup has made fern/docs.yml ([#3039](https://github.com/theholocron/holocron/issues/3039)) ([bd94e0a](https://github.com/theholocron/holocron/commit/bd94e0a421245e3a914789606ea6c9707911e250)), references [#3024](https://github.com/theholocron/holocron/issues/3024)
+* **cli:** 🐛 sync writes the config files setup writes, so probe generated check passes after sync ([#3027](https://github.com/theholocron/holocron/issues/3027)) ([fec4d4b](https://github.com/theholocron/holocron/commit/fec4d4be1d38a141c62e07929aef92c2c30be0be)), closes [#3009](https://github.com/theholocron/holocron/issues/3009)
+* **release:** a failing tag-only group no longer blocks the repo-wide release ([#3049](https://github.com/theholocron/holocron/issues/3049)) ([e55efb5](https://github.com/theholocron/holocron/commit/e55efb5bea60d8e2aea1f051d64e8852b7cc6073)), closes [#3048](https://github.com/theholocron/holocron/issues/3048), references [#3048](https://github.com/theholocron/holocron/issues/3048)
+* **templates:** 🐛 a repo made from node-template passes knip, markdownlint and the docs build ([#3037](https://github.com/theholocron/holocron/issues/3037)) ([b63d1bf](https://github.com/theholocron/holocron/commit/b63d1bfdcc5bc68c85df95e36d8ed032b4b3f0bd)), references [#3026](https://github.com/theholocron/holocron/issues/3026)
+* **templates:** 🐛 new repo keeps the template's holocron.config.ts and describes the repository ([#3019](https://github.com/theholocron/holocron/issues/3019)) ([dc0d7d5](https://github.com/theholocron/holocron/commit/dc0d7d560a4c8e4c391a15913bd7ca1e85fcc2ea)), closes [#3010](https://github.com/theholocron/holocron/issues/3010)
+* **templates:** 🐛 ship the wiki scaffolding and pass knip and the docs build ([#3044](https://github.com/theholocron/holocron/issues/3044)) ([5a5aaae](https://github.com/theholocron/holocron/commit/5a5aaaefbae1a798f08b0218ec801ff30f243375)), closes [#3024](https://github.com/theholocron/holocron/issues/3024), references [#3026](https://github.com/theholocron/holocron/issues/3026)
+* **templates:** 🐛 the templates pass probe deps check, and list validate:deps ([#3029](https://github.com/theholocron/holocron/issues/3029)) ([8d03508](https://github.com/theholocron/holocron/commit/8d035081ffebb6837e7ea3f20785cd75d75fcfc2)), references [#3015](https://github.com/theholocron/holocron/issues/3015) [#3009](https://github.com/theholocron/holocron/issues/3009) [#3012](https://github.com/theholocron/holocron/issues/3012)
+* **templates:** a repo made from a template fails scan:secrets: no .gitleaks.toml ([#3013](https://github.com/theholocron/holocron/issues/3013)) ([9a89076](https://github.com/theholocron/holocron/commit/9a8907620f01ff514ed13efeb5b359b4b08a2c5b)), closes [#3005](https://github.com/theholocron/holocron/issues/3005), references [#3005](https://github.com/theholocron/holocron/issues/3005) [#2921](https://github.com/theholocron/holocron/issues/2921)
+
+### Refactoring
+
+* **astromech:** ♻️ 🔥 remove the dotted task aliases and LEGACY_NAMES ([#3045](https://github.com/theholocron/holocron/issues/3045)) ([4c0f151](https://github.com/theholocron/holocron/commit/4c0f151da5f09b6279bcc68bca1998dc44f05f2f)), closes [#1624](https://github.com/theholocron/holocron/issues/1624), references [#1612](https://github.com/theholocron/holocron/issues/1612)
+
+### Documentation
+
+* 📚️ 📝 the templates token needs Pull requests: read/write ([#3034](https://github.com/theholocron/holocron/issues/3034)) ([468849b](https://github.com/theholocron/holocron/commit/468849be6a35ad4fb2376b4cfe11d86d67d0e228)), references [#3028](https://github.com/theholocron/holocron/issues/3028) [#2941](https://github.com/theholocron/holocron/issues/2941)
+
+### Chores
+
+* **templates:** 🔧 🔥 drop tool configs the CLI and Sentinel already supply ([#2977](https://github.com/theholocron/holocron/issues/2977)) ([7453a00](https://github.com/theholocron/holocron/commit/7453a007be0bb2acb7f684fccfcb2a07407fa55a)), closes [#2976](https://github.com/theholocron/holocron/issues/2976)
+
+### CI
+
+* **templates:** 👷 declare HOLOCRON_TEMPLATES_PUBLISH so the release publishes the templates ([#3038](https://github.com/theholocron/holocron/issues/3038)) ([5edb5f4](https://github.com/theholocron/holocron/commit/5edb5f44e2ef1c954d7028de6b251fe3f1ce5f9b)), closes [#3036](https://github.com/theholocron/holocron/issues/3036), references [#3036](https://github.com/theholocron/holocron/issues/3036)
+
+### Tests
+
+* **templates:** ✅ prove sync templates and new repo against real repositories ([#3035](https://github.com/theholocron/holocron/issues/3035)) ([dac67f7](https://github.com/theholocron/holocron/commit/dac67f77da7e10087c4a8f5c74d321d50d1e7a92)), references [#2935](https://github.com/theholocron/holocron/issues/2935)
+
 ## [5.7.0](https://github.com/theholocron/holocron/compare/v5.6.0...v5.7.0) (2026-12-05)
 
 ### Features
