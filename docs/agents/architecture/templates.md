@@ -131,3 +131,10 @@ scripts call `turbo run <script>`, and the generated `turbo.json` has no such ta
 `new repo` also rewrites a TypeScript template's `holocron.config.ts` from the wizard's answers
 (`generateHolocronConfig()`), so these entries reach a repo made by the button on GitHub, not one made by `new repo`,
 until that rewrite keeps the template's tasks.
+
+## One pnpm pin (#2989)
+
+Every `templates/*/package.json` carries this repo's own root `packageManager` value, hash included, so a template
+never pins an older pnpm than the repo that makes it. `cli/cli/src/commands/templates/pnpm-pin.test.ts` fails when a
+template's pin differs from the root's. When the root pin moves (Dependabot or `corepack use`), move every template's in the
+same pull request.
