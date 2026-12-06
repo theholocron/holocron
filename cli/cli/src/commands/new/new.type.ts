@@ -55,6 +55,8 @@ export interface RunNewInput {
 	selfCommand?: readonly string[];
 	/** The folder of the repository `new repo` is run from: its config names the credentials providers (`--cwd`). Default: `cwd`. */
 	configDir?: string;
+	/** Injectable reader of a folder's `<org>/<repo>`, for testing. Default: its `origin` remote. */
+	repoSlug?: (dir: string) => Promise<string>;
 	/** Injectable loader of the credentials providers, for testing. Default: reads the config of `configDir`. */
 	loadCredentials?: (input: LoadCredentialsInput) => Promise<LoadedCredentials>;
 	/** Injectable `source` capability for testing; with none, the github plugin is loaded with the admin token. */

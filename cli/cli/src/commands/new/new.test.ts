@@ -73,6 +73,8 @@ const BASE = {
 	findCheckout: () => undefined,
 	// `runNew()` asks for the admin token before it creates anything (#3052); the tests that look it up say so.
 	token: "ghp_base",
+	// The repository the command is run from, which the children read the Environments of (#3071).
+	repoSlug: async () => "acme/parent",
 };
 
 // The admin token is looked up in the environment too: no test depends on the machine that runs it.
@@ -1080,6 +1082,91 @@ function keychainResult(token: string | null): SpawnResult {
 		error: undefined,
 	} as SpawnResult;
 }
+
+describe("runNew — the children read the credentials of the repository it ran in (#3071)", () => {
+	const children = (calls: Array<{ args: string[]; env?: Record<string, string> }>) =>
+		calls.filter((c) => c.args.includes("setup") || c.args.includes("sync"));
+	const fs = () =>
+		makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+
+	it("names that repository to sync and setup, since the new one has no Environments yet", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		expect(children(calls)).toHaveLength(2);
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/parent");
+	});
+
+	it("takes the name from the credentials load when no token was passed", async () => {
+		vi.stubEnv("HOLOCRON_ADMIN_TOKEN", "ghp_from_env");
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({ slug: "acme/from-load" }),
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-load");
+	});
+
+	it("names nothing when the repository it ran in cannot be told", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({
+			...BASE,
+			repoSlug: async () => {
+				throw new Error("no origin");
+			},
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
+	});
+
+	it("reads the remote of that folder itself when no reader is injected, and names nothing from a folder with none", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({
+			...BASE,
+			repoSlug: undefined,
+			configDir: "/definitely/not/a/folder",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
+	});
+
+	it("looks the org and deploy tokens up through the credentials chain, not the keyring alone", async () => {
+		setCredentials("1password:acme/parent - dev", {
+			HOLOCRON_ORG_TOKEN: "ghp_org",
+			HOLOCRON_DEPLOY_TOKEN: "ghp_dep",
+		});
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		try {
+			await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		} finally {
+			clearCredentials();
+		}
+		for (const child of children(calls)) {
+			expect(child.env?.["HOLOCRON_ORG_TOKEN"]).toBe("ghp_org");
+			expect(child.env?.["HOLOCRON_DEPLOY_TOKEN"]).toBe("ghp_dep");
+		}
+	});
+});
 
 describe("runNew — token forwarding to holocron setup", () => {
 	it("gives the admin token to setup and sync through their environment, never their command line", async () => {

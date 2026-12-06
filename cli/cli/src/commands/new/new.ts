@@ -34,6 +34,7 @@ import { resolveValue } from "@theholocron/kyber/secrets";
 import { describeError } from "@theholocron/kyber/ui";
 import { errorMessage } from "@theholocron/misc-utils";
 
+import { repoSlug } from "../../credentials-environments/index.js";
 import { getLogger } from "../../observability/logger/index.js";
 import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
 import { replaceVariants } from "../replace-variants/index.js";
@@ -323,6 +324,9 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	if (input.token === undefined) {
 		// Nothing else loads the `credentials` providers for this command, so a token held in 1Password is read here (#3061).
 		({ slug } = await (input.loadCredentials ?? loadCredentials)({ dir: input.configDir ?? cwd, org: input.org }));
+	} else {
+		// A token passed on the command line still leaves the children needing the Environments of this repository (#3071).
+		slug = await (input.repoSlug ?? repoSlug)(input.configDir ?? cwd).catch(() => undefined);
 	}
 	const adminToken =
 		input.token ?? resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.admin");
@@ -573,17 +577,20 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 		// The children get it through their environment, never on their command line, where `ps` would show it.
 		const tokenEnv: Record<string, string> = { HOLOCRON_ADMIN_TOKEN: adminToken };
+		// The new repository has no Environments yet: the children read the ones of the repository this ran in (#3071).
+		if (slug !== undefined) tokenEnv["HOLOCRON_CREDENTIALS_REPO"] = slug;
 
 		// Org token: drives team assignments and custom properties.
 		// Skip keychain if already in env (subprocess inherits it anyway).
 		if (!env.get("HOLOCRON_ORG_TOKEN")) {
-			const orgToken = keychainLookup("github.org");
+			const orgToken = resolveValue(["ORG_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.org");
 			if (orgToken) tokenEnv["HOLOCRON_ORG_TOKEN"] = orgToken;
 		}
 
 		// Deploy token: drives GitHub Pages configuration.
 		if (!env.get("HOLOCRON_DEPLOY_TOKEN")) {
-			const deployToken = keychainLookup("github.deploy");
+			const deployToken =
+				resolveValue(["DEPLOY_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.deploy");
 			if (deployToken) tokenEnv["HOLOCRON_DEPLOY_TOKEN"] = deployToken;
 		}
 
