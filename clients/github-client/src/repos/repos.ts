@@ -57,6 +57,42 @@ export interface GitHubGeneratedRepo extends GitHubRepo {
 	clone_url: string;
 }
 
+/** How {@link repos}`.generateFromTemplate` waits for GitHub to copy the template into the new repository. */
+export interface WaitForTemplateOptions {
+	/** How many times to look for the first commit. Default 30. */
+	attempts?: number;
+	/** Milliseconds between two looks. Default 2000. */
+	delayMs?: number;
+	/** Replaces the wait itself, for tests. */
+	sleep?: (ms: number) => Promise<void>;
+}
+
+/**
+ * Waits until a repository has its first commit. `POST /repos/{template}/generate` answers as soon as the repository
+ * exists and GitHub copies the template's files afterwards; until then `GET /commits` answers 409 ("Git Repository is
+ * empty"), or 404 for a moment. Any other failure is returned as it came.
+ */
+async function waitForFirstCommit(rest: RestClient, fullName: string, wait: WaitForTemplateOptions): Promise<void> {
+	const attempts = wait.attempts ?? 30;
+	const delayMs = wait.delayMs ?? 2000;
+	const sleep = wait.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+	for (let attempt = 1; attempt <= attempts; attempt++) {
+		try {
+			await rest.request(`${repoBase(fullName)}/commits?per_page=1`);
+			return;
+		} catch (err) {
+			const status = (err as ProviderApiError).status;
+			if (status !== 409 && status !== 404) throw err;
+		}
+		if (attempt < attempts) await sleep(delayMs);
+	}
+	throw new ProviderApiError(
+		`${fullName} was created, but GitHub had not copied the template into it after ${attempts} tries; it exists, so delete it, or clone it once it has filled in`,
+		408,
+		""
+	);
+}
+
 /** The body of {@link repos}`.generateFromTemplate`. */
 export interface GenerateRepoInput {
 	/** The account that owns the new repository (an organization the token reaches, or the token's user). */
@@ -114,11 +150,17 @@ export function repos(rest: RestClient) {
 		/**
 		 * Makes a repository from a template repository (`POST /repos/{template}/generate`). It never overwrites: a name
 		 * that is taken fails with a 422 that says so. Needs Administration: write on the new owner's repositories and
-		 * Contents: read on the template.
+		 * Contents: read on the template. It returns once the new repository has its first commit (GitHub copies the
+		 * template's files after it makes the repository, #3064), or fails naming the repository that now exists.
 		 */
-		generateFromTemplate: async (template: string, input: GenerateRepoInput): Promise<GitHubGeneratedRepo> => {
+		generateFromTemplate: async (
+			template: string,
+			input: GenerateRepoInput,
+			wait: WaitForTemplateOptions = {}
+		): Promise<GitHubGeneratedRepo> => {
+			let made: GitHubGeneratedRepo;
 			try {
-				return await rest.request<GitHubGeneratedRepo>(`${repoBase(template)}/generate`, {
+				made = await rest.request<GitHubGeneratedRepo>(`${repoBase(template)}/generate`, {
 					method: "POST",
 					body: {
 						owner: input.owner,
@@ -130,6 +172,8 @@ export function repos(rest: RestClient) {
 			} catch (err) {
 				throw explainGenerateError(err, template, input);
 			}
+			await waitForFirstCommit(rest, made.full_name, wait);
+			return made;
 		},
 	};
 }

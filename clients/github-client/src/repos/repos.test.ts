@@ -65,6 +65,67 @@ describe("repos", () => {
 			expect(calls[0]?.body).toEqual({ owner: "theholocron", name: "test-repo", private: true });
 		});
 
+		describe("waiting for the template's files (#3064)", () => {
+			const empty = { status: 409, body: { message: "Git Repository is empty." } };
+			const commit = { status: 200, body: [{ sha: "abc" }] };
+
+			it("polls the commits until the first one is there, and waits between looks", async () => {
+				const { fetch, calls } = stubFetch([{ status: 201, body: made }, empty, empty, commit]);
+				const sleeps: number[] = [];
+				const client = createGitHubClient({ token: TOKEN, fetch });
+				const result = await client.repos.generateFromTemplate(
+					TEMPLATE,
+					{ owner: "theholocron", name: "test-repo" },
+					{ delayMs: 50, sleep: async (ms) => void sleeps.push(ms) }
+				);
+				expect(result.full_name).toBe(REPO);
+				expect(calls).toHaveLength(4);
+				expect(calls[1]?.url).toContain(`/repos/${REPO}/commits?per_page=1`);
+				expect(sleeps).toEqual([50, 50]);
+			});
+
+			it("treats a 404 for a moment as not yet", async () => {
+				const { fetch } = stubFetch([{ status: 201, body: made }, { status: 404, body: {} }, commit]);
+				const client = createGitHubClient({ token: TOKEN, fetch });
+				const result = await client.repos.generateFromTemplate(
+					TEMPLATE,
+					{ owner: "theholocron", name: "test-repo" },
+					{ delayMs: 0 }
+				);
+				expect(result.clone_url).toContain(REPO);
+			});
+
+			it("fails naming the repository that exists when the files never arrive, and stops waiting after the last look", async () => {
+				const { fetch, calls } = stubFetch([{ status: 201, body: made }, empty, empty, empty]);
+				const sleeps: number[] = [];
+				const client = createGitHubClient({ token: TOKEN, fetch });
+				const err = await client.repos
+					.generateFromTemplate(
+						TEMPLATE,
+						{ owner: "theholocron", name: "test-repo" },
+						{ attempts: 3, sleep: async (ms) => void sleeps.push(ms) }
+					)
+					.catch((e: unknown) => e);
+				expect(err).toBeInstanceOf(ProviderApiError);
+				expect((err as ProviderApiError).message).toContain(`${REPO} was created`);
+				expect((err as ProviderApiError).message).toContain("3 tries");
+				expect(calls).toHaveLength(4);
+				expect(sleeps).toHaveLength(2);
+			});
+
+			it("returns any other failure as it came", async () => {
+				const { fetch } = stubFetch([
+					{ status: 201, body: made },
+					{ status: 500, body: "boom" },
+				]);
+				const client = createGitHubClient({ token: TOKEN, fetch });
+				const err = await client.repos
+					.generateFromTemplate(TEMPLATE, { owner: "theholocron", name: "test-repo" }, { delayMs: 0 })
+					.catch((e: unknown) => e);
+				expect((err as ProviderApiError).status).toBe(500);
+			});
+		});
+
 		it("says a taken name is left alone on a 422", async () => {
 			const err = await fail(422, {
 				message: "Repository creation failed.",

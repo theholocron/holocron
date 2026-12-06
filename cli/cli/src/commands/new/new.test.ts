@@ -719,6 +719,26 @@ describe("runNew — errors", () => {
 		);
 	});
 
+	it("stops on a clone with no commit, before it renames anything, and says how to clone it by hand (#3064)", async () => {
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+		const err = await runNew({
+			...BASE,
+			exec: (cmd, args) => {
+				if (cmd === "git" && args[0] === "cat-file") throw new Error("fatal: Not a valid object name HEAD");
+			},
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		}).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/was created, but cloning it failed: the clone has no commit/);
+		expect((err as NewError).message).toContain("git clone https://github.com/theholocron/my-tool.git");
+		expect(written).toEqual({});
+	});
+
 	it("throws NewError, creating nothing, when the source provider has no createRepoFromTemplate", async () => {
 		const { exec, calls } = makeExec();
 		const source = { key: "source", providerName: "gitlab" } as unknown as Source;
