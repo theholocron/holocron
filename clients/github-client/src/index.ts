@@ -102,7 +102,7 @@ export type {
 	ReviewThread,
 	UpdatePullRequestInput,
 } from "./pulls/pulls.js";
-export type { GitHubContents, GitHubRepo } from "./repos/repos.js";
+export type { GenerateRepoInput, GitHubContents, GitHubGeneratedRepo, GitHubRepo } from "./repos/repos.js";
 export type { GitHubRuleset, GitHubRulesetDetail } from "./rulesets/rulesets.js";
 export type { GitHubPublicKey, OrgSecretInfo, OrgSecretVisibility, SecretScope } from "./secrets/secrets.js";
 export type { CodeScanningSetupResult } from "./security/security.js";

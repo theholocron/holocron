@@ -18,6 +18,8 @@ import {
 	type PullRequestResult,
 	type PullRequestState,
 	type RelaySourceState,
+	type RepoFromTemplateInput,
+	type RepoFromTemplateResult,
 	type RepoRef,
 	type RepoSettings,
 	type Ruleset,
@@ -495,6 +497,17 @@ export class GitHubSource implements Source {
 
 	async markReady(number: number, repo?: string): Promise<boolean> {
 		return markReady(this.pullClient, repo ?? this.repo, number);
+	}
+
+	/** Makes the repository with the admin client (the token that creates repositories); a taken name is an error, never an overwrite. */
+	async createRepoFromTemplate(input: RepoFromTemplateInput): Promise<RepoFromTemplateResult> {
+		const repo = await this.client.repos.generateFromTemplate(input.template, {
+			owner: input.owner,
+			name: input.name,
+			private: input.private,
+			description: input.description,
+		});
+		return { fullName: repo.full_name, cloneUrl: repo.clone_url, created: true };
 	}
 
 	async getPullRequestChecks(

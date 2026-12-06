@@ -93,8 +93,10 @@ export const EXPECTED: Readonly<Record<string, TokenExpectation>> = {
 			"actions-variables": "required",
 			"org-secrets": "absent",
 		},
-		// `setup notifications` makes the Dependabot relay webhook (#2531) from a laptop; no workflow does.
-		{ webhooks: "required" },
+		// `setup notifications` makes the Dependabot relay webhook (#2531) from a laptop; no workflow does. Nor does a
+		// workflow generate a repository from a template (`new repo`, #3053), which reads the template's contents; the
+		// read cannot show the other half, Administration: write on all of the organization's repositories.
+		{ webhooks: "required", contents: "required" },
 		{ webhooks: "absent" }
 	),
 	HOLOCRON_SECRETS_TOKEN: everywhere({ "org-secrets": "required", administration: "absent" }),

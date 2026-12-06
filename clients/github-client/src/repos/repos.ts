@@ -1,3 +1,5 @@
+import { ProviderApiError } from "@theholocron/http-client";
+
 import type { RestClient } from "../utils.js";
 import { repoBase } from "../utils.js";
 
@@ -49,6 +51,53 @@ export interface GitHubContents {
 	encoding: string;
 }
 
+/** A repository just made from a template: the repository, with the URL `git clone` takes. */
+export interface GitHubGeneratedRepo extends GitHubRepo {
+	/** The HTTPS URL `git clone` takes. */
+	clone_url: string;
+}
+
+/** The body of {@link repos}`.generateFromTemplate`. */
+export interface GenerateRepoInput {
+	/** The account that owns the new repository (an organization the token reaches, or the token's user). */
+	owner: string;
+	/** The new repository's name. */
+	name: string;
+	/** The new repository's description. */
+	description?: string;
+	/** Make it private. Default `true`. */
+	private?: boolean;
+}
+
+/**
+ * The error a failed generate becomes, so the person reads what to change. GitHub answers a name that is taken with a
+ * 422 whose body (a raw string) says `name already exists`; a token without the permission with a 403; a template the
+ * token cannot see, or an owner it does not reach, with a 404. Anything else is returned as it came.
+ */
+function explainGenerateError(error: unknown, template: string, input: GenerateRepoInput): ProviderApiError {
+	// The REST client wraps every failure, a transport one included, in a ProviderApiError.
+	const err = error as ProviderApiError;
+	const target = `${input.owner}/${input.name}`;
+	if (err.status === 422 && String(err.details).includes("already exists")) {
+		return new ProviderApiError(`${target} already exists; it was not touched`, 422, err.details);
+	}
+	if (err.status === 403) {
+		return new ProviderApiError(
+			`the token cannot create ${target} from ${template} (403): it needs Administration: write on the repositories of ${input.owner} and Contents: read on ${template}`,
+			403,
+			err.details
+		);
+	}
+	if (err.status === 404) {
+		return new ProviderApiError(
+			`${template} was not found, or the token cannot see it or create in ${input.owner} (404)`,
+			404,
+			err.details
+		);
+	}
+	return err;
+}
+
 export function repos(rest: RestClient) {
 	return {
 		getRepo: (repo: string): Promise<GitHubRepo> => rest.request<GitHubRepo>(repoBase(repo)),
@@ -61,5 +110,26 @@ export function repos(rest: RestClient) {
 
 		getContents: (repo: string, path: string): Promise<GitHubContents> =>
 			rest.request<GitHubContents>(`${repoBase(repo)}/contents/${path}`),
+
+		/**
+		 * Makes a repository from a template repository (`POST /repos/{template}/generate`). It never overwrites: a name
+		 * that is taken fails with a 422 that says so. Needs Administration: write on the new owner's repositories and
+		 * Contents: read on the template.
+		 */
+		generateFromTemplate: async (template: string, input: GenerateRepoInput): Promise<GitHubGeneratedRepo> => {
+			try {
+				return await rest.request<GitHubGeneratedRepo>(`${repoBase(template)}/generate`, {
+					method: "POST",
+					body: {
+						owner: input.owner,
+						name: input.name,
+						private: input.private ?? true,
+						...(input.description === undefined ? {} : { description: input.description }),
+					},
+				});
+			} catch (err) {
+				throw explainGenerateError(err, template, input);
+			}
+		},
 	};
 }

@@ -1190,6 +1190,60 @@ describe("GitHubSource pull request methods", () => {
 	});
 });
 
+describe("GitHubSource.createRepoFromTemplate", () => {
+	const INPUT = { template: "theholocron/node-template", owner: "theholocron", name: "my-lib", description: "A lib" };
+	const MADE = {
+		id: 9,
+		default_branch: "main",
+		full_name: "theholocron/my-lib",
+		clone_url: "https://github.com/theholocron/my-lib.git",
+	};
+	const failure = (status: number, body: unknown) => {
+		const { source } = makeSource([{ status, body }]);
+		return source.createRepoFromTemplate(INPUT).catch((e: unknown) => e);
+	};
+
+	it("generates the repository private from the template and returns its name and clone URL on a 201", async () => {
+		const { source, calls } = makeSource([{ status: 201, body: MADE }]);
+		await expect(source.createRepoFromTemplate(INPUT)).resolves.toEqual({
+			fullName: "theholocron/my-lib",
+			cloneUrl: "https://github.com/theholocron/my-lib.git",
+			created: true,
+		});
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toContain("/repos/theholocron/node-template/generate");
+		expect(calls[0]?.body).toEqual({ owner: "theholocron", name: "my-lib", private: true, description: "A lib" });
+	});
+
+	it("makes a public repository when asked", async () => {
+		const { source, calls } = makeSource([{ status: 201, body: MADE }]);
+		await source.createRepoFromTemplate({ ...INPUT, private: false });
+		expect((calls[0]?.body as { private: boolean }).private).toBe(false);
+	});
+
+	it("names the missing permissions on a 403", async () => {
+		const err = await failure(403, { message: "Resource not accessible by personal access token" });
+		expect(err).toBeInstanceOf(ProviderApiError);
+		expect((err as ProviderApiError).status).toBe(403);
+		expect((err as ProviderApiError).message).toMatch(/Administration: write/);
+	});
+
+	it("says the template or owner was not found on a 404", async () => {
+		const err = await failure(404, { message: "Not Found" });
+		expect((err as ProviderApiError).status).toBe(404);
+		expect((err as ProviderApiError).message).toMatch(/node-template was not found/);
+	});
+
+	it("refuses to overwrite a repository whose name is taken (422)", async () => {
+		const err = await failure(422, {
+			message: "Repository creation failed.",
+			errors: [{ message: "name already exists on this account" }],
+		});
+		expect((err as ProviderApiError).status).toBe(422);
+		expect((err as ProviderApiError).message).toMatch(/theholocron\/my-lib already exists; it was not touched/);
+	});
+});
+
 describe("GitHubSource relay source webhooks", () => {
 	const URL_ = "https://comlink.example/dependabot";
 	const input = { source: "dependabot", url: URL_, name: "Dependabot", secret: "chosen" };
