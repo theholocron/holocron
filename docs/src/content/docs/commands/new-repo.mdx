@@ -38,6 +38,10 @@ The rename moves every package the template ships, not only the repo name. A pac
 | `node`            | `theholocron/node-template`            |
 | `react`           | `theholocron/react-template`           |
 
+## How the rename works
+
+The template's name, in every casing, is replaced with the new name in one pass over each file, longest match first. Text the rename wrote is never searched again, so a new name that contains the template's name (`node-template-proof-1` from `node-template`) appears once, not repeated.
+
 ## Examples
 
 ```bash

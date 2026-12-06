@@ -350,6 +350,34 @@ describe("runNew — happy path", () => {
 		);
 	});
 
+	it("renames in one pass so a name containing the template slug is not doubled (#3050)", async () => {
+		const { exec } = makeExec();
+		const dir = "/workspace/node-template-proof-1";
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			[`${dir}/package.json`]: { content: JSON.stringify({ name: "@theholocron/node-template" }) },
+			[`${dir}/AGENTS.md`]: { content: "# node-template\n\nSee theholocron/node-template and NodeTemplate." },
+			[`${dir}/README.md`]: { content: "# Node Template\n\n`@theholocron/node-template`" },
+		});
+
+		await runNew({
+			...BASE,
+			type: "node",
+			name: "node-template-proof-1",
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+
+		expect(written[`${dir}/package.json`]).toContain("@theholocron/node-template-proof-1");
+		expect(written[`${dir}/package.json`]).not.toContain("proof-1-proof-1");
+		expect(written[`${dir}/AGENTS.md`]).toBe(
+			"# node-template-proof-1\n\nSee theholocron/node-template-proof-1 and NodeTemplateProof1."
+		);
+		expect(written[`${dir}/README.md`]).toBe("# Node Template Proof 1\n\n`@theholocron/node-template-proof-1`");
+	});
+
 	it("detects template slug from cloned package.json", async () => {
 		const { exec } = makeExec();
 		const { readFile, writeFile, walkFiles, written } = makeFs({
