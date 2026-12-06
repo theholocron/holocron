@@ -51,6 +51,10 @@ The token already holds Administration write for `setup`; the new part is that t
 
 GitHub lists no permissions for a fine-grained token, so the probe tries each with a read. The `contents` read can show the token reaches a repository's contents, and any token can read a public one, so it is proof only on a private repository (the probe says so on a public one). Administration write on all repositories cannot be shown by a read: the `administration` row answers for the one repository the probe names. The docs say so; the first real `new repo` run is the proof.
 
+### Waiting for the template's files (#3064)
+
+`POST /repos/{template}/generate` answers as soon as the repository exists; GitHub copies the template's files afterwards, and until then the repository has no commit (`GET /commits` answers 409, "Git Repository is empty"). A clone made at once is empty, and `new repo` would rename and sync nothing. `generateFromTemplate()` therefore returns only once the first commit is there: it looks every 2 seconds, up to 30 times, treats a 409 or a brief 404 as not yet, and fails with a 408 `ProviderApiError` naming the repository, which exists by then, if the files never arrive. `cloneRepo()` also checks the clone has a commit (`git cat-file -e HEAD`) and fails before anything is renamed if it has none.
+
 ### Failure cases
 
 | Status | Meaning                                                              | Error                                                                                                        |

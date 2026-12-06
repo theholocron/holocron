@@ -10,7 +10,8 @@ const HELPER = `!f() { echo username=x-access-token; echo "password=$${TOKEN_VAR
  * Clones the new repository over HTTPS with the token and leaves no trace of it. The token is in the child's
  * environment (`HOLOCRON_CLONE_TOKEN`) and a credential helper, set through `GIT_CONFIG_*` so it is never written to the
  * clone's `.git/config`, hands it to git: it is not in the URL, the arguments or a file. The URL is cleaned of any
- * credentials first and, after the clone, `origin` is set to that plain URL again.
+ * credentials first and, after the clone, `origin` is set to that plain URL again. A clone with no commit is an error
+ * (#3064): a repository cloned before the template was copied into it would be renamed and synced as nothing.
  */
 export function cloneRepo(input: CloneRepoInput): void {
 	const url = new URL(input.cloneUrl);
@@ -33,4 +34,10 @@ export function cloneRepo(input: CloneRepoInput): void {
 		},
 	});
 	input.exec("git", ["remote", "set-url", "origin", plainUrl], { cwd: input.repoDir, stdio: "inherit" });
+	try {
+		// Prints nothing, and fails in a clone with no commit: GitHub copies the template after it makes the repository.
+		input.exec("git", ["cat-file", "-e", "HEAD"], { cwd: input.repoDir, stdio: "inherit" });
+	} catch {
+		throw new Error("the clone has no commit, so GitHub had not copied the template into the repository yet");
+	}
 }

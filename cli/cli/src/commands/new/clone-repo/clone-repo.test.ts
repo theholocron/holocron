@@ -57,4 +57,31 @@ describe("cloneRepo", () => {
 		expect(calls[1].opts.cwd).toBe("/work/my-tool");
 		expect(calls[1].opts.env).toBeUndefined();
 	});
+
+	it("checks the clone has a commit, in the clone", () => {
+		const calls = run();
+		expect(calls[2]).toMatchObject({ cmd: "git", args: ["cat-file", "-e", "HEAD"] });
+		expect(calls[2].opts.cwd).toBe("/work/my-tool");
+	});
+
+	it("fails on a clone with no commit, before anything is renamed (#3064)", () => {
+		const err = (() => {
+			try {
+				cloneRepo({
+					cloneUrl: "https://github.com/acme/my-tool.git",
+					repoDir: "/work/my-tool",
+					cwd: "/work",
+					token: TOKEN,
+					exec: (_cmd, args) => {
+						if (args[0] === "cat-file") throw new Error("fatal: Not a valid object name HEAD");
+					},
+				});
+			} catch (e) {
+				return e;
+			}
+		})();
+		expect(err).toBeInstanceOf(Error);
+		expect((err as Error).message).toMatch(/no commit/);
+		expect((err as Error).message).toMatch(/not copied the template/);
+	});
 });

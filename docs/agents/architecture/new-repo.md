@@ -39,7 +39,10 @@ in that order.
   template-flag preflight are gone (`default-gh/`, `gh-problem/`, `template-problem/` and `GhRunner` with them). The command
   runs in no repository, so `loadSource()` (`load-source/`) builds the `github` source over a synthetic config with the admin
   token as `cliToken`; `RunNewInput.source` injects one. A provider with no `createRepoFromTemplate` is a `NewError` before
-  anything is created. `cloneRepo()` (`clone-repo/`) runs `git clone <plain url> <dir>` with `cleanEnv`, the token in
+  anything is created. GitHub copies the template's files after it makes the repository, so `generateFromTemplate()`
+  (the GitHub client) waits for the first commit before it returns (a 409 on `GET /commits` means not yet; it looks every
+  2 seconds up to 30 times, then fails naming the repository that now exists), and `cloneRepo()` fails on a clone with no
+  commit (`git cat-file -e HEAD`) before anything is renamed (#3064). `cloneRepo()` (`clone-repo/`) runs `git clone <plain url> <dir>` with `cleanEnv`, the token in
   `HOLOCRON_CLONE_TOKEN` and a credential helper set through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`
   (so nothing reaches `.git/config`; an inherited helper is emptied first), then `git remote set-url origin <plain url>`; the
   token is in no URL, argument, file or log line. A failed clone says the repository exists and the URL to clone by hand.
