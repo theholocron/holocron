@@ -1,3 +1,9 @@
+## [2.4.1](https://github.com/theholocron/holocron/compare/clients-v2.4.0...clients-v2.4.1) (2026-12-06)
+
+### Bug Fixes
+
+* **cli:** 🐛 new repo waits for GitHub to copy the template before it clones ([#3070](https://github.com/theholocron/holocron/issues/3070)) ([53f69fc](https://github.com/theholocron/holocron/commit/53f69fcdded82d529a5eb456da858f3c55be9367)), closes [#3064](https://github.com/theholocron/holocron/issues/3064)
+
 ## [2.4.0](https://github.com/theholocron/holocron/compare/clients-v2.3.1...clients-v2.4.0) (2026-12-06)
 
 ### Features
