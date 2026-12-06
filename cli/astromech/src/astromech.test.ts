@@ -544,7 +544,7 @@ describe("createAstromech().reusableTemplates", () => {
 			await import("./generators/github-action-reusable-workflows/github-action-reusable-workflows.js");
 		const viaFactory = createAstromech({ cwd: "/repo" }).reusableTemplates();
 		expect([...viaFactory.entries()]).toEqual([...reusableTemplates().entries()]);
-		expect(viaFactory.has(".github/workflows/typecheck.yml")).toBe(true);
+		expect(viaFactory.has(".github/workflows/tag.yml")).toBe(true);
 	});
 });
 

@@ -3,35 +3,17 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-	frozenReusablePaths,
-	HOLOCRON_REPO,
-	REUSABLE_ACTIONS,
-	REUSABLE_WORKFLOWS,
-	reusableTemplates,
-	WORKFLOW_TEMPLATE_PROPERTIES,
-	WORKFLOW_TEMPLATES,
-} from "@theholocron/astromech";
+import { HOLOCRON_REPO, reusableTemplates } from "@theholocron/astromech";
 import { fakeLogger } from "@theholocron/observability/testing";
 import { describe, expect, it, vi } from "vitest";
 
 import * as telemetry from "../../observability/telemetry/index.js";
 import { gitBlobSha as _gitBlobSha, runSyncGithub } from "./sync-github.js";
 
-// Actions, reusable workflow definitions, and workflow-templates are only pushed
-// to the primary .github repo. WORKFLOW_TEMPLATE_PROPERTIES adds one
-// .properties.json per keyed template. Secondary repos get nothing —
-// their thin callers are managed by `holocron sync --steps workflows`.
-const PROPS_COUNT = Object.keys(WORKFLOW_TEMPLATE_PROPERTIES).length;
-// The reusables and actions that moved to holocron are frozen copies, no longer pushed.
-const FROZEN = frozenReusablePaths();
-const PRIMARY_FILE_COUNT =
-	Object.keys(REUSABLE_ACTIONS).length +
-	Object.keys(REUSABLE_WORKFLOWS).length +
-	// a caller that shares its old name with another (`lint:markdown`) has no starter of its own
-	Object.keys(WORKFLOW_TEMPLATES).length +
-	PROPS_COUNT -
-	FROZEN.length;
+// Only the primary .github repo gets files. Secondary repos get nothing: their thin callers are managed by
+// `holocron sync --steps workflows`.
+// The hosted reusables and composite actions live in holocron at `ci-v1`; only what `reusableTemplates()` still lists is pushed.
+const PRIMARY_FILE_COUNT = reusableTemplates().size;
 
 type FetchCall = { method: string; url: string; body?: Record<string, unknown> };
 
@@ -40,13 +22,7 @@ type FetchCall = { method: string; url: string; body?: Record<string, unknown> }
  * Files not in the map are treated as new (not in the tree).
  * configJson is the parsed content of holocron.config.json to serve from the repo.
  */
-function makeFetch(
-	existingBlobs: Record<string, string> = {},
-	configJson?: unknown,
-	configTs?: string,
-	/** The text of files the contents API serves, by path; a path not here is a 404. */
-	contents: Record<string, string> = {}
-) {
+function makeFetch(existingBlobs: Record<string, string> = {}, configJson?: unknown, configTs?: string) {
 	const calls: FetchCall[] = [];
 	const fn = async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
 		const urlStr = url.toString();
@@ -77,12 +53,6 @@ function makeFetch(
 			if (!configTs) return new Response(JSON.stringify({ message: "Not Found" }), { status: 404 });
 			const content = Buffer.from(configTs).toString("base64");
 			return new Response(JSON.stringify({ content }), { status: 200 });
-		}
-		// A file's current text, for the frozen copies
-		const contentsPath = /\/contents\/([^?]+)/.exec(urlStr)?.[1];
-		if (method === "GET" && contentsPath && contentsPath in contents) {
-			const content = Buffer.from(contents[contentsPath]!).toString("base64");
-			return new Response(JSON.stringify({ content, encoding: "base64" }), { status: 200 });
 		}
 		// Tree (recursive)
 		if (method === "GET" && urlStr.includes("/git/trees/")) {
@@ -120,86 +90,44 @@ function makeFetch(
 }
 
 describe("runSyncGithub: the files that moved to holocron", () => {
-	const workflow = ".github/workflows/test-unit.yml";
-	const action = ".github/actions/setup/action.yml";
-	const live = "# AUTO-GENERATED — do not edit in theholocron/.github directly.\n# Source:  x\n\nname: Test\n";
 	const blobsOf = (calls: FetchCall[]) => calls.filter((c) => c.method === "POST" && c.url.includes("/git/blobs"));
-	const run = (fetch: typeof globalThis.fetch, extra: Partial<Parameters<typeof runSyncGithub>[0]> = {}) =>
-		runSyncGithub({ token: "t", branch: "chore/sync", print: () => {}, fetch, logger: fakeLogger(), ...extra });
 
-	it("freezes the moved reusables and actions: they are not in what is pushed", () => {
-		expect(FROZEN.length).toBeGreaterThan(30);
-		expect(FROZEN).toContain(workflow);
-		expect(FROZEN).toContain(action);
-		// still pushed: the ones that run where they live, and the starters
-		expect(FROZEN).not.toContain(".github/workflows/sync-dispatch.yml");
-		expect(FROZEN).not.toContain(".github/workflows/tag.yml");
-		expect(FROZEN.some((path) => path.startsWith("workflow-templates/"))).toBe(false);
-	});
-
-	it("stamps a frozen copy that is still there with the deprecation notice, once, keeping the rest", async () => {
-		const { fn, calls } = makeFetch({ [workflow]: "oldsha" }, undefined, undefined, { [workflow]: live });
-		const report = await run(fn);
-		expect(report.status).toBe("ok");
-		const stamped = blobsOf(calls).map((c) => c.body!["content"] as string);
-		const notice = stamped.find((text) => text.includes("# DEPRECATED — frozen copy."));
-		expect(notice).toBeDefined();
-		expect(notice).toContain("use theholocron/holocron/.github/workflows/test-unit.yml@ci-v1");
-		expect(notice!.startsWith(live.split("\n\n")[0]!)).toBe(true);
-		expect(notice!.endsWith("name: Test\n")).toBe(true);
-	});
-
-	it("points a frozen action at the action's folder in holocron", async () => {
-		const { fn, calls } = makeFetch({ [action]: "oldsha" }, undefined, undefined, { [action]: live });
-		await run(fn);
-		const notice = blobsOf(calls).find((c) => String(c.body!["content"]).includes("DEPRECATED"));
-		expect(String(notice!.body!["content"])).toContain("use theholocron/holocron/ci/actions/setup@ci-v1");
-	});
-
-	it("leaves a copy that is already stamped exactly as it is", async () => {
-		const stamped = `${live.split("\n\n")[0]}\n\n# DEPRECATED — frozen copy.\n# ...\n\nname: Test\n`;
-		const { fn, calls } = makeFetch({ [workflow]: "oldsha" }, undefined, undefined, { [workflow]: stamped });
-		const lines: string[] = [];
-		const report = await run(fn, { print: (line) => lines.push(line) });
-		expect(
-			blobsOf(calls)
-				.map((c) => c.body!["content"] as string)
-				.some((t) => t.includes("DEPRECATED"))
-		).toBe(false);
-		expect(lines.join("\n")).toContain("1 frozen copies already marked deprecated");
-		expect(report.status).toBe("ok");
-	});
-
-	it("does not read or stamp anything in a repo other than the primary one", async () => {
-		const { fn, calls } = makeFetch({ [workflow]: "oldsha" }, undefined, undefined, { [workflow]: live });
-		const report = await run(fn, { repo: "acme/other" });
-		expect(report.status).toBe("ok");
-		expect(calls.some((c) => c.method === "GET" && c.url.includes("/contents/"))).toBe(false);
-		expect(calls.some((c) => c.method === "POST" && c.url.includes("/git/blobs"))).toBe(false);
-	});
-
-	it("does nothing for a frozen file that is not in the repo", async () => {
+	it("pushes the starters and the workflows that run where they live, and no hosted reusable or composite action", async () => {
 		const { fn, calls } = makeFetch();
-		await run(fn);
-		expect(calls.some((c) => c.method === "GET" && c.url.includes(`/contents/${workflow}`))).toBe(false);
-		expect(blobsOf(calls).some((c) => String(c.body!["content"]).includes("DEPRECATED"))).toBe(false);
+		const report = await runSyncGithub({
+			token: "t",
+			branch: "chore/sync",
+			print: () => {},
+			fetch: fn,
+			logger: fakeLogger(),
+		});
+		expect(report.status).toBe("ok");
+		const pushed = [...reusableTemplates().keys()];
+		expect(pushed).toContain(".github/workflows/tag.yml");
+		expect(pushed).toContain(".github/workflows/sync-dispatch.yml");
+		expect(pushed.some((path) => path.startsWith("workflow-templates/"))).toBe(true);
+		expect(pushed.some((path) => path.startsWith(".github/actions/"))).toBe(false);
+		expect(pushed).not.toContain(".github/workflows/test-unit.yml");
+		expect(blobsOf(calls)).toHaveLength(pushed.length);
 	});
 
-	it("announces the stamp on a dry run and pushes nothing", async () => {
-		const { fn, calls } = makeFetch({ [workflow]: "oldsha" }, undefined, undefined, { [workflow]: live });
-		const lines: string[] = [];
-		const report = await run(fn, { dryRun: true, print: (line) => lines.push(line) });
-		expect(report.status).toBe("dry-run");
-		expect(lines.join("\n")).toContain(`deprecated  ${workflow}`);
-		expect(calls.some((c) => c.method === "POST")).toBe(false);
-	});
-
-	it("fails, without pushing, when a frozen copy cannot be read", async () => {
-		const { fn, calls } = makeFetch({ [workflow]: "oldsha" });
-		const report = await run(fn);
-		expect(report.status).toBe("fail");
-		expect(report.message).toContain(`failed to read ${workflow}`);
-		expect(calls.some((c) => c.method === "POST")).toBe(false);
+	it("leaves a hosted copy that is still in .github alone: it is neither read nor rewritten", async () => {
+		const { fn, calls } = makeFetch({
+			".github/workflows/test-unit.yml": "oldsha",
+			".github/actions/setup/action.yml": "oldsha",
+		});
+		const report = await runSyncGithub({
+			token: "t",
+			branch: "chore/sync",
+			print: () => {},
+			fetch: fn,
+			logger: fakeLogger(),
+		});
+		expect(report.status).toBe("ok");
+		expect(calls.some((c) => c.method === "GET" && c.url.includes("/contents/.github/"))).toBe(false);
+		const content = blobsOf(calls).map((c) => String(c.body!["content"]));
+		expect(content.some((text) => text.includes("DEPRECATED"))).toBe(false);
+		expect(content).toHaveLength(PRIMARY_FILE_COUNT);
 	});
 });
 

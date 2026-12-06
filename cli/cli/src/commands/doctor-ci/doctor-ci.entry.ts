@@ -16,14 +16,13 @@ export const doctorCiEntry: MenuEntry = {
 			key: "remote",
 			flag: "--remote",
 			type: "confirm",
-			message:
-				"Also check the hosted files over the network (the ci-v1 tag, what callers name at it, the frozen copies)?",
+			message: "Also check the hosted files over the network (the ci-v1 tag, what callers name at it)?",
 		},
 		{
 			key: "scan",
 			flag: "--scan",
 			type: "confirm",
-			message: "Also list the org's repositories still calling the frozen .github files (clones every repo)?",
+			message: "Also list the org's repositories still calling the .github reusables (clones every repo)?",
 		},
 	],
 	skipOptions: ["all", "repo", "limit"],
