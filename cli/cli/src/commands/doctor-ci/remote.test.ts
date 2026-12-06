@@ -2,16 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { runDoctorCi } from "./doctor-ci.js";
 import type { CiWorkflowFile, RemoteFetch, RunDoctorCiInput } from "./doctor-ci.type.js";
-import { frozenRow } from "./frozen-row.js";
 import { hostedPaths } from "./hosted-paths.js";
 import { refsRow } from "./refs-row.js";
 import { remoteRows } from "./remote-rows.js";
 import { tagRow } from "./tag-row.js";
 
 const HOLOCRON = "https://raw.githubusercontent.com/theholocron/holocron/ci-v1";
-const FROZEN = "https://raw.githubusercontent.com/theholocron/.github/main/.github/workflows";
 const TAG = "https://api.github.com/repos/theholocron/holocron/git/ref/tags/ci-v1";
-const LISTING = "https://api.github.com/repos/theholocron/.github/contents/.github/workflows";
 
 /** A reader that answers from a table and 404s anything else; it records what was asked. */
 function reader(table: Record<string, number | { status: number; text: string }>): RemoteFetch & { asked: string[] } {
@@ -122,72 +119,6 @@ describe("refsRow", () => {
 	});
 });
 
-describe("frozenRow", () => {
-	const listing = JSON.stringify([{ name: "lint.yml" }, { name: "test.yml" }, { name: "README.md" }, { name: 3 }]);
-	const marked = "# AUTO-GENERATED\n# DEPRECATED — frozen copy.\nname: x\n";
-	it("passes when every workflow carries the notice", async () => {
-		const row = await frozenRow(
-			reader({
-				[LISTING]: { status: 200, text: listing },
-				[`${FROZEN}/lint.yml`]: { status: 200, text: marked },
-				[`${FROZEN}/test.yml`]: { status: 200, text: marked },
-			})
-		);
-		expect(row).toMatchObject({ status: "ok", detail: "2 of 2 carry the notice" });
-	});
-	it("fails naming each workflow with no notice", async () => {
-		const row = await frozenRow(
-			reader({
-				[LISTING]: { status: 200, text: listing },
-				[`${FROZEN}/lint.yml`]: { status: 200, text: marked },
-				[`${FROZEN}/test.yml`]: { status: 200, text: "name: test\n" },
-			})
-		);
-		expect(row).toMatchObject({ status: "fail", detail: "1 of 2 carry no notice" });
-		expect(row.problems).toEqual(['test.yml: no "DEPRECATED — frozen copy" notice']);
-	});
-	it("leaves out a hand-maintained workflow, and passes when only those are left", async () => {
-		const live = "# HAND-MAINTAINED\nname: Tag\n";
-		const tagOnly = JSON.stringify([{ name: "tag.yml" }]);
-		expect(
-			await frozenRow(
-				reader({
-					[LISTING]: { status: 200, text: tagOnly },
-					[`${FROZEN}/tag.yml`]: { status: 200, text: live },
-				})
-			)
-		).toMatchObject({ status: "ok", detail: "none left (1 hand-maintained)" });
-		const row = await frozenRow(
-			reader({
-				[LISTING]: { status: 200, text: JSON.stringify([{ name: "tag.yml" }, { name: "lint.yml" }]) },
-				[`${FROZEN}/tag.yml`]: { status: 200, text: live },
-				[`${FROZEN}/lint.yml`]: { status: 200, text: "name: lint\n" },
-			})
-		);
-		expect(row).toMatchObject({ status: "fail", detail: "1 of 1 carry no notice" });
-	});
-	it("skips when the listing, its JSON or a file cannot be read", async () => {
-		expect(await frozenRow(reader({ [LISTING]: 500 }))).toMatchObject({
-			status: "skip",
-			detail: expect.stringContaining("HTTP 500"),
-		});
-		expect(await frozenRow(reader({ [LISTING]: 0 }))).toMatchObject({
-			detail: "could not list them (HTTP no answer)",
-		});
-		expect(await frozenRow(reader({ [LISTING]: { status: 200, text: "<html>" } }))).toMatchObject({
-			detail: "the listing was not JSON",
-		});
-		const row = await frozenRow(
-			reader({
-				[LISTING]: { status: 200, text: listing },
-				[`${FROZEN}/lint.yml`]: { status: 200, text: marked },
-				[`${FROZEN}/test.yml`]: 0,
-			})
-		);
-		expect(row).toMatchObject({ status: "skip", detail: expect.stringContaining("test.yml") });
-	});
-});
-
 describe("doctor ci --remote", () => {
 	const io = { workflows: () => [wf("ci.a.yml", "theholocron/holocron/.github/workflows/test-unit.yml@ci-v1")] };
 	const input = (extra: Partial<RunDoctorCiInput>): RunDoctorCiInput =>
@@ -199,13 +130,13 @@ describe("doctor ci --remote", () => {
 			...extra,
 		}) as never;
 
-	it("adds the three rows only with remote, and never reads the network without it", async () => {
+	it("adds the two rows only with remote, and never reads the network without it", async () => {
 		const read = reader({});
 		const off = await runDoctorCi(input({ fetchText: read }));
 		expect(off.rows.map((row) => row.id)).not.toContain("tag");
 		expect(read.asked).toEqual([]);
 		const on = await runDoctorCi(input({ remote: true, fetchText: read }));
-		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs", "frozen"]));
+		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs"]));
 		expect(on.status).toBe("fail");
 	});
 
@@ -214,12 +145,12 @@ describe("doctor ci --remote", () => {
 		const fetchMock = vi.fn(async () => new Response("", { status: 404 }));
 		vi.stubGlobal("fetch", fetchMock);
 		const on = await runDoctorCi(input({ remote: true }));
-		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs", "frozen"]));
+		expect(on.rows.map((row) => row.id)).toEqual(expect.arrayContaining(["tag", "refs"]));
 		expect(fetchMock).toHaveBeenCalled();
 	});
 
-	it("lists the three rows in order", async () => {
+	it("lists the two rows in order", async () => {
 		const rows = await remoteRows([], reader({}));
-		expect(rows.map((row) => row.id)).toEqual(["tag", "refs", "frozen"]);
+		expect(rows.map((row) => row.id)).toEqual(["tag", "refs"]);
 	});
 });

@@ -66,11 +66,11 @@ export interface RunDoctorCiInput {
 	shadow?: boolean;
 	/** With `shadow`: how many of the newest pull requests to read; the default is `SHADOW_DEFAULT_LIMIT`. */
 	shadowLimit?: number;
-	/** Also check the hosted files over the network: the `ci-v1` tag, every file the callers name at it, and the frozen copies. */
+	/** Also check the hosted files over the network: the `ci-v1` tag, and every file the callers name at it. */
 	remote?: boolean;
 	/** With `remote`: how a public URL is read; defaults to `fetch` with a timeout. */
 	fetchText?: RemoteFetch;
-	/** Also list the repositories of the org that still call the frozen `.github` files (clones every repository, so never in `doctor --all`). */
+	/** Also list the repositories of the org that still call a `theholocron/.github` reusable (clones every repository, so never in `doctor --all`). */
 	scan?: boolean;
 	/** With `scan`: how the org's repositories are read; defaults to cloning them with `gh`. */
 	scanRepos?: (org: string) => ScannedRepo[];

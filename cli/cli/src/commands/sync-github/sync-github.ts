@@ -2,14 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import {
-	DOT_GITHUB_REPO,
-	frozenReusablePaths,
-	HOLOCRON_REPO,
-	isDeprecated,
-	reusableTemplates,
-	stampDeprecated,
-} from "@theholocron/astromech";
+import { DOT_GITHUB_REPO, HOLOCRON_REPO, reusableTemplates } from "@theholocron/astromech";
 import { createGitHubClient } from "@theholocron/github-client";
 import { ProviderApiError } from "@theholocron/http-client";
 import { errorMessage } from "@theholocron/misc-utils";
@@ -28,10 +21,7 @@ import type { FileBatch, RunSyncGithubInput, SyncGithubReport } from "./sync-git
  */
 function buildBatch(repo: string): FileBatch {
 	if (repo !== DOT_GITHUB_REPO) return [];
-	// The reusables and actions that moved to holocron are frozen copies now: they are no longer pushed, only
-	// stamped once as deprecated (see `frozenReusablePaths`).
-	const frozen = new Set(frozenReusablePaths());
-	return [...reusableTemplates()].filter(([path]) => !frozen.has(path)).map(([path, content]) => ({ path, content }));
+	return [...reusableTemplates()].map(([path, content]) => ({ path, content }));
 }
 
 /** Git blob SHA: sha1("blob {len}\0{content}") — used to detect unchanged files. */
@@ -130,41 +120,11 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 	// Secondary-repo thin callers are managed by `holocron sync --steps workflows`.
 	const batch = buildBatch(repo);
 
-	// ── 4. Frozen copies ─────────────────────────────────────────────────────
-	// A file that moved to holocron is never pushed again. One that is still here, and does not yet say it is
-	// deprecated, is read and stamped once; after that it is left exactly as it is.
-	const stamps: FileBatch = [];
-	let frozen = 0;
-	if (repo === DOT_GITHUB_REPO) {
-		for (const path of frozenReusablePaths()) {
-			if (!existingBlobs.has(path)) continue;
-			let current: string;
-			try {
-				const file = await client.git.getContents(repo, path, baseBranch);
-				current = Buffer.from(file.content, "base64").toString("utf8");
-			} catch (err) {
-				const msg = `failed to read ${path}: ${errorMessage(err)}`;
-				print(`  ✗ ${msg}`);
-				return done({ status: "fail", created: 0, updated: 0, unchanged: 0, message: msg });
-			}
-			if (isDeprecated(current)) frozen++;
-			else stamps.push({ path, content: stampDeprecated(current, path) });
-		}
-	}
-
-	// ── 5. Detect changes ────────────────────────────────────────────────────
+	// ── 4. Detect changes ────────────────────────────────────────────────────
 	let created = 0;
 	let updated = 0;
 	let unchanged = 0;
 	const changedFiles: Array<{ path: string; content: string }> = [];
-
-	for (const file of stamps) {
-		print(`  ${dryRun ? "~" : "✓"} deprecated  ${file.path}`);
-		logger.debug({ file: file.path, change: "deprecated" }, "sync-github: file");
-		updated++;
-		if (!dryRun) changedFiles.push(file);
-	}
-	if (frozen > 0) print(`  · ${frozen} frozen copies already marked deprecated, left as they are`);
 
 	for (const file of batch) {
 		const localSha = gitBlobSha(file.content);
@@ -193,7 +153,7 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 		return done({ status: dryRun ? "dry-run" : "ok", created, updated, unchanged });
 	}
 
-	// ── 6. Create blobs for changed files ────────────────────────────────────
+	// ── 5. Create blobs for changed files ────────────────────────────────────
 	const treeEntries: Array<{ path: string; mode: string; type: string; sha: string }> = [];
 	for (const file of changedFiles) {
 		try {
@@ -206,7 +166,7 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 		}
 	}
 
-	// ── 7. Create tree ───────────────────────────────────────────────────────
+	// ── 6. Create tree ───────────────────────────────────────────────────────
 	let newTreeSha: string;
 	try {
 		const newTree = await client.git.createTree(repo, treeEntries, baseTreeSha);
@@ -217,7 +177,7 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 		return done({ status: "fail", created, updated, unchanged, message: msg });
 	}
 
-	// ── 8. Create commit ─────────────────────────────────────────────────────
+	// ── 7. Create commit ─────────────────────────────────────────────────────
 	let newCommitSha: string;
 	try {
 		const newCommit = await client.git.createCommit(repo, message, newTreeSha, [headSha]);
@@ -228,7 +188,7 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 		return done({ status: "fail", created, updated, unchanged, message: msg });
 	}
 
-	// ── 9. Update (or create) branch ref ────────────────────────────────────
+	// ── 8. Update (or create) branch ref ────────────────────────────────────
 	try {
 		if (createPr && branch) {
 			try {
@@ -247,7 +207,7 @@ export async function runSyncGithub(input: RunSyncGithubInput): Promise<SyncGith
 		return done({ status: "fail", created, updated, unchanged, message: msg });
 	}
 
-	// ── 10. Open PR if requested ─────────────────────────────────────────────
+	// ── 9. Open PR if requested ─────────────────────────────────────────────
 	let prUrl: string | undefined;
 	if (branch && createPr && !dryRun) {
 		try {
