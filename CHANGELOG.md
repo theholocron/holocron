@@ -1,3 +1,11 @@
+## [5.9.0](https://github.com/theholocron/holocron/compare/v5.8.1...v5.9.0) (2026-12-06)
+
+### Features
+
+* **cli:** ✨ new repo asks for the admin token before it creates anything ([#3056](https://github.com/theholocron/holocron/issues/3056)) ([5907dcf](https://github.com/theholocron/holocron/commit/5907dcf3bd7daeb1fde89765957d725c4aab0e47)), closes [#3052](https://github.com/theholocron/holocron/issues/3052), references [#3052](https://github.com/theholocron/holocron/issues/3052) [#3052](https://github.com/theholocron/holocron/issues/3052)
+* **cli:** ✨ new repo creates and clones with the token, with no gh ([#3060](https://github.com/theholocron/holocron/issues/3060)) ([d9b4136](https://github.com/theholocron/holocron/commit/d9b41363ce164023d0da05f9b1a84b5e09d99e3f)), closes [#3054](https://github.com/theholocron/holocron/issues/3054), references [#3054](https://github.com/theholocron/holocron/issues/3054)
+* **github:** ✨ create a repository from a template through the API ([#3057](https://github.com/theholocron/holocron/issues/3057)) ([6d11ada](https://github.com/theholocron/holocron/commit/6d11adae023051ef12768c94c4d130bf9dbf41f4)), closes [#3053](https://github.com/theholocron/holocron/issues/3053)
+
 ## [5.8.1](https://github.com/theholocron/holocron/compare/v5.8.0...v5.8.1) (2026-12-06)
 
 ### Bug Fixes
