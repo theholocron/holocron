@@ -177,11 +177,13 @@
           "clients",
           {
             "name": "ci",
-            "run-build": false
+            "run-build": false,
+            "tag-only": true
           },
           {
             "name": "templates",
-            "run-build": false
+            "run-build": false,
+            "tag-only": true
           }
         ],
         "ungrouped": {

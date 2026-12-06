@@ -68,27 +68,32 @@ jobs:
     permissions: {}
     outputs:
       groups: ${{ steps.plan.outputs.groups }}
+      tag-only-groups: ${{ steps.plan.outputs.tag-only-groups }}
     steps:
       - id: plan
         name: Choose the groups to release
         env:
           GROUP: ${{ inputs.group }}
           REPUBLISH_TAG: ${{ inputs.republish_tag }}
-          ALL_GROUPS: '[{"group":"utils","run-build":true},{"group":"observability","run-build":true},{"group":"skills","run-build":true},{"group":"configs","run-build":true},{"group":"themes","run-build":true},{"group":"clients","run-build":true},{"group":"ci","run-build":false},{"group":"templates","run-build":false}]'
+          ALL_GROUPS: '[{"group":"utils","run-build":true},{"group":"observability","run-build":true},{"group":"skills","run-build":true},{"group":"configs","run-build":true},{"group":"themes","run-build":true},{"group":"clients","run-build":true}]'
+          ALL_TAG_ONLY_GROUPS: '[{"group":"ci","run-build":false},{"group":"templates","run-build":false}]'
         run: |
           if [ -n "$REPUBLISH_TAG" ] && { [ -z "$GROUP" ] || [ "$GROUP" = "all" ]; }; then
             echo "::error::republish_tag needs one group (or ungrouped), not all"; exit 1
           fi
           if [ -n "$GROUP" ] && [ "$GROUP" != "all" ]; then
             groups=$(jq -c --arg group "$GROUP" '[.[] | select(.group == $group)]' <<<"$ALL_GROUPS")
+            tag_only=$(jq -c --arg group "$GROUP" '[.[] | select(.group == $group)]' <<<"$ALL_TAG_ONLY_GROUPS")
           else
             groups=$ALL_GROUPS
+            tag_only=$ALL_TAG_ONLY_GROUPS
           fi
           echo "groups=$groups" >> "$GITHUB_OUTPUT"
+          echo "tag-only-groups=$tag_only" >> "$GITHUB_OUTPUT"
 
   release-groups:
     name: release ${{ matrix.group }}
-    # Choosing `ungrouped` by hand leaves the plan empty, and a matrix with no entries fails the run.
+    # Choosing `ungrouped` (or a tag-only group) by hand leaves the plan empty, and a matrix with no entries fails the run.
     needs: plan
     if: ${{ needs.plan.outputs.groups != '[]' }}
     strategy:
@@ -120,4 +125,25 @@ jobs:
       from-branch-tip: true
       sentry-project: holocron-cli
       deploy-on-release: true
+    secrets: inherit
+
+  release-tag-only:
+    name: release ${{ matrix.group }}
+    # Last, and in no job's `needs`: a tag-only group publishes nothing to npm, so its failure fails the run
+    # (it stays visible) but cannot hold back the repo-wide release. Runs after a failed or skipped release.
+    needs: [plan, release-groups, release]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.tag-only-groups != '[]' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.tag-only-groups) }}
+    uses: ./.github/workflows/release.yml
+    with:
+      dry-run: ${{ inputs.dry_run == true }}
+      republish-tag: ${{ github.event_name == 'workflow_dispatch' && inputs.republish_tag || '' }}
+      group: ${{ matrix.group }}
+      run-build: ${{ matrix.run-build == true }}
     secrets: inherit

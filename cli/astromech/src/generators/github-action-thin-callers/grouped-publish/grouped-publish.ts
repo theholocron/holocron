@@ -23,6 +23,7 @@ const RESERVED = ["all", "ungrouped"];
 
 type Inputs = Record<string, string | boolean>;
 type Entry = { group: string } & Inputs;
+type Parsed = { entry: Entry; tagOnly: boolean };
 
 /** Validate a group's (or the ungrouped release's) own inputs. */
 function parseInputs(label: string, inputs: Record<string, unknown>): Inputs {
@@ -45,14 +46,22 @@ function parseInputs(label: string, inputs: Record<string, unknown>): Inputs {
  * inputs for that group alone (`sentry-project` and `deploy-on-release` belong to one
  * release, not to every release in the matrix).
  */
-function parseGroups(groups: unknown): Entry[] {
+function parseGroups(groups: unknown): Parsed[] {
 	if (!Array.isArray(groups) || groups.length === 0) {
 		throw new TypeError("release: `groups` must be a non-empty list of version-group folders");
 	}
 	const seen = new Set<string>();
-	return groups.map((raw: unknown): Entry => {
-		const { name, ...inputs } =
-			typeof raw === "string" ? { name: raw } : ((raw ?? {}) as Record<string, unknown> & { name?: unknown });
+	return groups.map((raw: unknown): Parsed => {
+		const {
+			name,
+			"tag-only": tagOnly,
+			...inputs
+		} = typeof raw === "string"
+			? { name: raw }
+			: ((raw ?? {}) as Record<string, unknown> & { name?: unknown; "tag-only"?: unknown });
+		if (tagOnly !== undefined && typeof tagOnly !== "boolean") {
+			throw new TypeError(`release: group "${String(name)}" input "tag-only" must be a boolean`);
+		}
 		if (typeof name !== "string" || !GROUP_NAME.test(name) || RESERVED.includes(name)) {
 			throw new TypeError(
 				`release: a group is a lowercase folder name like "clients" (not ${RESERVED.map((r) => `"${r}"`).join(" or ")}), got ${JSON.stringify(name)}`
@@ -60,7 +69,7 @@ function parseGroups(groups: unknown): Entry[] {
 		}
 		if (seen.has(name)) throw new TypeError(`release: group "${name}" is listed twice`);
 		seen.add(name);
-		return { group: name, ...parseInputs(`group "${name}"`, inputs) };
+		return { entry: { group: name, ...parseInputs(`group "${name}"`, inputs) }, tagOnly: tagOnly === true };
 	});
 }
 
@@ -85,6 +94,11 @@ function parseGroups(groups: unknown): Entry[] {
  *   that is not on npm. It takes the same per-release inputs as a group (`true` for none).
  *   A repo with groups and packages in no group needs it, or those packages would stop
  *   releasing.
+ * - A group with `"tag-only": true` publishes nothing to npm (a tag and a moving major tag only). The repo-wide
+ *   release must not wait on it, so it is not in the `release-groups` matrix: the plan job has a second list
+ *   (`tag-only-groups`) and a `release-tag-only` job runs it **after** the repo-wide release (never beside it, since
+ *   each release pushes a commit), with `release` leaving it out of its `needs`. Its failure still fails the run, but
+ *   cannot stop the CLI's release. A group that publishes to npm is unchanged: its failure still skips the release.
  * - With `republish`, a manual run can also give `republish_tag` (and the group of that tag): the reusable then
  *   skips semantic-release and publishes what npm lacks for the tag. `all` is refused in `plan`, because one tag
  *   belongs to one release; the ungrouped release is told the groups it leaves out (`exclude-groups`).
@@ -99,7 +113,13 @@ export function groupedPublishCaller(
 	/** Add the manual republish path (`republish_tag`): needs the reusable that has the `republish-tag` input. */
 	republish = false
 ): string {
-	const entries = parseGroups(groups);
+	const parsed = parseGroups(groups);
+	const entries = parsed.map((group) => group.entry);
+	const npmEntries = parsed.filter((group) => !group.tagOnly).map((group) => group.entry);
+	const tagOnlyEntries = parsed.filter((group) => group.tagOnly).map((group) => group.entry);
+	if (npmEntries.length === 0) {
+		throw new TypeError("release: every group is `tag-only`; at least one group must publish to npm");
+	}
 	const ungroupedInputs =
 		ungrouped === true
 			? {}
@@ -172,15 +192,16 @@ export function groupedPublishCaller(
 		}),
 	];
 
-	const withDefaults = entries.map((entry) => ({
-		...entry,
-		...Object.fromEntries(
-			perGroup
-				.filter((key) => key in BOOLEAN_DEFAULTS && !(key in entry))
-				.map((key) => [key, BOOLEAN_DEFAULTS[key]])
-		),
-	}));
-	const matrixJson = JSON.stringify(withDefaults).replaceAll("'", "''");
+	const withDefaults = (list: Entry[]) =>
+		list.map((entry) => ({
+			...entry,
+			...Object.fromEntries(
+				perGroup
+					.filter((key) => key in BOOLEAN_DEFAULTS && !(key in entry))
+					.map((key) => [key, BOOLEAN_DEFAULTS[key]])
+			),
+		}));
+	const matrixJson = (list: Entry[]) => JSON.stringify(withDefaults(list)).replaceAll("'", "''");
 	const uses = `    uses: ${reusableWorkflowRef("release.yml")}`;
 
 	const ungroupedJob = ungroupedInputs
@@ -205,6 +226,33 @@ export function groupedPublishCaller(
 			]
 		: [];
 
+	// Tag-only groups publish nothing to npm, so the repo-wide release does not wait on them (a failing one must not
+	// block the CLI) and they run after it: each release pushes a commit, so two releases never run side by side.
+	const tagOnlyJob =
+		tagOnlyEntries.length > 0
+			? [
+					"",
+					"  release-tag-only:",
+					"    name: release ${{ matrix.group }}",
+					"    # Last, and in no job's `needs`: a tag-only group publishes nothing to npm, so its failure fails the run",
+					"    # (it stays visible) but cannot hold back the repo-wide release. Runs after a failed or skipped release.",
+					`    needs: [${ungroupedInputs ? "plan, release-groups, release" : "plan, release"}]`,
+					"    if: >-",
+					"      ${{ !cancelled() && needs.plan.result == 'success' &&",
+					"      needs.plan.outputs.tag-only-groups != '[]' }}",
+					"    strategy:",
+					"      fail-fast: false",
+					"      max-parallel: 1",
+					"      matrix:",
+					"        include: ${{ fromJSON(needs.plan.outputs.tag-only-groups) }}",
+					uses,
+					"    with:",
+					...matrixWith,
+					"    secrets: inherit",
+				]
+			: [];
+	const hasTagOnly = tagOnlyEntries.length > 0;
+
 	return [
 		`${head}jobs:`,
 		"  plan:",
@@ -213,13 +261,15 @@ export function groupedPublishCaller(
 		"    permissions: {}",
 		"    outputs:",
 		"      groups: ${{ steps.plan.outputs.groups }}",
+		...(hasTagOnly ? ["      tag-only-groups: ${{ steps.plan.outputs.tag-only-groups }}"] : []),
 		"    steps:",
 		"      - id: plan",
 		"        name: Choose the groups to release",
 		"        env:",
 		"          GROUP: ${{ inputs.group }}",
 		...(republish ? ["          REPUBLISH_TAG: ${{ inputs.republish_tag }}"] : []),
-		`          ALL_GROUPS: '${matrixJson}'`,
+		`          ALL_GROUPS: '${matrixJson(npmEntries)}'`,
+		...(hasTagOnly ? [`          ALL_TAG_ONLY_GROUPS: '${matrixJson(tagOnlyEntries)}'`] : []),
 		"        run: |",
 		...(republish
 			? [
@@ -230,16 +280,23 @@ export function groupedPublishCaller(
 			: []),
 		'          if [ -n "$GROUP" ] && [ "$GROUP" != "all" ]; then',
 		`            groups=$(jq -c --arg group "$GROUP" '[.[] | select(.group == $group)]' <<<"$ALL_GROUPS")`,
+		...(hasTagOnly
+			? [
+					`            tag_only=$(jq -c --arg group "$GROUP" '[.[] | select(.group == $group)]' <<<"$ALL_TAG_ONLY_GROUPS")`,
+				]
+			: []),
 		"          else",
 		"            groups=$ALL_GROUPS",
+		...(hasTagOnly ? ["            tag_only=$ALL_TAG_ONLY_GROUPS"] : []),
 		"          fi",
 		'          echo "groups=$groups" >> "$GITHUB_OUTPUT"',
+		...(hasTagOnly ? ['          echo "tag-only-groups=$tag_only" >> "$GITHUB_OUTPUT"'] : []),
 		"",
 		`  ${ungroupedInputs ? "release-groups" : "release"}:`,
 		"    name: release ${{ matrix.group }}",
-		...(ungroupedInputs
+		...(ungroupedInputs || hasTagOnly
 			? [
-					"    # Choosing `ungrouped` by hand leaves the plan empty, and a matrix with no entries fails the run.",
+					"    # Choosing `ungrouped` (or a tag-only group) by hand leaves the plan empty, and a matrix with no entries fails the run.",
 					"    needs: plan",
 					"    if: ${{ needs.plan.outputs.groups != '[]' }}",
 				]
@@ -254,6 +311,7 @@ export function groupedPublishCaller(
 		...matrixWith,
 		"    secrets: inherit",
 		...(ungroupedJob.length > 0 ? ["", ...ungroupedJob] : []),
+		...tagOnlyJob,
 		"",
 	].join("\n");
 }

@@ -163,7 +163,76 @@ describe("groupedPublishCaller", () => {
 		});
 	});
 
+	describe("with tag-only groups", () => {
+		const groups = ["observability", { name: "ci", "run-build": false, "tag-only": true }];
+		const ungrouped = { "sentry-project": "holocron-cli" };
+		const out = () => groupedPublishCaller(base, groups, {}, ungrouped);
+		const job = (id: string) => {
+			const text = out();
+			const start = text.indexOf(`  ${id}:\n`);
+			const next = text.indexOf("\n  release", start + 1);
+			return text.slice(start, next === -1 ? undefined : next);
+		};
+
+		it("keeps them out of the matrix the repo-wide release waits on, and plans them separately", () => {
+			const text = out();
+			expect(text).toContain(`ALL_GROUPS: '[{"group":"observability","run-build":true}]'`);
+			expect(text).toContain(`ALL_TAG_ONLY_GROUPS: '[{"group":"ci","run-build":false}]'`);
+			expect(text).toContain("      tag-only-groups: ${{ steps.plan.outputs.tag-only-groups }}\n");
+			expect(text).toContain('echo "tag-only-groups=$tag_only" >> "$GITHUB_OUTPUT"');
+			expect(text).toContain("tag_only=$ALL_TAG_ONLY_GROUPS");
+			expect(text).toContain(`tag_only=$(jq -c --arg group "$GROUP"`);
+			expect(text).not.toContain('"tag-only"');
+		});
+
+		it("does not list the tag-only job in the repo-wide release's needs, so its failure cannot block the CLI", () => {
+			const release = job("release");
+			expect(release).toContain("    needs: [plan, release-groups]\n");
+			expect(release).not.toContain("release-tag-only");
+		});
+
+		it("runs the tag-only groups last, one at a time, whatever the other releases did", () => {
+			const tagOnly = job("release-tag-only");
+			expect(tagOnly).toContain("    needs: [plan, release-groups, release]\n");
+			expect(tagOnly).toContain("!cancelled() && needs.plan.result == 'success'");
+			expect(tagOnly).toContain("needs.plan.outputs.tag-only-groups != '[]'");
+			expect(tagOnly).toContain("        include: ${{ fromJSON(needs.plan.outputs.tag-only-groups) }}\n");
+			expect(tagOnly).toContain("      max-parallel: 1\n");
+			expect(tagOnly).toContain("      run-build: ${{ matrix.run-build == true }}\n");
+			expect(tagOnly).not.toContain("sentry-project");
+			expect(out().trimEnd().endsWith("secrets: inherit")).toBe(true);
+			expect(out().indexOf("  release-tag-only:")).toBeGreaterThan(out().indexOf("  release:\n"));
+		});
+
+		it("still lists them in the manual choice and in the repo-wide release's excluded groups", () => {
+			const text = groupedPublishCaller(base, groups, {}, ungrouped, true);
+			expect(text).toContain("          - observability\n          - ci\n");
+			expect(text).toContain("      exclude-groups: observability ci\n");
+		});
+
+		it("skips the npm matrix when a manual run picked only a tag-only group, even with no ungrouped release", () => {
+			const text = groupedPublishCaller(base, groups, {});
+			expect(text).toContain("    if: ${{ needs.plan.outputs.groups != '[]' }}\n");
+			expect(text).toContain("    needs: [plan, release]\n");
+			expect(text).toContain("  release-tag-only:");
+		});
+
+		it("adds nothing when no group is tag-only", () => {
+			const plain = groupedPublishCaller(base, ["observability"], {}, ungrouped);
+			expect(plain).not.toContain("tag-only-groups");
+			expect(plain).not.toContain("tag_only");
+		});
+	});
+
 	describe("rejects", () => {
+		it("a `tag-only` that is not a boolean", () => {
+			expect(() => caller(["utils", { name: "ci", "tag-only": "yes" }])).toThrow(/"tag-only" must be a boolean/);
+		});
+
+		it("a list where every group is tag-only, which leaves nothing for the repo-wide release to wait on", () => {
+			expect(() => caller([{ name: "ci", "tag-only": true }])).toThrow(/every group is `tag-only`/);
+		});
+
 		it.each([
 			["no groups", []],
 			["a non-list", "utils"],
