@@ -644,6 +644,14 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	): Promise<{ merged: boolean; commit?: string; reason?: string }>;
 
 	/**
+	 * Makes a repository from a template repository, through the provider's API (no local CLI, no clone). Never
+	 * overwrites: an account that already holds a repository of that name is an error that says so, and nothing is
+	 * changed. It needs the provider's token to create repositories in the owner and to read the template; a refusal
+	 * names what was missing. Optional — providers without template repositories omit this.
+	 */
+	createRepoFromTemplate?(input: RepoFromTemplateInput): Promise<RepoFromTemplateResult>;
+
+	/**
 	 * The verdict of the aggregate check (`ci / Required checks`) on a pull request's newest commit, read each time it
 	 * is asked, with the checks that failed. `close work` reads it before it marks a pull request ready. Optional —
 	 * providers without checks omit this.
@@ -713,6 +721,30 @@ export interface SourceBranch {
 	name: string;
 	/** The commit the branch points at. */
 	sha: string;
+}
+
+/** What {@link Source.createRepoFromTemplate} takes. */
+export interface RepoFromTemplateInput {
+	/** The template repository, as `owner/name`. */
+	template: string;
+	/** The account that will own the new repository (an organization, or the token's own user). */
+	owner: string;
+	/** The new repository's name. */
+	name: string;
+	/** Make it private. Default `true`. */
+	private?: boolean;
+	/** The new repository's description. */
+	description?: string;
+}
+
+/** What {@link Source.createRepoFromTemplate} returns. */
+export interface RepoFromTemplateResult {
+	/** The new repository, as `owner/name`. */
+	fullName: string;
+	/** The URL `git clone` takes. */
+	cloneUrl: string;
+	/** Whether this call made it; a repository that already exists is an error, so a success is `true`. */
+	created: boolean;
 }
 
 /** What {@link Source.createPullRequest} takes. */

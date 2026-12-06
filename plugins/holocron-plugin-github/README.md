@@ -66,6 +66,26 @@ See the [token reference](https://docs.theholocron.dev/holocron/tokens/) for ful
 
 ```
 
+## Creating a repository from a template
+
+The `source` capability's optional `createRepoFromTemplate(input)` (#3053) calls `POST /repos/{template}/generate` with
+the admin token (`HOLOCRON_ADMIN_TOKEN`), so a repository can be made from a token alone, with no `gh` login.
+
+| Input         | Meaning                                                     |
+| ------------- | ----------------------------------------------------------- |
+| `template`    | The template repository, `owner/name`.                      |
+| `owner`       | The account that will own the new repository.               |
+| `name`        | The new repository's name.                                  |
+| `private`     | Private unless `false`.                                     |
+| `description` | The new repository's description (left out when not given). |
+
+It returns `{ fullName, cloneUrl, created: true }`. It never overwrites: a name that is taken is a `ProviderApiError`
+(422) saying the repository already exists and was not touched. A 403 names the missing permissions (Administration:
+write on the organization's repositories, Contents: read on the template) and a 404 says the template or owner was not
+found. The token needs the organization as its resource owner and **all repositories**, because the new repository
+does not exist when the token is made. `holocron probe github token` can check the Contents read; it cannot show the
+Administration write, so the first run is the proof.
+
 ## `projects` capability
 
 GitHub Projects v2 boards over GraphQL, for `list projects`, `new project`, `setup project` (SPEC-0020, #1744). It uses the org token

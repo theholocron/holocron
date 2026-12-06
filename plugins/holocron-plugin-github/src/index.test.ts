@@ -234,6 +234,14 @@ describe("source capability tokens", () => {
 		expect(seen[1]).toBe("Bearer admin");
 	});
 
+	it("makes a repository from a template with the admin token, never the pull requests token", async () => {
+		const { seen, plugin: p } = plugin({ HOLOCRON_ADMIN_TOKEN: "admin", HOLOCRON_PULLS_TOKEN: "pulls" });
+		await p.capabilities
+			.source()
+			.createRepoFromTemplate?.({ template: "theholocron/node-template", owner: "theholocron", name: "x" });
+		expect(seen).toEqual(["Bearer admin"]);
+	});
+
 	it("uses the admin token for pull requests until the pull requests token is set", async () => {
 		const { seen, plugin: p } = plugin({ HOLOCRON_ADMIN_TOKEN: "admin" });
 		await p.capabilities.source().listPullRequests?.("open");
