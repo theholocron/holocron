@@ -1,3 +1,9 @@
+## [5.8.1](https://github.com/theholocron/holocron/compare/v5.8.0...v5.8.1) (2026-12-06)
+
+### Bug Fixes
+
+* **cli:** 🐛 new repo renames in one pass so a name containing the template's name is not doubled ([#3055](https://github.com/theholocron/holocron/issues/3055)) ([853cefc](https://github.com/theholocron/holocron/commit/853cefcc059986b58c976fbb3d7b77b8d4aed253)), closes [#3050](https://github.com/theholocron/holocron/issues/3050)
+
 ## [5.8.0](https://github.com/theholocron/holocron/compare/v5.7.0...v5.8.0) (2026-12-06)
 
 ### Features
