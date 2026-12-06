@@ -7,7 +7,6 @@ catalog:
   "@astrojs/starlight": ^0.42.7
   "@commitlint/cli": ^21.2.1
   "@eslint/js": ^10.0.1
-  "@inquirer/prompts": ^8.5.2
   "@semantic-release/changelog": ^7.0.0
   "@semantic-release/exec": ^7.1.0
   "@semantic-release/git": ^11.0.1
@@ -15,9 +14,9 @@ catalog:
   "@sentry/node": ^10.69.0
   "@theholocron/docs-theme": ^2.0.0
   "@theholocron/env-utils": ^2.0.0
+  "@theholocron/kyber": ^5.9.0
   "@theholocron/skills": ^2.0.0
   "@types/node": ^26
-  "@types/update-notifier": ^6.0.8
   "@types/yargs": ^17.0.35
   "@vitest/coverage-v8": ^4.1.10
   "@vitest/eslint-plugin": ^1.6.26
@@ -44,7 +43,6 @@ catalog:
   turbo: ^2.10.12
   typescript: ^5.8.3
   typescript-eslint: ^8.66.0
-  update-notifier: ^7.3.1
   vitest: ^4.1.10
   winston: ^3.19.0
   yargs: ^18.1.0
