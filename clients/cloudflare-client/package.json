@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/cloudflare-client",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "description": "A TypeScript client for the Cloudflare API",
   "keywords": [
     "cloudflare",

@@ -1,3 +1,9 @@
+## [2.4.0](https://github.com/theholocron/holocron/compare/clients-v2.3.1...clients-v2.4.0) (2026-12-06)
+
+### Features
+
+* **github:** ✨ create a repository from a template through the API ([#3057](https://github.com/theholocron/holocron/issues/3057)) ([6d11ada](https://github.com/theholocron/holocron/commit/6d11adae023051ef12768c94c4d130bf9dbf41f4)), closes [#3053](https://github.com/theholocron/holocron/issues/3053)
+
 ## [2.3.1](https://github.com/theholocron/holocron/compare/clients-v2.3.0...clients-v2.3.1) (2026-12-05)
 
 ### Bug Fixes
