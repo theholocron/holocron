@@ -25,24 +25,23 @@ export async function listRunnableTasks(argv: Record<string, unknown>): Promise<
  * not `@theholocron/astromech`'s `CI_ORDER`: that one is tuned for "cheapest
  * signal first" in an automated gate, a different goal from "how a person
  * would naturally work through a repo" (build it, clean up its style, check
- * it's secure, test it, validate it, document it). A namespace absent here
- * (a repo-specific one this list doesn't know about) sorts after every
- * named one, in whatever order it was first seen.
+ * it's secure, test it, validate it, document it). A flat id (`build`,
+ * `typecheck`: no suite) and a suite absent here sort after every named
+ * suite, in whatever order they were first seen.
  */
-const RUN_MENU_NAMESPACE_ORDER = ["delivery", "sourceQuality", "security", "verification", "platform", "knowledge"];
+const RUN_MENU_SUITE_ORDER = ["lint", "test", "scan", "validate", "measure"];
 
 /**
- * Splits `taskNames` (`"sourceQuality.staticAnalysis"`, …) into namespace
- * groups, ordered by {@link RUN_MENU_NAMESPACE_ORDER} — insertion order
- * within each group is `taskNames`' own order (already declaration order,
- * from {@link listRunnableTasks}). A name with no `.` at all (defensive;
- * every real registry task has a namespace) is its own bucket, keyed by the
- * full name, sorted after every namespaced group.
+ * Splits `taskNames` (`"lint:code"`, …) into suite groups, ordered by
+ * {@link RUN_MENU_SUITE_ORDER} — insertion order within each group is
+ * `taskNames`' own order (already declaration order, from
+ * {@link listRunnableTasks}). A flat id with no `:` (`build`) is its own
+ * bucket, keyed by the full name, sorted after every named suite.
  */
 function groupByNamespace(taskNames: string[]): Map<string, string[]> {
 	const groups = new Map<string, string[]>();
 	for (const name of taskNames) {
-		const dot = name.indexOf(".");
+		const dot = name.indexOf(":");
 		const key = dot === -1 ? name : name.slice(0, dot);
 		const list = groups.get(key);
 		if (list) list.push(name);
@@ -50,8 +49,8 @@ function groupByNamespace(taskNames: string[]): Map<string, string[]> {
 	}
 	const ordered = new Map<string, string[]>();
 	const byMenuOrder = (a: string, b: string) => {
-		const ia = RUN_MENU_NAMESPACE_ORDER.indexOf(a);
-		const ib = RUN_MENU_NAMESPACE_ORDER.indexOf(b);
+		const ia = RUN_MENU_SUITE_ORDER.indexOf(a);
+		const ib = RUN_MENU_SUITE_ORDER.indexOf(b);
 		if (ia !== -1 || ib !== -1) return (ia === -1 ? Infinity : ia) - (ib === -1 ? Infinity : ib);
 		return 0; // neither is known — keep Map's own insertion (first-seen) order
 	};
@@ -61,18 +60,19 @@ function groupByNamespace(taskNames: string[]): Map<string, string[]> {
 
 /**
  * Dynamically-built `run` sub-entries for every locally-runnable task
- * ({@link listRunnableTasks}), grouped by namespace and merged into
+ * ({@link listRunnableTasks}), grouped by suite and merged into
  * `COMMAND_REGISTRY` at `cli.ts`'s `$0` call site — not a registry entry
  * itself, since the task set is per-repo, not a static surface this module
  * can hand-enumerate.
  *
- * Each namespace becomes a group with a leading "<namespace> (run it)" item
- * (`holocron run <namespace>` — every task in it, via
+ * Each suite becomes a group with a leading "<suite> (run it)" item
+ * (`holocron run <suite>` — every task in it, via
  * `Astromech.runGroup()`) alongside each of its individual tasks, the exact
  * same "a group that's also runnable" shape `menuItems` already renders for
  * `sync` / `deploy` — reached here for free by using a space, not the
- * task's own `.`, between namespace and leaf in `name` (`spawnArgs` carries
- * the real dotted invocation `buildChildArgv` actually spawns).
+ * task's own `:`, between suite and leaf in `name` (`spawnArgs` carries
+ * the real flat id `buildChildArgv` actually spawns). A flat id is a bare
+ * `run <id>` entry, so no task falls out of the menu.
  */
 export function buildRunMenuEntries(taskNames: string[]): MenuEntry[] {
 	const entries: MenuEntry[] = [];
@@ -81,7 +81,7 @@ export function buildRunMenuEntries(taskNames: string[]): MenuEntry[] {
 		if (isRealNamespace) {
 			entries.push({
 				name: `run ${namespace}`,
-				description: `Run every ${namespace}.* task in sequence`,
+				description: `Run every ${namespace}:* task in sequence`,
 				positionals: [],
 				skipOptions: [...RUN_SKIP_OPTIONS, "all"],
 				supportsDryRun: true,
