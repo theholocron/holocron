@@ -10,6 +10,8 @@ export interface RunConfAddInput {
 	name: string;
 	value: string;
 	print?: (msg: string) => void;
+	/** Report what would be stored without storing it. */
+	dryRun?: boolean;
 }
 
 export interface ConfAddReport {
@@ -22,7 +24,11 @@ export interface ConfAddReport {
 // ── Business logic (injectable, testable) ───────────────────────────────
 
 export function runConfAdd(input: RunConfAddInput): ConfAddReport {
-	const { name, value, print = console.log } = input;
+	const { name, value, print = console.log, dryRun = false } = input;
+	if (dryRun) {
+		print(`Would set ${name} = ${value}`);
+		return { status: "ok", key: name, value };
+	}
 	const existing: unknown = config.get(name);
 
 	if (Array.isArray(existing)) {
@@ -66,7 +72,12 @@ export function handler(options: AddConfOpts): void {
 	const FN = "conf add";
 	log.data(FN, "arguments", options, options);
 	try {
-		const report = runConfAdd({ name: options.name, value: options.value, print: (msg) => log.success(FN, msg) });
+		const report = runConfAdd({
+			name: options.name,
+			value: options.value,
+			dryRun: options.dryRun,
+			print: (msg) => log.success(FN, msg),
+		});
 		if (report.status === "fail") {
 			log.error(FN, report.message ?? `Could not set ${options.name}`);
 			process.exitCode = 1;

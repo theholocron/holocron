@@ -8,14 +8,12 @@ A modern CLI template with pre-configured tools, best practices, and CI/CD setup
 ## Features
 
 - **[Yargs](https://yargs.js.org/)** — command routing, option parsing, auto-completion, and env-var binding
-- **[Inquirer](https://github.com/SBoudrias/Inquirer.js)** — interactive prompts (select, confirm, search)
+- **[@theholocron/kyber](https://github.com/theholocron/holocron/tree/main/cli/kyber)** — the CLI toolkit: terminal styles and spinner (`/ui`), update notice (`/notifier`), global flags (`/flags`) and prompts (`/prompts`)
 - **[Conf](https://github.com/sindresorhus/conf)** — persistent user preferences with JSON-schema validation
 - **[Winston](https://github.com/winstonjs/winston)** — structured file logging (error, warn, info, verbose, debug)
 - **[Chalk](https://github.com/chalk/chalk)** — terminal colour output
-- **[Ora](https://github.com/sindresorhus/ora)** — spinner for long-running tasks
 - **[@theholocron/env-utils](https://github.com/theholocron/holocron/tree/main/utils/env-utils)** — namespace-scoped env var parsing with `HOLOCRON_*` → `CLI_TEMPLATE_*` cascade
 - **[Sentry](https://sentry.io)** — error tracking and command-level tracing; opt-in via `CLI_TEMPLATE_SENTRY_DSN`
-- **[update-notifier](https://github.com/yeoman/update-notifier)** — nudges users to upgrade when a new version is published
 
 ## Installation
 
@@ -60,8 +58,6 @@ src/
 ├── commands/       # one file per sub-command
 │   ├── conf.ts     # persistent config management
 │   └── log.ts      # example logging command
-├── ui/
-│   └── prompts/    # select, confirm, search
 └── utils/
     ├── config/     # conf wrapper and preferences schema
     ├── env/        # env-utils parser and .env writer
