@@ -57,7 +57,7 @@ holocron new repo node my-lib --no-verify
 
 ## The sync
 
-The files `sync` writes are left uncommitted in the new repo for you to review and commit. The sync never fails the creation: with no GitHub admin token (`--token`, `HOLOCRON_ADMIN_TOKEN` in the environment, a `.env` file or a credentials provider such as a 1Password Environment, or the `github.admin` keyring entry), or when `sync` exits non-zero, `new repo` prints the one command to run by hand, `cd <repo> && holocron sync`, and carries on. With `--dry-run` it prints `Would run holocron sync in <repo>`. With `--no-verify` it does not run, and the next steps list it, followed by a second `pnpm install` after `sync` and `setup`.
+The files `sync` writes are left uncommitted in the new repo for you to review and commit. `new repo` asks for the GitHub admin token before it creates anything, on a dry run and with `--no-verify` too: `--token`, `HOLOCRON_ADMIN_TOKEN` in the environment, a `.env` file or a credentials provider such as a 1Password Environment (`<org/repo> - local`), or the `github.admin` keyring entry (`holocron new token github.admin <token>`). With none it exits 1 and names those places, and nothing is created. When `sync` itself exits non-zero, `new repo` prints the one command to run by hand, `cd <repo> && holocron sync`, and carries on. With `--dry-run` it prints `Would run holocron sync in <repo>`. With `--no-verify` it does not run, and the next steps list it, followed by a second `pnpm install` after `sync` and `setup`.
 
 ## Authentication
 

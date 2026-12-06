@@ -16,17 +16,21 @@ in that order.
   `[process.execPath, process.argv[1]]`, so the new repo's thin callers (`holocron@ci-v1`), the org `AGENTS.md` block and
   the `generateRepoFiles()` files come from the version that scaffolded it, not a second one. `holocron setup` runs through
   the same `selfCommand` (#2941 gap 8); `--no-verify` skips install, sync and setup, and its help says so.
-- **It never fails the creation.** With no admin token (`input.token`, else the `github.admin` keyring entry) the sync is
-  skipped; a non-zero exit is caught. Both print `cd <repoDir> && holocron sync`. The report stays `ok`.
-- The admin token is looked up once, before the sync: `input.token`, then `resolveValue(["ADMIN_TOKEN"], …, { prefix })`
-  (the environment, `.env`, a credentials provider; #2941 gap 13), then the `github.admin` keyring entry. It goes to `sync`
-  and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy tokens, never as
-  `--token` on a command line (#2941 gap 9), and is never printed.
+- **The admin token comes first** (#3052, part of #3051). `runNew()` looks it up before `gh`, the template check, a dry run's
+  output or any creation step: `input.token`, then `resolveValue(["ADMIN_TOKEN"], …, { prefix })` (the environment,
+  `.env`, a credentials provider; #2941 gap 13), then the `github.admin` keyring entry. With none it throws a `NewError`
+  (`missingAdminToken()`, `missing-admin-token/`; the command prints it and exits 1) that names `HOLOCRON_ADMIN_TOKEN`,
+  the 1Password Environment `<org/repo> - local` of the new repository, `holocron new token github.admin <token>` and
+  `--token`; nothing is created, on a dry run and with `--no-verify` too. This replaces the old behaviour, where a missing
+  token skipped `sync` and the run still reported `ok`, which left a repo with no workflows. A `sync` that exits non-zero
+  is still caught and prints `cd <repoDir> && holocron sync`; the report stays `ok`.
+- The token goes to `sync` and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy
+  tokens, never as `--token` on a command line (#2941 gap 9), and is never printed.
 - **Visibility is never guessed** (#2941 gap 7). `newRepoCommand` exits 1 with "pass --open-source or --no-open-source"
   when neither flag is given and stdin is not a terminal, before the token, the wizard or `runNew()`, so a dry run stops
   too. On a terminal the wizard asks "Open source (a public repository)?" with `No (private)` as the default.
 - **Preflight** (`gh-problem/`, `template-problem/`, `default-gh/`; #2941 gaps 6 and 10): `gh --version` and `gh auth
-status` run first (a clear `NewError` for a missing or logged-out `gh`, also on a dry run); on a real run
+status` run first after the token (a clear `NewError` for a missing or logged-out `gh`, also on a dry run); on a real run
   `gh repo view <org>/<type>-template --json isTemplate` must say `true` before `gh repo create` (a repo that cannot be
   read, or is not flagged, stops with `gh repo edit <repo> --template`). `RunNewInput.gh` injects the runner.
 - `--dry-run` prints `Would run holocron sync in <repoDir>` (not with `--no-verify`); the files the sync writes are

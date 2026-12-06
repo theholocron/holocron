@@ -44,6 +44,8 @@ async function rename(type: string, options: Partial<Parameters<typeof runNew>[0
 		name: "my-repo",
 		cwd,
 		org: "acme",
+		// `new repo` asks for the admin token before it creates anything (#3052); this one is never used.
+		token: "test-admin-token",
 		...options,
 		noVerify: true,
 		// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.

@@ -211,6 +211,8 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 				homepage: "https://my-library.example.com",
 				cwd: work,
 				noVerify: true,
+				// `new repo` asks for the admin token before it creates anything (#3052); this one is never used.
+				token: "test-admin-token",
 				// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
 				gh: () => ({ status: 0, stdout: "true\n" }),
 				logger: fakeLogger(),
