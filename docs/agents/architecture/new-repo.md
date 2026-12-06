@@ -64,3 +64,5 @@ pass. A name that is not a package of the template (`@theholocron/eslint-config`
 else the org; GitHub URLs keep using the org. The call site in `new.ts` is the `resolveScope()` line after `preflight()`
 and the `variants.unshift(...scopeVariants(...))` call. `templates/rename-templates.test.ts` renames a copy of every real
 `templates/*` folder and fails on any remaining package name or `<type>-template`.
+
+**The rename is one pass** (#3050). `holocron new repo` renames the template's slug in `patchFiles()` (`commands/new/new.ts`) through `replaceVariants()` (`commands/replace-variants/`): every variant (the org/slug pair, the slug, and its snake, upper, Pascal, camel and title casings) is one regex of the escaped search strings, longest first, and a callback looks each match up, so text a replacement wrote is never searched again. A name that contains the template's slug (`node-template-proof-1`) therefore leaves one copy of the name in every file. The old code ran one `split().join()` per variant and grew such a name (`...-proof-1-proof-1-proof-1`). A name with no overlap renders as before.

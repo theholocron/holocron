@@ -34,6 +34,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
+import { replaceVariants } from "../replace-variants/index.js";
 import { defaultExec } from "./default-exec/index.js";
 import { defaultGh } from "./default-gh/index.js";
 import { ghProblem } from "./gh-problem/index.js";
@@ -234,9 +235,8 @@ function patchFiles(
 		if (isBinary(content)) continue;
 
 		const original = content;
-		for (const [search, replacement] of variants) {
-			content = content.split(search).join(replacement);
-		}
+		// One pass, so a new name that contains the template's slug is not grown by the next variant (#3050).
+		content = replaceVariants(content, variants);
 		if (description !== undefined) {
 			content = content.split("<description>").join(description);
 			// Also replace the content of <!-- holocron:description --> blocks so
