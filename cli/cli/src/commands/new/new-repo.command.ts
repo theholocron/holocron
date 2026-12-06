@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import type { CommandModule } from "yargs";
 
 import { reportError } from "../../observability/logger/index.js";
@@ -19,6 +21,11 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 			// run that cannot be asked stops before it touches anything, a dry run included.
 			if (argv["open-source"] === undefined && process.stdin.isTTY !== true) {
 				reportError("new: say whether the repo is public: pass --open-source or --no-open-source");
+				process.exitCode = 1;
+				return;
+			}
+			if (argv.dir !== undefined && !existsSync(argv.dir)) {
+				reportError(`new: --dir ${argv.dir} does not exist; make the folder first`);
 				process.exitCode = 1;
 				return;
 			}
@@ -72,7 +79,7 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 				token: adminToken,
 				dryRun: argv.dryRun,
 				noVerify: !argv.verify,
-				cwd: argv.cwd,
+				cwd: argv.dir ?? argv.cwd,
 			});
 			if (report.status === "fail") process.exitCode = 1;
 		} catch (err) {

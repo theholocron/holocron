@@ -5,10 +5,11 @@
  * during the interactive wizard.
  *
  * Flow:
- *   1. Preflight — resolve the admin token (none: stop, nothing created), verify `gh` is installed and logged in, and that the template repo is flagged as a template.
+ *   1. Preflight — resolve the admin token (none: stop, nothing created) and refuse a target inside another git checkout.
  *   2. Resolve type, name, description, homepage, vault/deployment/agent options.
- *   3. `gh repo create <org>/<name> --template <org>/<type>-template --private --clone`
- *      → clones to `<cwd>/<name>/`
+ *   3. `Source.createRepoFromTemplate()` makes `<org>/<name>` from `<org>/<type>-template` (visibility and description
+ *      in the same call), then `git clone` over HTTPS with the token in the child's environment, never in the URL
+ *      → clones to `<cwd>/<name>/`, `origin` the plain URL
  *   4. Detect template slug from cloned package.json.
  *   5. Replace all casing variants of the slug across every text file.
  *   6. Replace `<description>` and `<homepage>` placeholders.
@@ -30,18 +31,19 @@ import { createEnvLookup, PREFIX } from "@theholocron/env-utils/lookup";
 import { walkFilesSync } from "@theholocron/fs-utils";
 import { stringifyJson } from "@theholocron/json-utils";
 import { resolveValue } from "@theholocron/kyber/secrets";
+import { describeError } from "@theholocron/kyber/ui";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
 import { replaceVariants } from "../replace-variants/index.js";
+import { cloneRepo } from "./clone-repo/index.js";
 import { defaultExec } from "./default-exec/index.js";
-import { defaultGh } from "./default-gh/index.js";
-import { ghProblem } from "./gh-problem/index.js";
+import { findCheckout } from "./find-checkout/index.js";
+import { loadSource } from "./load-source/index.js";
 import { missingAdminToken } from "./missing-admin-token/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
 import { patchHolocronConfig } from "./patch-holocron-config/index.js";
-import { templateProblem } from "./template-problem/index.js";
 
 const env = createEnvLookup();
 
@@ -303,7 +305,7 @@ function refreshLockfile(execFn: typeof defaultExec, repoDir: string, print: (li
 }
 
 export async function runNew(input: RunNewInput): Promise<NewReport> {
-	const cwd = input.cwd ?? process.cwd();
+	const cwd = path.resolve(input.cwd ?? process.cwd());
 	const org = input.org ?? DEFAULT_ORG;
 	const print = input.print ?? ((line: string) => console.log(line));
 	const logger = input.logger ?? getLogger();
@@ -313,23 +315,28 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const walkFn = input.walkFiles ?? defaultWalkFiles;
 	const self = input.selfCommand ?? [process.execPath, process.argv[1]];
 
-	const gh = input.gh ?? defaultGh;
-
-	// The admin token comes first, before `gh` or anything is created, on a dry run too: a repository made without it has
+	// The admin token comes first, before anything is created, on a dry run too: a repository made without it has
 	// no workflows, because `sync` cannot run (#3052). `--token`, then the environment, `.env` and the credentials
 	// providers, then the keyring.
 	const adminToken =
 		input.token ?? resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.admin");
 	if (!adminToken) throw new NewError(missingAdminToken(`${org}/${input.name}`));
 
-	const ghIssue = ghProblem(gh);
-	if (ghIssue) throw new NewError(ghIssue);
 	const scope = resolveScope(input.scope, org);
 
 	const templateRepo = `${org}/${input.type}-template`;
 	const newRepo = `${org}/${input.name}`;
 	const repoDir = path.join(cwd, input.name);
 	logger.info({ repo: newRepo, template: templateRepo, dryRun: input.dryRun || undefined }, "new: start");
+
+	// A clone inside another checkout would be nested in it (the proof of #2935 cloned into the monorepo root): refuse
+	// before anything is created, on a dry run too.
+	const enclosing = (input.findCheckout ?? findCheckout)(cwd);
+	if (enclosing) {
+		throw new NewError(
+			`\`${cwd}\` is inside the git checkout \`${enclosing}\`, and a new repo cloned there would be nested in it. Run it from a folder that is not in a checkout, or pass --dir <folder>.`
+		);
+	}
 
 	if (input.dryRun) {
 		print(`  Would create ${newRepo} from template ${templateRepo}`);
@@ -349,47 +356,52 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		throw new NewError(`\`${repoDir}\` already exists — delete it or pick a different name.`);
 	}
 
-	const templateIssue = templateProblem(gh, templateRepo);
-	if (templateIssue) throw new NewError(templateIssue);
+	const loaded = input.source
+		? { source: input.source }
+		: await loadSource({ org, name: input.name, cwd, token: adminToken });
+	if ("problem" in loaded) throw new NewError(loaded.problem);
+	const { source } = loaded;
+	if (!source.createRepoFromTemplate) {
+		throw new NewError(
+			`the ${source.providerName} source provider cannot create a repository from a template (it has no createRepoFromTemplate), so nothing was created.`
+		);
+	}
 
 	print(`  Creating ${newRepo} from template ${templateRepo}…`);
-	const visibility = input.openSource ? "--public" : "--private";
-	// The repository's own description is the one the person gave, not the template's.
-	const describe = input.description ? [`--description=${input.description}`] : [];
+	let created: { fullName: string; cloneUrl: string };
 	try {
-		execFn("gh", ["repo", "create", newRepo, `--template=${templateRepo}`, visibility, ...describe, "--clone"], {
-			cwd,
-			stdio: "inherit",
+		// The visibility and the description are part of the call; the description is the person's, not the template's.
+		created = await source.createRepoFromTemplate({
+			template: templateRepo,
+			owner: org,
+			name: input.name,
+			private: !input.openSource,
+			description: input.description,
 		});
 	} catch (err) {
-		throw new NewError(`gh repo create failed: ${errorMessage(err)}`);
+		throw new NewError(`creating ${newRepo} failed: ${describeError(err)}`);
+	}
+
+	print(`  Cloning ${created.fullName} to ${repoDir}…`);
+	try {
+		cloneRepo({ cloneUrl: created.cloneUrl, repoDir, cwd, token: adminToken, exec: execFn });
+	} catch (err) {
+		throw new NewError(
+			`${created.fullName} was created, but cloning it failed: ${errorMessage(err)}. Clone it by hand: git clone ${created.cloneUrl}`
+		);
 	}
 
 	if (input.isTemplate) {
 		try {
-			execFn("gh", ["repo", "edit", newRepo, "--template=true"], { cwd, stdio: "inherit" });
+			// `gh` takes the token from its environment, so it needs no login of its own.
+			execFn("gh", ["repo", "edit", newRepo, "--template=true"], {
+				cwd,
+				stdio: "inherit",
+				env: { GH_TOKEN: adminToken },
+			});
 		} catch {
 			// non-fatal — template flag can be set manually in repo settings
 		}
-	}
-
-	// gh repo create --template does not reliably honor --public/--private on all
-	// plan/org combinations, so set visibility explicitly after creation.
-	try {
-		// gh refuses the flag without the acknowledgement, and prints its usage text instead (#3033).
-		execFn(
-			"gh",
-			[
-				"repo",
-				"edit",
-				newRepo,
-				`--visibility=${input.openSource ? "public" : "private"}`,
-				"--accept-visibility-change-consequences",
-			],
-			{ cwd, stdio: "inherit" }
-		);
-	} catch {
-		// non-fatal — visibility can be changed manually in repo settings
 	}
 
 	// Detect template slug from cloned package.json

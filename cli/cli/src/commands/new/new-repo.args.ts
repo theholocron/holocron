@@ -75,6 +75,11 @@ export const newRepoArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			describe: "npm scope for the packages the template ships (default: the org, so @<org>/<name>)",
 		})
+		.option("dir", {
+			type: "string",
+			describe:
+				"Folder to clone the new repo into, as <dir>/<name> (default: the working directory); it must exist and not be inside a git checkout",
+		})
 		.option("verify", {
 			type: "boolean",
 			default: true,

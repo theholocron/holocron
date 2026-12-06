@@ -12,6 +12,7 @@ vi.mock("node:child_process", () => ({
 	spawnSync: vi.fn(() => ({ status: 0, error: undefined })),
 }));
 
+import type { Source } from "../../plugin/index.js";
 import { runNew } from "../new/index.js";
 
 const templatesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../templates");
@@ -35,10 +36,25 @@ afterEach(() => {
 	for (const r of roots.splice(0)) rmSync(r, { recursive: true, force: true });
 });
 
-/** Runs `new repo` over a copy of the real template folder; the fake `gh repo create` is the copy. */
+/** Runs `new repo` over a copy of the real template folder; the fake `createRepoFromTemplate` makes the copy. */
 async function rename(type: string, options: Partial<Parameters<typeof runNew>[0]>): Promise<string> {
 	const cwd = mkdtempSync(path.join(tmpdir(), "holocron-rename-"));
 	roots.push(cwd);
+	const source = {
+		key: "source",
+		providerName: "github",
+		createRepoFromTemplate: async (input: { owner: string; name: string }) => {
+			cpSync(path.join(templatesDir, type), path.join(cwd, "my-repo"), {
+				recursive: true,
+				verbatimSymlinks: true,
+			});
+			return {
+				fullName: `${input.owner}/${input.name}`,
+				cloneUrl: "https://github.com/acme/my-repo.git",
+				created: true,
+			};
+		},
+	} as unknown as Source;
 	await runNew({
 		type,
 		name: "my-repo",
@@ -48,17 +64,10 @@ async function rename(type: string, options: Partial<Parameters<typeof runNew>[0
 		token: "test-admin-token",
 		...options,
 		noVerify: true,
-		// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
-		gh: () => ({ status: 0, stdout: "true\n" }),
+		source,
+		findCheckout: () => undefined,
 		print: () => {},
-		exec: (cmd, args) => {
-			if (cmd === "gh" && args[1] === "create") {
-				cpSync(path.join(templatesDir, type), path.join(cwd, "my-repo"), {
-					recursive: true,
-					verbatimSymlinks: true,
-				});
-			}
-		},
+		exec: () => {},
 	});
 	return path.join(cwd, "my-repo");
 }

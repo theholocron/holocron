@@ -8,6 +8,8 @@ vi.mock("node:child_process", () => ({
 	execFileSync: vi.fn(),
 	spawnSync: vi.fn(() => ({ status: 0, error: undefined })),
 }));
+const loadSource = vi.hoisted(() => vi.fn());
+vi.mock("./load-source/index.js", () => ({ loadSource }));
 vi.mock("node:fs", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:fs")>();
 	return { ...actual, existsSync: vi.fn(() => false), mkdirSync: vi.fn(), writeFileSync: vi.fn() };
@@ -15,6 +17,8 @@ vi.mock("node:fs", async (importOriginal) => {
 
 import { fakeLogger } from "@theholocron/observability/testing";
 
+import type { Source } from "../../plugin/index.js";
+import type { RepoFromTemplateInput } from "../../plugin/index.js";
 import { deriveVariants, generateHolocronConfig, NewError, parseTopics, runNew, validateRepoName } from "./new.js";
 import type { RuntimeEnvironment } from "./new.type.js";
 
@@ -51,20 +55,28 @@ function makeExec() {
 	return { exec, calls };
 }
 
-/** A `gh` that is installed, logged in, and sees a template repository. */
-const okGh = () => ({ status: 0, stdout: "true\n" });
+/** The `source` capability: makes the repository and answers with the URL `git clone` takes. */
+const createRepo = vi.fn(async (input: RepoFromTemplateInput) => ({
+	fullName: `${input.owner}/${input.name}`,
+	cloneUrl: `https://github.com/${input.owner}/${input.name}.git`,
+	created: true,
+}));
+const SOURCE = { key: "source", providerName: "github", createRepoFromTemplate: createRepo } as unknown as Source;
 
 const BASE = {
 	type: "cli",
 	name: "my-tool",
 	cwd: "/workspace",
-	gh: okGh,
+	source: SOURCE,
+	// No test is run inside a git checkout, whatever the machine or an earlier test left `existsSync` answering.
+	findCheckout: () => undefined,
 	// `runNew()` asks for the admin token before it creates anything (#3052); the tests that look it up say so.
 	token: "ghp_base",
 };
 
 // The admin token is looked up in the environment too: no test depends on the machine that runs it.
 beforeEach(() => {
+	createRepo.mockClear();
 	vi.stubEnv("HOLOCRON_ADMIN_TOKEN", "");
 	vi.stubEnv("ADMIN_TOKEN", "");
 });
@@ -206,6 +218,12 @@ describe("runNew — dry-run", () => {
 		expect(lines.some((l) => l.includes("<runtime_environment>") && l.includes("browser"))).toBe(true);
 	});
 
+	it("clones into the working directory when none is given", async () => {
+		const lines: string[] = [];
+		await runNew({ ...BASE, cwd: undefined, dryRun: true, exec: () => {}, print: (l) => lines.push(l) });
+		expect(lines).toContain(`  Would clone to ${join(process.cwd(), "my-tool")}`);
+	});
+
 	it("respects a custom org", async () => {
 		const lines: string[] = [];
 		await runNew({
@@ -264,28 +282,21 @@ describe("runNew — happy path", () => {
 		}
 	});
 
-	it("calls gh repo create with correct args", async () => {
+	it("creates the repository through the source capability, then clones it with git", async () => {
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = makeFs({
 			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 			"/workspace/my-tool/README.md": { content: "# cli-template\n\nA cli template." },
 		});
 
-		await runNew({
-			...BASE,
-			exec,
-			readFile,
-			writeFile,
-			walkFiles,
-			print: () => {},
-		});
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
 
-		const ghCall = calls.find((c) => c.cmd === "gh");
-		expect(ghCall).toBeDefined();
-		expect(ghCall?.args).toContain("--template=theholocron/cli-template");
-		expect(ghCall?.args).toContain("theholocron/my-tool");
-		expect(ghCall?.args).toContain("--private");
-		expect(ghCall?.args).toContain("--clone");
+		expect(calls.some((c) => c.cmd === "gh")).toBe(false);
+		const clone = calls.find((c) => c.cmd === "git" && c.args[0] === "clone");
+		expect(clone?.args).toEqual(["clone", "https://github.com/theholocron/my-tool.git", "/workspace/my-tool"]);
+		const remote = calls.find((c) => c.cmd === "git" && c.args[0] === "remote");
+		expect(remote?.args).toEqual(["remote", "set-url", "origin", "https://github.com/theholocron/my-tool.git"]);
+		expect(calls.indexOf(clone!)).toBeLessThan(calls.findIndex((c) => c.args[0] === "add"));
 	});
 
 	it("patches text files replacing template slug with new name", async () => {
@@ -477,7 +488,10 @@ describe("runNew — happy path", () => {
 		const installs = calls.filter((c) => c.cmd === "pnpm" && c.args.includes("install"));
 		expect(installs.length).toBeGreaterThan(0);
 		expect(installs.every((c) => c.cleanEnv === true)).toBe(true);
-		const others = calls.filter((c) => !installs.includes(c));
+		// The clone gets a clean environment too: only the token it needs is added back.
+		const clone = calls.find((c) => c.args[0] === "clone");
+		expect(clone?.cleanEnv).toBe(true);
+		const others = calls.filter((c) => !installs.includes(c) && c !== clone);
 		expect(others.length).toBeGreaterThan(0);
 		expect(others.every((c) => c.cleanEnv === undefined)).toBe(true);
 	});
@@ -518,16 +532,13 @@ describe("runNew — happy path", () => {
 		expect(lines.join("\n")).toContain("Kept holocron.config.json");
 	});
 
-	it("gives the repository its own description through gh repo create, and none when there is none", async () => {
-		const { exec, calls } = makeExec();
+	it("gives the repository its own description in the API call, and none when there is none", async () => {
+		const { exec } = makeExec();
 		const { readFile, writeFile, walkFiles } = makeFs({});
 		await runNew({ ...BASE, description: "My tool", exec, readFile, writeFile, walkFiles, print: () => {} });
-		expect(calls.find((c) => c.args[1] === "create")?.args).toContain("--description=My tool");
-		const other = makeExec();
-		await runNew({ ...BASE, exec: other.exec, readFile, writeFile, walkFiles, print: () => {} });
-		expect(other.calls.find((c) => c.args[1] === "create")?.args.some((a) => a.startsWith("--description"))).toBe(
-			false
-		);
+		expect(createRepo).toHaveBeenLastCalledWith(expect.objectContaining({ description: "My tool" }));
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		expect(createRepo.mock.calls.at(-1)?.[0].description).toBeUndefined();
 	});
 
 	it("keeps a template's own holocron.config.ts and sets only its repo fields", async () => {
@@ -684,21 +695,93 @@ describe("runNew — errors", () => {
 		).rejects.toThrow(NewError);
 	});
 
-	it("throws NewError when gh repo create fails", async () => {
-		const { existsSync } = await import("node:fs");
-		vi.mocked(existsSync).mockReturnValue(false);
+	it("throws NewError when the repository cannot be created, and clones nothing", async () => {
+		const { exec, calls } = makeExec();
+		createRepo.mockRejectedValueOnce(new Error("my-tool already exists; it was not touched"));
+		const err = await runNew({ ...BASE, exec, print: () => {} }).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/creating theholocron\/my-tool failed: .*already exists/);
+		expect(calls).toEqual([]);
+	});
 
-		await expect(
-			runNew({
-				...BASE,
-				exec: (cmd) => {
-					if (cmd === "gh") throw new Error("repository not found");
-				},
-				readFile: () => "",
-				walkFiles: () => [],
-				print: () => {},
-			})
-		).rejects.toThrow(NewError);
+	it("says the repository exists and how to clone it when git clone fails", async () => {
+		const err = await runNew({
+			...BASE,
+			exec: (cmd) => {
+				if (cmd === "git") throw new Error("could not resolve host");
+			},
+			print: () => {},
+		}).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(
+			/theholocron\/my-tool was created, but cloning it failed: could not resolve host.*git clone https:\/\/github\.com\/theholocron\/my-tool\.git/
+		);
+	});
+
+	it("throws NewError, creating nothing, when the source provider has no createRepoFromTemplate", async () => {
+		const { exec, calls } = makeExec();
+		const source = { key: "source", providerName: "gitlab" } as unknown as Source;
+		const err = await runNew({ ...BASE, source, exec, print: () => {} }).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/gitlab source provider cannot create a repository from a template/);
+		expect(calls).toEqual([]);
+	});
+
+	it("throws NewError with the reason when the source provider cannot be loaded", async () => {
+		loadSource.mockResolvedValueOnce({ problem: "the `source` provider (github) is not available: no plugin" });
+		const { exec, calls } = makeExec();
+		const err = await runNew({ ...BASE, source: undefined, exec, print: () => {} }).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/not available: no plugin/);
+		expect(calls).toEqual([]);
+	});
+
+	it("loads the github source with the admin token when none is injected", async () => {
+		loadSource.mockResolvedValueOnce({ source: SOURCE });
+		const { exec } = makeExec();
+		const fs = makeFs({});
+		await runNew({ ...BASE, source: undefined, token: "ghp_loaded", org: "acme", exec, ...fs, print: () => {} });
+		expect(loadSource).toHaveBeenCalledWith({
+			org: "acme",
+			name: "my-tool",
+			cwd: "/workspace",
+			token: "ghp_loaded",
+		});
+	});
+
+	it("refuses a folder inside another git checkout before it creates anything, and names it", async () => {
+		const { exec, calls } = makeExec();
+		const err = await runNew({ ...BASE, findCheckout: () => "/workspace", exec, print: () => {} }).catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(NewError);
+		expect((err as NewError).message).toMatch(/inside the git checkout `\/workspace`.*--dir/);
+		expect(createRepo).not.toHaveBeenCalled();
+		expect(calls).toEqual([]);
+	});
+
+	it("refuses a folder inside a checkout on a dry run too", async () => {
+		const err = await runNew({
+			...BASE,
+			dryRun: true,
+			findCheckout: () => "/workspace",
+			exec: () => {},
+			print: () => {},
+		}).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NewError);
+	});
+
+	it("asks the real checkout lookup about the folder the repo goes in when none is injected", async () => {
+		const { existsSync } = await import("node:fs");
+		vi.mocked(existsSync).mockImplementation((p) => String(p) === "/workspace/.git");
+		try {
+			const err = await runNew({ ...BASE, findCheckout: undefined, exec: () => {}, print: () => {} }).catch(
+				(e: unknown) => e
+			);
+			expect((err as NewError).message).toMatch(/inside the git checkout `\/workspace`/);
+		} finally {
+			vi.mocked(existsSync).mockImplementation(() => false);
+		}
 	});
 });
 
@@ -893,48 +976,36 @@ describe("runNew — description block replacement", () => {
 	});
 });
 
-// ── runNew — visibility update ────────────────────────────────────────
+// ── runNew — visibility goes in the API call ──────────────────────────
 
-describe("runNew — explicit visibility update", () => {
-	it("calls gh repo edit --visibility=public when openSource is true", async () => {
+describe("runNew — visibility and template of the API call", () => {
+	const run = (over = {}) => {
 		const { exec, calls } = makeExec();
-		const { readFile, writeFile, walkFiles } = makeFs({
-			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
-		});
+		const fs = makeFs({ "/workspace/my-tool/package.json": { content: "{}" } });
+		return runNew({ ...BASE, exec, ...fs, print: () => {}, ...over }).then(() => calls);
+	};
 
-		await runNew({ ...BASE, openSource: true, exec, readFile, writeFile, walkFiles, print: () => {} });
-
-		const visibilityCall = calls.find(
-			(c) => c.cmd === "gh" && c.args.includes("edit") && c.args.some((a) => a.includes("visibility"))
-		);
-		expect(visibilityCall).toBeDefined();
-		expect(visibilityCall?.args).toContain("--visibility=public");
+	it("makes it public when openSource is true", async () => {
+		const calls = await run({ openSource: true });
+		expect(createRepo).toHaveBeenCalledWith(expect.objectContaining({ private: false }));
+		expect(calls.some((c) => c.cmd === "gh")).toBe(false);
 	});
 
-	it("calls gh repo edit --visibility=private when openSource is false", async () => {
-		const { exec, calls } = makeExec();
-		const { readFile, writeFile, walkFiles } = makeFs({
-			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
-		});
-
-		await runNew({ ...BASE, openSource: false, exec, readFile, writeFile, walkFiles, print: () => {} });
-
-		const visibilityCall = calls.find(
-			(c) => c.cmd === "gh" && c.args.includes("edit") && c.args.some((a) => a.includes("visibility"))
-		);
-		expect(visibilityCall?.args).toContain("--visibility=private");
+	it("makes it private when openSource is false or not said", async () => {
+		await run({ openSource: false });
+		await run();
+		expect(createRepo.mock.calls.map((c) => c[0].private)).toEqual([true, true]);
 	});
 
-	it("passes --accept-visibility-change-consequences, which gh requires with --visibility (#3033)", async () => {
-		const { exec, calls } = makeExec();
-		const { readFile, writeFile, walkFiles } = makeFs({
-			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+	it("names the template of the org and the owner of the new repository", async () => {
+		await run({ org: "acme" });
+		expect(createRepo).toHaveBeenCalledWith({
+			template: "acme/cli-template",
+			owner: "acme",
+			name: "my-tool",
+			private: true,
+			description: undefined,
 		});
-
-		await runNew({ ...BASE, openSource: false, exec, readFile, writeFile, walkFiles, print: () => {} });
-
-		const visibilityCall = calls.find((c) => c.cmd === "gh" && c.args.some((a) => a.startsWith("--visibility")));
-		expect(visibilityCall?.args).toContain("--accept-visibility-change-consequences");
 	});
 });
 
@@ -953,6 +1024,8 @@ describe("runNew — isTemplate flag", () => {
 			(c) => c.cmd === "gh" && c.args.includes("edit") && c.args.includes("--template=true")
 		);
 		expect(templateCall).toBeDefined();
+		expect(templateCall?.env).toEqual({ GH_TOKEN: "ghp_base" });
+		expect(templateCall?.args.join(" ")).not.toContain("ghp_base");
 	});
 
 	it("does not call gh repo edit --template when isTemplate is not set", async () => {
@@ -1153,16 +1226,15 @@ describe("runNew — token forwarding to holocron setup", () => {
 describe("runNew — no admin token", () => {
 	const noToken = () => {
 		const { exec, calls } = makeExec();
-		const gh = vi.fn(okGh);
-		return { exec, calls, gh };
+		return { exec, calls };
 	};
 
 	it("creates nothing and names the variable, the Environment, the keyring command and --token", async () => {
 		const { spawnSync } = await import("node:child_process");
 		vi.mocked(spawnSync).mockReturnValueOnce(keychainResult(null)); // github.admin not found
-		const { exec, calls, gh } = noToken();
+		const { exec, calls } = noToken();
 		const lines: string[] = [];
-		const err = await runNew({ ...BASE, token: undefined, exec, gh, print: (l) => lines.push(l) }).catch(
+		const err = await runNew({ ...BASE, token: undefined, exec, print: (l) => lines.push(l) }).catch(
 			(e: unknown) => e
 		);
 		expect(err).toBeInstanceOf(NewError);
@@ -1172,20 +1244,20 @@ describe("runNew — no admin token", () => {
 		expect(message).toContain("holocron new token github.admin");
 		expect(message).toContain("--token");
 		expect(calls).toEqual([]);
-		expect(gh).not.toHaveBeenCalled();
+		expect(createRepo).not.toHaveBeenCalled();
 		expect(lines).toEqual([]);
 	});
 
 	it("asks for it on a dry run too", async () => {
 		const { spawnSync } = await import("node:child_process");
 		vi.mocked(spawnSync).mockReturnValueOnce(keychainResult(null));
-		const { exec, calls, gh } = noToken();
-		const err = await runNew({ ...BASE, token: undefined, dryRun: true, exec, gh, print: () => {} }).catch(
+		const { exec, calls } = noToken();
+		const err = await runNew({ ...BASE, token: undefined, dryRun: true, exec, print: () => {} }).catch(
 			(e: unknown) => e
 		);
 		expect(err).toBeInstanceOf(NewError);
 		expect(calls).toEqual([]);
-		expect(gh).not.toHaveBeenCalled();
+		expect(createRepo).not.toHaveBeenCalled();
 	});
 
 	it("goes on with a token on a dry run, and never prints it", async () => {
@@ -1697,61 +1769,19 @@ describe("runNew — holocron sync", () => {
 	});
 });
 
-// ── runNew — the gh and template checks ───────────────────────────────
+// ── runNew — the token never leaves the child's environment (#3054) ──
 
-describe("runNew — gh and template checks", () => {
-	const run = (gh: (args: string[]) => { status: number | null; stdout: string; error?: Error }, over = {}) => {
+describe("runNew — no token in a log line, an argument or a remote", () => {
+	it("keeps the admin token out of every printed line, argument and logged field", async () => {
 		const { exec, calls } = makeExec();
+		const lines: string[] = [];
+		const log = fakeLogger();
 		const fs = makeFs({ "/workspace/my-tool/package.json": { content: "{}" } });
-		const result = runNew({ ...BASE, gh, exec, ...fs, print: () => {}, ...over });
-		return { result, calls };
-	};
-
-	it("stops with a clear message when gh is not logged in, before anything is created", async () => {
-		const { result, calls } = run((args) => ({ status: args[0] === "auth" ? 1 : 0, stdout: "" }));
-		const err = await result.catch((e: unknown) => e);
-		expect(err).toBeInstanceOf(NewError);
-		expect((err as NewError).message).toMatch(/not logged in.*gh auth login/);
-		expect(calls).toHaveLength(0);
-	});
-
-	it("stops when the template repository is not flagged as a template, before gh repo create", async () => {
-		const { result, calls } = run((args) => ({ status: 0, stdout: args[0] === "repo" ? "false\n" : "" }));
-		const err = await result.catch((e: unknown) => e);
-		expect(err).toBeInstanceOf(NewError);
-		expect((err as NewError).message).toMatch(/theholocron\/cli-template is not flagged as a template/);
-		expect(calls).toHaveLength(0);
-	});
-
-	it("asks gh about the template of the org, and not at all on a dry run", async () => {
-		const asked: string[][] = [];
-		const gh = (args: string[]) => {
-			asked.push(args);
-			return { status: 0, stdout: "true" };
-		};
-		await run(gh, { org: "acme" }).result;
-		expect(asked).toContainEqual([
-			"repo",
-			"view",
-			"acme/cli-template",
-			"--json",
-			"isTemplate",
-			"--jq",
-			".isTemplate",
-		]);
-		asked.length = 0;
-		await run(gh, { dryRun: true }).result;
-		expect(asked.some((a) => a[0] === "repo")).toBe(false);
-	});
-
-	it("uses the real gh when none is injected", async () => {
-		const { spawnSync } = await import("node:child_process");
-		vi.mocked(spawnSync).mockClear();
-		const { exec } = makeExec();
-		await runNew({ ...BASE, gh: undefined, dryRun: true, exec, print: () => {} });
-		expect(vi.mocked(spawnSync).mock.calls.map((c) => c[1])).toEqual([
-			["--version"],
-			["auth", "status", "--hostname", "github.com"],
-		]);
+		await runNew({ ...BASE, token: "ghp_never_shown", exec, ...fs, logger: log, print: (l) => lines.push(l) });
+		expect(lines.join("\n")).not.toContain("ghp_never_shown");
+		expect(JSON.stringify(log.info.mock.calls)).not.toContain("ghp_never_shown");
+		for (const call of calls) expect(JSON.stringify([call.cmd, call.args])).not.toContain("ghp_never_shown");
+		const clone = calls.find((c) => c.args[0] === "clone");
+		expect(clone?.env?.["HOLOCRON_CLONE_TOKEN"]).toBe("ghp_never_shown");
 	});
 });
