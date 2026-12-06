@@ -135,3 +135,10 @@ until that rewrite keeps the template's tasks.
 ## The link check (#2987)
 
 `cli/cli/src/commands/templates/template-links/template-links.test.ts` scans every Markdown and MDX file under `templates/` (the generated `CHANGELOG.md` files left out) and fails on a relative link to a missing file, a link into this repository at a branch other than `main` or at a path that is gone (`github.com/theholocron/holocron/tree|blob/...`), and a `docs.theholocron.dev/holocron/<page>` link with no `docs/src/content/docs/<page>.mdx`. It reads no network. The issue counted about 150 wiki links; by the time it was worked only three (the `env-utils` links in `templates/cli`, pointing at the stale `alpha` branch) were dead.
+
+## One pnpm pin (#2989)
+
+Every `templates/*/package.json` carries this repo's own root `packageManager` value, hash included, so a template
+never pins an older pnpm than the repo that makes it. `cli/cli/src/commands/templates/pnpm-pin.test.ts` fails when a
+template's pin differs from the root's. When the root pin moves (Dependabot or `corepack use`), move every template's in the
+same pull request.
