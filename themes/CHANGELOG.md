@@ -1,3 +1,9 @@
+## [2.0.1](https://github.com/theholocron/holocron/compare/themes-v2.0.0...themes-v2.0.1) (2026-12-06)
+
+### Refactoring
+
+* **astromech:** ♻️ 🔥 remove the dotted task aliases and LEGACY_NAMES ([#3045](https://github.com/theholocron/holocron/issues/3045)) ([4c0f151](https://github.com/theholocron/holocron/commit/4c0f151da5f09b6279bcc68bca1998dc44f05f2f)), closes [#1624](https://github.com/theholocron/holocron/issues/1624), references [#1612](https://github.com/theholocron/holocron/issues/1612)
+
 ## [2.0.0](https://github.com/theholocron/holocron/compare/themes-v1.11.0...themes-v2.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
