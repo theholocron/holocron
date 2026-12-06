@@ -80,6 +80,7 @@ export const newRepoCommand: CommandModule<GlobalArgs, NewRepoArgs> = {
 				dryRun: argv.dryRun,
 				noVerify: !argv.verify,
 				cwd: argv.dir ?? argv.cwd,
+				configDir: argv.cwd,
 			});
 			if (report.status === "fail") process.exitCode = 1;
 		} catch (err) {

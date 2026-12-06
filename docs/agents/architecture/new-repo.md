@@ -18,10 +18,14 @@ in that order.
   the same `selfCommand` (#2941 gap 8); `--no-verify` skips install, sync and setup, and its help says so.
 - **The admin token comes first** (#3052, part of #3051). `runNew()` looks it up before `gh`, the template check, a dry run's
   output or any creation step: `input.token`, then `resolveValue(["ADMIN_TOKEN"], …, { prefix })` (the environment,
-  `.env`, a credentials provider; #2941 gap 13), then the `github.admin` keyring entry. With none it throws a `NewError`
+  `.env`, a credentials provider; #2941 gap 13), then the `github.admin` keyring entry. The command runs in no repository
+  of its own, so nothing else loads the `credentials` providers: `loadCredentials()` (`load-credentials/`, #3061) reads
+  the config of `configDir` (`--cwd`, default the working folder; `--dir` only says where to clone) and loads those
+  providers alone (`credentialsOnlyConfig()`), which fills the credential store from `<org/repo> - local` then `- dev` that
+  `resolveValue()` reads. A folder with no config is not an error; it is skipped when a token is passed. With none it throws a `NewError`
   (`missingAdminToken()`, `missing-admin-token/`; the command prints it and exits 1) that names `HOLOCRON_ADMIN_TOKEN`,
-  the 1Password Environment `<org/repo> - local` of the new repository, `holocron new token github.admin <token>` and
-  `--token`; nothing is created, on a dry run and with `--no-verify` too. This replaces the old behaviour, where a missing
+  the 1Password Environments `<org/repo> - dev` and `- local` (a person's override) of the repository the command is run
+  from, not of the one being made, `holocron new token github.admin <token>` and `--token`; nothing is created, on a dry run and with `--no-verify` too. This replaces the old behaviour, where a missing
   token skipped `sync` and the run still reported `ok`, which left a repo with no workflows. A `sync` that exits non-zero
   is still caught and prints `cd <repoDir> && holocron sync`; the report stays `ok`.
 - The token goes to `sync` and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy

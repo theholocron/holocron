@@ -15,6 +15,7 @@ vi.mock("node:fs", async (importOriginal) => {
 	return { ...actual, existsSync: vi.fn(() => false), mkdirSync: vi.fn(), writeFileSync: vi.fn() };
 });
 
+import { clearCredentials, setCredentials } from "@theholocron/kyber/secrets";
 import { fakeLogger } from "@theholocron/observability/testing";
 
 import type { Source } from "../../plugin/index.js";
@@ -1107,7 +1108,16 @@ describe("runNew — token forwarding to holocron setup", () => {
 			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 		});
 
-		await runNew({ ...BASE, token: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+		await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({}),
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
 
 		expect(calls.find((c) => c.args.includes("setup"))?.env?.["HOLOCRON_ADMIN_TOKEN"]).toBe("ghp_from_env");
 		const keychainKeys = vi.mocked(spawnSync).mock.calls.map((c) => (c[1] as string[])[4]);
@@ -1146,7 +1156,16 @@ describe("runNew — token forwarding to holocron setup", () => {
 			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 		});
 
-		await runNew({ ...BASE, token: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+		await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({}),
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
 
 		const setupCall = calls.find((c) => c.args.includes("setup"));
 		expect(setupCall?.args).not.toContain("--token");
@@ -1171,7 +1190,16 @@ describe("runNew — token forwarding to holocron setup", () => {
 				"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 			});
 
-			await runNew({ ...BASE, token: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+			await runNew({
+				...BASE,
+				token: undefined,
+				loadCredentials: async () => ({}),
+				exec,
+				readFile,
+				writeFile,
+				walkFiles,
+				print: () => {},
+			});
 
 			const setupCall = calls.find((c) => c.args.includes("setup"));
 			// Org + deploy are already in env, so should NOT appear in the injected env override
@@ -1201,7 +1229,15 @@ describe("runNew — token forwarding to holocron setup", () => {
 			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 		});
 
-		await runNew({ ...BASE, token: undefined, readFile, writeFile, walkFiles, print: () => {} });
+		await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({}),
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
 
 		const allCalls = vi.mocked(execFileSync).mock.calls;
 		const setupCall = allCalls.find((c) => (c[1] as string[]).includes("setup"));
@@ -1215,7 +1251,13 @@ describe("runNew — token forwarding to holocron setup", () => {
 		const { spawnSync } = await import("node:child_process");
 		vi.mocked(spawnSync).mockReturnValueOnce({ status: 0, stdout: "" } as SpawnResult); // github.admin → empty
 		const { exec, calls } = makeExec();
-		const err = await runNew({ ...BASE, token: undefined, exec, print: () => {} }).catch((e: unknown) => e);
+		const err = await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({}),
+			exec,
+			print: () => {},
+		}).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(NewError);
 		expect(calls).toEqual([]);
 	});
@@ -1234,13 +1276,20 @@ describe("runNew — no admin token", () => {
 		vi.mocked(spawnSync).mockReturnValueOnce(keychainResult(null)); // github.admin not found
 		const { exec, calls } = noToken();
 		const lines: string[] = [];
-		const err = await runNew({ ...BASE, token: undefined, exec, print: (l) => lines.push(l) }).catch(
-			(e: unknown) => e
-		);
+		const err = await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({ slug: "theholocron/holocron" }),
+			exec,
+			print: (l) => lines.push(l),
+		}).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(NewError);
 		const message = (err as NewError).message;
 		expect(message).toContain("HOLOCRON_ADMIN_TOKEN");
-		expect(message).toContain("theholocron/my-tool - local");
+		// The Environments of the repository it is run from, not of the repository being made (#3061).
+		expect(message).toContain('"theholocron/holocron - dev"');
+		expect(message).toContain('"theholocron/holocron - local"');
+		expect(message).not.toContain("my-tool");
 		expect(message).toContain("holocron new token github.admin");
 		expect(message).toContain("--token");
 		expect(calls).toEqual([]);
@@ -1252,12 +1301,65 @@ describe("runNew — no admin token", () => {
 		const { spawnSync } = await import("node:child_process");
 		vi.mocked(spawnSync).mockReturnValueOnce(keychainResult(null));
 		const { exec, calls } = noToken();
-		const err = await runNew({ ...BASE, token: undefined, dryRun: true, exec, print: () => {} }).catch(
-			(e: unknown) => e
-		);
+		const err = await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async () => ({}),
+			dryRun: true,
+			exec,
+			print: () => {},
+		}).catch((e: unknown) => e);
 		expect(err).toBeInstanceOf(NewError);
 		expect(calls).toEqual([]);
 		expect(createRepo).not.toHaveBeenCalled();
+	});
+
+	it("reads the credentials providers of the folder it is run from, before it looks for the token (#3061)", async () => {
+		const seen: Array<{ dir: string; org?: string }> = [];
+		const { exec } = noToken();
+		await runNew({
+			...BASE,
+			token: undefined,
+			configDir: "/checkout",
+			org: "acme",
+			loadCredentials: async (input) => {
+				seen.push({ dir: input.dir, org: input.org });
+				setCredentials("1password:acme/holocron - dev", { HOLOCRON_ADMIN_TOKEN: "ghp_from_provider" });
+				return {};
+			},
+			exec,
+			dryRun: true,
+			print: () => {},
+		}).finally(() => clearCredentials());
+		expect(seen).toEqual([{ dir: "/checkout", org: "acme" }]);
+	});
+
+	it("reads them from the working folder when no config folder is given", async () => {
+		const seen: string[] = [];
+		await runNew({
+			...BASE,
+			token: undefined,
+			loadCredentials: async (input) => {
+				seen.push(input.dir);
+				setCredentials("1password:x", { HOLOCRON_ADMIN_TOKEN: "ghp_from_provider" });
+				return {};
+			},
+			dryRun: true,
+			print: () => {},
+		}).finally(() => clearCredentials());
+		expect(seen).toEqual(["/workspace"]);
+	});
+
+	it("does not read them when a token is passed", async () => {
+		const loadCredentials = vi.fn(async () => ({}));
+		await runNew({ ...BASE, token: "ghp_flag", loadCredentials, dryRun: true, print: () => {} });
+		expect(loadCredentials).not.toHaveBeenCalled();
+	});
+
+	it("loads them itself when none is injected, and a folder with no config is not an error", async () => {
+		vi.stubEnv("HOLOCRON_ADMIN_TOKEN", "ghp_from_env");
+		const report = await runNew({ ...BASE, token: undefined, dryRun: true, print: () => {} });
+		expect(report.status).toBe("dry-run");
 	});
 
 	it("goes on with a token on a dry run, and never prints it", async () => {

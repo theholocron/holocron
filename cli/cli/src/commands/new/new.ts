@@ -40,6 +40,7 @@ import { replaceVariants } from "../replace-variants/index.js";
 import { cloneRepo } from "./clone-repo/index.js";
 import { defaultExec } from "./default-exec/index.js";
 import { findCheckout } from "./find-checkout/index.js";
+import { loadCredentials } from "./load-credentials/index.js";
 import { loadSource } from "./load-source/index.js";
 import { missingAdminToken } from "./missing-admin-token/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
@@ -318,9 +319,14 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	// The admin token comes first, before anything is created, on a dry run too: a repository made without it has
 	// no workflows, because `sync` cannot run (#3052). `--token`, then the environment, `.env` and the credentials
 	// providers, then the keyring.
+	let slug: string | undefined;
+	if (input.token === undefined) {
+		// Nothing else loads the `credentials` providers for this command, so a token held in 1Password is read here (#3061).
+		({ slug } = await (input.loadCredentials ?? loadCredentials)({ dir: input.configDir ?? cwd, org: input.org }));
+	}
 	const adminToken =
 		input.token ?? resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.admin");
-	if (!adminToken) throw new NewError(missingAdminToken(`${org}/${input.name}`));
+	if (!adminToken) throw new NewError(missingAdminToken(slug));
 
 	const scope = resolveScope(input.scope, org);
 
