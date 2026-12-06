@@ -6,8 +6,7 @@ const config: KnipConfig = {
 			entry: [
 				// command modules; cli.ts registers them by name
 				"src/commands/**/*.ts",
-				// public UI API barrel and example files — shipped for consumers, not used internally
-				"src/ui/index.ts",
+				// example files — shipped for consumers, not used internally
 				"src/**/*.example.ts",
 				// test files
 				"src/**/*.test.ts",

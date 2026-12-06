@@ -28,6 +28,14 @@ describe("runConfAdd", () => {
 		expect(report.key).toBe("foo");
 	});
 
+	it("reports what it would set under --dry-run and stores nothing", () => {
+		const print = vi.fn();
+		const report = runConfAdd({ name: "foo", value: "bar", dryRun: true, print });
+		expect(mockConfig.set).not.toHaveBeenCalled();
+		expect(print).toHaveBeenCalledWith("Would set foo = bar");
+		expect(report.status).toBe("ok");
+	});
+
 	it("appends to an existing array and deduplicates", () => {
 		mockConfig.get.mockReturnValueOnce(["a", "b"]).mockReturnValueOnce(["a", "b", "c"]);
 		runConfAdd({ name: "list", value: "c" });
