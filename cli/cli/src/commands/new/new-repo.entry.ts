@@ -22,6 +22,8 @@ export const newRepoEntry: MenuEntry = {
 		// `new repo` declares its own `--org` (the organization to create in); the command asks for it on a terminal.
 		"org",
 		"scope",
+		// The folder to clone into defaults to the working directory; a person who wants another passes it.
+		"dir",
 	],
 	supportsDryRun: true,
 };

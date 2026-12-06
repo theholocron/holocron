@@ -17,6 +17,7 @@ import { fakeLogger } from "@theholocron/observability/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../../../config/config-system.js";
+import type { Source } from "../../../../plugin/index.js";
 import { runNew } from "../../../new/new.js";
 import { checkDeps, planDeps } from "../../../probe/deps/index.js";
 import { ORG_BLOCK_BEGIN } from "../../../repo-files/generate-agent-files.js";
@@ -46,7 +47,7 @@ const TSCONFIG = resolve(fileURLToPath(new URL("../../../../../../../configs/tsc
 /**
  * Registers the shape checks of `templates/<type>` (#2936, spec `tech-template-repos`): no file that `setup` or `sync`
  * writes is kept, the config loads from a copy outside the checkout and lists `scan:secrets`, no `@theholocron/*`
- * dependency has a version of its own, and `runNew()` with a fake `gh` renames the copy. The calling test file must
+ * dependency has a version of its own, and `runNew()` with a fake `source` renames the copy. The calling test file must
  * mock `node:child_process` itself (`vi.mock` is hoisted per file, so it cannot be done here):
  *
  * ```ts
@@ -213,22 +214,32 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 				noVerify: true,
 				// `new repo` asks for the admin token before it creates anything (#3052); this one is never used.
 				token: "test-admin-token",
-				// A `gh` that is logged in and sees a template repository, so the preflight asks GitHub nothing.
-				gh: () => ({ status: 0, stdout: "true\n" }),
+				findCheckout: () => undefined,
+				// `createRepoFromTemplate` makes the repository; the copy stands in for the clone of it.
+				source: {
+					key: "source",
+					providerName: "github",
+					createRepoFromTemplate: async (input: { template: string; owner: string; name: string }) => {
+						calls.push(["createRepoFromTemplate", input.template]);
+						return {
+							fullName: `${input.owner}/${input.name}`,
+							cloneUrl: "https://github.com/theholocron/my-library.git",
+							created: true,
+						};
+					},
+				} as unknown as Source,
+
 				logger: fakeLogger(),
 				print: () => undefined,
 				exec: (cmd, args) => {
 					calls.push([cmd, ...args]);
-					// `gh repo create --template` clones the template; the copy stands in for it.
-					if (cmd === "gh" && args[0] === "repo" && args[1] === "create") {
-						copyTree(template, join(work, "my-library"));
-					}
+					if (cmd === "git" && args[0] === "clone") copyTree(template, join(work, "my-library"));
 				},
 			});
 
 			expect(report.status).toBe("ok");
-			const create = calls.find((call) => call[0] === "gh" && call[1] === "repo" && call[2] === "create");
-			expect(create).toContain(`--template=theholocron/${shape.slug}`);
+			const create = calls.find((call) => call[0] === "createRepoFromTemplate");
+			expect(create).toContain(`theholocron/${shape.slug}`);
 			const dir = join(work, "my-library");
 			if (shape.packageJson) {
 				const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as Record<string, string>;

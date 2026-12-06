@@ -1,5 +1,7 @@
 import type { Logger } from "@theholocron/observability/core";
 
+import type { Source } from "../../plugin/index.js";
+
 // ── Public API ────────────────────────────────────────────────────────
 
 export type VaultProvider = "doppler" | "1password" | "infisical" | "none";
@@ -40,7 +42,7 @@ export interface RunNewInput {
 	token?: string;
 	dryRun?: boolean;
 	noVerify?: boolean;
-	/** Parent directory where the repo will be cloned. Default: process.cwd(). */
+	/** Parent directory where the repo will be cloned (`--dir`). Default: process.cwd(). Must not be inside a git checkout. */
 	cwd?: string;
 	print?: (line: string) => void;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */
@@ -50,8 +52,10 @@ export interface RunNewInput {
 	 * Default: the Node binary and the entry file of this process (no PATH lookup).
 	 */
 	selfCommand?: readonly string[];
-	/** Injectable `gh` runner for testing; the `gh` checks and the template check read through it. */
-	gh?: GhRunner;
+	/** Injectable `source` capability for testing; with none, the github plugin is loaded with the admin token. */
+	source?: Source;
+	/** Injectable lookup of the git checkout a folder sits in, for testing. Default: walks up looking for `.git`. */
+	findCheckout?: (dir: string) => string | undefined;
 	/** Injectable subprocess runner for testing. */
 	exec?: (cmd: string, args: string[], opts: NewExecOptions) => void;
 	/** Injectable file writer for testing. */
@@ -61,16 +65,6 @@ export interface RunNewInput {
 	/** Injectable directory walker for testing (returns absolute paths). */
 	walkFiles?: (dir: string) => string[];
 }
-
-/** What one `gh` call gave back: its exit status (null when it did not start), its standard output, a start error. */
-export interface GhResult {
-	status: number | null;
-	stdout: string;
-	error?: Error;
-}
-
-/** Runs `gh` with the given arguments and waits for it; never prints. */
-export type GhRunner = (args: string[]) => GhResult;
 
 export interface NewReport {
 	status: "ok" | "fail" | "dry-run";

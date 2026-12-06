@@ -1,3 +1,6 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const tokenContext = vi.hoisted(() => vi.fn());
@@ -109,6 +112,19 @@ describe("new repo", () => {
 			noVerify: true,
 			cwd: "/repo",
 		});
+	});
+
+	it("clones into the folder --dir names, which wins over --cwd", async () => {
+		await go(["repo", "node", "lib", "--dir", tmpdir(), "--no-verify"]);
+		expect(runNew.mock.calls[0]![0]).toMatchObject({ cwd: tmpdir() });
+	});
+
+	it("exits 1 for a --dir that does not exist, before the token, the wizard or runNew()", async () => {
+		await go(["repo", "node", "lib", "--dir", join(tmpdir(), "holocron-no-such-dir-3054")]);
+		expect(reportError).toHaveBeenCalledWith(expect.stringContaining("does not exist"));
+		expect(process.exitCode).toBe(1);
+		expect(tokenContext).not.toHaveBeenCalled();
+		expect(runNew).not.toHaveBeenCalled();
 	});
 
 	it("uses the github token by name, and fills in the defaults for an answer that is missing", async () => {

@@ -29,13 +29,23 @@ in that order.
 - **Visibility is never guessed** (#2941 gap 7). `newRepoCommand` exits 1 with "pass --open-source or --no-open-source"
   when neither flag is given and stdin is not a terminal, before the token, the wizard or `runNew()`, so a dry run stops
   too. On a terminal the wizard asks "Open source (a public repository)?" with `No (private)` as the default.
-- **Preflight** (`gh-problem/`, `template-problem/`, `default-gh/`; #2941 gaps 6 and 10): `gh --version` and `gh auth
-status` run first after the token (a clear `NewError` for a missing or logged-out `gh`, also on a dry run); on a real run
-  `gh repo view <org>/<type>-template --json isTemplate` must say `true` before `gh repo create` (a repo that cannot be
-  read, or is not flagged, stops with `gh repo edit <repo> --template`). `RunNewInput.gh` injects the runner.
+- **Create and clone with the token, no `gh`** (#3054, part of #3051). `runNew()` makes the repository with
+  `Source.createRepoFromTemplate()` (#3053): `{ template, owner, name, private: !openSource, description }`, so visibility
+  and description are in the one call and the old `gh repo edit` steps and the `gh --version` / `gh auth status` and
+  template-flag preflight are gone (`default-gh/`, `gh-problem/`, `template-problem/` and `GhRunner` with them). The command
+  runs in no repository, so `loadSource()` (`load-source/`) builds the `github` source over a synthetic config with the admin
+  token as `cliToken`; `RunNewInput.source` injects one. A provider with no `createRepoFromTemplate` is a `NewError` before
+  anything is created. `cloneRepo()` (`clone-repo/`) runs `git clone <plain url> <dir>` with `cleanEnv`, the token in
+  `HOLOCRON_CLONE_TOKEN` and a credential helper set through `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n`
+  (so nothing reaches `.git/config`; an inherited helper is emptied first), then `git remote set-url origin <plain url>`; the
+  token is in no URL, argument, file or log line. A failed clone says the repository exists and the URL to clone by hand.
+  `--is-template` still runs `gh repo edit --template=true`, with the token as `GH_TOKEN`, non-fatal. **`--dir`**
+  (default the working directory, must exist) is where `<dir>/<name>` goes; `findCheckout()` (`find-checkout/`) refuses a
+  directory inside another git checkout, before the token's first use and on a dry run too (the proof of #2935 cloned into
+  the monorepo root). Not verified against the live API or a real clone.
 - `--dry-run` prints `Would run holocron sync in <repoDir>` (not with `--no-verify`); the files the sync writes are
   not committed.
-- Tests inject `exec` and `selfCommand`; not verified against a real `gh repo create` and a real sync.
+- Tests inject `exec` and `selfCommand`; not verified against a real repository creation, clone and sync.
 
 **The install gets no credentials.** `pnpm install` runs the lifecycle scripts of every dependency, so `runNew()` starts
 it with `cleanEnv: true` and `defaultExec()` (`default-exec/`) removes from its environment the variables that
@@ -53,8 +63,8 @@ and settings). Every other template keeps its own `holocron.config.ts` too (#301
 `runtime_environment` properties, `providers.vault` and `providers.deployment`, `agent`, `skills`), so the template's
 tasks, teams and providers survive. A field the file lacks is a `NewError` that names it (the properties, the vault
 and the deployment are added after the `...preset` spread line they follow), and a template with neither config is
-still given a generated `holocron.config.ts` (`generateHolocronConfig()`). `gh repo create` also gets
-`--description=<text>` when one was given, so the repository's own description is not empty. The test
+still given a generated `holocron.config.ts` (`generateHolocronConfig()`). The description is also
+passed to `createRepoFromTemplate()`, so the repository's own description is not empty. The test
 (`rename-templates.test.ts`) runs `runNew()` over a copy of every real `templates/*` folder.
 
 **The template's packages move to the new scope** (#2991). The slug rename already turned `@theholocron/<slug>` into
@@ -64,7 +74,7 @@ scope (`collectPackageNames()`, `commands/rename-scope/`) and puts one pair per 
 (`scopeVariants()`: a name that starts with the slug takes the new repo's name, any other keeps its own and takes only the
 scope; longest first), so dependencies on siblings, `--filter` in scripts, imports, tsconfig paths and docs follow in one
 pass. A name that is not a package of the template (`@theholocron/eslint-config`) is not listed and stays. The scope is
-`--scope` (`resolveScope()`, with or without the `@`, a `ScopeError` for one npm would refuse, before `gh repo create`),
+`--scope` (`resolveScope()`, with or without the `@`, a `ScopeError` for one npm would refuse, before the repository is created),
 else the org; GitHub URLs keep using the org. The call site in `new.ts` is the `resolveScope()` line after `preflight()`
 and the `variants.unshift(...scopeVariants(...))` call. `templates/rename-templates.test.ts` renames a copy of every real
 `templates/*` folder and fails on any remaining package name or `<type>-template`.
