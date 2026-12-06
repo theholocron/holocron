@@ -8,76 +8,16 @@ import { describe, expect, it } from "vitest";
 
 import { WORKFLOW_TEMPLATES } from "../github-action-thin-callers/index.js";
 import {
-	frozenReusablePaths,
 	hostedReusableWorkflows,
-	isDeprecated,
 	REUSABLE_ACTIONS,
 	REUSABLE_WORKFLOWS,
 	reusableTemplates,
-	stampDeprecated,
 	WORKFLOW_TEMPLATE_PROPERTIES,
 } from "./github-action-reusable-workflows.js";
 
 describe("REUSABLE_WORKFLOWS['release'] — npm provenance", () => {
 	it("installs sigstore next to npm 11, which the provenance step needs at module parse time", () => {
 		expect(REUSABLE_WORKFLOWS["release"]).toContain("npm install -g npm@11 sigstore");
-	});
-});
-
-describe("frozen copies in theholocron/.github", () => {
-	const frozen = frozenReusablePaths();
-
-	it("are every hosted reusable and every composite action, at the paths `sync github` used to push", () => {
-		const pushed = new Set(reusableTemplates().keys());
-		expect(frozen.filter((path) => !pushed.has(path))).toEqual([]);
-		// the frozen copies are named for the task id
-		expect(frozen).toContain(".github/workflows/release.yml");
-		expect(frozen).not.toContain(".github/workflows/delivery.publish.yml");
-		expect(frozen).toContain(".github/actions/setup/action.yml");
-		expect(frozen.length).toBe(hostedReusableWorkflows().size + Object.keys(REUSABLE_ACTIONS).length);
-	});
-
-	it("leave out what still runs in .github and the starters", () => {
-		expect(frozen).not.toContain(".github/workflows/tag.yml");
-		expect(frozen).not.toContain(".github/workflows/sync-dispatch.yml");
-		expect(frozen.filter((path) => path.startsWith("workflow-templates/"))).toEqual([]);
-	});
-
-	it("are stamped below the header with where to go and when the copy goes", () => {
-		const header = "# AUTO-GENERATED — do not edit in theholocron/.github directly.\n# Source:  x\n";
-		// the live files have no blank line after the header; a file that has one keeps a single one
-		for (const gap of ["", "\n"]) {
-			const stamped = stampDeprecated(`${header}${gap}name: Test\n`, ".github/workflows/test-unit.yml");
-			expect(stamped.startsWith(`${header}\n# DEPRECATED — frozen copy.\n`)).toBe(true);
-			expect(stamped.endsWith("\n\nname: Test\n")).toBe(true);
-			expect(stamped).not.toContain("\n\n\n");
-		}
-		const stamped = stampDeprecated(`${header}name: Test\n`, ".github/workflows/test-unit.yml");
-		expect(stamped).toContain("# DEPRECATED — frozen copy.");
-		expect(stamped).toContain("use theholocron/holocron/.github/workflows/test-unit.yml@ci-v1.");
-		expect(stamped).toContain("`holocron probe ci refs` finds no reference");
-		expect(stamped).toContain("issues/1215");
-	});
-
-	it("point an action at its folder, and stamp a file with no header at the top", () => {
-		const stamped = stampDeprecated("name: Setup\n", ".github/actions/setup/action.yml");
-		expect(stamped).toMatch(
-			/^# DEPRECATED — frozen copy\.\n# This file no longer changes\. It moved to theholocron\/holocron; use theholocron\/holocron\/ci\/actions\/setup@ci-v1\.\n/
-		);
-		expect(stamped.endsWith("\n\nname: Setup\n")).toBe(true);
-	});
-
-	it("name a path that is neither a workflow nor an action as it is, rather than guess", () => {
-		expect(stampDeprecated("name: x\n", "somewhere/else.yml")).toContain(
-			"use theholocron/holocron/.github/workflows/somewhere/else.yml@ci-v1."
-		);
-	});
-
-	it("are stamped once: a stamped file is returned as it is", () => {
-		const once = stampDeprecated("# h\n\nname: x\n", ".github/workflows/stale.yml");
-		expect(isDeprecated(once)).toBe(true);
-		expect(isDeprecated("# h\n\nname: x\n")).toBe(false);
-		expect(stampDeprecated(once, ".github/workflows/stale.yml")).toBe(once);
 	});
 });
 
@@ -126,24 +66,28 @@ describe("hostedReusableWorkflows()", () => {
 describe("reusableTemplates()", () => {
 	const batch = reusableTemplates();
 
-	it("emits actions, reusable workflows, workflow-templates and their properties", () => {
-		const expected =
-			Object.keys(REUSABLE_ACTIONS).length +
-			Object.keys(REUSABLE_WORKFLOWS).length +
-			Object.keys(WORKFLOW_TEMPLATES).length +
-			Object.keys(WORKFLOW_TEMPLATE_PROPERTIES).length;
-		expect(batch.size).toBe(expected);
-
-		for (const name of Object.keys(REUSABLE_ACTIONS)) {
-			expect(batch.has(`.github/actions/${name}.yml`)).toBe(true);
-		}
-		// in theholocron/.github the reusables are named for the task id
-		for (const id of Object.keys(REUSABLE_WORKFLOWS)) {
+	it("emits only what theholocron/.github still holds: the workflows that run where they live, the starters and their properties", () => {
+		const hosted = hostedReusableWorkflows();
+		const kept = Object.keys(REUSABLE_WORKFLOWS).filter((id) => !hosted.has(id));
+		expect(kept.sort()).toEqual(["sync-dispatch", "tag"]);
+		expect(batch.size).toBe(
+			kept.length + Object.keys(WORKFLOW_TEMPLATES).length + Object.keys(WORKFLOW_TEMPLATE_PROPERTIES).length
+		);
+		for (const id of kept) {
 			expect(batch.has(`.github/workflows/${workflowFile(id)}`)).toBe(true);
 		}
 		for (const id of Object.keys(WORKFLOW_TEMPLATES)) {
 			expect(batch.has(`workflow-templates/${workflowFile(id)}`)).toBe(true);
 		}
+	});
+
+	it("no longer pushes a hosted reusable or a composite action: those live in holocron at ci-v1", () => {
+		const paths = [...batch.keys()];
+		expect(paths.filter((path) => path.startsWith(".github/actions/"))).toEqual([]);
+		expect(paths.filter((path) => path.startsWith(".github/workflows/")).sort()).toEqual([
+			".github/workflows/sync-dispatch.yml",
+			".github/workflows/tag.yml",
+		]);
 	});
 
 	it("writes a starter for every caller, named for the task id: each leaf of the old formatting and validate workflows has its own", () => {
@@ -173,7 +117,7 @@ describe("reusableTemplates()", () => {
 
 	it("ships the holocron composite action that CI jobs use to run a task", () => {
 		expect(REUSABLE_ACTIONS).toHaveProperty("holocron/action");
-		const action = batch.get(".github/actions/holocron/action.yml")!;
+		const action = REUSABLE_ACTIONS["holocron/action"]!;
 		expect(action).toBeDefined();
 		expect(action).toContain("name: Holocron");
 		expect(action).toContain("using: composite");
@@ -191,7 +135,7 @@ describe("reusableTemplates()", () => {
 	});
 
 	it("captures the holocron invocation's full output to a file, exposed as log-file (holocron#769/#794)", () => {
-		const action = batch.get(".github/actions/holocron/action.yml")!;
+		const action = REUSABLE_ACTIONS["holocron/action"]!;
 		expect(action).toContain("outputs:");
 		expect(action).toContain("log-file:");
 		expect(action).toContain("value: ${{ steps.run.outputs.log-file }}");
@@ -213,7 +157,7 @@ describe("reusableTemplates()", () => {
 	});
 
 	it("applies the do-not-edit header to YAML — no timestamp", () => {
-		const typecheck = batch.get(".github/workflows/typecheck.yml")!;
+		const typecheck = batch.get(".github/workflows/tag.yml")!;
 		expect(typecheck.startsWith("# AUTO-GENERATED — do not edit in theholocron/.github directly.\n")).toBe(true);
 		expect(typecheck).toContain(
 			"# Source:  theholocron/holocron · cli/astromech/src/generators/github-action-reusable-workflows/github-action-reusable-workflows.ts"
@@ -223,7 +167,7 @@ describe("reusableTemplates()", () => {
 		expect(typecheck).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
 		expect(typecheck).not.toContain("Synced:");
 		// header, then the real workflow
-		expect(typecheck).toContain("\nname: Typecheck\n");
+		expect(typecheck).toContain("\nname: Tag\n");
 	});
 
 	it("leaves the starter-workflow .properties.json bare (native JSON, no header)", () => {

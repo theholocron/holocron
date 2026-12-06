@@ -23,12 +23,12 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 			.option("remote", {
 				type: "boolean",
 				describe:
-					"Also check the hosted files over the network: the ci-v1 tag, every file and action the workflows name at it, and the frozen copies in theholocron/.github (public URLs, no token)",
+					"Also check the hosted files over the network: the ci-v1 tag, and every file and action the workflows name at it (public URLs, no token)",
 			})
 			.option("scan", {
 				type: "boolean",
 				describe:
-					"Also list the org's repositories that still call the frozen theholocron/.github files (clones every repository with gh; not part of doctor --all)",
+					"Also list the org's repositories that still call a theholocron/.github reusable (clones every repository with gh; not part of doctor --all)",
 			})
 			.option("limit", {
 				type: "number",
