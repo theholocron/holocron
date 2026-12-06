@@ -1,6 +1,7 @@
 import type { Logger } from "@theholocron/observability/core";
 
 import type { Source } from "../../plugin/index.js";
+import type { LoadCredentialsInput, LoadedCredentials } from "./load-credentials/index.js";
 
 // ── Public API ────────────────────────────────────────────────────────
 
@@ -52,6 +53,10 @@ export interface RunNewInput {
 	 * Default: the Node binary and the entry file of this process (no PATH lookup).
 	 */
 	selfCommand?: readonly string[];
+	/** The folder of the repository `new repo` is run from: its config names the credentials providers (`--cwd`). Default: `cwd`. */
+	configDir?: string;
+	/** Injectable loader of the credentials providers, for testing. Default: reads the config of `configDir`. */
+	loadCredentials?: (input: LoadCredentialsInput) => Promise<LoadedCredentials>;
 	/** Injectable `source` capability for testing; with none, the github plugin is loaded with the admin token. */
 	source?: Source;
 	/** Injectable lookup of the git checkout a folder sits in, for testing. Default: walks up looking for `.git`. */

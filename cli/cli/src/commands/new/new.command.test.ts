@@ -111,12 +111,13 @@ describe("new repo", () => {
 			dryRun: true,
 			noVerify: true,
 			cwd: "/repo",
+			configDir: "/repo",
 		});
 	});
 
-	it("clones into the folder --dir names, which wins over --cwd", async () => {
+	it("clones into the folder --dir names, which wins over --cwd, while the config still comes from --cwd", async () => {
 		await go(["repo", "node", "lib", "--dir", tmpdir(), "--no-verify"]);
-		expect(runNew.mock.calls[0]![0]).toMatchObject({ cwd: tmpdir() });
+		expect(runNew.mock.calls[0]![0]).toMatchObject({ cwd: tmpdir(), configDir: "/repo" });
 	});
 
 	it("exits 1 for a --dir that does not exist, before the token, the wizard or runNew()", async () => {
