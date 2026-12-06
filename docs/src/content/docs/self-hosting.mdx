@@ -106,11 +106,11 @@ A group whose release left packages off npm is finished without a new release by
 - **A release only when the folder changed.** The analyzer sees only commits under `ci/`, so a change elsewhere neither releases the group nor moves the tag.
 - **From `main` only.** The group's `branches` is `["main"]`, so a run on `alpha` releases nothing and cannot move a tag that outside repos follow.
 
-`release.config.ts` gives it a config of its own: `prepareCmd` runs `publish bump-versions --group ci --include-private` (the one package is private, and its version is what the release records), and `publishCmd` runs [`publish tag`](/commands/publish-tag/) instead of `publish package`. Nothing goes to npm. In `release` it is listed as `{ name: "ci", "run-build": false }`, because it has nothing to build.
+`release.config.ts` gives it a config of its own: `prepareCmd` runs `publish bump-versions --group ci --include-private` (the one package is private, and its version is what the release records), and `publishCmd` runs [`publish tag`](/commands/publish-tag/) instead of `publish package`. Nothing goes to npm. In `release` it is listed as `{ name: "ci", "run-build": false, "tag-only": true }`: nothing to build, and `"tag-only"` takes it out of the matrix the repo-wide release waits on. A tag-only group releases in its own job, `release-tag-only`, after the repo-wide release and listed in no job's `needs`, so a failing one fails the run (it stays visible) but cannot keep the CLI and the packages in no group from releasing; a group that publishes to npm still blocks them, because they depend on its packages.
 
 Moving to a new major (`ci-v2`) is a breaking change to the workflows' inputs or secrets. The first release after a `feat!`/`BREAKING CHANGE` commit tags `ci-v2.0.0` and creates `ci-v2`. `ci-v1` stays where it was, so callers pinned to it keep working until they change it on purpose.
 
-`templates` (`@theholocron/templates`, private, tags `templates-v1.x.y` and the moving `templates-v1`) is the second tag-only group, set up the same way (`{ name: "templates", "run-build": false }`). Only a change under `templates/` releases it; unlike `ci`, no generated copies count.
+`templates` (`@theholocron/templates`, private, tags `templates-v1.x.y` and the moving `templates-v1`) is the second tag-only group, set up the same way (`{ name: "templates", "run-build": false, "tag-only": true }`). Only a change under `templates/` releases it; unlike `ci`, no generated copies count.
 
 To repair or move a major tag by hand: `git fetch --tags && holocron publish tag ci` (`--dry-run` first).
 

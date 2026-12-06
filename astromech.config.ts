@@ -57,8 +57,8 @@ export default defineConfig({
 					"configs",
 					"themes",
 					"clients",
-					{ name: "ci", "run-build": false },
-					{ name: "templates", "run-build": false },
+					{ name: "ci", "run-build": false, "tag-only": true },
+					{ name: "templates", "run-build": false, "tag-only": true },
 				],
 				// Everything in no group is released together, as before. The Sentry release and the
 				// post-release deploy belong to it alone, not to every group.
