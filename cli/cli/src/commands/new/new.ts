@@ -5,7 +5,7 @@
  * during the interactive wizard.
  *
  * Flow:
- *   1. Preflight — verify `gh` is installed and logged in, and that the template repo is flagged as a template.
+ *   1. Preflight — resolve the admin token (none: stop, nothing created), verify `gh` is installed and logged in, and that the template repo is flagged as a template.
  *   2. Resolve type, name, description, homepage, vault/deployment/agent options.
  *   3. `gh repo create <org>/<name> --template <org>/<type>-template --private --clone`
  *      → clones to `<cwd>/<name>/`
@@ -38,6 +38,7 @@ import { replaceVariants } from "../replace-variants/index.js";
 import { defaultExec } from "./default-exec/index.js";
 import { defaultGh } from "./default-gh/index.js";
 import { ghProblem } from "./gh-problem/index.js";
+import { missingAdminToken } from "./missing-admin-token/index.js";
 import type { HolocronConfigOptions, NewReport, RunNewInput } from "./new.type.js";
 import { patchHolocronConfig } from "./patch-holocron-config/index.js";
 import { templateProblem } from "./template-problem/index.js";
@@ -314,6 +315,13 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 	const gh = input.gh ?? defaultGh;
 
+	// The admin token comes first, before `gh` or anything is created, on a dry run too: a repository made without it has
+	// no workflows, because `sync` cannot run (#3052). `--token`, then the environment, `.env` and the credentials
+	// providers, then the keyring.
+	const adminToken =
+		input.token ?? resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.admin");
+	if (!adminToken) throw new NewError(missingAdminToken(`${org}/${input.name}`));
+
 	const ghIssue = ghProblem(gh);
 	if (ghIssue) throw new NewError(ghIssue);
 	const scope = resolveScope(input.scope, org);
@@ -545,14 +553,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 			}
 		}
 
-		// Admin token: drives rulesets, repo settings, workflows, Pages.
-		// Prefer the value forwarded via --token, then the environment and the credentials providers, then the keychain.
-		const adminToken =
-			input.token ??
-			resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ??
-			keychainLookup("github.admin");
 		// The children get it through their environment, never on their command line, where `ps` would show it.
-		const tokenEnv: Record<string, string> = adminToken ? { HOLOCRON_ADMIN_TOKEN: adminToken } : {};
+		const tokenEnv: Record<string, string> = { HOLOCRON_ADMIN_TOKEN: adminToken };
 
 		// Org token: drives team assignments and custom properties.
 		// Skip keychain if already in env (subprocess inherits it anyway).
@@ -569,19 +571,15 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 
 		const manualSync = `cd ${repoDir} && holocron sync`;
 		print("");
-		if (!adminToken) {
-			print(`  ✗ holocron sync skipped — no GitHub admin token found. Run it by hand: ${manualSync}`);
-		} else {
-			print("  Running holocron sync…");
-			try {
-				execFn(self[0], [...self.slice(1), "sync"], {
-					cwd: repoDir,
-					stdio: "inherit",
-					env: tokenEnv,
-				});
-			} catch (err) {
-				print(`  ✗ holocron sync failed (${errorMessage(err)}) — run it by hand: ${manualSync}`);
-			}
+		print("  Running holocron sync…");
+		try {
+			execFn(self[0], [...self.slice(1), "sync"], {
+				cwd: repoDir,
+				stdio: "inherit",
+				env: tokenEnv,
+			});
+		} catch (err) {
+			print(`  ✗ holocron sync failed (${errorMessage(err)}) — run it by hand: ${manualSync}`);
 		}
 
 		print("");
