@@ -1,3 +1,9 @@
+## [5.10.9](https://github.com/theholocron/holocron/compare/v5.10.8...v5.10.9) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** declare react and react-dom in the node and cli templates ([#3105](https://github.com/theholocron/holocron/issues/3105)) ([8e7cc77](https://github.com/theholocron/holocron/commit/8e7cc77396facff90dad3a533596012228c85059)), references [#3104](https://github.com/theholocron/holocron/issues/3104)
+
 ## [5.10.8](https://github.com/theholocron/holocron/compare/v5.10.7...v5.10.8) (2026-12-07)
 
 ### Bug Fixes
