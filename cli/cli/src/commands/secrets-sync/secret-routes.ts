@@ -24,6 +24,7 @@ export function secretRoutes(entries: RepoSecretsSync[] | undefined, environment
 						? { ...scope, visibility: "selected" as const, repos: entry.repos.map(repoName) }
 						: scope,
 				...(entry.keys ? { keys: entry.keys } : {}),
+				...(entry.keepReaders ? { keepReaders: true } : {}),
 			};
 		});
 }

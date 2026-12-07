@@ -103,7 +103,6 @@ export default {
 					"HOLOCRON_ADMIN_TOKEN",
 					"HOLOCRON_AXIOM_TOKEN",
 					"HOLOCRON_DEPLOY_TOKEN",
-					"HOLOCRON_FERN_TOKEN",
 					"HOLOCRON_ISSUES_TOKEN",
 					"HOLOCRON_ORG_TOKEN",
 					"HOLOCRON_READ_TOKEN",
@@ -111,13 +110,29 @@ export default {
 					"HOLOCRON_SYNC_TOKEN",
 				],
 			},
+			// Read by repositories made from a template too, which `holocron setup` adds to the readers through
+			// `repo.secrets.grant` (#3093): `keepReaders` keeps them when this sync writes the secrets, and `doctor secrets`
+			// expects them.
+			{
+				layer: "ci",
+				scope: "org=theholocron",
+				repos: ["theholocron/holocron", "theholocron/.github"],
+				keepReaders: true,
+				keys: ["HOLOCRON_FERN_TOKEN"],
+			},
+			{
+				layer: "ci",
+				scope: "org=theholocron",
+				repos: ["theholocron/holocron"],
+				keepReaders: true,
+				keys: ["HOLOCRON_CLOUDFLARE_TOKEN"],
+			},
 			// Read only by holocron's own reusable workflows.
 			{
 				layer: "ci",
 				scope: "org=theholocron",
 				repos: ["theholocron/holocron"],
 				keys: [
-					"HOLOCRON_CLOUDFLARE_TOKEN",
 					"HOLOCRON_CODECOV_UPLOAD_TOKEN",
 					"HOLOCRON_SENTRY_RELEASE_TOKEN",
 					"HOLOCRON_TEMPLATES_TOKEN",

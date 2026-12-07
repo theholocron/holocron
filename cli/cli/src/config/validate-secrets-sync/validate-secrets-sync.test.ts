@@ -26,6 +26,13 @@ describe("validateSecretsSync", () => {
 		expect((err as Error).message).toMatch(/repo\.secrets\.sync/);
 	});
 
+	it("accepts keepReaders on an organization entry and refuses it on another scope (#3093)", () => {
+		expect(() =>
+			validateSecretsSync({ sync: [{ layer: "ci", scope: "org=o", repos: ["x"], keepReaders: true }] })
+		).not.toThrow();
+		expect(() => validateSecretsSync({ sync: [{ layer: "ci", keepReaders: true }] })).toThrow(/organization scope/);
+	});
+
 	describe("organization scope", () => {
 		const org = (extra: Record<string, unknown> = {}) => ({
 			sync: [{ layer: "ci", scope: "org=theholocron", keys: ["A"], repos: ["holocron"], ...extra }],

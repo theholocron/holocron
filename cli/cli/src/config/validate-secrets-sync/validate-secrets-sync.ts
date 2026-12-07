@@ -24,7 +24,7 @@ export function validateSecretsSync(secrets: RepoSecrets | undefined): void {
 		if (isUnsyncedLayer(entry.layer)) throw new ConfigError(unsyncedLayerMessage(label, entry.layer));
 		const scope = entry.scope ?? "repo";
 		if (!scope.startsWith("org=")) {
-			if (entry.visibility !== undefined || entry.repos !== undefined) {
+			if (entry.visibility !== undefined || entry.repos !== undefined || entry.keepReaders !== undefined) {
 				throw new ConfigError(
 					`${label} sets \`visibility\` or \`repos\` on scope ${JSON.stringify(scope)}: only an organization scope ("org=<name>") has readers to name`
 				);

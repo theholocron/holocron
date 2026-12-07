@@ -161,5 +161,10 @@ adds the repository to the readers; it writes no secret and reads no value.
   fail row with the provider's answer on a refusal. `new repo` runs `setup` after `sync`, so a new repo gets it there.
 - Token: an organization-secrets write (the "Secrets" organization permission, write; classic `admin:org`). The plugin
   uses its organization client (`HOLOCRON_ORG_TOKEN`) for it.
-- Known conflict: `.holocron/repo.ts` in this repo gives each of those secrets a fixed `repos` list. `sync secrets` there
-  rewrites the readers to that list (dropping a granted repo) and `doctor secrets` reports an extra reader.
+- Sync and doctor agree through `keepReaders` on a `repo.secrets.sync` entry (organization scope only; a `ConfigError`
+  elsewhere). With it, `sync secrets` writes the declared `repos` plus the repositories that read the secret now
+  (`withKeptReaders()` in `commands/secrets-sync/`, so a repository `setup` added is not dropped), and writes nothing
+  for a secret whose current readers it cannot read, since GitHub would replace them. `doctor secrets` does not report
+  an extra reader of such a secret (`OrgReaders.keepReaders`); a declared reader that is missing still fails. Without
+  the flag nothing changes. `.holocron/repo.ts` gives `HOLOCRON_FERN_TOKEN` and `HOLOCRON_CLOUDFLARE_TOKEN` an entry
+  each with `keepReaders: true` (the same declared readers as before); both commands stay idempotent.

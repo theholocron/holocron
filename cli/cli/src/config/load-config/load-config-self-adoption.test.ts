@@ -345,6 +345,17 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				repos: ["theholocron/holocron"],
 			} as never
 		);
+		// And (#3093): the two secrets a repository made from a template reads are entries of their own with `keepReaders`.
+		const orgEntries = secretEntries.filter((entry) => (entry as { scope?: string }).scope === "org=theholocron");
+		const [bothEntry, onlyEntry] = orgEntries as unknown as Array<{ keys: string[] }>;
+		bothEntry!.keys = bothEntry!.keys.filter((key) => key !== "HOLOCRON_FERN_TOKEN");
+		onlyEntry!.keys = onlyEntry!.keys.filter((key) => key !== "HOLOCRON_CLOUDFLARE_TOKEN");
+		secretEntries.splice(
+			secretEntries.indexOf(bothEntry as never) + 1,
+			0,
+			{ ...bothEntry, keys: ["HOLOCRON_FERN_TOKEN"], keepReaders: true } as never,
+			{ ...onlyEntry, keys: ["HOLOCRON_CLOUDFLARE_TOKEN"], keepReaders: true } as never
+		);
 		// And (#2745): the two Sentinel Environments' Vercel tokens are synced from the `prod` and `preview` layers, last.
 		secretEntries.push(
 			{

@@ -296,6 +296,13 @@ export interface RepoSecretsSync {
 	 * `tech-org-secret-visibility`, #2062).
 	 */
 	repos?: string[];
+	/**
+	 * Organization scope only: keep the repositories that already read these secrets and are not in `repos`. The
+	 * sync adds the missing ones to the current readers instead of replacing the list, and `doctor secrets` does not
+	 * report an extra reader (a missing one still fails). For secrets a repository made from a template joins through
+	 * `repo.secrets.grant` (#3093), which this repo cannot list by name.
+	 */
+	keepReaders?: boolean;
 }
 
 /** The agent runtimes a repo can name in `agent`. */

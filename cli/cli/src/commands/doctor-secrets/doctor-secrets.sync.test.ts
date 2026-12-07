@@ -254,4 +254,37 @@ describe("doctor secrets — who can read an organization secret", () => {
 		} as never;
 		expect((await accessRow(noAccess, { org: "o", declared: new Map() }, true)).status).toBe("skip");
 	});
+
+	describe("keepReaders (#3093)", () => {
+		const secrets = {
+			providerName: "github",
+			listSecretAccess: async () => ({
+				FERN: { visibility: "selected", repos: ["holocron", "node-template-proof"] },
+				OTHER: { visibility: "selected", repos: ["holocron", "node-template-proof"] },
+				GONE: { visibility: "selected", repos: ["node-template-proof"] },
+			}),
+		} as never;
+		const declared = new Map([
+			["FERN", ["holocron"]],
+			["OTHER", ["holocron"]],
+			["GONE", ["holocron"]],
+		]);
+
+		it("does not flag a repository beyond the declared list, but still flags a missing one", async () => {
+			const row = await accessRow(secrets, { org: "o", declared, keepReaders: new Set(["FERN", "GONE"]) }, true);
+			expect(row.status).toBe("fail");
+			expect(row.problems.join("\n")).not.toContain("FERN is also readable");
+			expect(row.problems.join("\n")).toContain("OTHER is also readable by node-template-proof");
+			expect(row.problems.join("\n")).toContain("GONE is not readable by holocron");
+		});
+
+		it("passes when every extra reader belongs to a keepReaders secret", async () => {
+			const row = await accessRow(
+				secrets,
+				{ org: "o", declared: new Map([["FERN", ["holocron"]]]), keepReaders: new Set(["FERN"]) },
+				true
+			);
+			expect(row.status).toBe("ok");
+		});
+	});
 });

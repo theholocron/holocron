@@ -11,17 +11,19 @@ export interface OrgReaders {
 	org: string;
 	/** Secret name to the repository names (sorted) its entry declares. */
 	declared: Map<string, string[]>;
+	/** Upper-cased names whose entry has `keepReaders`: a repository beyond the declared list is expected, not extra (#3093). */
+	keepReaders?: Set<string>;
 }
 
 /** The problems with who can read one secret, or none: names only. */
-function readerProblems(name: string, wanted: string[], actual: SecretAccess): string[] {
+function readerProblems(name: string, wanted: string[], actual: SecretAccess, keepReaders: boolean): string[] {
 	const to = `selected [${wanted.join(", ")}]`;
 	if (actual.visibility !== "selected") {
 		const who = actual.visibility === "all" ? "every repository" : "every private repository";
 		return [`${name} is readable by ${who} (visibility ${actual.visibility}); its entry says ${to}`];
 	}
 	const have = new Set(actual.repos ?? []);
-	const extra = [...have].filter((r) => !wanted.includes(r)).sort();
+	const extra = keepReaders ? [] : [...have].filter((r) => !wanted.includes(r)).sort();
 	const missing = wanted.filter((r) => !have.has(r));
 	return [
 		...(extra.length > 0 ? [`${name} is also readable by ${extra.join(", ")}; its entry says ${to}`] : []),
@@ -63,7 +65,9 @@ export async function accessRow(secrets: Secrets, readers: OrgReaders, isOwn: bo
 		for (const [name, wanted] of readers.declared) {
 			const actual = found.get(name.toUpperCase());
 			if (!actual) continue;
-			problems.push(...readerProblems(name, wanted, actual));
+			problems.push(
+				...readerProblems(name, wanted, actual, readers.keepReaders?.has(name.toUpperCase()) ?? false)
+			);
 			const label = describeAccess(actual);
 			groups.set(label, (groups.get(label) ?? 0) + 1);
 		}
