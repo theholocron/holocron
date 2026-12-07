@@ -41,6 +41,11 @@ const NEVER = ["pnpm-lock.yaml", "CHANGELOG.md", ".git", ".github", ".husky", "c
 /** This package (`@theholocron/cli`), built: what a template's `holocron.config.ts` imports. */
 const CLI = resolve(fileURLToPath(new URL("../../../../..", import.meta.url)));
 
+/** `@theholocron/astro-config`'s manifest: its peers are what a template's docs build resolves from the root. */
+const ASTRO_CONFIG = resolve(
+	fileURLToPath(new URL("../../../../../../../configs/astro-config/package.json", import.meta.url))
+);
+
 /** `@theholocron/tsconfig`, which a template's `tsconfig.json` extends and the config loader reads. */
 const TSCONFIG = resolve(fileURLToPath(new URL("../../../../../../../configs/tsconfig", import.meta.url)));
 
@@ -257,6 +262,22 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			expect(own.length).toBeGreaterThan(0);
 			expect(own.filter(([, range]) => !range.startsWith("catalog:"))).toEqual([]);
 		});
+
+		it.runIf(Boolean(shape.packageJson) && existsSync(join(template, "astro.config.ts")))(
+			"declares every peer of the docs config it builds with, each with a catalog entry (#3104)",
+			() => {
+				const read = (file: string): Record<string, Record<string, string> | undefined> =>
+					JSON.parse(readFileSync(file, "utf8")) as Record<string, Record<string, string> | undefined>;
+				const pkg = read(join(template, "package.json"));
+				const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+				const peers = Object.keys(read(ASTRO_CONFIG).peerDependencies as Record<string, string>);
+				const workspace = readFileSync(join(template, "pnpm-workspace.yaml"), "utf8");
+				expect(peers.length).toBeGreaterThan(0);
+				// pnpm does not hoist a peer to the root, so a missing one fails to resolve in the docs build.
+				expect(peers.filter((name) => declared[name] === undefined)).toEqual([]);
+				expect(peers.filter((name) => !new RegExp(`^\\s+"?${name}"?:`, "m").test(workspace))).toEqual([]);
+			}
+		);
 
 		it("is renamed by `new repo`: the slug, the description and the homepage reach the files", async () => {
 			const calls: string[][] = [];
