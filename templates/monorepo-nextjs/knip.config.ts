@@ -27,6 +27,8 @@ const config: KnipConfig = {
 		"@commitlint/cli",
 		// passed as --config arg to lint-staged binary in .husky/pre-commit
 		"@theholocron/lint-staged-config",
+		// run by the pre-commit hook `holocron sync` generates, so no file in the repo imports it
+		"lint-staged",
 		// loaded at runtime by the holocron plugin system — not a static import
 		"@theholocron/holocron-plugin-cloudflare",
 		"@theholocron/holocron-plugin-codecov",
