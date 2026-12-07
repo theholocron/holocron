@@ -29,5 +29,7 @@ export const COMLINK: TokenExpectation = { permissions: { local: RELAY_READS, de
  * read the organization, its projects or its alert rules: a leak from CI cannot reach them.
  */
 export const RELEASE: TokenExpectation = {
+	// CI only: a copy in any other layer is a failure (#2825).
+	forbiddenLayers: ["local", "dev", "prod", "preview", "agent"],
 	permissions: { ci: { org: "absent", projects: "absent", alerts: "absent" } },
 };

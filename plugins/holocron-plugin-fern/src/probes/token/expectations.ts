@@ -6,4 +6,8 @@ import type { TokenExpectation } from "@theholocron/cli";
  * the plugin's `tokens` declaration, read through `tokenExpectations()`; change it and the Fern note in
  * `docs/src/content/docs/tokens.mdx` together.
  */
-export const EXPECTED: TokenExpectation = { layers: ["ci"] };
+export const EXPECTED: TokenExpectation = {
+	layers: ["ci"],
+	// CI only: a copy in any other layer is a failure (#2825).
+	forbiddenLayers: ["local", "dev", "prod", "preview", "agent"],
+};

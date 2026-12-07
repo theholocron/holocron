@@ -289,7 +289,7 @@ The `projects` capability (`list projects`, `new project`, `setup project`, `doc
 
 ### Layers a token must not be in
 
-A token can also declare `forbiddenLayers` (#2825): the layers whose Environment must not hold it at all, for a token that lives in one layer and is not to be copied elsewhere. `doctor tokens` reads each of those Environments and adds one row per token and layer, `tokens:<layer>:<provider>:<envName>`: `ok` when the token is not held, `fail` when it is (the row names the layers the token is declared for), and `skip` with the reason when the Environment cannot be read, never a pass. No probe is run against a forbidden copy and its value is never printed. A layer cannot be both declared and forbidden. Only the [npm token](#npm) declares it today; a token that is deliberately held in several layers must not.
+A token can also declare `forbiddenLayers` (#2825): the layers whose Environment must not hold it at all, for a token that lives in one layer and is not to be copied elsewhere. `doctor tokens` reads each of those Environments and adds one row per token and layer, `tokens:<layer>:<provider>:<envName>`: `ok` when the token is not held, `fail` when it is (the row names the layers the token is declared for), and `skip` with the reason when the Environment cannot be read, never a pass. No probe is run against a forbidden copy and its value is never printed. A layer cannot be both declared and forbidden. The [npm token](#npm) declares it, and since #3078 so do the tokens that live in one layer: the Codecov and Fern CI tokens and `HOLOCRON_RELEASE_TOKEN` (CI only), the Sentry release token (CI only) and `HOLOCRON_PULLS_TOKEN` (`agent` only). A token that is deliberately held in several layers must not.
 
 ## Provider tokens
 

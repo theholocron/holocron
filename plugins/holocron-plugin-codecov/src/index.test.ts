@@ -11,7 +11,8 @@ describe("tokens export", () => {
 				envName: "HOLOCRON_CODECOV_UPLOAD_TOKEN",
 				vendorEnvName: "CODECOV_TOKEN",
 				keyringKey: "codecov.upload",
-				expect: { layers: ["ci"] },
+				// CI only: a copy in any other layer fails `doctor tokens` (#2825). The API token is not forbidden anywhere.
+				expect: { layers: ["ci"], forbiddenLayers: ["local", "dev", "prod", "preview", "agent"] },
 			},
 			{
 				envName: "HOLOCRON_CODECOV_API_TOKEN",
