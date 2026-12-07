@@ -89,6 +89,12 @@ describe("createNpmClient packages.latestVersion", () => {
 		expect(calls[0]?.method).toBe("GET");
 	});
 
+	it("encodes every slash of a name, not only the first", async () => {
+		const { fetch, calls } = stubFetch([{ body: { "dist-tags": { latest: "1.0.0" } } }]);
+		await createNpmClient({ token: TOKEN, fetch }).packages.latestVersion("@scope/a/b");
+		expect(calls[0]?.url).toBe("https://registry.npmjs.org/@scope%2Fa%2Fb");
+	});
+
 	it("is undefined when the registry does not have the package (404)", async () => {
 		const { fetch } = stubFetch([{ status: 404, body: { error: "Not found" } }]);
 		expect(

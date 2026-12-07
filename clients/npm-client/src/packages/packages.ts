@@ -8,9 +8,9 @@ interface NpmPackument {
 	"dist-tags"?: Record<string, string>;
 }
 
-/** A package name as it goes in a path: a scoped `@scope/name` is `@scope%2Fname`, which the registry requires. */
+/** A package name as it goes in a path: a scoped `@scope/name` is `@scope%2Fname`, which the registry requires. Every `/` is encoded, not only the first (CodeQL js/incomplete-sanitization). */
 function packagePath(name: string): string {
-	return `/${name.replace("/", "%2F")}`;
+	return `/${name.replaceAll("/", "%2F")}`;
 }
 
 /** The `packages` group of the npm client. */
