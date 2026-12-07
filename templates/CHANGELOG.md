@@ -1,3 +1,9 @@
+## [1.3.9](https://github.com/theholocron/holocron/compare/templates-v1.3.8...templates-v1.3.9) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** a repo made from a template passes its own format check ([#3090](https://github.com/theholocron/holocron/issues/3090)) ([c8aa6c0](https://github.com/theholocron/holocron/commit/c8aa6c004d17f5e35736b30e38cfcda11b375099)), closes [#3086](https://github.com/theholocron/holocron/issues/3086), references [#3086](https://github.com/theholocron/holocron/issues/3086)
+
 ## [1.3.8](https://github.com/theholocron/holocron/compare/templates-v1.3.7...templates-v1.3.8) (2026-12-07)
 
 ### Bug Fixes
