@@ -45,6 +45,7 @@ import { installAgentPrompts } from "./agent-prompts.js";
 import { upsertBranchProtection } from "./branch-protection.js";
 import { handOffDashboardKey } from "./dashboard-key/index.js";
 import { declaredEnvironments } from "./declared-environments/index.js";
+import { defaultCodeScanningStep } from "./default-code-scanning-step/index.js";
 import { deriveRepoStack } from "./derive-repo-stack/index.js";
 import {
 	deriveCapabilities,
@@ -139,20 +140,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 		const usesAdvancedCodeQL = (config.tasks ?? [])
 			.map((e) => (typeof e === "string" ? e : e.name))
 			.some((name) => isTask(name, "scan:code"));
-		steps.push(
-			await runStep(
-				"source",
-				usesAdvancedCodeQL ? "disableDefaultCodeScanning" : "enableCodeScanning",
-				dryRun,
-				async () => {
-					if (usesAdvancedCodeQL) {
-						await source.disableDefaultCodeScanning();
-					} else {
-						return await source.enableCodeScanning();
-					}
-				}
-			)
-		);
+		steps.push(await defaultCodeScanningStep(source, usesAdvancedCodeQL, dryRun));
 		print(formatStep(steps[steps.length - 1]));
 
 		if (effectivePreset && effectivePreset !== "none") {

@@ -102,3 +102,16 @@ own `.prettierignore` has more entries than a generated file would. What `new re
 Prettier lays it out: the root `tsconfig.json` goes through `formatJson()` (a short array stays on one line), the
 `<!-- holocron:description -->` block has a blank line on each side (`new repo` and `sync`'s `description` step), and the
 README's tables (`generateReadme()`) are padded to the widest cell.
+
+**CodeQL default setup is off next to `scan:code`** (#3092, from the proof of #2935). GitHub accepts CodeQL results from
+one configuration, and it turns the default setup on by itself when a repository becomes public, so a public repo's
+`scan:code / Analyze` fails with "CodeQL analyses from advanced configurations cannot be processed when the default setup
+is enabled". `setup` already turned it off (`Source.disableDefaultCodeScanning()`); the step is now
+`defaultCodeScanningStep()` (`commands/setup/default-code-scanning-step/`): it reads the state first and leaves an
+already-off default setup alone (`already off`, no write), and after the write reads it again and fails the row when it
+still reads on (before, a write GitHub accepted but did not keep passed as `ok` and only CI showed it). A plan refusal
+(403, Advanced Security) is still a skipped row and a permission refusal a failed one. `doctor repo`'s `repo-security` row
+says, for a repo with a `scan:code` task whose default setup is on, why that fails the check. **A private repository
+without Advanced Security** cannot run `scan:code` or the default setup at all: `setup` skips the step and the row says to
+drop the task there; the CLI does not remove the task itself. Not verified against a live repository: the re-read after
+the write (GitHub's read could lag the write) and whether the default setup comes back after `setup` ran.

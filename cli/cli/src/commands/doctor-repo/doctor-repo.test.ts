@@ -837,7 +837,7 @@ describe("doctor repo — security", () => {
 		});
 		expect(byId(report.rows, "repo-security").problems).toEqual([
 			"security setting vulnerabilityAlerts: declared on, found off",
-			"security setting codeScanningDefaultSetup: declared off, found on",
+			expect.stringContaining("CodeQL default setup is on next to the `scan:code` workflow"),
 		]);
 	});
 
