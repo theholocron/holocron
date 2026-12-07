@@ -1,3 +1,9 @@
+## [5.10.5](https://github.com/theholocron/holocron/compare/v5.10.4...v5.10.5) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** 🐛 make setup's CodeQL default-setup step idempotent and checked ([#3094](https://github.com/theholocron/holocron/issues/3094)) ([14d7d9d](https://github.com/theholocron/holocron/commit/14d7d9d20c64970ec0f15e186ab701479ab40c9b)), closes [#3092](https://github.com/theholocron/holocron/issues/3092), references [#3092](https://github.com/theholocron/holocron/issues/3092) [#3092](https://github.com/theholocron/holocron/issues/3092)
+
 ## [5.10.4](https://github.com/theholocron/holocron/compare/v5.10.3...v5.10.4) (2026-12-07)
 
 ### Bug Fixes
