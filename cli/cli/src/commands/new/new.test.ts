@@ -15,6 +15,18 @@ vi.mock("node:fs", async (importOriginal) => {
 	return { ...actual, existsSync: vi.fn(() => false), mkdirSync: vi.fn(), writeFileSync: vi.fn() };
 });
 
+const gitRemote = vi.hoisted(() => ({
+	override: undefined as undefined | (() => Promise<{ slug: string } | undefined>),
+}));
+vi.mock("@theholocron/git-utils", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@theholocron/git-utils")>();
+	return {
+		...actual,
+		readGitRemote: (...args: Parameters<typeof actual.readGitRemote>) =>
+			gitRemote.override ? gitRemote.override() : actual.readGitRemote(...args),
+	};
+});
+
 import { clearCredentials, setCredentials } from "@theholocron/kyber/secrets";
 import { fakeLogger } from "@theholocron/observability/testing";
 
@@ -73,6 +85,8 @@ const BASE = {
 	findCheckout: () => undefined,
 	// `runNew()` asks for the admin token before it creates anything (#3052); the tests that look it up say so.
 	token: "ghp_base",
+	// The repository the command is run from, which the children read the Environments of (#3071).
+	repoSlug: async () => "acme/parent",
 };
 
 // The admin token is looked up in the environment too: no test depends on the machine that runs it.
@@ -1081,6 +1095,115 @@ function keychainResult(token: string | null): SpawnResult {
 	} as SpawnResult;
 }
 
+describe("runNew — the children read the credentials of the repository it ran in (#3071)", () => {
+	/** The one `sync` and the one `setup` the run starts: a missing or doubled child fails here, not by passing unseen. */
+	const children = (calls: Array<{ args: string[]; env?: Record<string, string> }>) => {
+		const sync = calls.filter((c) => c.args.includes("sync"));
+		const setup = calls.filter((c) => c.args.includes("setup"));
+		expect(sync).toHaveLength(1);
+		expect(setup).toHaveLength(1);
+		return [sync[0], setup[0]];
+	};
+	const fs = () =>
+		makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+		});
+	afterEach(() => {
+		gitRemote.override = undefined;
+	});
+
+	it("names that repository to sync and setup, since the new one has no Environments yet", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/parent");
+	});
+
+	it("takes the name from the credentials load", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({
+			...BASE,
+			loadCredentials: async () => ({ slug: "acme/from-load" }),
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-load");
+	});
+
+	it("loads the credentials providers when --token was passed too", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		const load = vi.fn(async () => ({ slug: "acme/from-load" }));
+		await runNew({
+			...BASE,
+			token: "ghp_passed",
+			loadCredentials: load,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		expect(load).toHaveBeenCalledTimes(1);
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-load");
+	});
+
+	it("names nothing when the repository it ran in cannot be told", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({
+			...BASE,
+			repoSlug: async () => {
+				throw new Error("no origin");
+			},
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
+	});
+
+	it("reads the origin remote of that folder itself when no reader is injected", async () => {
+		gitRemote.override = async () => ({ slug: "acme/from-git" });
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({ ...BASE, repoSlug: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-git");
+	});
+
+	it("names nothing from a folder with no origin remote", async () => {
+		gitRemote.override = async () => undefined;
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({ ...BASE, repoSlug: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
+	});
+
+	it("looks the org and deploy tokens up through the credentials chain, not the keyring alone", async () => {
+		setCredentials("1password:acme/parent - dev", {
+			HOLOCRON_ORG_TOKEN: "ghp_org",
+			HOLOCRON_DEPLOY_TOKEN: "ghp_dep",
+		});
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		try {
+			await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+		} finally {
+			clearCredentials();
+		}
+		for (const child of children(calls)) {
+			expect(child.env?.["HOLOCRON_ORG_TOKEN"]).toBe("ghp_org");
+			expect(child.env?.["HOLOCRON_DEPLOY_TOKEN"]).toBe("ghp_dep");
+		}
+	});
+});
+
 describe("runNew — token forwarding to holocron setup", () => {
 	it("gives the admin token to setup and sync through their environment, never their command line", async () => {
 		const { exec, calls } = makeExec();
@@ -1370,10 +1493,11 @@ describe("runNew — no admin token", () => {
 		expect(seen).toEqual(["/workspace"]);
 	});
 
-	it("does not read them when a token is passed", async () => {
+	it("reads them when a token is passed too, since the children's org and deploy tokens come from them (#3071)", async () => {
 		const loadCredentials = vi.fn(async () => ({}));
-		await runNew({ ...BASE, token: "ghp_flag", loadCredentials, dryRun: true, print: () => {} });
-		expect(loadCredentials).not.toHaveBeenCalled();
+		const report = await runNew({ ...BASE, token: "ghp_flag", loadCredentials, dryRun: true, print: () => {} });
+		expect(loadCredentials).toHaveBeenCalledTimes(1);
+		expect(report.status).not.toBe("fail");
 	});
 
 	it("loads them itself when none is injected, and a folder with no config is not an error", async () => {

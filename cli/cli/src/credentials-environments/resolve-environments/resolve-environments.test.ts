@@ -1,3 +1,4 @@
+import { ConfigError } from "@theholocron/kyber/config";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveEnvironments } from "./resolve-environments.js";
@@ -27,5 +28,39 @@ describe("resolveEnvironments", () => {
 	it("derives nothing in the test layer", async () => {
 		const env = { HOLOCRON_ENVIRONMENT: "test" };
 		expect(await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec })).toEqual([]);
+	});
+
+	it("reads the Environments of the repository HOLOCRON_CREDENTIALS_REPO names, without reading the remote (#3071)", async () => {
+		const exec = vi.fn(gitExec);
+		const env = { HOLOCRON_CREDENTIALS_REPO: "acme/parent" };
+		const names = (await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec: exec })).map(
+			(x) => x.name
+		);
+		expect(names).toEqual(["acme/parent - local", "acme/parent - dev"]);
+		expect(exec).not.toHaveBeenCalled();
+	});
+
+	it("refuses a HOLOCRON_CREDENTIALS_REPO that is not owner/repo", async () => {
+		const env = { HOLOCRON_CREDENTIALS_REPO: "just-a-name" };
+		const err = await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec }).catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(ConfigError);
+		expect((err as Error).message).toMatch(/must be <owner>\/<repo>, not "just-a-name"/);
+	});
+
+	it("refuses a malformed HOLOCRON_CREDENTIALS_REPO in the test layer too", async () => {
+		const env = { HOLOCRON_ENVIRONMENT: "test", HOLOCRON_CREDENTIALS_REPO: "just-a-name" };
+		const err = await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec }).catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(ConfigError);
+	});
+
+	it("lets an explicit name win over HOLOCRON_CREDENTIALS_REPO", async () => {
+		const env = { HOLOCRON_CREDENTIALS_REPO: "acme/parent" };
+		expect(await resolveEnvironments("1password", "Mine", { repoRoot: "/r", env, gitExec })).toEqual([
+			{ name: "Mine", optional: false },
+		]);
 	});
 });

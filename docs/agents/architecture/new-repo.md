@@ -28,6 +28,13 @@ in that order.
   from, not of the one being made, `holocron new token github.admin <token>` and `--token`; nothing is created, on a dry run and with `--no-verify` too. This replaces the old behaviour, where a missing
   token skipped `sync` and the run still reported `ok`, which left a repo with no workflows. A `sync` that exits non-zero
   is still caught and prints `cd <repoDir> && holocron sync`; the report stays `ok`.
+- **The children read the parent's Environments** (#3071). The new repository has none yet, so `sync` and `setup` would
+  find no token in 1Password and fall to the keyring. `runNew()` therefore gives them `HOLOCRON_CREDENTIALS_REPO=<org/repo>`
+  of the repository it ran in (`slug`, from `loadCredentials()`, which runs with `--token` too so the org and deploy tokens of the chain reach the children), which
+  `resolveEnvironments()` reads in place of the child's own remote: the child's `credentials` providers then read
+  `<org/repo> - local` and `- dev` of the parent, with the same lazy read, so every token (Cloudflare, read, org, deploy)
+  reaches the plugins that ask for it and none is copied into the child's environment. The org and deploy tokens it does
+  hand down come from the credentials chain first and the keyring second.
 - The token goes to `sync` and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy
   tokens, never as `--token` on a command line (#2941 gap 9), and is never printed.
 - **Visibility is never guessed** (#2941 gap 7). `newRepoCommand` exits 1 with "pass --open-source or --no-open-source"
