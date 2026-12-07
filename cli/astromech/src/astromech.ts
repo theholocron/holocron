@@ -84,17 +84,17 @@ export function createAstromech(options: AstromechOptions): Astromech {
 	 */
 	const rootIsMember = (config: TasksConfig): boolean => {
 		if (!hasWorkspaceFile()) return false;
-		const read = (name: string): string | undefined => {
+		const read = (name: string, fallback: string): string => {
 			try {
 				return deps.readFile(join(options.cwd, name));
 			} catch {
-				return undefined;
+				return fallback;
 			}
 		};
-		const yaml = read("pnpm-workspace.yaml") ?? "";
+		const yaml = read("pnpm-workspace.yaml", "");
 		let scripts: Record<string, string> = {};
 		try {
-			scripts = (JSON.parse(read("package.json") ?? "{}") as { scripts?: Record<string, string> }).scripts ?? {};
+			scripts = (JSON.parse(read("package.json", "{}")) as { scripts?: Record<string, string> }).scripts ?? {};
 		} catch {
 			// An unreadable package.json has no scripts of its own.
 		}
