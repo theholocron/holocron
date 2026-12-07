@@ -10,7 +10,7 @@ interface NpmPackument {
 
 /** A package name as it goes in a path: a scoped `@scope/name` is `@scope%2Fname`, which the registry requires. */
 function packagePath(name: string): string {
-	return `/${name.replace("/", "%2F")}`;
+	return `/${encodeURIComponent(name)}`;
 }
 
 /** The `packages` group of the npm client. */
