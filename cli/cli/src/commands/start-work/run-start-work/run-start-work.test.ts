@@ -9,10 +9,12 @@ import { NonInteractiveError } from "@theholocron/kyber/ui";
 
 import { fakeLoader, loadedWith } from "../../migrate/migrate.testing.js";
 import { board, fakeProjects, memoryIo } from "../../project/testing/fake-projects.js";
+import { worktreeName } from "../worktree-name/index.js";
 import { runStartWork } from "./run-start-work.js";
 import type { RunStartWorkInput, StartWorkIo } from "./run-start-work.type.js";
 
 const BRANCH = "feat/12-do-the-thing";
+const WT = `/r/.claude/worktrees/${worktreeName("do-the-thing", "#12", "feat(cli): Do the thing")}`;
 
 /** A fake of the repo: what git answers per command, every call recorded, and a file system of one map. */
 function fakeIo(
@@ -115,18 +117,18 @@ describe("runStartWork", () => {
 		expect(report).toMatchObject({
 			status: "ok",
 			branch: BRANCH,
-			directory: "/r/.claude/worktrees/do-the-thing",
+			directory: WT,
 			title: "feat(cli): do the thing",
 			pullRequest: { number: 99, created: true },
 		});
 		expect(io.calls).toEqual([
 			`/r: rev-parse --verify --quiet refs/heads/${BRANCH}`,
 			"/r: fetch origin main",
-			`/r: worktree add --no-track -b ${BRANCH} /r/.claude/worktrees/do-the-thing origin/main`,
+			`/r: worktree add --no-track -b ${BRANCH} ${WT} origin/main`,
 			`/r: rev-list --count origin/main..${BRANCH}`,
-			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12",
-			"/r/.claude/worktrees/do-the-thing: rev-parse --short HEAD",
-			`/r/.claude/worktrees/do-the-thing: push -u origin ${BRANCH}`,
+			`${WT}: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12`,
+			`${WT}: rev-parse --short HEAD`,
+			`${WT}: push -u origin ${BRANCH}`,
 		]);
 		expect(issues.update).toHaveBeenCalledWith("#12", { startDate: "2026-11-19" });
 		expect(source.createPullRequest).toHaveBeenCalledWith({
@@ -165,8 +167,8 @@ describe("runStartWork", () => {
 		const { report, source } = await run({ io, spec: ".notes/a.spec.md" });
 		expect(report.title).toBe("docs(specs): do the thing");
 		expect(report.branch).toBe("docs/12-do-the-thing");
-		expect(io.files.get("/r/.claude/worktrees/do-the-thing/.notes/a.spec.md")).toBe(spec);
-		const dir = "/r/.claude/worktrees/do-the-thing";
+		expect(io.files.get(`${WT}/.notes/a.spec.md`)).toBe(spec);
+		const dir = WT;
 		expect(io.calls).toContain(`${dir}: add -- .notes/a.spec.md`);
 		expect(io.calls).toContain(`${dir}: commit -s -m docs(specs): add the spec for do the thing -m Refs #12`);
 		expect(source.createPullRequest).toHaveBeenCalledWith(
@@ -275,6 +277,38 @@ describe("runStartWork", () => {
 		expect(source.createPullRequest).toHaveBeenCalled();
 	});
 
+	it("reuses a worktree made under the old folder name, with no hash, and adds none", async () => {
+		const old = "/r/.claude/worktrees/do-the-thing";
+		const io = fakeIo({
+			branchExists: true,
+			ahead: 1,
+			worktrees: `worktree /r\nbranch refs/heads/alpha\n\nworktree ${old}\nbranch refs/heads/${BRANCH}`,
+		});
+		const { report } = await run({ io });
+		expect(report.directory).toBe(old);
+		expect(io.calls.some((c) => c.includes("worktree add"))).toBe(false);
+	});
+
+	it("puts a hash after the slug, and gives two issues with the same title two folders", async () => {
+		const a = await run();
+		const issues = issuesFake({
+			get: vi.fn(async () => ({
+				key: "#13",
+				id: "2",
+				summary: "feat(cli): Do the thing",
+				status: "open",
+				statusCategory: "open",
+				assignee: null,
+				updated: "",
+				url: "https://x/13",
+			})),
+		});
+		const b = await run({ issue: "#13", issues });
+		expect(a.report.directory).toMatch(/^\/r\/\.claude\/worktrees\/do-the-thing-[0-9a-f]{6}$/);
+		expect(b.report.directory).toMatch(/^\/r\/\.claude\/worktrees\/do-the-thing-[0-9a-f]{6}$/);
+		expect(b.report.directory).not.toBe(a.report.directory);
+	});
+
 	it("reports an already open pull request and what the provider dropped", async () => {
 		const source = sourceFake({
 			createPullRequest: vi.fn(async () => ({
@@ -300,8 +334,8 @@ describe("runStartWork", () => {
 	it("adds a worktree for an existing branch that has none", async () => {
 		const io = fakeIo({ branchExists: true, ahead: 2 });
 		const { report } = await run({ io });
-		expect(io.calls).toContain(`/r: worktree add /r/.claude/worktrees/do-the-thing ${BRANCH}`);
-		expect(report.directory).toBe("/r/.claude/worktrees/do-the-thing");
+		expect(io.calls).toContain(`/r: worktree add ${WT} ${BRANCH}`);
+		expect(report.directory).toBe(WT);
 	});
 
 	it("stops at the first git failure, deletes nothing and says how to carry on", async () => {
@@ -500,9 +534,7 @@ describe("runStartWork mirrors the issue onto the pull request", () => {
 
 	it("names a bare number the way GitHub links it, in the commit and the pull request", async () => {
 		const { io, source } = await run({ issue: "12" });
-		expect(io.calls).toContain(
-			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12"
-		);
+		expect(io.calls).toContain(`${WT}: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12`);
 		expect(source.createPullRequest).toHaveBeenCalledWith(
 			expect.objectContaining({
 				body: expect.stringContaining("Issue: [#12](https://x/12) feat(cli): Do the thing"),
