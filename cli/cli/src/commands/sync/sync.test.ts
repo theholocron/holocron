@@ -1465,6 +1465,10 @@ describe("runSync", () => {
 			expect(readme).toContain("New description.");
 			expect(readme).not.toContain("Old description.");
 			expect(readme).toContain("## Usage");
+			// A blank line on each side, which is what Prettier leaves (#3086).
+			expect(readme).toContain(
+				"<!-- holocron:description -->\n\nNew description.\n\n<!-- /holocron:description -->"
+			);
 		});
 
 		it("marker block update is idempotent across multiple syncs", async () => {

@@ -851,7 +851,8 @@ async function updateReadmeDescription(repoRoot: string, description: string): P
 	const endIdx = lines.findIndex((l) => l.trim() === README_DESC_END);
 	if (startIdx !== -1) {
 		if (endIdx === -1 || endIdx <= startIdx) return false;
-		lines.splice(startIdx + 1, endIdx - startIdx - 1, description);
+		// A blank line on each side, as Prettier lays out a Markdown block after an HTML comment (#3086).
+		lines.splice(startIdx + 1, endIdx - startIdx - 1, "", description, "");
 		await writeFile(readmePath, lines.join("\n"), "utf8");
 		return true;
 	}
@@ -859,7 +860,7 @@ async function updateReadmeDescription(repoRoot: string, description: string): P
 	const h1Index = lines.findIndex((l) => /^# /.test(l));
 	if (h1Index === -1) return false;
 
-	lines.splice(h1Index + 1, 0, "", README_DESC_START, description, README_DESC_END);
+	lines.splice(h1Index + 1, 0, "", README_DESC_START, "", description, "", README_DESC_END);
 	await writeFile(readmePath, lines.join("\n"), "utf8");
 	return true;
 }
