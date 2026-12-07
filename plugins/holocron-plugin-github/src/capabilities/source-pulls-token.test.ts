@@ -1,3 +1,4 @@
+import { ProviderApiError } from "@theholocron/cli";
 import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
@@ -76,5 +77,51 @@ describe("GitHubSource and the pull requests token", () => {
 		await s.createPullRequest({ title: "t", head: "h", base: "alpha", projects: ["Roadmap"] });
 		await s.updatePullRequest(7, { projects: ["Roadmap"] });
 		expect(pulls.calls.filter((c) => c.url.endsWith("/graphql"))).toHaveLength(4);
+	});
+
+	describe("a 403 on a pull request write (#3082)", () => {
+		const DENIED = { status: 403, body: { message: "Resource not accessible by personal access token" } };
+
+		it("says the admin token answered when there is no pull requests token, and keeps the status and the body", async () => {
+			const admin = stubFetch([{ body: [] }, DENIED]);
+			const err = await source(admin.fetch, {})
+				.createPullRequest({ title: "t", head: "h", base: "alpha" })
+				.catch((e: unknown) => e);
+			expect(err).toBeInstanceOf(ProviderApiError);
+			expect((err as ProviderApiError).message).toMatch(/HOLOCRON_PULLS_TOKEN is not set/);
+			expect((err as ProviderApiError).message).toMatch(/HOLOCRON_ADMIN_TOKEN/);
+			expect((err as ProviderApiError).message).toMatch(/→ 403/);
+			expect((err as ProviderApiError).status).toBe(403);
+			expect(String((err as ProviderApiError).details)).toMatch(/Resource not accessible/);
+		});
+
+		it("says the pull requests token lacks the permission when it was the one used", async () => {
+			const pulls = stubFetch([DENIED]);
+			const err = await source(stubFetch([]).fetch, { pullsClient: client("pulls", pulls.fetch) })
+				.updatePullRequest(7, { title: "t" })
+				.catch((e: unknown) => e);
+			expect((err as ProviderApiError).message).toMatch(/HOLOCRON_PULLS_TOKEN does not carry Pull requests/);
+			expect((err as ProviderApiError).message).not.toMatch(/ADMIN/);
+		});
+
+		it("explains markReady and mergePullRequest the same way", async () => {
+			const markReady = await source(stubFetch([DENIED]).fetch, {})
+				.markReady(7)
+				.catch((e: unknown) => e);
+			expect((markReady as ProviderApiError).message).toMatch(/HOLOCRON_ADMIN_TOKEN/);
+			const merge = await source(stubFetch([DENIED]).fetch, {})
+				.mergePullRequest(7)
+				.catch((e: unknown) => e);
+			expect((merge as ProviderApiError).message).toMatch(/HOLOCRON_ADMIN_TOKEN/);
+		});
+
+		it("leaves any other failure as it was", async () => {
+			const admin = stubFetch([{ body: [] }, { status: 500, body: { message: "boom" } }]);
+			const err = await source(admin.fetch, {})
+				.createPullRequest({ title: "t", head: "h", base: "alpha" })
+				.catch((e: unknown) => e);
+			expect((err as ProviderApiError).status).toBe(500);
+			expect((err as ProviderApiError).message).not.toMatch(/HOLOCRON_PULLS_TOKEN/);
+		});
 	});
 });
