@@ -151,7 +151,9 @@ same pull request.
 adds the repository to the readers; it writes no secret and reads no value.
 
 - `repo.secrets.grant` (`RepoSecretGrant`: `{ org, keys }`, names only) lists the organization secrets a repo must read
-  although another repo's sync writes them. `templates/node/holocron.config.ts` declares the two above.
+  although another repo's sync writes them. `templates/node/holocron.config.ts` declares the two above. `validateSecretsGrant()` (`config/validate-secrets-grant/`, #3096) checks it at load: a list of `{ org, keys }` and
+  nothing else, `org` one organization's name and named once, `keys` a non-empty list of secret names (letters, digits,
+  `_`) with none given twice whatever the case; a bad entry is a `ConfigError` naming `repo.secrets.grant[i]`.
 - `Secrets.grantSecretAccess?(org, names)` returns, per name, `granted`, `already`, `not-selected` (visibility `all` or
   `private`: there is no list to join, nothing changes) or `missing`. The GitHub plugin lists the organization's secret
   names and visibility, reads the readers of a `selected` one, resolves this repository's id and calls the client's
