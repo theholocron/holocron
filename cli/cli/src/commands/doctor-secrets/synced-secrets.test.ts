@@ -29,6 +29,20 @@ describe("syncedSecrets", () => {
 		expect(JSON.stringify(got)).not.toMatch(/s3cr3t|hunter2/);
 	});
 
+	it("carries the declared readers of an organization entry, and whether it keeps the ones it has (#3093)", async () => {
+		const got = await syncedSecrets(
+			[
+				{ environment: "prd", keys: ["A"], scope: "org=o", repos: ["o/x", "y"], keepReaders: true },
+				{ environment: "prd", keys: ["B"], scope: "org=o", repos: ["z"] },
+			],
+			vaultWith()
+		);
+		expect(got.scopes).toEqual([
+			{ scope: { kind: "organization", name: "o" }, names: ["A"], repos: ["x", "y"], keepReaders: true },
+			{ scope: { kind: "organization", name: "o" }, names: ["B"], repos: ["z"] },
+		]);
+	});
+
 	it("fails an entry whose scope cannot be read, and goes on", async () => {
 		const got = await syncedSecrets(
 			[

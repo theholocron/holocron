@@ -1497,6 +1497,15 @@ describe("runSecretsSync — keepReaders keeps the repositories setup granted (#
 		]);
 	});
 
+	it("keeps only the declared readers when the secret lists none of its own", async () => {
+		const { written, run } = setup({ FERN: { visibility: "selected" } });
+		await run(true);
+		expect(readers(written)).toEqual([
+			[".github", "holocron"],
+			[".github", "holocron"],
+		]);
+	});
+
 	it("replaces the readers without keepReaders, as before", async () => {
 		const { written, run } = setup({
 			FERN: { visibility: "selected", repos: ["holocron", "node-template-proof"] },

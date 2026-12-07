@@ -70,6 +70,12 @@ async function run(opts: {
 	return { report, lines, listSecrets, listSecretAccess };
 }
 
+const byId = (rows: Array<{ id: string }>, id: string) =>
+	rows.find((r) => r.id === id) as never as {
+		status: string;
+		problems: string[];
+	};
+
 const readEnvironment = async () => ({ API_KEY: "v1", DB_URL: "v2" });
 
 describe("doctor secrets — repo.secrets.sync", () => {
@@ -108,6 +114,18 @@ describe("doctor secrets — repo.secrets.sync", () => {
 			["org-secret-shadowed", "ok"],
 		]);
 		expect(report.rows[2]!.detail).toBe("2 of 2 exist");
+	});
+
+	it("lets an entry with keepReaders hold readers beyond its list, for every key it names (#3093)", async () => {
+		const extra = { visibility: "selected", repos: ["holocron", "node-template-proof"] };
+		const { report } = await run({
+			sync: [{ environment: "prd", keys: ["A", "B"], scope: "org=acme", repos: ["holocron"], keepReaders: true }],
+			vault: null,
+			held: ["A", "B"],
+			repoHeld: [],
+			access: { A: extra, B: extra },
+		});
+		expect(byId(report.rows, "org-secret-access")).toMatchObject({ status: "ok", problems: [] });
 	});
 
 	it("skips an entry with the reason when there is no vault, but still checks the rest", async () => {
