@@ -1,3 +1,15 @@
+## [1.3.6](https://github.com/theholocron/holocron/compare/templates-v1.3.5...templates-v1.3.6) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** template-made repos have no credentials provider for new repo's children ([#3077](https://github.com/theholocron/holocron/issues/3077)) ([738457e](https://github.com/theholocron/holocron/commit/738457ef2d956d506fbfba43d5d2cf9840113b2b)), references [#3074](https://github.com/theholocron/holocron/issues/3074) [#3071](https://github.com/theholocron/holocron/issues/3071)
+
+### Chores
+
+* **templates:** 🔧 🧹 pin every template to this repo's pnpm and test the pin (Closes [#2989](https://github.com/theholocron/holocron/issues/2989)) ([#3067](https://github.com/theholocron/holocron/issues/3067)) ([2df0784](https://github.com/theholocron/holocron/commit/2df078483ba6f5d18494fc9be4aaf363de0c13b0))
+* **templates:** 🧹 the cli template adopts kyber ([#3069](https://github.com/theholocron/holocron/issues/3069)) ([599a2e7](https://github.com/theholocron/holocron/commit/599a2e78b2b3b6540acdbdfa35fdc8acb27fec0b)), closes [#2990](https://github.com/theholocron/holocron/issues/2990), references [#2990](https://github.com/theholocron/holocron/issues/2990)
+* **templates:** repoint the ~150 wiki links the templates still carry ([#3065](https://github.com/theholocron/holocron/issues/3065)) ([ec24384](https://github.com/theholocron/holocron/commit/ec2438478c9f419884af76fdfb92d3a8e385104d)), references [#2987](https://github.com/theholocron/holocron/issues/2987)
+
 ## [1.3.5](https://github.com/theholocron/holocron/compare/templates-v1.3.4...templates-v1.3.5) (2026-12-05)
 
 ### Bug Fixes
