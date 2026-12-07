@@ -1,3 +1,9 @@
+## [5.10.8](https://github.com/theholocron/holocron/compare/v5.10.7...v5.10.8) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** start work writes a first commit subject that commitlint accepts ([#3100](https://github.com/theholocron/holocron/issues/3100)) ([f82fde8](https://github.com/theholocron/holocron/commit/f82fde87a949945922a6f7b17de693aa0c741538)), closes [#3099](https://github.com/theholocron/holocron/issues/3099), references [#3099](https://github.com/theholocron/holocron/issues/3099)
+
 ## [5.10.7](https://github.com/theholocron/holocron/compare/v5.10.6...v5.10.7) (2026-12-07)
 
 ### Bug Fixes
