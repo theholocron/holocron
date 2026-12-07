@@ -1,3 +1,13 @@
+## [5.10.3](https://github.com/theholocron/holocron/compare/v5.10.2...v5.10.3) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** 🐛 list the 1password plugin in each template's knip ignoreDependencies ([#3088](https://github.com/theholocron/holocron/issues/3088)) ([54c1e2b](https://github.com/theholocron/holocron/commit/54c1e2b96a80508d46da08bdaa25e547d32b334e)), closes [#3087](https://github.com/theholocron/holocron/issues/3087)
+
+### CI
+
+* **security:** bump the advisory betterleaks pin to 2.0.0-rc.17 ([#3085](https://github.com/theholocron/holocron/issues/3085)) ([8e181c6](https://github.com/theholocron/holocron/commit/8e181c62beb098c8a9a7cd5660b4310003858c96)), references [#1573](https://github.com/theholocron/holocron/issues/1573)
+
 ## [5.10.2](https://github.com/theholocron/holocron/compare/v5.10.1...v5.10.2) (2026-12-07)
 
 ### Bug Fixes
