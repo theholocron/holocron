@@ -65,6 +65,7 @@ import { CANONICAL_LABELS, STALE_LABELS } from "./labels.js";
 import { previewConfigOf } from "./preview-config-of.js";
 import { BALANCED_REPO_SETTINGS } from "./repo-settings.js";
 import { formatStep, type RunSetupInput, runStep, type SetupReport, type SetupStepResult } from "./run-step/index.js";
+import { secretGrantsStep } from "./secret-grants-step/index.js";
 import { AGENT_SYMLINK_PATHS, installSkills } from "./skills/index.js";
 import { statusPagesStep } from "./status-pages-step/index.js";
 import { upsertProtectedBranches } from "./upsert-protected-branches/index.js";
@@ -852,6 +853,16 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 	if (issueTypeSteps.length > 0) {
 		print(style.step("issue types"));
 		for (const step of issueTypeSteps) {
+			steps.push(step);
+			print(formatStep(step));
+		}
+	}
+
+	// ── secrets: read the organization secrets another repository's sync writes (only when declared, #3093) ──
+	const grantSteps = await secretGrantsStep({ grants: config.repo?.secrets?.grant, loader, dryRun });
+	if (grantSteps.length > 0) {
+		print(style.step("secret access"));
+		for (const step of grantSteps) {
 			steps.push(step);
 			print(formatStep(step));
 		}

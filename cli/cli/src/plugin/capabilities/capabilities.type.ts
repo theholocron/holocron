@@ -979,6 +979,9 @@ export interface SecretAccess {
 	repos?: string[];
 }
 
+/** What {@link Secrets.grantSecretAccess} did for one organization secret. */
+export type SecretGrantOutcome = "granted" | "already" | "not-selected" | "missing";
+
 /** A destination for secrets (CI or platform secrets) that `holocron sync secrets` writes into. */
 export interface Secrets extends ProviderIdentity {
 	/** Identifies this provider as the `secrets` capability. */
@@ -998,6 +1001,14 @@ export interface Secrets extends ProviderIdentity {
 	 * secrets have no visibility leaves it out, and the sync and the doctor skip the comparison.
 	 */
 	listSecretAccess?(scope: SecretScope): Promise<Record<string, SecretAccess>>;
+
+	/**
+	 * Let this provider's own repository read each named organization secret, without reading or writing any value
+	 * (#3093). Idempotent. Per name: `granted` (added), `already` (it could read it), `not-selected` (the secret is
+	 * readable by every repository or every private one, so there is no list to join, nothing changed) or `missing`
+	 * (no such organization secret). Optional: a provider whose secrets have no readers leaves it out.
+	 */
+	grantSecretAccess?(org: string, names: readonly string[]): Promise<Record<string, SecretGrantOutcome>>;
 }
 
 // ───────────────────────────────────────────────────────────────────────

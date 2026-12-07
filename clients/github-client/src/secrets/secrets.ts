@@ -76,6 +76,16 @@ export function secrets(rest: RestClient) {
 				return { items: r.repositories, total: r.total_count };
 			}).then((all) => all.map((repo) => repo.name)),
 
+		/**
+		 * Let one more repository read an organization secret of visibility `selected`. Idempotent: GitHub answers 204
+		 * whether or not the repository was already a reader, and no value is read or written.
+		 */
+		addSelectedRepository: (org: string, name: string, repoId: number): Promise<void> =>
+			rest.request<void>(`/orgs/${org}/actions/secrets/${name}/repositories/${repoId}`, {
+				method: "PUT",
+				expectNoContent: true,
+			}),
+
 		getPublicKey: (repo: string, scope: SecretScope): Promise<GitHubPublicKey> =>
 			rest.request<GitHubPublicKey>(`${scopeBase(repo, scope)}/secrets/public-key`),
 
