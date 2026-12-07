@@ -66,7 +66,14 @@ import { accessNote } from "./access-note/index.js";
 import type { DeployFilter } from "./deploy-filter/index.js";
 import { githubNameProblem } from "./github-name/index.js";
 import { restorePem } from "./restore-pem/index.js";
-import type { RunSecretsSyncInput, SyncPrintLine, SyncReport, SyncRow, VariableRoute } from "./secrets-sync.type.js";
+import type {
+	RunSecretsSyncInput,
+	SecretRoute,
+	SyncPrintLine,
+	SyncReport,
+	SyncRow,
+	VariableRoute,
+} from "./secrets-sync.type.js";
 import { splitDeployKeys } from "./split-deploy-keys/index.js";
 
 /**
@@ -205,14 +212,17 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 					envVars,
 					dryRun,
 					async (value) => {
-						await secrets.setSecret(route.scope, key, value);
+						await secrets.setSecret(withKeptReaders(route, key, access), key, value);
 					},
 					nameCheck(secrets.providerName)
 				);
 				// Who can read an organization secret changes with the write: say how, by name, in the dry run too.
 				if (access && (row.status === "ok" || row.status === "dry-run")) {
 					row.message = accessNote(
-						{ visibility: "selected", repos: access.wanted },
+						{
+							visibility: "selected",
+							repos: readersWritten(route, access.wanted, access.current?.get(key.toUpperCase())),
+						},
 						access.current?.get(key.toUpperCase()),
 						access.current !== undefined
 					);
@@ -385,6 +395,30 @@ function reportFiltered(
 	}
 	if (filtered.length > 0)
 		print(style.dim(`    · not sent (${filtered.length}, outside ${allowed}): ${filtered.join(", ")}`));
+}
+
+/**
+ * The scope to write `key` to. With `keepReaders` (#3093) an organization secret keeps the repositories that read it
+ * now, so a repository `setup` added is not dropped by the write; if the current readers cannot be read, nothing is
+ * written, because GitHub would replace them. Every other route writes the scope as declared.
+ */
+function withKeptReaders(
+	route: SecretRoute,
+	key: string,
+	access: { wanted: string[]; current?: Map<string, SecretAccess> } | undefined
+): SecretScope {
+	const { scope } = route;
+	if (!route.keepReaders || scope.kind !== "organization" || !access) return scope;
+	if (!access.current) {
+		throw new Error("keepReaders: could not read who can read this secret now, so its readers were not replaced");
+	}
+	return { ...scope, repos: readersWritten(route, access.wanted, access.current?.get(key.toUpperCase())) };
+}
+
+/** The readers a write leaves: the declared ones, plus (with `keepReaders`) the selected ones it has now. */
+function readersWritten(route: SecretRoute, wanted: string[], current: SecretAccess | undefined): string[] {
+	if (!route.keepReaders || current?.visibility !== "selected") return wanted;
+	return [...new Set([...wanted, ...(current.repos ?? [])])];
 }
 
 /**

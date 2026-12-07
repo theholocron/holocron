@@ -27,6 +27,8 @@ export interface SyncReport {
 export interface SecretRoute {
 	scope: SecretScope;
 	keys?: string[];
+	/** Organization scope: add the declared readers to the current ones instead of replacing them (`keepReaders`, #3093). */
+	keepReaders?: boolean;
 }
 
 /** Where some vault keys land as Actions variables (from `repo.variables.sync`): one scope, and the keys that go there. */

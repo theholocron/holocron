@@ -36,7 +36,9 @@ export async function syncedSecrets(
 			continue;
 		}
 		// The readers an organization entry declares, as names, so the doctor can compare them with GitHub's.
-		const repos = entry.repos ? { repos: entry.repos.map(repoName) } : {};
+		const repos = entry.repos
+			? { repos: entry.repos.map(repoName), ...(entry.keepReaders ? { keepReaders: true } : {}) }
+			: {};
 		if (entry.keys) {
 			scopes.push({ scope, names: entry.keys, ...repos });
 			continue;

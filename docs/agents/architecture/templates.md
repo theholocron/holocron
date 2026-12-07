@@ -142,3 +142,29 @@ Every `templates/*/package.json` carries this repo's own root `packageManager` v
 never pins an older pnpm than the repo that makes it. `cli/cli/src/commands/templates/pnpm-pin.test.ts` fails when a
 template's pin differs from the root's. When the root pin moves (Dependabot or `corepack use`), move every template's in the
 same pull request.
+
+## A repo made from a template reads the organization's secrets (#3093)
+
+`new repo` makes a repository that is no reader of the organization secrets `publish-wiki` (`HOLOCRON_FERN_TOKEN`) and
+`deploy-docs` (`HOLOCRON_CLOUDFLARE_TOKEN`) use, because each names its readers (`selected`, spec
+`tech-org-secret-visibility`, #2062) when `sync secrets` writes it. The decision (option 1 of the issue) is that `setup`
+adds the repository to the readers; it writes no secret and reads no value.
+
+- `repo.secrets.grant` (`RepoSecretGrant`: `{ org, keys }`, names only) lists the organization secrets a repo must read
+  although another repo's sync writes them. `templates/node/holocron.config.ts` declares the two above.
+- `Secrets.grantSecretAccess?(org, names)` returns, per name, `granted`, `already`, `not-selected` (visibility `all` or
+  `private`: there is no list to join, nothing changes) or `missing`. The GitHub plugin lists the organization's secret
+  names and visibility, reads the readers of a `selected` one, resolves this repository's id and calls the client's
+  `addSelectedRepository()` (`PUT /orgs/{org}/actions/secrets/{name}/repositories/{id}`, idempotent).
+- `secretGrantsStep()` (`commands/setup/secret-grants-step/`) is `setup`'s `secret access` section: ok for `granted` and
+  `already`, skip (with the reason) for the rest or for a provider that cannot grant, `dry-run` rows on `--dry-run`, a
+  fail row with the provider's answer on a refusal. `new repo` runs `setup` after `sync`, so a new repo gets it there.
+- Token: an organization-secrets write (the "Secrets" organization permission, write; classic `admin:org`). The plugin
+  uses its organization client (`HOLOCRON_ORG_TOKEN`) for it.
+- Sync and doctor agree through `keepReaders` on a `repo.secrets.sync` entry (organization scope only; a `ConfigError`
+  elsewhere). With it, `sync secrets` writes the declared `repos` plus the repositories that read the secret now
+  (`withKeptReaders()` in `commands/secrets-sync/`, so a repository `setup` added is not dropped), and writes nothing
+  for a secret whose current readers it cannot read, since GitHub would replace them. `doctor secrets` does not report
+  an extra reader of such a secret (`OrgReaders.keepReaders`); a declared reader that is missing still fails. Without
+  the flag nothing changes. `.holocron/repo.ts` gives `HOLOCRON_FERN_TOKEN` and `HOLOCRON_CLOUDFLARE_TOKEN` an entry
+  each with `keepReaders: true` (the same declared readers as before); both commands stay idempotent.

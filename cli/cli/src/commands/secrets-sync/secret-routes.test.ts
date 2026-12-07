@@ -19,6 +19,18 @@ describe("secretRoutes", () => {
 		]);
 	});
 
+	it("carries keepReaders to its route", () => {
+		expect(
+			secretRoutes([{ environment: "CI", keys: ["A"], scope: "org=o", repos: ["o/x"], keepReaders: true }], "CI")
+		).toEqual([
+			{
+				scope: { kind: "organization", name: "o", visibility: "selected", repos: ["x"] },
+				keys: ["A"],
+				keepReaders: true,
+			},
+		]);
+	});
+
 	it("leaves keys out when the entry lists none, so every key the vault holds is used", () => {
 		expect(secretRoutes([{ environment: "CI", scope: "env=prod" }], "CI")).toEqual([
 			{ scope: { kind: "environment", name: "prod" } },

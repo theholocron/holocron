@@ -117,10 +117,13 @@ export async function ciRows(
 		}
 		// Who can read the organization secrets the sync fills, and a name that a repository secret overrides (#2062).
 		const readers = new Map<string, OrgReaders>();
-		for (const { scope, names, repos } of synced.scopes) {
+		for (const { scope, names, repos, keepReaders } of synced.scopes) {
 			if (scope.kind !== "organization" || !repos) continue;
 			const entry = readers.get(scope.name) ?? { org: scope.name, declared: new Map<string, string[]>() };
-			for (const name of names) entry.declared.set(name, [...new Set(repos)].sort());
+			for (const name of names) {
+				entry.declared.set(name, [...new Set(repos)].sort());
+				if (keepReaders) (entry.keepReaders ??= new Set()).add(name.toUpperCase());
+			}
 			readers.set(scope.name, entry);
 		}
 		// The notification secrets a layout fills are readable by its `readers` (#2131); a layout with none declares nothing.

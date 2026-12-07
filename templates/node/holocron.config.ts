@@ -34,6 +34,11 @@ export default defineConfig({
 			...preset.repo?.properties,
 			uses_external_packages: false,
 		},
+		// `publish-wiki` and `deploy-docs` read these organization secrets, whose reader lists name only the repositories
+		// that existed when `holocron sync secrets` wrote them: `holocron setup` adds this repository to the readers (#3093).
+		secrets: {
+			grant: [{ org: "theholocron", keys: ["HOLOCRON_FERN_TOKEN", "HOLOCRON_CLOUDFLARE_TOKEN"] }],
+		},
 	},
 	tasks: [
 		...preset.tasks,

@@ -228,6 +228,13 @@ export interface RepoSecrets {
 	 */
 	sync?: RepoSecretsSync[];
 	/**
+	 * Organization secrets this repository must be able to read, though another repository's `sync` writes them
+	 * (a repository made from a template reads the organization's `HOLOCRON_FERN_TOKEN`, #3093). `holocron setup` adds
+	 * this repository to each secret's readers (`Secrets.grantSecretAccess`), never changing a value and never making a
+	 * secret readable by more than the list it has; a secret that is not `selected` or does not exist is a skip row.
+	 */
+	grant?: RepoSecretGrant[];
+	/**
 	 * The names `holocron sync secrets` may send to a deployment (`--project-id`) or a Worker (`--worker`), per vault
 	 * environment. Required for such a sync: an environment with no entry sends nothing and the command stops with a
 	 * `ConfigError`. Names and prefixes only (spec `tech-deployment-key-allowlist`, #2061).
@@ -252,6 +259,14 @@ export interface RepoSecretsDeploy {
 	keys?: string[];
 	/** A name prefix to send, such as `SENTINEL_` or `COMLINK_`. Case-sensitive. */
 	prefix?: string;
+}
+
+/** Organization secrets this repository is to read, whose reader lists are kept elsewhere (#3093). */
+export interface RepoSecretGrant {
+	/** The organization that owns the secrets. */
+	org: string;
+	/** The secret names, as they are in the organization. Names only, never a value. */
+	keys: string[];
 }
 
 /** One vault environment that `holocron sync secrets` pushes into GitHub secrets, declared so the doctor can check them. */
@@ -281,6 +296,13 @@ export interface RepoSecretsSync {
 	 * `tech-org-secret-visibility`, #2062).
 	 */
 	repos?: string[];
+	/**
+	 * Organization scope only: keep the repositories that already read these secrets and are not in `repos`. The
+	 * sync adds the missing ones to the current readers instead of replacing the list, and `doctor secrets` does not
+	 * report an extra reader (a missing one still fails). For secrets a repository made from a template joins through
+	 * `repo.secrets.grant` (#3093), which this repo cannot list by name.
+	 */
+	keepReaders?: boolean;
 }
 
 /** The agent runtimes a repo can name in `agent`. */

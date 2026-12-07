@@ -121,4 +121,12 @@ describe("secrets", () => {
 		expect(calls[0]?.url).toContain("/orgs/theholocron/actions/secrets/A/repositories?per_page=100");
 		expect(result).toEqual(["holocron", ".github"]);
 	});
+
+	it("PUT adds a repository to a selected organization secret", async () => {
+		const { fetch, calls } = stubFetch([{ status: 204 }]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.secrets.addSelectedRepository("theholocron", "A", 42);
+		expect(calls[0]?.method).toBe("PUT");
+		expect(calls[0]?.url).toBe("https://api.github.com/orgs/theholocron/actions/secrets/A/repositories/42");
+	});
 });

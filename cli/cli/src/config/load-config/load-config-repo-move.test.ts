@@ -153,6 +153,17 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 				repos: ["theholocron/holocron"],
 			}
 		);
+		// And (#3093): the two secrets a repository made from a template reads are entries of their own with `keepReaders`,
+		// so `sync secrets` keeps the repositories `setup` added and `doctor secrets` expects them.
+		const [both, only] = sync.filter((entry) => entry.scope === "org=theholocron");
+		both!.keys = both!.keys!.filter((key) => key !== "HOLOCRON_FERN_TOKEN");
+		only!.keys = only!.keys!.filter((key) => key !== "HOLOCRON_CLOUDFLARE_TOKEN");
+		sync.splice(
+			sync.indexOf(both!) + 1,
+			0,
+			{ ...both!, keys: ["HOLOCRON_FERN_TOKEN"], keepReaders: true },
+			{ ...only!, keys: ["HOLOCRON_CLOUDFLARE_TOKEN"], keepReaders: true }
+		);
 		// And (#2210): the daily `check-tokens` workflow reads `HOLOCRON_USER_SYNC_TOKEN`, so the repository-scoped entry syncs it.
 		const repoEntry = sync.find((entry) => entry.scope === undefined)!;
 		repoEntry.keys = [...repoEntry.keys!, "HOLOCRON_USER_SYNC_TOKEN"].sort();

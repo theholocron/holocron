@@ -1453,3 +1453,74 @@ describe("runSecretsSync — the local and dev layers are never synced (#2104)",
 		}
 	});
 });
+
+describe("runSecretsSync — keepReaders keeps the repositories setup granted (#3093)", () => {
+	function setup(access: unknown, accessThrows = false) {
+		const written: Array<{ scope: SecretScope; name: string }> = [];
+		const loaded = loadedFrom({ name: "demo", providers: { vault: "1password", secrets: "github" } });
+		const secrets = {
+			providerName: "github",
+			setSecret: async (scope: SecretScope, name: string) => void written.push({ scope, name }),
+			listSecretAccess: async () => {
+				if (accessThrows) throw new Error("no scope");
+				return access;
+			},
+		};
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", {
+				vault: { providerName: "1password", readEnvironment: async () => ({ FERN: "1", NEW: "2" }) },
+			}),
+			"@theholocron/holocron-plugin-github": makePlugin("gh", { secrets }),
+		});
+		const run = (keepReaders: boolean) =>
+			runSecretsSync({
+				loaded,
+				loader,
+				context: { repoRoot: "/tmp/test", dryRun: false },
+				environmentId: "CI",
+				secretRoutes: [{ scope: ORG_SCOPE, keys: ["FERN", "NEW"], ...(keepReaders ? { keepReaders } : {}) }],
+				print: () => {},
+			});
+		return { written, run };
+	}
+	const readers = (w: Array<{ scope: SecretScope }>) =>
+		w.map((c) => (c.scope.kind === "organization" ? [...(c.scope.repos ?? [])].sort() : []));
+
+	it("writes the declared readers plus the ones the secret has now", async () => {
+		const { written, run } = setup({
+			FERN: { visibility: "selected", repos: ["holocron", "node-template-proof"] },
+		});
+		await run(true);
+		expect(readers(written)).toEqual([
+			[".github", "holocron", "node-template-proof"],
+			[".github", "holocron"],
+		]);
+	});
+
+	it("keeps only the declared readers when the secret lists none of its own", async () => {
+		const { written, run } = setup({ FERN: { visibility: "selected" } });
+		await run(true);
+		expect(readers(written)).toEqual([
+			[".github", "holocron"],
+			[".github", "holocron"],
+		]);
+	});
+
+	it("replaces the readers without keepReaders, as before", async () => {
+		const { written, run } = setup({
+			FERN: { visibility: "selected", repos: ["holocron", "node-template-proof"] },
+		});
+		await run(false);
+		expect(readers(written)).toEqual([
+			[".github", "holocron"],
+			[".github", "holocron"],
+		]);
+	});
+
+	it("writes nothing when the current readers cannot be read", async () => {
+		const { written, run } = setup(undefined, true);
+		const report = await run(true);
+		expect(written).toEqual([]);
+		expect(report.summary.fail).toBe(2);
+	});
+});

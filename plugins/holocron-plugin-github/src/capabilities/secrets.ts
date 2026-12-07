@@ -1,4 +1,4 @@
-import type { OrganizationSecretScope, SecretAccess, Secrets, SecretScope } from "@theholocron/cli";
+import type { OrganizationSecretScope, SecretAccess, SecretGrantOutcome, Secrets, SecretScope } from "@theholocron/cli";
 import type { GitHubClient, SecretScope as GHSecretScope } from "@theholocron/github-client";
 
 import { encryptSecret } from "../sodium.js";
@@ -66,6 +66,29 @@ export class GitHubSecrets implements Secrets {
 					: { visibility: info.visibility };
 		}
 		return found;
+	}
+
+	/**
+	 * Add this provider's repository to the readers of each named organization secret that has a `selected` list, so a
+	 * repository made after the secret was written can read it. Reads names and visibility only, never a value.
+	 */
+	async grantSecretAccess(org: string, names: readonly string[]): Promise<Record<string, SecretGrantOutcome>> {
+		const client = this.clientFor({ kind: "organization", name: org });
+		const info = new Map((await client.secrets.listOrgSecretInfo(org)).map((s) => [s.name.toUpperCase(), s]));
+		const repoName = this.opts.repo.slice(this.opts.repo.indexOf("/") + 1);
+		const outcome: Record<string, SecretGrantOutcome> = {};
+		for (const name of names) {
+			const found = info.get(name.toUpperCase());
+			if (!found) outcome[name] = "missing";
+			else if (found.visibility !== "selected") outcome[name] = "not-selected";
+			else if ((await client.secrets.listSelectedRepositories(org, found.name)).includes(repoName)) {
+				outcome[name] = "already";
+			} else {
+				await client.secrets.addSelectedRepository(org, found.name, await this.repoId(org, repoName));
+				outcome[name] = "granted";
+			}
+		}
+		return outcome;
 	}
 
 	/** The `visibility` (and repository ids) of an organization write. No `visibility` keeps the older default, `all`. */

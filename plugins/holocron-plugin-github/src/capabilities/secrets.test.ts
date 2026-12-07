@@ -271,3 +271,41 @@ describe("GitHubSecrets — token per scope", () => {
 		expect(stub.calls.map((c) => c.headers.authorization)).toEqual(["Bearer only-pat", "Bearer only-pat"]);
 	});
 });
+
+describe("GitHubSecrets — grantSecretAccess", () => {
+	const list = (secrets: Array<{ name: string; visibility: string }>) => ({
+		status: 200,
+		body: { total_count: secrets.length, secrets },
+	});
+
+	it("adds the repository to a selected secret it is not a reader of, and leaves the rest", async () => {
+		const { secrets, calls } = makeSecrets([
+			list([
+				{ name: "HOLOCRON_FERN_TOKEN", visibility: "selected" },
+				{ name: "HOLOCRON_CLOUDFLARE_TOKEN", visibility: "selected" },
+				{ name: "OPEN", visibility: "all" },
+			]),
+			{ status: 200, body: { total_count: 0, repositories: [] } },
+			{ status: 200, body: { id: 77, name: "holocron" } },
+			{ status: 204 },
+			{ status: 200, body: { total_count: 1, repositories: [{ name: "holocron" }] } },
+		]);
+		const out = await secrets.grantSecretAccess("theholocron", [
+			"HOLOCRON_FERN_TOKEN",
+			"OPEN",
+			"NOPE",
+			"HOLOCRON_CLOUDFLARE_TOKEN",
+		]);
+		expect(out).toEqual({
+			HOLOCRON_FERN_TOKEN: "granted",
+			OPEN: "not-selected",
+			NOPE: "missing",
+			HOLOCRON_CLOUDFLARE_TOKEN: "already",
+		});
+		expect(calls[2]?.url).toBe("https://api.github.com/repos/theholocron/holocron");
+		expect(calls[3]?.method).toBe("PUT");
+		expect(calls[3]?.url).toBe(
+			"https://api.github.com/orgs/theholocron/actions/secrets/HOLOCRON_FERN_TOKEN/repositories/77"
+		);
+	});
+});
