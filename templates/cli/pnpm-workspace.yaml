@@ -62,6 +62,7 @@ catalogs:
 
   holocron:
     "@theholocron/cli": ^5.4.0
+    "@theholocron/holocron-plugin-1password": ^5.4.0
     "@theholocron/holocron-plugin-cloudflare": ^5.4.0
     "@theholocron/holocron-plugin-codecov": ^5.4.0
     "@theholocron/holocron-plugin-fern": ^5.4.0

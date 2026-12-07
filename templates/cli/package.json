@@ -63,6 +63,7 @@
     "@theholocron/commitlint-config": "catalog:configs",
     "@theholocron/docs-theme": "catalog:",
     "@theholocron/eslint-config": "catalog:configs",
+    "@theholocron/holocron-plugin-1password": "catalog:holocron",
     "@theholocron/holocron-plugin-cloudflare": "catalog:holocron",
     "@theholocron/holocron-plugin-codecov": "catalog:holocron",
     "@theholocron/holocron-plugin-fern": "catalog:holocron",
