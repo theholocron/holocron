@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/turbo-client",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "A TypeScript client for Turborepo's Remote Cache API (served by Vercel)",
   "keywords": [
     "turbo",

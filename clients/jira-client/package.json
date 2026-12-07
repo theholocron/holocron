@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/jira-client",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "A TypeScript client for the Jira REST API",
   "keywords": [
     "jira",

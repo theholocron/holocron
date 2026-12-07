@@ -1,3 +1,9 @@
+## [2.4.3](https://github.com/theholocron/holocron/compare/clients-v2.4.2...clients-v2.4.3) (2026-12-07)
+
+### Bug Fixes
+
+* **npm-client:** 🐛 encode every slash of a package name, keeping the @ ([#3102](https://github.com/theholocron/holocron/issues/3102)) ([6f131ca](https://github.com/theholocron/holocron/commit/6f131caeb29e60f717613bfebd804b89681dee52))
+
 ## [2.4.2](https://github.com/theholocron/holocron/compare/clients-v2.4.1...clients-v2.4.2) (2026-12-07)
 
 ### Bug Fixes

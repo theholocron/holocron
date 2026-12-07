@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/clerk-client",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "A TypeScript client for the Clerk Backend API",
   "keywords": [
     "clerk",
