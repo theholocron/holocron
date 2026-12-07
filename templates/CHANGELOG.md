@@ -1,3 +1,9 @@
+## [1.3.10](https://github.com/theholocron/holocron/compare/templates-v1.3.9...templates-v1.3.10) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** 🐛 let a repo made from a template read the organization's secrets ([#3095](https://github.com/theholocron/holocron/issues/3095)) ([77dfd4f](https://github.com/theholocron/holocron/commit/77dfd4fd67e7769264d01b88cc54500fdb96c184)), closes [#3093](https://github.com/theholocron/holocron/issues/3093), references [#3093](https://github.com/theholocron/holocron/issues/3093)
+
 ## [1.3.9](https://github.com/theholocron/holocron/compare/templates-v1.3.8...templates-v1.3.9) (2026-12-07)
 
 ### Bug Fixes
