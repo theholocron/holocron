@@ -1,3 +1,9 @@
+## [5.9.5](https://github.com/theholocron/holocron/compare/v5.9.4...v5.9.5) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** lint:code and test:unit call themselves in a repo made from the node template ([#3076](https://github.com/theholocron/holocron/issues/3076)) ([f9275cd](https://github.com/theholocron/holocron/commit/f9275cd0d89ff5ff973ae4e307306f04a87e7503)), references [#3075](https://github.com/theholocron/holocron/issues/3075)
+
 ## [5.9.4](https://github.com/theholocron/holocron/compare/v5.9.3...v5.9.4) (2026-12-07)
 
 ### Bug Fixes
