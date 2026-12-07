@@ -148,10 +148,7 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 					dependencies?: Record<string, string>;
 					devDependencies?: Record<string, string>;
 				};
-				const declared = new Set([
-					...Object.keys(pkg.dependencies ?? {}),
-					...Object.keys(pkg.devDependencies ?? {}),
-				]);
+				const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
 				const missing = Object.values(providers)
 					.flatMap((provider) => (provider?.tuples ?? []).map((tuple) => tuple.packageName))
 					.filter((name) => !declared.has(name));
