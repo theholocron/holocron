@@ -153,6 +153,24 @@ describe("runDoctor", () => {
 		expect(report.rows.find((r) => r.capability === "source")).toMatchObject({ provider: "?", status: "ok" });
 	});
 
+	it("says why a credentials provider could not be read, and keeps a plain load failure's own message (#3063)", async () => {
+		const loaded = loadedFrom({ name: "demo", providers: {} });
+		const loader = {
+			load: async () => {},
+			loadFailures: () => [
+				{ key: "credentials", provider: "1password", error: new Error("account is not signed in") },
+				{ key: "coverage", provider: "codecov", error: new Error("no token") },
+			],
+			loadedKeys: () => [],
+			get: () => undefined,
+		} as unknown as PluginLoader;
+
+		const report = await runDoctor({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+
+		expect(report.rows.find((r) => r.capability === "credentials")?.message).toMatch(/`op` is not signed in/);
+		expect(report.rows.find((r) => r.capability === "coverage")?.message).toBe("no token");
+	});
+
 	it("skips dns and workers when the provider has no whoami implemented", async () => {
 		const loaded = loadedFrom({ name: "demo", providers: { dns: "cloudflare", workers: "cloudflare" } });
 		const loader = makeLoaderWith(loaded, {

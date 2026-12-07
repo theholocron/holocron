@@ -607,3 +607,61 @@ describe("runProvider — revoke", () => {
 		expect(text()).toContain("try: whoami, token, revoke");
 	});
 });
+
+describe("runProvider — a credentials provider that could not be read (#3063)", () => {
+	const rejected = vi.fn<ProviderAction>(async () => [
+		row({
+			id: "who",
+			title: "identity",
+			status: "fail",
+			detail: "the provider did not accept the token",
+			problems: ["GET /zones → 400"],
+		}),
+		row({ id: "later", title: "rotation", status: "fail", detail: "second failure" }),
+	]);
+	const loaderFailing = (failures: unknown[], action: ProviderAction = rejected) =>
+		({ ...loaderOf({ demo: { doctor: action } }), loadFailures: () => failures }) as unknown as PluginLoader;
+
+	it("says why the vault was not read on the first failing row, once", async () => {
+		const { promise, text } = run(
+			{
+				provider: "demo",
+				action: "doctor",
+				loader: loaderFailing([
+					{
+						key: "credentials",
+						provider: "1password",
+						error: new Error("multiple accounts found, set OP_ACCOUNT"),
+					},
+				]),
+			},
+			{ demo: { doctor: rejected } }
+		);
+		expect((await promise).status).toBe("fail");
+		expect(text()).toMatch(/GET \/zones → 400/);
+		expect(text()).toMatch(/1password: more than one 1Password account is signed in/);
+		expect(text().match(/more than one 1Password account/g)).toHaveLength(1);
+	});
+
+	it("adds nothing when no credentials provider failed, or when no row failed", async () => {
+		const quiet = run(
+			{ provider: "demo", action: "doctor", loader: loaderFailing([]) },
+			{ demo: { doctor: rejected } }
+		);
+		await quiet.promise;
+		expect(quiet.text()).not.toMatch(/keyring/);
+		const passing = run(
+			{
+				provider: "demo",
+				action: "doctor",
+				loader: loaderFailing(
+					[{ key: "credentials", provider: "1password", error: new Error("op exploded") }],
+					doctor
+				),
+			},
+			{ demo: { doctor } }
+		);
+		await passing.promise;
+		expect(passing.text()).not.toMatch(/keyring/);
+	});
+});

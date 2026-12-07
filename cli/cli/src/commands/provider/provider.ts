@@ -29,6 +29,7 @@ import {
 	type ProviderRow,
 	WorkspaceContextError,
 } from "../../plugin/index.js";
+import { credentialsFailureNote } from "../credentials-failure-hints/index.js";
 import { createScrubber } from "../probe/index.js";
 import { workspaceProviders } from "../workspace-providers/index.js";
 import type { ProviderActionName, ProviderReport, RunProviderInput } from "./provider.type.js";
@@ -246,11 +247,15 @@ export async function runProvider(input: RunProviderInput): Promise<ProviderRepo
 			},
 		];
 	}
-	rows = rows.map((row) => ({
+	// A `credentials` provider that could not be read was skipped and the lookup went on (the keyring answers), so a
+	// failing row may be judging a token that never came from the vault: say why the vault was not read (#3063).
+	const fallthrough = credentialsFailureNote(loader.loadFailures());
+	const firstFailing = fallthrough ? rows.findIndex((row) => row.status === "fail") : -1;
+	rows = rows.map((row, index) => ({
 		...row,
 		title: clean(row.title),
 		detail: clean(row.detail),
-		problems: row.problems.map(clean),
+		problems: [...row.problems, ...(index === firstFailing && fallthrough ? [fallthrough] : [])].map(clean),
 	}));
 
 	printCheckRows(rows, print);
