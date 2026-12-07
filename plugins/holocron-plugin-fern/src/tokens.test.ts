@@ -9,7 +9,8 @@ describe("the plugin's tokens export", () => {
 				envName: "HOLOCRON_FERN_TOKEN",
 				vendorEnvName: "FERN_TOKEN",
 				keyringKey: "fern",
-				expect: { layers: ["ci"] },
+				// CI only: a copy in any other layer fails `doctor tokens` (#2825).
+				expect: { layers: ["ci"], forbiddenLayers: ["local", "dev", "prod", "preview", "agent"] },
 			},
 		]);
 	});

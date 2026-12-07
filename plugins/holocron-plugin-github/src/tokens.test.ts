@@ -1,4 +1,4 @@
-import { tokenExpectations } from "@theholocron/cli";
+import { forbiddenTokenLayers, tokenExpectations } from "@theholocron/cli";
 import { describe, expect, it } from "vitest";
 
 import { EXPECTED } from "./probes/token/expectations.js";
@@ -30,6 +30,15 @@ describe("the github tokens declaration", () => {
 		const layers = (envName: string) => tokenExpectations(tokens, { envName }).map((e) => e.layer);
 		expect(layers("HOLOCRON_RELEASE_TOKEN")).toEqual(["ci"]);
 		expect(layers("HOLOCRON_ADMIN_TOKEN")).toEqual(["local", "dev", "ci"]);
+	});
+
+	it("forbids the release token outside ci and the pull requests token outside agent, and no other token anywhere", () => {
+		const forbidden = (envName: string) => forbiddenTokenLayers(tokens, { envName }).map((e) => e.layer);
+		expect(forbidden("HOLOCRON_RELEASE_TOKEN")).toEqual(["local", "dev", "prod", "preview", "agent"]);
+		expect(forbidden("HOLOCRON_PULLS_TOKEN")).toEqual(["local", "dev", "ci", "prod", "preview"]);
+		// The other tokens are deliberately held in more than one layer, so none of them forbids a layer.
+		const others = new Set(forbiddenTokenLayers(tokens).map((e) => e.envName));
+		expect([...others].sort()).toEqual(["HOLOCRON_PULLS_TOKEN", "HOLOCRON_RELEASE_TOKEN"]);
 	});
 
 	it("gives the agent layer the read, issues and pull requests tokens only, with none of the broad ones", () => {

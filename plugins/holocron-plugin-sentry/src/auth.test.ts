@@ -48,6 +48,13 @@ describe("the plugin's tokens export", () => {
 		]);
 	});
 
+	it("forbids the release token in every layer but ci, and the laptop tokens in none", () => {
+		const [general, comlink, release] = tokens;
+		expect(release!.expect!.forbiddenLayers).toEqual(["local", "dev", "prod", "preview", "agent"]);
+		expect(general!.expect!.forbiddenLayers).toBeUndefined();
+		expect(comlink!.expect!.forbiddenLayers).toBeUndefined();
+	});
+
 	it("declares a laptop's tokens as reads and CI's release token as reaching none of them, as the token docs say", () => {
 		const [general, comlink, release] = tokens;
 		expect(general!.expect!.permissions!.dev).toEqual({ org: "required", projects: "required" });

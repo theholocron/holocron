@@ -54,6 +54,8 @@ export const EXPECTED: Readonly<Record<string, TokenExpectation>> = {
 	// Held by the `agent` layer only (a person's `source` falls back to the admin token): open, change and read pull
 	// requests, with no administration, secrets, environments or workflow control.
 	HOLOCRON_PULLS_TOKEN: {
+		// Every other layer that reads an Environment: a copy in a person's own layers is a failure (#2825).
+		forbiddenLayers: ["local", "dev", "ci", "prod", "preview"],
 		permissions: {
 			agent: {
 				"pull-requests": "required",
@@ -73,6 +75,8 @@ export const EXPECTED: Readonly<Record<string, TokenExpectation>> = {
 		secrets: "absent",
 	}),
 	HOLOCRON_RELEASE_TOKEN: {
+		// CI only (the release workflow reads it from the org secret): a copy anywhere else is a failure (#2825).
+		forbiddenLayers: ["local", "dev", "prod", "preview", "agent"],
 		permissions: {
 			ci: {
 				contents: "required",
