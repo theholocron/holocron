@@ -135,26 +135,29 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			]);
 		});
 
-		it("depends on the plugin package of every provider its config names (#3080)", async () => {
-			if (!shape.packageJson) return;
-			const loaded = await loadConfig(copy);
-			const providers = loaded.resolved.providers as Record<
-				string,
-				{ tuples?: Array<{ packageName: string }> } | undefined
-			>;
-			const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8")) as {
-				dependencies?: Record<string, string>;
-				devDependencies?: Record<string, string>;
-			};
-			const declared = new Set([
-				...Object.keys(pkg.dependencies ?? {}),
-				...Object.keys(pkg.devDependencies ?? {}),
-			]);
-			const missing = Object.values(providers)
-				.flatMap((provider) => (provider?.tuples ?? []).map((tuple) => tuple.packageName))
-				.filter((name) => !declared.has(name));
-			expect(missing).toEqual([]);
-		});
+		// A template with no `package.json` (`base`) installs nothing, so it has no dependency to check.
+		it.runIf(shape.packageJson)(
+			"depends on the plugin package of every provider its config names (#3080)",
+			async () => {
+				const loaded = await loadConfig(copy);
+				const providers = loaded.resolved.providers as Record<
+					string,
+					{ tuples?: Array<{ packageName: string }> } | undefined
+				>;
+				const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8")) as {
+					dependencies?: Record<string, string>;
+					devDependencies?: Record<string, string>;
+				};
+				const declared = new Set([
+					...Object.keys(pkg.dependencies ?? {}),
+					...Object.keys(pkg.devDependencies ?? {}),
+				]);
+				const missing = Object.values(providers)
+					.flatMap((provider) => (provider?.tuples ?? []).map((tuple) => tuple.packageName))
+					.filter((name) => !declared.has(name));
+				expect(missing).toEqual([]);
+			}
+		);
 
 		it("uses the checks the system has: Sentinel's lint checks and the options of its type (#3012)", async () => {
 			const loaded = await loadConfig(copy);
