@@ -60,6 +60,7 @@ import {
 import { ensureLabels, syncLabels } from "./labels.js";
 import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
+import { explainPullRequestDenied } from "./pull-request-denied.js";
 import { readPullRequestState } from "./pull-request-state.js";
 import { createPullRequest, markReady, mergePullRequest, toPullRequest, updatePullRequest } from "./pull-requests.js";
 import { readRepoInfo, readSecurity, toRulesetDetail } from "./read-repo.js";
@@ -479,12 +480,25 @@ export class GitHubSource implements Source {
 		];
 	}
 
+	/** Runs a pull request write, and turns GitHub's bare 403 into one that names the token and the permission (#3082). */
+	private async pullWrite<T>(call: () => Promise<T>): Promise<T> {
+		try {
+			return await call();
+		} catch (err) {
+			throw explainPullRequestDenied(err, this.pullsClient !== undefined);
+		}
+	}
+
 	async createPullRequest(input: PullRequestInput, repo?: string): Promise<PullRequestResult> {
-		return createPullRequest(this.pullClient, repo ?? this.repo, input, this.orgClient ?? this.pullClient);
+		return this.pullWrite(() =>
+			createPullRequest(this.pullClient, repo ?? this.repo, input, this.orgClient ?? this.pullClient)
+		);
 	}
 
 	async updatePullRequest(number: number, patch: PullRequestPatch, repo?: string): Promise<PullRequestResult> {
-		return updatePullRequest(this.pullClient, repo ?? this.repo, number, patch, this.orgClient ?? this.pullClient);
+		return this.pullWrite(() =>
+			updatePullRequest(this.pullClient, repo ?? this.repo, number, patch, this.orgClient ?? this.pullClient)
+		);
 	}
 
 	async mergePullRequest(
@@ -492,11 +506,11 @@ export class GitHubSource implements Source {
 		options?: { method?: "merge" | "squash" | "rebase"; title?: string },
 		repo?: string
 	): Promise<{ merged: boolean; commit?: string; reason?: string }> {
-		return mergePullRequest(this.pullClient, repo ?? this.repo, number, options);
+		return this.pullWrite(() => mergePullRequest(this.pullClient, repo ?? this.repo, number, options));
 	}
 
 	async markReady(number: number, repo?: string): Promise<boolean> {
-		return markReady(this.pullClient, repo ?? this.repo, number);
+		return this.pullWrite(() => markReady(this.pullClient, repo ?? this.repo, number));
 	}
 
 	/** Makes the repository with the admin client (the token that creates repositories); a taken name is an error, never an overwrite. */

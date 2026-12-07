@@ -189,7 +189,9 @@ export function createPlugin(options: GitHubPluginOptions) {
 		const clientFor = (token: string) =>
 			createGitHubClient({ token, baseUrl: options.baseUrl, fetch: options.fetch });
 		const repoClient = clientFor((adminToken ?? pullsToken)!);
-		const pullsClient = clientFor((pullsToken ?? adminToken)!);
+		// Only a real pulls token makes a pulls client: with none the source uses the repository client, so it knows the
+		// pull request calls went out with the admin token and can say so when GitHub answers 403 (#3082).
+		const pullsClient = pullsToken ? clientFor(pullsToken) : undefined;
 		return source(
 			{ options, client: repoClient, repo: options.repo, repoRoot: options.repoRoot ?? process.cwd() },
 			makeOrgClient(),
