@@ -1,3 +1,9 @@
+## [5.10.0](https://github.com/theholocron/holocron/compare/v5.9.5...v5.10.0) (2026-12-07)
+
+### Features
+
+* **cli:** ✨ declare forbiddenLayers for the codecov, fern, github and sentry tokens ([#3079](https://github.com/theholocron/holocron/issues/3079)) ([97a7b1d](https://github.com/theholocron/holocron/commit/97a7b1d1b407358e8bc2e6e292833cc8be2f3db8)), closes [#3078](https://github.com/theholocron/holocron/issues/3078), references [#3078](https://github.com/theholocron/holocron/issues/3078)
+
 ## [5.9.5](https://github.com/theholocron/holocron/compare/v5.9.4...v5.9.5) (2026-12-07)
 
 ### Bug Fixes
