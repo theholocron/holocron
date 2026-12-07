@@ -1,3 +1,16 @@
+## [5.9.3](https://github.com/theholocron/holocron/compare/v5.9.2...v5.9.3) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** 🐛 new repo's sync and setup read the credentials of the repository it ran in ([#3072](https://github.com/theholocron/holocron/issues/3072)) ([1909331](https://github.com/theholocron/holocron/commit/19093319415cdafc4fb0c0d9b43d8b8c3ecf13e3)), closes [#3071](https://github.com/theholocron/holocron/issues/3071), references [#3071](https://github.com/theholocron/holocron/issues/3071)
+
+### Chores
+
+* **astromech:** remove the frozen-copy machinery now that .github has nothing left to stamp ([#3066](https://github.com/theholocron/holocron/issues/3066)) ([008ede7](https://github.com/theholocron/holocron/commit/008ede71d345acc8745021a244bd2b55944aeac3)), references [#3046](https://github.com/theholocron/holocron/issues/3046) [#1612](https://github.com/theholocron/holocron/issues/1612) [#2923](https://github.com/theholocron/holocron/issues/2923)
+* **cli:** 🔧 🧹 group the run menu by suite, not the old dotted namespaces ([#3068](https://github.com/theholocron/holocron/issues/3068)) ([f3f51e6](https://github.com/theholocron/holocron/commit/f3f51e6b606ab978b6ca41d7a538fbae1822635c)), references [#3047](https://github.com/theholocron/holocron/issues/3047) [#1612](https://github.com/theholocron/holocron/issues/1612)
+* **templates:** 🔧 🧹 pin every template to this repo's pnpm and test the pin (Closes [#2989](https://github.com/theholocron/holocron/issues/2989)) ([#3067](https://github.com/theholocron/holocron/issues/3067)) ([2df0784](https://github.com/theholocron/holocron/commit/2df078483ba6f5d18494fc9be4aaf363de0c13b0))
+* **templates:** repoint the ~150 wiki links the templates still carry ([#3065](https://github.com/theholocron/holocron/issues/3065)) ([ec24384](https://github.com/theholocron/holocron/commit/ec2438478c9f419884af76fdfb92d3a8e385104d)), references [#2987](https://github.com/theholocron/holocron/issues/2987)
+
 ## [5.9.2](https://github.com/theholocron/holocron/compare/v5.9.1...v5.9.2) (2026-12-06)
 
 ### Bug Fixes
