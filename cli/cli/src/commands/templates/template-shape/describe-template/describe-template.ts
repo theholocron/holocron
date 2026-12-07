@@ -270,7 +270,7 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 					JSON.parse(readFileSync(file, "utf8")) as Record<string, Record<string, string> | undefined>;
 				const pkg = read(join(template, "package.json"));
 				const declared = { ...pkg.dependencies, ...pkg.devDependencies };
-				const peers = Object.keys(read(ASTRO_CONFIG).peerDependencies ?? {});
+				const peers = Object.keys(read(ASTRO_CONFIG).peerDependencies as Record<string, string>);
 				const workspace = readFileSync(join(template, "pnpm-workspace.yaml"), "utf8");
 				expect(peers.length).toBeGreaterThan(0);
 				// pnpm does not hoist a peer to the root, so a missing one fails to resolve in the docs build.
