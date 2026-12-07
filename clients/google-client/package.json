@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/google-client",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "A TypeScript client for Google Workspace APIs (Docs, Sheets)",
   "keywords": [
     "google",

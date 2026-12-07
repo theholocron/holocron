@@ -1,3 +1,9 @@
+## [2.4.2](https://github.com/theholocron/holocron/compare/clients-v2.4.1...clients-v2.4.2) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** 🐛 let a repo made from a template read the organization's secrets ([#3095](https://github.com/theholocron/holocron/issues/3095)) ([77dfd4f](https://github.com/theholocron/holocron/commit/77dfd4fd67e7769264d01b88cc54500fdb96c184)), closes [#3093](https://github.com/theholocron/holocron/issues/3093), references [#3093](https://github.com/theholocron/holocron/issues/3093)
+
 ## [2.4.1](https://github.com/theholocron/holocron/compare/clients-v2.4.0...clients-v2.4.1) (2026-12-06)
 
 ### Bug Fixes
