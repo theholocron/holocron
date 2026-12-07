@@ -52,11 +52,22 @@ export function generateReadme(config: RepoTemplateConfig): ReadmeSections {
 	};
 }
 
+/** A Markdown table with every column padded to its widest cell, the way Prettier lays one out (#3086). */
+function table(header: string[], rows: string[][]): string {
+	const widths = header.map((cell, i) => Math.max(3, [...cell].length, ...rows.map((row) => [...row[i]].length)));
+	const line = (cells: string[]): string =>
+		`| ${cells.map((cell, i) => cell + " ".repeat(widths[i] - [...cell].length)).join(" | ")} |`;
+	const rule = `| ${widths.map((w) => "-".repeat(w)).join(" | ")} |`;
+	return [line(header), rule, ...rows.map(line)].join("\n");
+}
+
 function generatePackages(packages: PackagesRegistry): string {
-	const rows = Object.values(packages)
-		.map((entry) => `| \`${entry.package}\` | [Docs](${entry.docsUrl}) | [npm](${entry.npmUrl}) |`)
-		.join("\n");
-	return `| Package | Docs | npm |\n|---|---|---|\n${rows}`;
+	const rows = Object.values(packages).map((entry) => [
+		`\`${entry.package}\``,
+		`[Docs](${entry.docsUrl})`,
+		`[npm](${entry.npmUrl})`,
+	]);
+	return table(["Package", "Docs", "npm"], rows);
 }
 
 function generateInstallation(packageName: string): string {
@@ -66,8 +77,8 @@ function generateInstallation(packageName: string): string {
 function generateDevelopment(scripts: Record<string, string>): string {
 	const rows = scriptOrder()
 		.filter((name) => name in scripts)
-		.map((name) => `| \`${pnpmCommand(name)}\` | \`${scripts[name]}\` | ${holocronEquivalent(name)} |`);
-	return `| Script | Command | Same as |\n|---|---|---|\n${rows.join("\n")}`;
+		.map((name) => [`\`${pnpmCommand(name)}\``, `\`${scripts[name]}\``, holocronEquivalent(name)]);
+	return table(["Script", "Command", "Same as"], rows);
 }
 
 function generateReleases(homepage: string): string {

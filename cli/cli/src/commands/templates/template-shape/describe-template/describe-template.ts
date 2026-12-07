@@ -135,6 +135,13 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			]);
 		});
 
+		// pnpm writes `pnpm-lock.yaml` with single quotes, so a repo that formats it fails its own `format` check (#3086).
+		it.runIf(shape.packageJson)("ignores the lockfile and the changelog in prettier (#3086)", () => {
+			const ignored = readFileSync(join(template, ".prettierignore"), "utf8").split("\n");
+			expect(ignored).toContain("pnpm-lock.yaml");
+			expect(ignored).toContain("CHANGELOG.md");
+		});
+
 		// A template with no `package.json` (`base`) installs nothing, so it has no dependency to check.
 		it.runIf(shape.packageJson)(
 			"depends on the plugin package of every provider its config names (#3080)",

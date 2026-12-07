@@ -26,7 +26,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { DEFAULT_ORG } from "@theholocron/astromech";
+import { DEFAULT_ORG, formatJson } from "@theholocron/astromech";
 import { createEnvLookup, PREFIX } from "@theholocron/env-utils/lookup";
 import { walkFilesSync } from "@theholocron/fs-utils";
 import { stringifyJson } from "@theholocron/json-utils";
@@ -248,7 +248,7 @@ function patchFiles(
 			// real prose rather than a bare <description> placeholder.
 			content = content.replace(
 				/(<!-- holocron:description -->)[\s\S]*?(<!-- \/holocron:description -->)/g,
-				`$1\n${description}\n$2`
+				`$1\n\n${description}\n\n$2`
 			);
 		}
 		if (homepage !== undefined) {
@@ -505,7 +505,8 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		const tsconfig = JSON.parse(rawTsconfig) as Record<string, unknown>;
 		if (typeof tsconfig["display"] === "string") {
 			tsconfig["display"] = displayName;
-			writeFn(rootTsconfigPath, stringifyJson(tsconfig, { like: rawTsconfig }));
+			// Laid out the way Prettier does, so the new repo's own `format` check passes (#3086).
+			writeFn(rootTsconfigPath, formatJson(tsconfig));
 			print(`  ✓ tsconfig.json (display)`);
 		}
 	} catch {

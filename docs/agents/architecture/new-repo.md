@@ -94,3 +94,11 @@ and the `variants.unshift(...scopeVariants(...))` call. `templates/rename-templa
 `templates/*` folder and fails on any remaining package name or `<type>-template`.
 
 **The rename is one pass** (#3050). `holocron new repo` renames the template's slug in `patchFiles()` (`commands/new/new.ts`) through `replaceVariants()` (`commands/replace-variants/`): every variant (the org/slug pair, the slug, and its snake, upper, Pascal, camel and title casings) is one regex of the escaped search strings, longest first, and a callback looks each match up, so text a replacement wrote is never searched again. A name that contains the template's slug (`node-template-proof-1`) therefore leaves one copy of the name in every file. The old code ran one `split().join()` per variant and grew such a name (`...-proof-1-proof-1-proof-1`). A name with no overlap renders as before.
+
+**A new repo passes its own `format` check** (#3086, from the proof of #2935). Every template with a `package.json` keeps a
+`.prettierignore` that lists `pnpm-lock.yaml` (pnpm writes it with single quotes) and `CHANGELOG.md`, and
+`describeTemplate()` fails one that lacks it; it is a template file and not a generated one, because this repository's
+own `.prettierignore` has more entries than a generated file would. What `new repo` and `sync` write is laid out the way
+Prettier lays it out: the root `tsconfig.json` goes through `formatJson()` (a short array stays on one line), the
+`<!-- holocron:description -->` block has a blank line on each side (`new repo` and `sync`'s `description` step), and the
+README's tables (`generateReadme()`) are padded to the widest cell.

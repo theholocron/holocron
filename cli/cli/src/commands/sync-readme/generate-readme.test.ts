@@ -29,6 +29,20 @@ const mockPackages: RepoTemplateConfig["packages"] = {
 	},
 };
 
+/** The trimmed cells of line `index` of a Markdown table. */
+function cellsOf(table: string, index: number): string[] {
+	return (table.split("\n")[index] ?? "")
+		.split("|")
+		.slice(1, -1)
+		.map((cell) => cell.trim());
+}
+
+/** The trimmed cells of the row whose first cell is `first`. */
+function rowCells(table: string, first: string): string[] {
+	const index = table.split("\n").findIndex((line) => cellsOf(line, 0)[0] === first);
+	return cellsOf(table, index);
+}
+
 describe("generateReadme", () => {
 	it("always returns description, development, and releases", () => {
 		const sections = generateReadme(baseConfig);
@@ -75,7 +89,7 @@ describe("generateReadme", () => {
 	describe("packages section", () => {
 		it("renders a table header", () => {
 			const { packages } = generateReadme({ ...baseConfig, packages: mockPackages });
-			expect(packages).toContain("| Package | Docs | npm |");
+			expect(cellsOf(packages ?? "", 0)).toEqual(["Package", "Docs", "npm"]);
 		});
 
 		it("renders a row for each entry", () => {
@@ -111,9 +125,18 @@ describe("generateReadme", () => {
 	});
 
 	describe("development section", () => {
+		it("pads every column to its widest cell, the way Prettier does (#3086)", () => {
+			const { development, packages } = generateReadme({ ...baseConfig, packages: mockPackages });
+			for (const text of [development, packages ?? ""]) {
+				const lines = text.split("\n");
+				expect(new Set(lines.map((line) => [...line].length)).size).toBe(1);
+				expect(lines[1]).toMatch(/^\| -+ \| -+ \| -+ \|$/);
+			}
+		});
+
 		it("renders a table header", () => {
 			const { development } = generateReadme(baseConfig);
-			expect(development).toContain("| Script | Command | Same as |");
+			expect(cellsOf(development, 0)).toEqual(["Script", "Command", "Same as"]);
 		});
 
 		it("includes allowed scripts", () => {
@@ -150,9 +173,17 @@ describe("generateReadme", () => {
 			].map((s) => development.indexOf(s));
 			expect(order).toEqual([...order].sort((a, b) => a - b));
 			expect(order).not.toContain(-1);
-			expect(development).toContain("| `pnpm test:unit` | `vitest run --coverage` | `holocron run test unit` |");
-			expect(development).toContain("| `pnpm test` | `turbo run test` | `holocron run test` |");
-			expect(development).toContain("| `pnpm dev` | `astro dev` | — |");
+			expect(rowCells(development, "`pnpm test:unit`")).toEqual([
+				"`pnpm test:unit`",
+				"`vitest run --coverage`",
+				"`holocron run test unit`",
+			]);
+			expect(rowCells(development, "`pnpm test`")).toEqual([
+				"`pnpm test`",
+				"`turbo run test`",
+				"`holocron run test`",
+			]);
+			expect(rowCells(development, "`pnpm dev`")).toEqual(["`pnpm dev`", "`astro dev`", "—"]);
 		});
 
 		it("prints `pnpm run` for a script pnpm has a command of its own for", () => {
@@ -160,10 +191,16 @@ describe("generateReadme", () => {
 				...baseConfig,
 				scripts: { deploy: "wrangler deploy", "deploy:preview": "wrangler versions upload" },
 			});
-			expect(development).toContain("| `pnpm run deploy` | `wrangler deploy` | `holocron run deploy` |");
-			expect(development).toContain(
-				"| `pnpm deploy:preview` | `wrangler versions upload` | `holocron run deploy-preview` |"
-			);
+			expect(rowCells(development, "`pnpm run deploy`")).toEqual([
+				"`pnpm run deploy`",
+				"`wrangler deploy`",
+				"`holocron run deploy`",
+			]);
+			expect(rowCells(development, "`pnpm deploy:preview`")).toEqual([
+				"`pnpm deploy:preview`",
+				"`wrangler versions upload`",
+				"`holocron run deploy-preview`",
+			]);
 		});
 
 		it("renders scripts in canonical order regardless of input order", () => {

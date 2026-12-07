@@ -919,6 +919,20 @@ describe("runNew — tsconfig.json display update", () => {
 		expect(tsconfig.display).toBe("My Tool");
 	});
 
+	it("writes the file the way Prettier lays it out: a short array stays on one line (#3086)", async () => {
+		const { exec } = makeExec();
+		const { readFile, writeFile, walkFiles, written } = makeFs({
+			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
+			"/workspace/my-tool/tsconfig.json": { content: '{"display": "CLI Template", "include": ["src/**/*.ts"]}' },
+		});
+
+		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
+
+		expect(written["/workspace/my-tool/tsconfig.json"]).toBe(
+			'{\n  "display": "My Tool",\n  "include": ["src/**/*.ts"]\n}\n'
+		);
+	});
+
 	it("overwrites any existing display value — no placeholder required in templates", async () => {
 		const { exec } = makeExec();
 		const { readFile, writeFile, walkFiles, written } = makeFs({
@@ -992,6 +1006,10 @@ describe("runNew — description block replacement", () => {
 
 		expect(written["/workspace/my-tool/README.md"]).toContain("A fast CLI tool for X");
 		expect(written["/workspace/my-tool/README.md"]).not.toContain("Old template description");
+		// A blank line on each side, which is what Prettier leaves (#3086).
+		expect(written["/workspace/my-tool/README.md"]).toContain(
+			"<!-- holocron:description -->\n\nA fast CLI tool for X\n\n<!-- /holocron:description -->"
+		);
 		expect(written["/workspace/my-tool/README.md"]).toContain("<!-- holocron:description -->");
 		expect(written["/workspace/my-tool/README.md"]).toContain("<!-- /holocron:description -->");
 	});
