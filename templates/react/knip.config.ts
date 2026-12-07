@@ -33,6 +33,7 @@ const config: KnipConfig = {
 		"@theholocron/holocron-plugin-codecov",
 		"@theholocron/holocron-plugin-fern",
 		"@theholocron/holocron-plugin-github",
+		"@theholocron/holocron-plugin-1password",
 		// skills referenced as strings in holocron.config.ts
 		"@theholocron/skills",
 		// config packages loaded via config file resolution — not static imports

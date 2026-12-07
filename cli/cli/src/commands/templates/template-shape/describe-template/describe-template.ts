@@ -156,6 +156,24 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			}
 		);
 
+		// A plugin is loaded by name at runtime, so Knip sees no import of it and `lint:unused` fails on a repo made
+		// from the template unless its knip config lists the package in `ignoreDependencies`.
+		it.runIf(shape.packageJson && existsSync(join(template, "knip.config.ts")))(
+			"lists the plugin package of every provider its config names in knip's ignoreDependencies (#3087)",
+			async () => {
+				const loaded = await loadConfig(copy);
+				const providers = loaded.resolved.providers as Record<
+					string,
+					{ tuples?: Array<{ packageName: string }> } | undefined
+				>;
+				const knip = readFileSync(join(template, "knip.config.ts"), "utf8");
+				const missing = Object.values(providers)
+					.flatMap((provider) => (provider?.tuples ?? []).map((tuple) => tuple.packageName))
+					.filter((name) => !knip.includes(`"${name}"`));
+				expect(missing).toEqual([]);
+			}
+		);
+
 		it("uses the checks the system has: Sentinel's lint checks and the options of its type (#3012)", async () => {
 			const loaded = await loadConfig(copy);
 			const tasks = (loaded.resolved.tasks as Array<string | TaskShape>).map((task) =>
