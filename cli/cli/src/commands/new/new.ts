@@ -34,7 +34,6 @@ import { resolveValue } from "@theholocron/kyber/secrets";
 import { describeError } from "@theholocron/kyber/ui";
 import { errorMessage } from "@theholocron/misc-utils";
 
-import { repoSlug } from "../../credentials-environments/index.js";
 import { getLogger } from "../../observability/logger/index.js";
 import { collectPackageNames, resolveScope, scopeVariants } from "../rename-scope/index.js";
 import { replaceVariants } from "../replace-variants/index.js";
@@ -320,14 +319,14 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	// The admin token comes first, before anything is created, on a dry run too: a repository made without it has
 	// no workflows, because `sync` cannot run (#3052). `--token`, then the environment, `.env` and the credentials
 	// providers, then the keyring.
-	let slug: string | undefined;
-	if (input.token === undefined) {
-		// Nothing else loads the `credentials` providers for this command, so a token held in 1Password is read here (#3061).
-		({ slug } = await (input.loadCredentials ?? loadCredentials)({ dir: input.configDir ?? cwd, org: input.org }));
-	} else {
-		// A token passed on the command line still leaves the children needing the Environments of this repository (#3071).
-		slug = await (input.repoSlug ?? repoSlug)(input.configDir ?? cwd).catch(() => undefined);
-	}
+	// The `credentials` providers are loaded whether or not `--token` was passed: the org and deploy tokens for the
+	// children are looked up the same way, and a token held in 1Password is read here (#3061). The same call names the
+	// repository whose Environments the children read (#3071).
+	const { slug } = await (input.loadCredentials ?? loadCredentials)({
+		dir: input.configDir ?? cwd,
+		org: input.org,
+		repoSlug: input.repoSlug,
+	});
 	const adminToken =
 		input.token ?? resolveValue(["ADMIN_TOKEN"], undefined, { prefix: PREFIX }) ?? keychainLookup("github.admin");
 	if (!adminToken) throw new NewError(missingAdminToken(slug));

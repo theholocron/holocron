@@ -15,6 +15,18 @@ vi.mock("node:fs", async (importOriginal) => {
 	return { ...actual, existsSync: vi.fn(() => false), mkdirSync: vi.fn(), writeFileSync: vi.fn() };
 });
 
+const gitRemote = vi.hoisted(() => ({
+	override: undefined as undefined | (() => Promise<{ slug: string } | undefined>),
+}));
+vi.mock("@theholocron/git-utils", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("@theholocron/git-utils")>();
+	return {
+		...actual,
+		readGitRemote: (...args: Parameters<typeof actual.readGitRemote>) =>
+			gitRemote.override ? gitRemote.override() : actual.readGitRemote(...args),
+	};
+});
+
 import { clearCredentials, setCredentials } from "@theholocron/kyber/secrets";
 import { fakeLogger } from "@theholocron/observability/testing";
 
@@ -1084,28 +1096,34 @@ function keychainResult(token: string | null): SpawnResult {
 }
 
 describe("runNew — the children read the credentials of the repository it ran in (#3071)", () => {
-	const children = (calls: Array<{ args: string[]; env?: Record<string, string> }>) =>
-		calls.filter((c) => c.args.includes("setup") || c.args.includes("sync"));
+	/** The one `sync` and the one `setup` the run starts: a missing or doubled child fails here, not by passing unseen. */
+	const children = (calls: Array<{ args: string[]; env?: Record<string, string> }>) => {
+		const sync = calls.filter((c) => c.args.includes("sync"));
+		const setup = calls.filter((c) => c.args.includes("setup"));
+		expect(sync).toHaveLength(1);
+		expect(setup).toHaveLength(1);
+		return [sync[0], setup[0]];
+	};
 	const fs = () =>
 		makeFs({
 			"/workspace/my-tool/package.json": { content: JSON.stringify({ name: "@theholocron/cli-template" }) },
 		});
+	afterEach(() => {
+		gitRemote.override = undefined;
+	});
 
 	it("names that repository to sync and setup, since the new one has no Environments yet", async () => {
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = fs();
 		await runNew({ ...BASE, exec, readFile, writeFile, walkFiles, print: () => {} });
-		expect(children(calls)).toHaveLength(2);
 		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/parent");
 	});
 
-	it("takes the name from the credentials load when no token was passed", async () => {
-		vi.stubEnv("HOLOCRON_ADMIN_TOKEN", "ghp_from_env");
+	it("takes the name from the credentials load", async () => {
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = fs();
 		await runNew({
 			...BASE,
-			token: undefined,
 			loadCredentials: async () => ({ slug: "acme/from-load" }),
 			exec,
 			readFile,
@@ -1113,6 +1131,24 @@ describe("runNew — the children read the credentials of the repository it ran 
 			walkFiles,
 			print: () => {},
 		});
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-load");
+	});
+
+	it("loads the credentials providers when --token was passed too", async () => {
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		const load = vi.fn(async () => ({ slug: "acme/from-load" }));
+		await runNew({
+			...BASE,
+			token: "ghp_passed",
+			loadCredentials: load,
+			exec,
+			readFile,
+			writeFile,
+			walkFiles,
+			print: () => {},
+		});
+		expect(load).toHaveBeenCalledTimes(1);
 		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-load");
 	});
 
@@ -1133,19 +1169,19 @@ describe("runNew — the children read the credentials of the repository it ran 
 		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
 	});
 
-	it("reads the remote of that folder itself when no reader is injected, and names nothing from a folder with none", async () => {
+	it("reads the origin remote of that folder itself when no reader is injected", async () => {
+		gitRemote.override = async () => ({ slug: "acme/from-git" });
 		const { exec, calls } = makeExec();
 		const { readFile, writeFile, walkFiles } = fs();
-		await runNew({
-			...BASE,
-			repoSlug: undefined,
-			configDir: "/definitely/not/a/folder",
-			exec,
-			readFile,
-			writeFile,
-			walkFiles,
-			print: () => {},
-		});
+		await runNew({ ...BASE, repoSlug: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
+		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBe("acme/from-git");
+	});
+
+	it("names nothing from a folder with no origin remote", async () => {
+		gitRemote.override = async () => undefined;
+		const { exec, calls } = makeExec();
+		const { readFile, writeFile, walkFiles } = fs();
+		await runNew({ ...BASE, repoSlug: undefined, exec, readFile, writeFile, walkFiles, print: () => {} });
 		for (const child of children(calls)) expect(child.env?.["HOLOCRON_CREDENTIALS_REPO"]).toBeUndefined();
 	});
 
@@ -1457,10 +1493,11 @@ describe("runNew — no admin token", () => {
 		expect(seen).toEqual(["/workspace"]);
 	});
 
-	it("does not read them when a token is passed", async () => {
+	it("reads them when a token is passed too, since the children's org and deploy tokens come from them (#3071)", async () => {
 		const loadCredentials = vi.fn(async () => ({}));
-		await runNew({ ...BASE, token: "ghp_flag", loadCredentials, dryRun: true, print: () => {} });
-		expect(loadCredentials).not.toHaveBeenCalled();
+		const report = await runNew({ ...BASE, token: "ghp_flag", loadCredentials, dryRun: true, print: () => {} });
+		expect(loadCredentials).toHaveBeenCalledTimes(1);
+		expect(report.status).not.toBe("fail");
 	});
 
 	it("loads them itself when none is injected, and a folder with no config is not an error", async () => {

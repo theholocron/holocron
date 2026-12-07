@@ -18,13 +18,14 @@ export async function resolveEnvironments(
 ): Promise<EnvironmentCandidate[]> {
 	if (explicit !== undefined) return [{ name: explicit, optional: false }];
 	if (!derivesEnvironment(provider)) return [];
-	const layer = detectEnvironment(input.env);
-	if (layer === "test") return [];
 	// `new repo` starts `sync` and `setup` in a repository that has no Environments yet and names the one it was run from
-	// (`HOLOCRON_CREDENTIALS_REPO`, #3071), so the child reads the tokens the parent does.
+	// (`HOLOCRON_CREDENTIALS_REPO`, #3071), so the child reads the tokens the parent does. A malformed value is refused
+	// in every layer, the `test` one included.
 	const named = holocronEnv(input.env).get("CREDENTIALS_REPO");
 	if (named !== undefined && !/^[^/\s]+\/[^/\s]+$/.test(named)) {
 		throw new ConfigError(`HOLOCRON_CREDENTIALS_REPO must be <owner>/<repo>, not "${named}"`);
 	}
+	const layer = detectEnvironment(input.env);
+	if (layer === "test") return [];
 	return environmentLayers(named ?? (await repoSlug(input.repoRoot, input.gitExec)), layer);
 }

@@ -1,3 +1,4 @@
+import { ConfigError } from "@theholocron/kyber/config";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveEnvironments } from "./resolve-environments.js";
@@ -44,7 +45,16 @@ describe("resolveEnvironments", () => {
 		const err = await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec }).catch(
 			(e: unknown) => e
 		);
+		expect(err).toBeInstanceOf(ConfigError);
 		expect((err as Error).message).toMatch(/must be <owner>\/<repo>, not "just-a-name"/);
+	});
+
+	it("refuses a malformed HOLOCRON_CREDENTIALS_REPO in the test layer too", async () => {
+		const env = { HOLOCRON_ENVIRONMENT: "test", HOLOCRON_CREDENTIALS_REPO: "just-a-name" };
+		const err = await resolveEnvironments("1password", undefined, { repoRoot: "/r", env, gitExec }).catch(
+			(e: unknown) => e
+		);
+		expect(err).toBeInstanceOf(ConfigError);
 	});
 
 	it("lets an explicit name win over HOLOCRON_CREDENTIALS_REPO", async () => {
