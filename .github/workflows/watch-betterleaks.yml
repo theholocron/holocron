@@ -1,0 +1,50 @@
+# HAND-MAINTAINED
+#
+# Waits for the first stable betterleaks v2 (#1573, tracked by #3089). Betterleaks keeps no issue, milestone or date for it,
+# so once a day this looks for a published, non-prerelease `v2.x` release in `betterleaks/betterleaks`. When there is one it
+# comments on #3089 and closes it, which unblocks #1573 (the gate swap from gitleaks). It changes nothing else, and does
+# nothing once #3089 is closed.
+
+name: watch-betterleaks
+
+on: # yamllint disable-line rule:truthy
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch-betterleaks
+  cancel-in-progress: false
+
+env:
+  TRACKING_ISSUE: "3089"
+
+jobs:
+  watch:
+    name: Look for a stable betterleaks v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look for a stable v2 release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          state="$(gh issue view "${TRACKING_ISSUE}" --json state --jq .state)"
+          if [ "${state}" != "OPEN" ]; then
+            echo "#${TRACKING_ISSUE} is ${state}; nothing to do."
+            exit 0
+          fi
+          tag="$(gh api "repos/betterleaks/betterleaks/releases?per_page=100" \
+            --jq '[.[] | select((.prerelease | not) and (.draft | not) and (.tag_name | startswith("v2.")))][0].tag_name // empty')"
+          if [ -z "${tag}" ]; then
+            echo "No stable betterleaks v2 release yet."
+            exit 0
+          fi
+          echo "Found betterleaks ${tag}."
+          gh issue comment "${TRACKING_ISSUE}" --body "Betterleaks published a stable v2 release: [${tag}](https://github.com/betterleaks/betterleaks/releases/tag/${tag}). Closing this so #1573 is no longer blocked. Follow the steps in #1573's status comment: bump the pin and SHA-256, re-run the history comparison, confirm how a leak and a broken scan exit, then drop \`continue-on-error\` and retire gitleaks."
+          gh issue close "${TRACKING_ISSUE}" --reason completed
