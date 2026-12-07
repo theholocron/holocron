@@ -1,3 +1,13 @@
+## [5.10.4](https://github.com/theholocron/holocron/compare/v5.10.3...v5.10.4) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** a repo made from a template passes its own format check ([#3090](https://github.com/theholocron/holocron/issues/3090)) ([c8aa6c0](https://github.com/theholocron/holocron/commit/c8aa6c004d17f5e35736b30e38cfcda11b375099)), closes [#3086](https://github.com/theholocron/holocron/issues/3086), references [#3086](https://github.com/theholocron/holocron/issues/3086)
+
+### CI
+
+* **security:** watch for the first stable betterleaks v2 release ([#3091](https://github.com/theholocron/holocron/issues/3091)) ([e5b278a](https://github.com/theholocron/holocron/commit/e5b278a570ab9ef35f4c12e5535838773e54f019)), closes [#1573](https://github.com/theholocron/holocron/issues/1573), references [#3089](https://github.com/theholocron/holocron/issues/3089) [#3089](https://github.com/theholocron/holocron/issues/3089)
+
 ## [5.10.3](https://github.com/theholocron/holocron/compare/v5.10.2...v5.10.3) (2026-12-07)
 
 ### Bug Fixes
