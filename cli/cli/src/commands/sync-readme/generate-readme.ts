@@ -54,9 +54,7 @@ export function generateReadme(config: RepoTemplateConfig): ReadmeSections {
 
 /** A Markdown table with every column padded to its widest cell, the way Prettier lays one out (#3086). */
 function table(header: string[], rows: string[][]): string {
-	const widths = header.map((cell, i) =>
-		Math.max(3, [...cell].length, ...rows.map((row) => [...(row[i] ?? "")].length))
-	);
+	const widths = header.map((cell, i) => Math.max(3, [...cell].length, ...rows.map((row) => [...row[i]].length)));
 	const line = (cells: string[]): string =>
 		`| ${cells.map((cell, i) => cell + " ".repeat(widths[i] - [...cell].length)).join(" | ")} |`;
 	const rule = `| ${widths.map((w) => "-".repeat(w)).join(" | ")} |`;
