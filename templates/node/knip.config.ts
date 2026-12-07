@@ -28,6 +28,7 @@ const config: KnipConfig = {
 		"@theholocron/holocron-plugin-codecov",
 		"@theholocron/holocron-plugin-fern",
 		"@theholocron/holocron-plugin-github",
+		"@theholocron/holocron-plugin-1password",
 		// skills referenced as strings in holocron.config.ts — no static import for Knip to trace
 		"@theholocron/skills",
 		// binary tools — invoked via CLI or hooks, not module imports
