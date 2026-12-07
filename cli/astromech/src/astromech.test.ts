@@ -61,6 +61,8 @@ describe("createAstromech().run", () => {
 		createAstromech({
 			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
+			// Not the environment of the turbo task these tests may run in (`TURBO_HASH`).
+			env: {},
 			print: () => {},
 		}).run("test:unit", { filter: "@scope/x" });
 		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit", "--filter=@scope/x"], {
@@ -136,6 +138,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {}, "lint:unused": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code", "lint:unused", "test:unit"] },
 			print: (line) => lines.push(line),
 		});
@@ -159,6 +162,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});
@@ -178,6 +182,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});
@@ -454,6 +459,52 @@ describe("createAstromech().packageScripts", () => {
 			holocron: "node packages/cli/dist/cli.mjs",
 			"test:unit": "holocron run test unit --",
 			test: "holocron run test --",
+		});
+	});
+
+	describe("when the root is a workspace member too (#3075)", () => {
+		const config = { tasks: ["typecheck", "lint:code"] };
+		const WORKSPACE = "packages:\n  - docs\n";
+
+		it("writes `holocron run` for a fanned-out task, not a turbo call the root would run on itself", () => {
+			const astromech = createAstromech({
+				...fs({
+					"pnpm-workspace.yaml": 'packages:\n  - "."\n  - docs\n',
+					"package.json": JSON.stringify({ name: "x", scripts: {} }),
+				}),
+				config,
+			});
+			expect(astromech.packageScripts()["lint:code"]).toBe("holocron run lint code --");
+		});
+
+		it("does so the first time too, when `sync` is about to add the root because it has a real script", () => {
+			const astromech = createAstromech({
+				...fs({
+					"pnpm-workspace.yaml": WORKSPACE,
+					"package.json": JSON.stringify({ name: "x", scripts: { typecheck: "tsc --noEmit" } }),
+				}),
+				config,
+			});
+			expect(astromech.packageScripts()["lint:code"]).toBe("holocron run lint code --");
+		});
+
+		it("keeps calling turbo when the root is no member and has no real script", () => {
+			const astromech = createAstromech({
+				...fs({ "pnpm-workspace.yaml": WORKSPACE, "package.json": JSON.stringify({ name: "x", scripts: {} }) }),
+				config,
+			});
+			expect(astromech.packageScripts()["lint:code"]).toBe("turbo run lint:code");
+		});
+
+		it("reads a package.json that is missing or not JSON as one with no scripts", () => {
+			const variants: Array<Record<string, string>> = [
+				{ "pnpm-workspace.yaml": WORKSPACE },
+				{ "pnpm-workspace.yaml": WORKSPACE, "package.json": "{ not json" },
+			];
+			for (const files of variants) {
+				const astromech = createAstromech({ ...fs(files), config });
+				expect(astromech.packageScripts()["lint:code"]).toBe("turbo run lint:code");
+			}
 		});
 	});
 
@@ -734,6 +785,7 @@ describe("createAstromech().ci", () => {
 		const report = createAstromech({
 			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { typecheck: {} } }) }),
 			exec,
+			env: {},
 			print: () => {},
 			config: { tasks: [{ name: "typecheck", required: true }] },
 		}).ci();

@@ -66,6 +66,47 @@ describe("runTask", () => {
 		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit"], { cwd: CWD });
 	});
 
+	it("does not hand a task to turbo again when it already runs inside a turbo task (#3075)", () => {
+		const { call, exec } = makeRun(
+			{
+				"package.json": PKG({
+					scripts: { typecheck: "tsc -p tsconfig.build.json" },
+					packageManager: "pnpm@10.0.0",
+				}),
+				"turbo.json": JSON.stringify({ tasks: { typecheck: {} } }),
+				"pnpm-lock.yaml": "",
+			},
+			{ env: { TURBO_HASH: "abc123" } }
+		);
+		const report = call("typecheck");
+		expect(report.status).toBe("ok");
+		expect(exec).toHaveBeenCalledTimes(1);
+		expect(exec).toHaveBeenCalledWith("pnpm", ["run", "typecheck"], { cwd: CWD });
+	});
+
+	it("runs the registry's own command for a thin-caller script inside a turbo task, not turbo again (#3075)", () => {
+		const { call, exec } = makeRun(
+			{
+				"package.json": PKG({ scripts: { "lint:code": "holocron run lint:code --" } }),
+				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
+				"pnpm-lock.yaml": "",
+			},
+			{ env: { TURBO_HASH: "abc123" } }
+		);
+		call("lint:code");
+		for (const [cmd] of exec.mock.calls) expect(cmd).not.toMatch(/turbo$/);
+	});
+
+	it("still delegates to turbo outside a turbo task", () => {
+		const { call, exec } = makeRun({
+			"package.json": PKG({ scripts: { "lint:code": "holocron run lint:code --" } }),
+			"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
+			"pnpm-lock.yaml": "",
+		});
+		call("lint:code");
+		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "lint:code"], { cwd: CWD });
+	});
+
 	it("delegates a flag-less task to turbo with no trailing --", () => {
 		const { call, exec } = makeRun({
 			"package.json": PKG(),

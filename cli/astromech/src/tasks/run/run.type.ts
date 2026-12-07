@@ -51,7 +51,10 @@ export interface RunTaskInput extends RunDeps {
 	affected?: boolean;
 	/** Git ref `affected` compares against; falls back to `TURBO_SCM_BASE`. */
 	base?: string;
-	/** Environment `affected` reads (`GITHUB_EVENT_NAME`, `GITHUB_REF_NAME`, `TURBO_SCM_BASE`). Defaults to empty. */
+	/**
+	 * The environment: `affected` reads `GITHUB_EVENT_NAME`, `GITHUB_REF_NAME` and `TURBO_SCM_BASE`, and a `TURBO_HASH` says
+	 * the task is already running inside turbo, so it is not handed to turbo again (#3075). Defaults to empty.
+	 */
 	env?: Record<string, string | undefined>;
 }
 

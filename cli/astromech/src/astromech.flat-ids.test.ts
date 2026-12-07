@@ -149,6 +149,7 @@ describe("createAstromech() with the flat task ids", () => {
 		const astromech = createAstromech({
 			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
+			env: {},
 			print: () => {},
 			config: { tasks: ["test:unit"] },
 		});

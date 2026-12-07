@@ -78,6 +78,33 @@ export function createAstromech(options: AstromechOptions): Astromech {
 	const isMonorepo = (config: TasksConfig): boolean =>
 		hasWorkspaceFile() && resolveTurboConfig(config, { monorepo: true }) !== null;
 
+	/**
+	 * Whether the root is a workspace member too: `pnpm-workspace.yaml` lists it, or `ensureRootWorkspaceMember()` is about
+	 * to (the root has a real script of a fanned-out task), so the answer is the same on the first `sync` and the next.
+	 */
+	const rootIsMember = (config: TasksConfig): boolean => {
+		if (!hasWorkspaceFile()) return false;
+		const read = (name: string, fallback: string): string => {
+			try {
+				return deps.readFile(join(options.cwd, name));
+			} catch {
+				return fallback;
+			}
+		};
+		const yaml = read("pnpm-workspace.yaml", "");
+		let scripts: Record<string, string> = {};
+		try {
+			scripts = (JSON.parse(read("package.json", "{}")) as { scripts?: Record<string, string> }).scripts ?? {};
+		} catch {
+			// An unreadable package.json has no scripts of its own.
+		}
+		const names = planTasks(config, TASKS)
+			.filter((task) => task.kind === "turbo")
+			.map((task) => task.script);
+		const fix = resolveEnsureRootWorkspaceMember(yaml, scripts, names);
+		return fix.changed || /^\s*-\s*["']?\.["']?\s*$/m.test(yaml);
+	};
+
 	return {
 		run: (task, opts = {}) =>
 			runWords({
@@ -90,8 +117,9 @@ export function createAstromech(options: AstromechOptions): Astromech {
 				dryRun: opts.dryRun ?? false,
 				required: opts.required ?? false,
 				...(opts.filter ? { filter: opts.filter } : {}),
-				...(opts.affected ? { affected: true, env } : {}),
+				...(opts.affected ? { affected: true } : {}),
 				...(opts.base ? { base: opts.base } : {}),
+				env,
 			}),
 
 		ci: (opts = {}) =>
@@ -186,7 +214,13 @@ export function createAstromech(options: AstromechOptions): Astromech {
 			const out: Record<string, string> = {};
 			if (!options.config || options.config.syncScripts === false) return out;
 			out.holocron = options.config.holocronScript ?? "holocron";
-			Object.assign(out, scriptsFor(options.config, TASKS, { monorepo: isMonorepo(options.config) }));
+			Object.assign(
+				out,
+				scriptsFor(options.config, TASKS, {
+					monorepo: isMonorepo(options.config),
+					rootMember: rootIsMember(options.config),
+				})
+			);
 			// Enabled hooks need `husky` to run on install to register the hook path.
 			const hooks = options.config.hooks;
 			const hooksOn = hooks === true || (typeof hooks === "object" && hooks.prePush !== false);

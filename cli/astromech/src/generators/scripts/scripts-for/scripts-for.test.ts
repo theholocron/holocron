@@ -102,3 +102,27 @@ describe("scriptsFor in a single package", () => {
 		expect(scriptsFor({})).toEqual({});
 	});
 });
+
+describe("scriptsFor in a monorepo whose root is a workspace member too (#3075)", () => {
+	const scripts = scriptsFor(
+		{ tasks: ["typecheck", "test:unit", "lint:code", "lint:markdown", "format"] },
+		undefined,
+		{ monorepo: true, rootMember: true }
+	);
+
+	it("does not call turbo for a fanned-out task: the root's own script would call itself", () => {
+		expect(scripts["lint:code"]).toBe("holocron run lint code --");
+		expect(scripts["test:unit"]).toBe("holocron run test unit --");
+		expect(scripts["typecheck"]).toBe("holocron run typecheck --");
+	});
+
+	it("keeps the tool's own command for a repo-scoped leaf", () => {
+		expect(scripts["lint:markdown"]).toBe('markdownlint-cli2 "**/*.md"');
+		expect(scripts["format"]).toBe("prettier --write .");
+	});
+
+	it("still calls turbo when the root is no member", () => {
+		const out = scriptsFor({ tasks: ["lint:code"] }, undefined, { monorepo: true, rootMember: false });
+		expect(out["lint:code"]).toBe("turbo run lint:code");
+	});
+});
