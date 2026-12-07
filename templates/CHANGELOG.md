@@ -1,3 +1,9 @@
+## [1.3.8](https://github.com/theholocron/holocron/compare/templates-v1.3.7...templates-v1.3.8) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** 🐛 list the 1password plugin in each template's knip ignoreDependencies ([#3088](https://github.com/theholocron/holocron/issues/3088)) ([54c1e2b](https://github.com/theholocron/holocron/commit/54c1e2b96a80508d46da08bdaa25e547d32b334e)), closes [#3087](https://github.com/theholocron/holocron/issues/3087)
+
 ## [1.3.7](https://github.com/theholocron/holocron/compare/templates-v1.3.6...templates-v1.3.7) (2026-12-07)
 
 ### Bug Fixes
