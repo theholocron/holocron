@@ -34,7 +34,7 @@ in that order.
   `resolveEnvironments()` reads in place of the child's own remote: the child's `credentials` providers then read
   `<org/repo> - local` and `- dev` of the parent, with the same lazy read, so every token (Cloudflare, read, org, deploy)
   reaches the plugins that ask for it and none is copied into the child's environment. The org and deploy tokens it does
-  hand down come from the credentials chain first and the keyring second.
+  hand down come from the credentials chain first and the keyring second. That override only has something to act on because every template's config declares `credentials: ["1password"]` (#3074; `describeTemplate()` checks it), as this repository's own config does. Once `new repo` has finished, the new repository reads `<org/repo> - local` and `- dev` of its own, which do not exist until someone makes them.
 - The token goes to `sync` and `setup` as `HOLOCRON_ADMIN_TOKEN` in the child's environment together with the org and deploy
   tokens, never as `--token` on a command line (#2941 gap 9), and is never printed.
 - **Visibility is never guessed** (#2941 gap 7). `newRepoCommand` exits 1 with "pass --open-source or --no-open-source"

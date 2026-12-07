@@ -24,7 +24,8 @@
     "sync-repo"
   ],
   "providers": {
-    "source": "github"
+    "source": "github",
+    "credentials": ["1password"]
   },
   "agent": "claude"
 }
