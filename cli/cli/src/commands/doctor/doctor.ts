@@ -44,6 +44,7 @@ import {
 	type Wiki,
 	type Workers,
 } from "../../plugin/index.js";
+import { credentialsFailureNote } from "../credentials-failure-hints/index.js";
 import type { DoctorReport, DoctorRow, DoctorStatus, RunDoctorInput } from "./doctor.type.js";
 
 export async function runDoctor(input: RunDoctorInput): Promise<DoctorReport> {
@@ -68,7 +69,9 @@ export async function runDoctor(input: RunDoctorInput): Promise<DoctorReport> {
 			capability: failure.key,
 			provider: failure.provider,
 			status: "fail",
-			message: failure.error.message,
+			message:
+				(failure.key === "credentials" ? credentialsFailureNote([failure]) : undefined) ??
+				failure.error.message,
 		});
 	}
 
