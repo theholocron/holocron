@@ -116,7 +116,7 @@ describe("runStartWork", () => {
 			status: "ok",
 			branch: BRANCH,
 			directory: "/r/.claude/worktrees/do-the-thing",
-			title: "feat(cli): Do the thing",
+			title: "feat(cli): do the thing",
 			pullRequest: { number: 99, created: true },
 		});
 		expect(io.calls).toEqual([
@@ -124,13 +124,13 @@ describe("runStartWork", () => {
 			"/r: fetch origin main",
 			`/r: worktree add --no-track -b ${BRANCH} /r/.claude/worktrees/do-the-thing origin/main`,
 			`/r: rev-list --count origin/main..${BRANCH}`,
-			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): Do the thing -m Refs #12",
+			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12",
 			"/r/.claude/worktrees/do-the-thing: rev-parse --short HEAD",
 			`/r/.claude/worktrees/do-the-thing: push -u origin ${BRANCH}`,
 		]);
 		expect(issues.update).toHaveBeenCalledWith("#12", { startDate: "2026-11-19" });
 		expect(source.createPullRequest).toHaveBeenCalledWith({
-			title: "feat(cli): Do the thing",
+			title: "feat(cli): do the thing",
 			head: BRANCH,
 			base: "main",
 			draft: true,
@@ -163,12 +163,12 @@ describe("runStartWork", () => {
 		const spec = "---\nstatus: draft\n---\n# S";
 		const io = fakeIo({ files: { "/r/.notes/a.spec.md": spec } });
 		const { report, source } = await run({ io, spec: ".notes/a.spec.md" });
-		expect(report.title).toBe("docs(specs): Do the thing");
+		expect(report.title).toBe("docs(specs): do the thing");
 		expect(report.branch).toBe("docs/12-do-the-thing");
 		expect(io.files.get("/r/.claude/worktrees/do-the-thing/.notes/a.spec.md")).toBe(spec);
 		const dir = "/r/.claude/worktrees/do-the-thing";
 		expect(io.calls).toContain(`${dir}: add -- .notes/a.spec.md`);
-		expect(io.calls).toContain(`${dir}: commit -s -m docs(specs): add the spec for Do the thing -m Refs #12`);
+		expect(io.calls).toContain(`${dir}: commit -s -m docs(specs): add the spec for do the thing -m Refs #12`);
 		expect(source.createPullRequest).toHaveBeenCalledWith(
 			expect.objectContaining({
 				link: { issue: "#12", keyword: "Refs" },
@@ -180,7 +180,7 @@ describe("runStartWork", () => {
 	it("with --one-pr keeps the code's title and closes the issue, with the spec still the first commit", async () => {
 		const io = fakeIo({ files: { "/r/s.md": "status: accepted" } });
 		const { report, text, source } = await run({ io, spec: "s.md", onePr: true });
-		expect(report.title).toBe("feat(cli): Do the thing");
+		expect(report.title).toBe("feat(cli): do the thing");
 		expect(source.createPullRequest).toHaveBeenCalledWith(
 			expect.objectContaining({ link: { issue: "#12", keyword: "Closes" } })
 		);
@@ -501,7 +501,7 @@ describe("runStartWork mirrors the issue onto the pull request", () => {
 	it("names a bare number the way GitHub links it, in the commit and the pull request", async () => {
 		const { io, source } = await run({ issue: "12" });
 		expect(io.calls).toContain(
-			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): Do the thing -m Refs #12"
+			"/r/.claude/worktrees/do-the-thing: commit -s --allow-empty -m feat(cli): do the thing -m Refs #12"
 		);
 		expect(source.createPullRequest).toHaveBeenCalledWith(
 			expect.objectContaining({

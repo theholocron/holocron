@@ -4,9 +4,9 @@ import { kindCommitTypes, workTitle } from "./work-title.js";
 
 describe("workTitle", () => {
 	it("maps the issue's kind to the commit type", () => {
-		expect(workTitle({ issueTitle: "Add it", kind: "bug" }).title).toBe("fix: Add it");
-		expect(workTitle({ issueTitle: "Add it", kind: "feature" }).title).toBe("feat: Add it");
-		expect(workTitle({ issueTitle: "Add it", kind: "task" }).title).toBe("chore: Add it");
+		expect(workTitle({ issueTitle: "Add it", kind: "bug" }).title).toBe("fix: add it");
+		expect(workTitle({ issueTitle: "Add it", kind: "feature" }).title).toBe("feat: add it");
+		expect(workTitle({ issueTitle: "Add it", kind: "task" }).title).toBe("chore: add it");
 	});
 
 	it("keeps the scope and drops emoji from a title that is already a Conventional Commit", () => {
@@ -21,11 +21,11 @@ describe("workTitle", () => {
 	it("uses a declared Type's commit type, and chore for one that has none unless the title says otherwise", () => {
 		const kindTypes = kindCommitTypes([{ name: "Epic" }, { name: "Spike" }, { name: "Chore", commit: "perf" }]);
 		expect(kindTypes).toMatchObject({ bug: "fix", chore: "perf" });
-		expect(workTitle({ issueTitle: "Add it", kind: "chore", kindTypes }).title).toBe("perf: Add it");
+		expect(workTitle({ issueTitle: "Add it", kind: "chore", kindTypes }).title).toBe("perf: add it");
 		const epic = workTitle({ issueTitle: "Add it", kind: "epic", kindTypes, labels: ["bug"] });
-		expect(epic).toMatchObject({ title: "chore: Add it", type: "chore" });
+		expect(epic).toMatchObject({ title: "chore: add it", type: "chore" });
 		expect(epic.reason).toMatch(/no commit type/);
-		expect(workTitle({ issueTitle: "docs(x): Add it", kind: "spike", kindTypes }).title).toBe("docs(x): Add it");
+		expect(workTitle({ issueTitle: "docs(x): Add it", kind: "spike", kindTypes }).title).toBe("docs(x): add it");
 	});
 
 	it("lets the kind win over the title's own type", () => {
@@ -49,6 +49,6 @@ describe("workTitle", () => {
 	});
 
 	it("does not take an unknown word before a colon for a type", () => {
-		expect(workTitle({ issueTitle: "Note: this" }).title).toBe("chore: Note: this");
+		expect(workTitle({ issueTitle: "Note: this" }).title).toBe("chore: note: this");
 	});
 });

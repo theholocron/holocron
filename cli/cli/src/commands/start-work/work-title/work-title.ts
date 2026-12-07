@@ -1,4 +1,5 @@
 import type { OrgIssueType } from "../../../config/index.js";
+import { lowerFirstWord } from "../lower-first-word/index.js";
 import type { WorkTitle, WorkTitleInput } from "./work-title.type.js";
 
 const TYPES = new Set(["feat", "fix", "chore", "docs", "refactor", "perf", "test", "ci", "build", "style", "revert"]);
@@ -26,7 +27,7 @@ export function workTitle(input: WorkTitleInput): WorkTitle {
 	const prefixed = m && TYPES.has(m[1].toLowerCase()) ? m : undefined;
 	const titleType = prefixed?.[1]!.toLowerCase();
 	const scope = prefixed?.[2]?.trim() || undefined;
-	const subject = (prefixed ? prefixed[3] : clean).replace(/\s+/g, " ").trim();
+	const subject = lowerFirstWord((prefixed ? prefixed[3] : clean).replace(/\s+/g, " ").trim());
 	const finish = (type: string, reason: string, scoped?: string): WorkTitle => ({
 		title: `${type}${scoped ? `(${scoped})` : ""}: ${subject}`,
 		type,
