@@ -126,6 +126,15 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 				expect(readFileSync(join(template, "package.json"), "utf8")).not.toContain("holocron-config");
 		});
 
+		it("declares a `credentials` provider, so `new repo`'s children can read the Environments of the repo it ran in (#3074)", async () => {
+			const loaded = await loadConfig(copy);
+			const providers = loaded.resolved.providers as
+				Record<string, { tuples: Array<{ packageName: string }> } | undefined> | undefined;
+			expect(providers?.["credentials"]?.tuples.map((t) => t.packageName)).toEqual([
+				"@theholocron/holocron-plugin-1password",
+			]);
+		});
+
 		it("uses the checks the system has: Sentinel's lint checks and the options of its type (#3012)", async () => {
 			const loaded = await loadConfig(copy);
 			const tasks = (loaded.resolved.tasks as Array<string | TaskShape>).map((task) =>

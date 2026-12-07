@@ -45,6 +45,9 @@ export default defineConfig({
 	],
 	providers: {
 		...preset.providers,
+		// Tokens come from the 1Password Environment of this repository, or of the one `new repo` ran in while it sets this
+		// repository up (`HOLOCRON_CREDENTIALS_REPO`, #3071, #3074).
+		credentials: ["1password"],
 		secrets: "github",
 		wiki: ["fern", { domain: "wiki.theholocron.dev", fernOrg: "holocron", icon: "fa-duotone fa-copy" }],
 	},
