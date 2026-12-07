@@ -1,3 +1,9 @@
+## [5.9.4](https://github.com/theholocron/holocron/compare/v5.9.3...v5.9.4) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** template-made repos have no credentials provider for new repo's children ([#3077](https://github.com/theholocron/holocron/issues/3077)) ([738457e](https://github.com/theholocron/holocron/commit/738457ef2d956d506fbfba43d5d2cf9840113b2b)), references [#3074](https://github.com/theholocron/holocron/issues/3074) [#3071](https://github.com/theholocron/holocron/issues/3071)
+
 ## [5.9.3](https://github.com/theholocron/holocron/compare/v5.9.2...v5.9.3) (2026-12-07)
 
 ### Bug Fixes
