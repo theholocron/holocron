@@ -91,6 +91,8 @@
     "lint-staged": "catalog:",
     "marked-man": "catalog:",
     "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "semantic-release": "catalog:",
     "sort-package-json": "catalog:",
     "tsdown": "catalog:",
