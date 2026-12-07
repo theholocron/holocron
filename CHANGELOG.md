@@ -1,3 +1,9 @@
+## [5.10.1](https://github.com/theholocron/holocron/compare/v5.10.0...v5.10.1) (2026-12-07)
+
+### Bug Fixes
+
+* **templates:** templates declare the 1password provider without depending on its plugin ([#3081](https://github.com/theholocron/holocron/issues/3081)) ([5f09258](https://github.com/theholocron/holocron/commit/5f09258b1c23e36e347fc5f96b61f12966526aea)), references [#3080](https://github.com/theholocron/holocron/issues/3080) [#3074](https://github.com/theholocron/holocron/issues/3074)
+
 ## [5.10.0](https://github.com/theholocron/holocron/compare/v5.9.5...v5.10.0) (2026-12-07)
 
 ### Features
