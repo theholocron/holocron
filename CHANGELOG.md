@@ -1,3 +1,13 @@
+## [5.10.7](https://github.com/theholocron/holocron/compare/v5.10.6...v5.10.7) (2026-12-07)
+
+### Bug Fixes
+
+* **cli:** validate repo.secrets.grant at load and raise the github-client peers floor ([#3097](https://github.com/theholocron/holocron/issues/3097)) ([49adb5a](https://github.com/theholocron/holocron/commit/49adb5a34528434a83f9cc0d656a663556d254a6)), closes [#3096](https://github.com/theholocron/holocron/issues/3096), references [#3096](https://github.com/theholocron/holocron/issues/3096) [#3095](https://github.com/theholocron/holocron/issues/3095)
+
+### Chores
+
+* 🔧 sync from holocron.config ([#3098](https://github.com/theholocron/holocron/issues/3098)) ([6fa2266](https://github.com/theholocron/holocron/commit/6fa226645c90812cf2b54e886265d8238be01a37))
+
 ## [5.10.6](https://github.com/theholocron/holocron/compare/v5.10.5...v5.10.6) (2026-12-07)
 
 ### Bug Fixes
