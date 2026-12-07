@@ -61,6 +61,8 @@ describe("createAstromech().run", () => {
 		createAstromech({
 			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { "test:unit": {} } }) }),
 			exec,
+			// Not the environment of the turbo task these tests may run in (`TURBO_HASH`).
+			env: {},
 			print: () => {},
 		}).run("test:unit", { filter: "@scope/x" });
 		expect(exec).toHaveBeenCalledWith(expect.stringMatching(/turbo$/), ["run", "test:unit", "--filter=@scope/x"], {
@@ -159,6 +161,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});

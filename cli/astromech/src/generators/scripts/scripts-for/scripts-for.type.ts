@@ -6,4 +6,10 @@ export interface RepoShape {
 	 * devDependency. `false` for a single package, whose scripts call `holocron run`.
 	 */
 	monorepo: boolean;
+	/**
+	 * `true` when the root is a workspace member too (`pnpm-workspace.yaml` lists `.`, or `sync` is about to add it, #692):
+	 * turbo then runs the root's own script of a fanned-out task, so a root script that calls `turbo run <task>` calls
+	 * itself (#3075). Such a task's root script is `holocron run <task> --`, which runs inside turbo what the task is.
+	 */
+	rootMember?: boolean;
 }

@@ -806,7 +806,8 @@ describe("runSync", () => {
 				build: "tsdown",
 				dev: "astro dev",
 				test: "turbo run test",
-				"test:unit": "turbo run test:unit",
+				// The root has a real `build`, so it is a workspace member too: turbo would run this very script (#3075).
+				"test:unit": "holocron run test unit --",
 				format: "prettier --write .",
 				holocron: "node cli.mjs",
 			});

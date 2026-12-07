@@ -27,7 +27,7 @@ Root `package.json` scripts and `turbo.json` come from one function, `scriptsFor
 #1616): in a pnpm workspace each script calls turbo directly (`"test": "turbo run test"`, because the `holocron` bin is
 built from this repo and does not exist on a fresh clone), a repo-scoped leaf holds its tool's own command, a suite
 (`test`, `lint`, `scan`) is a script-less aggregator task in `turbo.json`, and a repo-scoped suite leaf is a `//#<id>`
-root task; a single package uses `holocron run <words> --`. A package's leaf script holds the real tool command and never
+root task; a single package uses `holocron run <words> --`. **When the root is a workspace member too** (`pnpm-workspace.yaml` lists `.`, which `sync` adds when the root has a real script of a fanned-out task, #692; `RepoShape.rootMember`, #3075), turbo runs the root's own script of a package-scoped task, so `turbo run <id>` there would call itself: the root script is `holocron run <words> --` instead, and `runTask()` does not hand a task to turbo again when `TURBO_HASH` is in its environment (it is already inside a turbo task), so the package script or the registry's own runner (the linter group of `lint:code`, `vitest run --coverage` of `test:unit`) does the work. A repo gets this when it upgrades the CLI its scripts call. A package's leaf script holds the real tool command and never
 calls turbo or `holocron run`, and no package has a script named like a suite or an npm lifecycle word.
 `holocron sync` writes the scripts (`syncScripts` is on here) and `holocron probe generated check` fails on a root
 script that differs and on a package script that breaks those rules. That includes a script named by a task id's hyphen spelling (`deploy-preview`, where the script spelling is

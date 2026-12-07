@@ -23,6 +23,9 @@ function runWords(id: string): string {
  * a local tool, the tool's own command (`prettier --write .`), because `turbo run <id>` would call itself. A leaf with no
  * local command has no script.
  *
+ * When the root is a workspace member too ({@link RepoShape.rootMember}) a fanned-out task's root script is the `holocron
+ * run` form instead, because turbo runs it as the root package's own task and `turbo run <task>` there would call itself.
+ *
  * A single package gets `holocron run <words> --` for every task it can run locally; the trailing `--` is there because
  * pnpm appends arguments as typed, and `holocron run` would otherwise reject a flag meant for the tool.
  */
@@ -36,7 +39,10 @@ export function scriptsFor(
 
 	if (repo.monorepo) {
 		for (const task of planned) {
-			if (task.kind === "turbo") out[task.script] = `turbo run ${task.script}`;
+			if (task.kind === "turbo")
+				out[task.script] = repo.rootMember
+					? `holocron run ${runWords(task.id)} --`
+					: `turbo run ${task.script}`;
 			else if (task.kind === "tool") out[task.script] = task.command!;
 		}
 		for (const suite of planSuites(planned, registry).keys()) out[suite] = `turbo run ${suite}`;

@@ -76,7 +76,11 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 
 	// A task is called by its script spelling (`deploy:preview`) in `turbo.json` and `package.json`.
 	const key = scriptName(task);
-	const turboKey = checkForm || !turboDefinesTask(cwd, key, readFile, fileExists) ? undefined : key;
+	// Inside a turbo task (`TURBO_HASH` is set in its environment) the task is already being fanned out: calling turbo again
+	// is what makes a root script that is itself a workspace member's `lint:code` run itself forever (#3075), so the
+	// package's own script, or the registry's runner, does the work.
+	const insideTurbo = input.env?.["TURBO_HASH"] !== undefined;
+	const turboKey = checkForm || insideTurbo || !turboDefinesTask(cwd, key, readFile, fileExists) ? undefined : key;
 
 	// ── 1. turbo delegation (monorepo root) ────────────────────────────
 	if (turboKey !== undefined) {
