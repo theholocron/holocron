@@ -138,6 +138,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {}, "lint:unused": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code", "lint:unused", "test:unit"] },
 			print: (line) => lines.push(line),
 		});
@@ -181,6 +182,7 @@ describe("createAstromech().run", () => {
 				"turbo.json": JSON.stringify({ tasks: { "lint:code": {} } }),
 			}),
 			exec,
+			env: {},
 			config: { tasks: ["lint:code"] },
 			print: () => {},
 		});
@@ -737,6 +739,7 @@ describe("createAstromech().ci", () => {
 		const report = createAstromech({
 			...fs({ "package.json": PKG, "turbo.json": JSON.stringify({ tasks: { typecheck: {} } }) }),
 			exec,
+			env: {},
 			print: () => {},
 			config: { tasks: [{ name: "typecheck", required: true }] },
 		}).ci();
