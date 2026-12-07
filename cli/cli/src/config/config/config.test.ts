@@ -373,6 +373,16 @@ describe("resolveConfig", () => {
 		expect(() => resolveConfig({ ...minimal, ...extra } as never)).toThrow(message);
 	});
 
+	it("rejects a malformed repo.secrets.grant at load, and keeps a good one (#3096)", () => {
+		const grant = [{ org: "acme", keys: ["HOLOCRON_FERN_TOKEN"] }];
+		expect(() =>
+			resolveConfig({ ...minimal, repo: { secrets: { grant: [{ org: "acme", keys: [] }] } } } as never)
+		).toThrow(/repo\.secrets\.grant\[0\]. needs `keys`/);
+		expect(resolveConfig({ ...minimal, repo: { secrets: { grant } } } as never).repo?.secrets?.grant).toEqual(
+			grant
+		);
+	});
+
 	it("passes the ideas block through, and leaves it unset by default", () => {
 		const ideas = { dir: "~/vault", states: { file: "queued" } };
 		expect(resolveConfig({ ...minimal, ideas }).ideas).toEqual(ideas);
