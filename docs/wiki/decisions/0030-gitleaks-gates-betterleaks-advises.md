@@ -21,7 +21,7 @@ tags: [security, ci, secret-scanning]
 ## Context and Problem Statement
 
 `scan:secrets` is the required secret-scanning check and used gitleaks. Betterleaks, a successor with a different rule
-engine, was worth trying, but its v2 is a release candidate (`2.0.0-rc.9`) with no stable release and no GitHub Action.
+engine, was worth trying, but its v2 is a release candidate (`2.0.0-rc.17`) with no stable release and no GitHub Action.
 Separately, the gitleaks install step downloaded from `install.sh`, which started returning 404 while the step still
 passed, so CI ran no scan at all until #2452 found it.
 
@@ -46,7 +46,7 @@ successor at no risk to merges.
   fails the job when the binary is missing (`holocron run scan:secrets` passes with no gitleaks on PATH, so it cannot be
   the proof).
 - The reusable (`ci/workflows/scan/secrets.yml`) has a second job, `Run betterleaks (advisory)`: a pinned,
-  SHA-256-checked `2.0.0-rc.9` release run with `betterleaks.toml` (the v2 form of the gitleaks allow-lists, a `filter` and a
+  SHA-256-checked `2.0.0-rc.17` release run with `betterleaks.toml` (the v2 form of the gitleaks allow-lists, a `filter` and a
   `prefilter`, because v2 refuses `allowlists`) and `.betterleaksignore` at `--confidence=medium`, only in a repo that has a
   `betterleaks.toml`. Every step has `continue-on-error`, so a finding is a warning.
 - The two configs are kept in step by hand.
