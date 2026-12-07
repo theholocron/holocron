@@ -1,3 +1,13 @@
+## [5.10.2](https://github.com/theholocron/holocron/compare/v5.10.1...v5.10.2) (2026-12-07)
+
+### Bug Fixes
+
+* **github:** 🐛 say which token a pull request call used when GitHub answers 403 ([#3083](https://github.com/theholocron/holocron/issues/3083)) ([eda22d5](https://github.com/theholocron/holocron/commit/eda22d5d5dd6f59e84440a66623f1c35cf6c26c0)), closes [#3082](https://github.com/theholocron/holocron/issues/3082) [#2429](https://github.com/theholocron/holocron/issues/2429) [#3054](https://github.com/theholocron/holocron/issues/3054), references [#3082](https://github.com/theholocron/holocron/issues/3082)
+
+### Chores
+
+* **cli:** 🧹 say why 1Password could not be read when a lookup falls through to the keyring ([#3084](https://github.com/theholocron/holocron/issues/3084)) ([43ba88e](https://github.com/theholocron/holocron/commit/43ba88eba12c35d7a20de86d3759fdfdf2f3f658)), closes [#3063](https://github.com/theholocron/holocron/issues/3063) [#2935](https://github.com/theholocron/holocron/issues/2935) [#3061](https://github.com/theholocron/holocron/issues/3061), references [#3063](https://github.com/theholocron/holocron/issues/3063)
+
 ## [5.10.1](https://github.com/theholocron/holocron/compare/v5.10.0...v5.10.1) (2026-12-07)
 
 ### Bug Fixes
