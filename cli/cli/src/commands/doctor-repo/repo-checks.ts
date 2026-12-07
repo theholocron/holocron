@@ -422,9 +422,10 @@ export function repoChecks(
 				const generic = "security setting codeScanningDefaultSetup: declared off, found on";
 				const specific =
 					"CodeQL default setup is on next to the `scan:code` workflow, so GitHub refuses that workflow's results and the check fails (GitHub turns the default setup on when a repository becomes public; `setup` turns it off). A private repository without Advanced Security cannot run `scan:code` at all: drop the task there";
-				const at = problems.indexOf(generic);
-				if (at >= 0) problems[at] = specific;
-				else problems.push(specific);
+				return {
+					problems: problems.map((line) => (line === generic ? specific : line)),
+					checked: declared.size,
+				};
 			}
 			return { problems, checked: declared.size };
 		},

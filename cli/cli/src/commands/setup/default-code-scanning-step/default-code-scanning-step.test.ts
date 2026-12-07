@@ -73,4 +73,12 @@ describe("defaultCodeScanningStep", () => {
 		expect(disable).not.toHaveBeenCalled();
 		expect(step).toMatchObject({ step: "enableCodeScanning", status: "ok", message: "run 1" });
 	});
+
+	it("still turns it off when the state cannot be read before or after", async () => {
+		const { source, disable, getSecurity } = fake([]);
+		getSecurity.mockRejectedValue(new ProviderApiError("Boom", 500));
+		const step = await defaultCodeScanningStep(source, true, false);
+		expect(disable).toHaveBeenCalledOnce();
+		expect(step).toMatchObject({ status: "ok", message: "default setup off" });
+	});
 });
