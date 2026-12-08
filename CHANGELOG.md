@@ -1,3 +1,9 @@
+## [5.15.1](https://github.com/theholocron/holocron/compare/v5.15.0...v5.15.1) (2026-12-08)
+
+### Bug Fixes
+
+* **cli:** start work uses the issue's own Type for the commit type when --type is not given ([#3132](https://github.com/theholocron/holocron/issues/3132)) ([5c3893b](https://github.com/theholocron/holocron/commit/5c3893bc1c84818873c6666406617ea4cdb062f0)), references [#3131](https://github.com/theholocron/holocron/issues/3131)
+
 ## [5.15.0](https://github.com/theholocron/holocron/compare/v5.14.0...v5.15.0) (2026-12-08)
 
 ### Features
