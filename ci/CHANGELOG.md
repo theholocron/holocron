@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/theholocron/holocron/compare/ci-v1.0.8...ci-v1.1.0) (2026-12-08)
+
+### Features
+
+* **astromech:** add the opt-in validate:hold check for the do not merge label ([#3121](https://github.com/theholocron/holocron/issues/3121)) ([c334363](https://github.com/theholocron/holocron/commit/c334363564bd4656a08aae3de5d50a784cb13b74)), references [#3120](https://github.com/theholocron/holocron/issues/3120)
+
+### CI
+
+* **security:** bump the advisory betterleaks pin to 2.0.0-rc.17 ([#3085](https://github.com/theholocron/holocron/issues/3085)) ([8e181c6](https://github.com/theholocron/holocron/commit/8e181c62beb098c8a9a7cd5660b4310003858c96)), references [#1573](https://github.com/theholocron/holocron/issues/1573)
+
 ## [1.0.8](https://github.com/theholocron/holocron/compare/ci-v1.0.7...ci-v1.0.8) (2026-12-06)
 
 ### Refactoring
