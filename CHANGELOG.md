@@ -1,3 +1,10 @@
+## [5.10.10](https://github.com/theholocron/holocron/compare/v5.10.9...v5.10.10) (2026-12-08)
+
+### Bug Fixes
+
+* **cli:** end the start work worktree folder with a hash of the issue and title ([#3108](https://github.com/theholocron/holocron/issues/3108)) ([1b7297e](https://github.com/theholocron/holocron/commit/1b7297e4fd4e757f09346054ae40b03f24080db9)), references [#3107](https://github.com/theholocron/holocron/issues/3107)
+* **templates:** ignore lint-staged in each template's knip config ([#3106](https://github.com/theholocron/holocron/issues/3106)) ([4356f6c](https://github.com/theholocron/holocron/commit/4356f6cf5cfac74f4f15a3e3138e9f9fa899bb4e)), closes [#3103](https://github.com/theholocron/holocron/issues/3103), references [#3103](https://github.com/theholocron/holocron/issues/3103)
+
 ## [5.10.9](https://github.com/theholocron/holocron/compare/v5.10.8...v5.10.9) (2026-12-07)
 
 ### Bug Fixes
