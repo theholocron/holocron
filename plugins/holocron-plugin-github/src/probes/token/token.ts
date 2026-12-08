@@ -4,9 +4,12 @@ import { parseTokenExpiration } from "@theholocron/github-client";
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { tokens } from "../../tokens.js";
+import { checkOrgSecretWrite } from "./check-org-secret-write.js";
 import { parseTokenArgs } from "./parse-token-args.js";
 import { type Permission, type PermissionRead, PERMISSIONS } from "./permissions.js";
+import { requestHeaders } from "./request-headers.js";
 import type { TokenProbeContext } from "./token.type.js";
+import type { WriteOutcome } from "./write-check.type.js";
 
 /** The token checked when none is named: the one the plugin reads with by default. */
 const DEFAULT_TOKEN = "HOLOCRON_READ_TOKEN";
@@ -22,17 +25,14 @@ interface Tried {
 	label: string;
 	permission: Permission;
 	outcome: Outcome;
+	/** What the write check came back with, when it was asked for and the permission has one. */
+	write?: WriteOutcome;
 }
 
 /** Does one GET with the token; the response headers are returned for the caller that wants them. */
 async function get(ctx: TokenProbeContext, token: string, path: string): Promise<Response> {
 	return ctx.fetch(`${ctx.baseUrl}${path}`, {
-		headers: {
-			authorization: `Bearer ${token}`,
-			accept: "application/vnd.github+json",
-			"x-github-api-version": "2022-11-28",
-			"user-agent": "holocron-probe",
-		},
+		headers: requestHeaders(token),
 	});
 }
 
@@ -55,14 +55,28 @@ async function reach(ctx: TokenProbeContext, token: string, permission: Permissi
 }
 
 /**
+ * A required permission the token reaches. A read proves the token can see the area, so unless a write was proved the
+ * row says `read only checked`; a write GitHub refused fails it, because the token cannot do what it is for.
+ */
+function requiredRow(label: string, outcome: Outcome, write: WriteOutcome | undefined): ProbeRow {
+	if (write?.kind === "proved") return { status: "ok", label, detail: `write proved: ${write.detail}` };
+	if (write?.kind === "refused") return { status: "fail", label, detail: `${outcome.detail}, but ${write.detail}` };
+	if (write?.kind === "error")
+		return { status: "fail", label, detail: `${outcome.detail}; write check: ${write.detail}` };
+	const why = write ? ` (write not tried: ${write.detail})` : "";
+	return { status: "ok", label, detail: `${outcome.detail}, read only checked${why}` };
+}
+
+/**
  * One row for what was tried. With no rule it only describes (`ok` for access, `info` for none). Under a layer's rule it
  * judges: a required permission the token lacks fails, and one the layer must not have fails when the token has it; a
  * permission that is rightly absent is a bare `ok`.
  */
-function rowFor({ label, permission, outcome }: Tried, rule: PermissionRule | undefined): ProbeRow {
+function rowFor({ label, permission, outcome, write }: Tried, rule: PermissionRule | undefined): ProbeRow {
 	if (outcome.kind === "error") return { status: "fail", label, detail: outcome.detail };
 	const has = outcome.kind === "has";
-	if (rule === "required") return { status: has ? "ok" : "fail", label, detail: outcome.detail };
+	if (rule === "required")
+		return has ? requiredRow(label, outcome, write) : { status: "fail", label, detail: outcome.detail };
 	if (rule === "absent" && has && (PERMISSIONS[permission] as PermissionRead).publicRead) {
 		return {
 			status: "info",
@@ -76,7 +90,7 @@ function rowFor({ label, permission, outcome }: Tried, rule: PermissionRule | un
 
 /**
  * The `token` probe: `holocron probe github token` tries each permission Holocron uses with one of the plugin's nine
- * tokens and reports which ones the token reaches. It only reads (one GET per permission), so it changes nothing, and a
+ * tokens and reports which ones the token reaches. It only reads (one GET per permission) unless `--check-write` is given, and a
  * read proves the token can see an area, not that it can write there.
  *
  * GitHub lists scopes only for a classic token (the `X-OAuth-Scopes` header on any response), so a classic token's scopes
@@ -88,17 +102,19 @@ function rowFor({ label, permission, outcome }: Tried, rule: PermissionRule | un
  * With no layer the token is only described. When the CLI passes `--layer` (because `--environment` named `ci`, `dev` or
  * `local`), the results are judged against what that token is meant to carry in that layer (the plugin's `tokens`
  * declaration, read with `tokenExpectations()`) and shown in two groups, what it should have and what it should not,
- * where a missing or extra permission fails. A judged token also gets a `Rotation` group: its expiry (GitHub's
+ * where a missing or extra permission fails. A required permission is `read only checked` unless `--check-write` is given:
+ * then a permission with a safe no-op write (Organization secrets: re-set one secret's readers to the list it has,
+ * `checkOrgSecretWrite()`) is written to and reported `write proved`, or fails when GitHub refuses. A judged token also gets a `Rotation` group: its expiry (GitHub's
  * `github-authentication-token-expiration` header) against the layer's rotation, failing under 14 days left.
  */
 export function tokenProbe(ctx: TokenProbeContext): Probe {
 	return {
 		summary:
-			"Try each GitHub permission Holocron uses (contents, actions, issues, administration, secrets, ...) with one of the plugin's tokens and report which it reaches; for a ci or dev Environment, check it against what that layer should carry. Read-only.",
+			"Try each GitHub permission Holocron uses (contents, actions, issues, administration, secrets, ...) with one of the plugin's tokens and report which it reaches; for a ci or dev Environment, check it against what that layer should carry. Read-only; with `--check-write` it also tries one safe no-op write (re-setting an organization secret's readers to the list it has).",
 		writes: false,
 		acceptsToken: true,
 		async run(probe) {
-			const { layer, tokenName } = parseTokenArgs(probe.args ?? []);
+			const { layer, tokenName, checkWrite } = parseTokenArgs(probe.args ?? []);
 			const envName = tokenName ?? DEFAULT_TOKEN;
 			const token = ctx.resolve(envName);
 			if (token === undefined) {
@@ -151,12 +167,22 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 			const names = declared ? (Object.keys(rules) as Permission[]) : (Object.keys(PERMISSIONS) as Permission[]);
 
 			const tried: Tried[] = [];
+			const [owner = ""] = ctx.repo.split("/");
 			for (const permission of names) {
-				tried.push({
-					label: PERMISSIONS[permission].label,
-					permission,
-					outcome: await reach(ctx, token, permission),
-				});
+				const outcome = await reach(ctx, token, permission);
+				const entry: Tried = { label: PERMISSIONS[permission].label, permission, outcome };
+				// Only a required permission the token reaches is worth a write, and only when asked for (never by default).
+				if (
+					checkWrite &&
+					rules[permission] === "required" &&
+					outcome.kind === "has" &&
+					"safeWrite" in PERMISSIONS[permission]
+				) {
+					entry.write = probe.dryRun
+						? { kind: "unchecked", detail: "--dry-run" }
+						: await checkOrgSecretWrite(ctx, token, owner);
+				}
+				tried.push(entry);
 			}
 
 			if (!declared) {

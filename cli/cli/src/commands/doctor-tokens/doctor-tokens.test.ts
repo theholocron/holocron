@@ -30,6 +30,8 @@ interface Fakes {
 	providers?: Record<string, unknown>;
 	/** Providers a workspace app's config names, loaded by name next to the configured ones. */
 	workspaceProviders?: Array<{ provider: string; packageName: string; options: Record<string, unknown> }>;
+	/** `--check-write`. */
+	checkWrite?: boolean;
 }
 
 async function run(fakes: Fakes = {}) {
@@ -83,6 +85,7 @@ async function run(fakes: Fakes = {}) {
 			filepath: "/tmp/x",
 		},
 		context: { repoRoot: "/tmp" },
+		...(fakes.checkWrite ? { checkWrite: true } : {}),
 		loader: loaderFor(),
 		makeLoader: (context) => loaderFor(context),
 		...(fakes.workspaceProviders ? { workspaceProviders: fakes.workspaceProviders } : {}),
@@ -120,6 +123,14 @@ describe("doctor tokens", () => {
 			["--layer", "ci", "--token-name", "HOLOCRON_DEMO_TOKEN"],
 		]);
 		expect(seenTokens.filter(Boolean)).toEqual([DEV_SECRET, CI_SECRET]);
+	});
+
+	it("hands each probe --check-write only when asked, so a plain run stays read-only", async () => {
+		const { seenArgs } = await run({ checkWrite: true });
+		expect(seenArgs).toEqual([
+			["--layer", "dev", "--token-name", "HOLOCRON_DEMO_TOKEN", "--check-write"],
+			["--layer", "ci", "--token-name", "HOLOCRON_DEMO_TOKEN", "--check-write"],
+		]);
 	});
 
 	it("fails on a permission it must not have, and on one it lacks, and never prints a token", async () => {
