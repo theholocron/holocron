@@ -185,9 +185,11 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 		rows.push(row("base", "skip", `${baseProblem}; using \`${base}\``));
 	}
 
+	// `--type` wins; with none, the issue's own Type (the record's kind, then its kind label) decides.
+	const kind = input.kind ?? record?.kind;
 	const named = workTitle({
 		issueTitle: issue.summary,
-		...(input.kind ? { kind: input.kind, kindTypes: kindCommitTypes(input.loaded.resolved.issueTypes) } : {}),
+		...(kind ? { kind, kindTypes: kindCommitTypes(input.loaded.resolved.issueTypes) } : {}),
 		labels: record?.labels ?? [],
 		specOnly,
 	});

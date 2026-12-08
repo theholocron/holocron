@@ -521,6 +521,54 @@ describe("runStartWork", () => {
 		);
 	});
 
+	describe("the commit type from the issue's own Type", () => {
+		const typed = (kind: string, summary = "Do the thing") =>
+			issuesFake({
+				get: vi.fn(async () => ({
+					key: "#12",
+					id: "1",
+					summary,
+					status: "open",
+					statusCategory: "open",
+					assignee: null,
+					updated: "",
+				})),
+				export: vi.fn(async () => [{ key: "#12", labels: [], kind }]),
+			});
+
+		it("uses a Feature for feat and a Bug for fix when --type is not given", async () => {
+			const feature = await run({ issues: typed("feature") });
+			expect(feature.report.branch).toBe("feat/12-do-the-thing");
+			expect(feature.text).toContain("the issue's kind is feature");
+			const bug = await run({ issues: typed("bug") });
+			expect(bug.report.branch).toBe("fix/12-do-the-thing");
+		});
+
+		it("lets --type win over the issue's Type", async () => {
+			const { report } = await run({ issues: typed("feature"), kind: "bug" });
+			expect(report.branch).toBe("fix/12-do-the-thing");
+		});
+
+		it("takes the commit a declared Type states", async () => {
+			const base = loadedWith({ issues: "github", source: "github" });
+			const { report } = await run({
+				issues: typed("epic"),
+				loaded: {
+					...base,
+					resolved: { ...base.resolved, issueTypes: [{ name: "Epic", commit: "docs" }] } as never,
+				},
+			});
+			expect(report.branch).toBe("docs/12-do-the-thing");
+		});
+
+		it("is unchanged when the issue has no Type", async () => {
+			const { report } = await run({
+				issues: issuesFake({ export: vi.fn(async () => [{ key: "#12", labels: [] }]) }),
+			});
+			expect(report.branch).toBe("feat/12-do-the-thing");
+		});
+	});
+
 	it("covers the preview of every variant: effort, an existing branch, a spec, no worktree and no pull request", async () => {
 		const io = fakeIo({ branchExists: true, files: { "/r/s.md": "x" } });
 		const { text, report } = await run({
