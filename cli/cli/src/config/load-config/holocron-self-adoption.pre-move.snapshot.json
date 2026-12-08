@@ -126,6 +126,7 @@
     "measure:docs",
     "validate:deps",
     "validate:generated",
+    "validate:hold",
     {
       "name": "typecheck",
       "required": true,
@@ -210,7 +211,8 @@
     "codecov/project",
     "codecov/patch/documentation",
     "validate:deps / Check dependency catalogs",
-    "validate:generated / Check generated files"
+    "validate:generated / Check generated files",
+    "validate:hold / Check for a merge hold"
   ],
   "providers": {
     "source": {
