@@ -12,6 +12,7 @@ describe("suiteMembers", () => {
 			"validate:docs",
 			"validate:deps",
 			"validate:generated",
+			"validate:hold",
 			"validate:plugin",
 		]);
 	});
