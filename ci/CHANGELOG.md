@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/theholocron/holocron/compare/ci-v1.1.0...ci-v1.1.1) (2026-12-08)
+
+### Bug Fixes
+
+* **ci:** sentry release takes its sourcemap folder as an input and cannot fail a release ([#3139](https://github.com/theholocron/holocron/issues/3139)) ([950adda](https://github.com/theholocron/holocron/commit/950adda037801a42825f81d9a8cff52f3488172d)), references [#3138](https://github.com/theholocron/holocron/issues/3138)
+
 ## [1.1.0](https://github.com/theholocron/holocron/compare/ci-v1.0.8...ci-v1.1.0) (2026-12-08)
 
 ### Features
