@@ -1,3 +1,9 @@
+## [2.4.4](https://github.com/theholocron/holocron/compare/clients-v2.4.3...clients-v2.4.4) (2026-12-08)
+
+### Bug Fixes
+
+* **github-client:** set the readers list to add a repo to an org secret ([#3110](https://github.com/theholocron/holocron/issues/3110)) ([0e0cd06](https://github.com/theholocron/holocron/commit/0e0cd065bcf88269ac3b3b2ed9103c670f2e5e50)), references [#3109](https://github.com/theholocron/holocron/issues/3109)
+
 ## [2.4.3](https://github.com/theholocron/holocron/compare/clients-v2.4.2...clients-v2.4.3) (2026-12-07)
 
 ### Bug Fixes
