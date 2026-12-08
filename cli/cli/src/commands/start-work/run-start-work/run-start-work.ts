@@ -27,6 +27,7 @@ import {
 } from "@theholocron/kyber/ui";
 
 import { assertPluginsResolvable, type IssueRecord, PluginLoader } from "../../../plugin/index.js";
+import { DO_NOT_MERGE_LABEL } from "../../setup/index.js";
 import { findWorktree } from "../find-worktree/index.js";
 import { readIssueBoards } from "../issue-boards/index.js";
 import { createRealStartWorkIo } from "../real-start-work-io/index.js";
@@ -241,7 +242,12 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 		rows.push(row("push", "skip", `would push ${branch} to origin`));
 		if (source)
 			rows.push(
-				row("pull request", "skip", `would open a draft pull request against ${base}, ${link.keyword} ${key}`)
+				row(
+					"pull request",
+					"skip",
+					`would open a ${input.draft === false ? "" : "draft "}pull request against ${base}, ${link.keyword} ${key}` +
+						(input.doNotMerge ? ` with the "${DO_NOT_MERGE_LABEL.name}" label` : "")
+				)
 			);
 		rows.push(row("board status", "skip", "the open pull request moves the issue to In Progress"));
 		return finish();
@@ -361,8 +367,11 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 				}
 			}
 			const projects = [...new Set([...issueBoards, ...(input.project ? [input.project] : [])])];
+			const labels = [...(record?.labels ?? []), ...(input.doNotMerge ? [DO_NOT_MERGE_LABEL.name] : [])];
+			// The label has to exist before the pull request can carry it.
+			if (input.doNotMerge && source.ensureLabels) await source.ensureLabels([DO_NOT_MERGE_LABEL]);
 			const mirrored = {
-				...(record?.labels.length ? { labels: record.labels } : {}),
+				...(labels.length ? { labels } : {}),
 				...(record?.milestone ? { milestone: record.milestone } : {}),
 				...(assignees.length > 0 ? { assignees } : {}),
 				...(projects.length > 0 ? { projects } : {}),
@@ -371,7 +380,7 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 				title,
 				head: branch,
 				base,
-				draft: true,
+				draft: input.draft !== false,
 				body: buildWorkBody({
 					issue: workReference(key),
 					issueTitle: issue.summary,

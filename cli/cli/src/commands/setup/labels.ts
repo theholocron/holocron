@@ -1,3 +1,10 @@
+/** The label that marks a pull request not to be merged yet; `start work --do-not-merge` puts it on one. */
+export const DO_NOT_MERGE_LABEL = {
+	name: "do not merge",
+	color: "b60205",
+	description: "Not to be merged yet",
+} as const;
+
 /**
  * The labels every repository gets from `setup`, with their GitHub colours (hex, no `#`) and descriptions. A
  * plugin that makes labels of its own, such as Linear's setup, takes the colour of the one with the same name.
@@ -8,6 +15,7 @@ export const CANONICAL_LABELS = [
 	{ name: "ci", color: "0075ca", description: "CI/CD pipeline changes" },
 	{ name: "dependencies", color: "0366d6", description: "Dependency update" },
 	{ name: "documentation", color: "0075ca", description: "Documentation only" },
+	DO_NOT_MERGE_LABEL,
 	{ name: "duplicate", color: "cfd3d7", description: "Already reported" },
 	{ name: "enhancement", color: "a2eeef", description: "New feature or request" },
 	{ name: "good first issue", color: "7057ff", description: "Good for newcomers" },

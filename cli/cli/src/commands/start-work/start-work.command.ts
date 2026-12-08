@@ -83,6 +83,15 @@ export const startWorkCommand: CommandModule<GlobalArgs, Args> = {
 				describe: "A login to assign the pull request to, besides the issue's (repeatable)",
 			})
 			.option("project", { type: "string", describe: "Put the pull request on this board, by title" })
+			.option("draft", {
+				type: "boolean",
+				default: true,
+				describe: "Open the pull request as a draft; --no-draft opens it ready for review",
+			})
+			.option("do-not-merge", {
+				type: "boolean",
+				describe: "Put the `do not merge` label on the pull request (made when the repository lacks it)",
+			})
 			.option("pr", {
 				type: "boolean",
 				default: true,
@@ -116,6 +125,8 @@ export const startWorkCommand: CommandModule<GlobalArgs, Args> = {
 			...(argv.assignee ? { assignees: argv.assignee.map(String) } : {}),
 			...(argv.project ? { project: argv.project } : {}),
 			...(argv.pr === false ? { noPr: true } : {}),
+			...(argv.draft === false ? { draft: false } : {}),
+			...(argv.doNotMerge ? { doNotMerge: true } : {}),
 			...(argv.yes ? { yes: true } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

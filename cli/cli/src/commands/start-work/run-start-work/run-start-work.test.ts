@@ -9,6 +9,7 @@ import { NonInteractiveError } from "@theholocron/kyber/ui";
 
 import { fakeLoader, loadedWith } from "../../migrate/migrate.testing.js";
 import { board, fakeProjects, memoryIo } from "../../project/testing/fake-projects.js";
+import { DO_NOT_MERGE_LABEL } from "../../setup/index.js";
 import { worktreeName } from "../worktree-name/index.js";
 import { runStartWork } from "./run-start-work.js";
 import type { RunStartWorkInput, StartWorkIo } from "./run-start-work.type.js";
@@ -374,6 +375,69 @@ describe("runStartWork", () => {
 		expect(source.createPullRequest).not.toHaveBeenCalled();
 		expect(report.status).toBe("ok");
 		expect(text).not.toContain("pull request #");
+	});
+
+	it("puts the do not merge label on the pull request, making it first, with --do-not-merge", async () => {
+		const order: string[] = [];
+		const source = sourceFake({
+			ensureLabels: vi.fn(async () => {
+				order.push("ensureLabels");
+				return "";
+			}),
+			createPullRequest: vi.fn(async () => {
+				order.push("createPullRequest");
+				return {
+					pullRequest: {
+						number: 99,
+						url: "https://x/pull/99",
+						title: "",
+						state: "open",
+						merged: false,
+						branch: BRANCH,
+					},
+					created: true,
+					draft: true,
+					dropped: [] as string[],
+				};
+			}),
+		});
+		await run({ source, doNotMerge: true });
+		expect((source as unknown as { ensureLabels: unknown }).ensureLabels).toHaveBeenCalledWith([
+			DO_NOT_MERGE_LABEL,
+		]);
+		expect(order).toEqual(["ensureLabels", "createPullRequest"]);
+		expect(source.createPullRequest).toHaveBeenCalledWith(
+			expect.objectContaining({ labels: ["enhancement", "cli", "do not merge"] })
+		);
+	});
+
+	it("still labels the pull request when the provider cannot make labels, and adds no label without the flag", async () => {
+		const withFlag = await run({ source: sourceFake({ ensureLabels: undefined }), doNotMerge: true });
+		expect(withFlag.source.createPullRequest).toHaveBeenCalledWith(
+			expect.objectContaining({ labels: ["enhancement", "cli", "do not merge"] })
+		);
+		const without = await run();
+		expect(without.source.createPullRequest).toHaveBeenCalledWith(
+			expect.objectContaining({ labels: ["enhancement", "cli"] })
+		);
+	});
+
+	it("opens the pull request ready, not as a draft, with --no-draft", async () => {
+		const ready = await run({ draft: false });
+		expect(ready.source.createPullRequest).toHaveBeenCalledWith(expect.objectContaining({ draft: false }));
+		const dflt = await run();
+		expect(dflt.source.createPullRequest).toHaveBeenCalledWith(expect.objectContaining({ draft: true }));
+	});
+
+	it("previews both flags with --dry-run", async () => {
+		const { text, source } = await run({
+			context: { repoRoot: "/r", dryRun: true },
+			yes: false,
+			draft: false,
+			doNotMerge: true,
+		});
+		expect(text).toContain(`would open a pull request against main, Closes #12 with the "do not merge" label`);
+		expect(source.createPullRequest).not.toHaveBeenCalled();
 	});
 
 	it("previews with --dry-run: no fetch, no branch, no tracker write, no pull request", async () => {

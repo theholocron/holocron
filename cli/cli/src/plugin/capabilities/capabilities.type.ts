@@ -896,6 +896,8 @@ export interface PullRequest {
 	headSha?: string;
 	/** The address of the pull request's page. */
 	url: string;
+	/** The names of its labels, when the provider returns them (`close work` reads `do not merge` here). */
+	labels?: string[];
 }
 
 // ───────────────────────────────────────────────────────────────────────

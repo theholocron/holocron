@@ -19,6 +19,7 @@ export function toPullRequest(raw: GitHubPullRequest): PullRequest {
 		branch: raw.head.ref,
 		headSha: raw.head.sha,
 		url: raw.html_url,
+		labels: (raw.labels ?? []).map((label) => label.name),
 	};
 }
 
