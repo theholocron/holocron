@@ -139,7 +139,7 @@ The generated workflow has a `plan` job and a matrix job that calls the reusable
 
 - **One group at a time.** The matrix runs with `max-parallel: 1`, because each release pushes a commit to the branch. The reusable checks out the branch's current tip when it is given a `group`, so the next group starts after the last one's release commit instead of behind it. `fail-fast` is off, so one group failing does not skip the rest. (A `concurrency` group does not work for this: GitHub keeps only one pending run per group and cancels the rest.)
 - **A push releases every group.** A manual run has a `group` choice (default `all`) and the usual dry-run switch, so `group: clients` with a dry run previews that group's next release alone. A job's `if:` cannot see the matrix, which is why `plan` makes the choice.
-- **Per-group inputs.** Only `deploy-on-release`, `post-release`, `run-build` and `sentry-project` can be set per group; anything else under `with:` applies to every group. Setting the same input both ways is an error.
+- **Per-group inputs.** Only `deploy-on-release`, `post-release`, `run-build`, `sentry-project` and `sentry-sourcemaps` can be set per group; anything else under `with:` applies to every group. Setting the same input both ways is an error. `sentry-sourcemaps` is where the Sentry release step looks for sourcemaps (default: every `dist` folder, which in a monorepo with many packages can hit Sentry's rate limit; name the one folder that reports to `sentry-project`).
 
 **Packages in no group.** Listing groups makes the workflow release _only_ those groups, so a repo that also has packages outside them (holocron's own `cli/`, `plugins/` and `apps/` next to an imported `observability/`) adds `ungrouped`:
 
