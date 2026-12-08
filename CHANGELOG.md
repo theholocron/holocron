@@ -1,3 +1,9 @@
+## [5.12.1](https://github.com/theholocron/holocron/compare/v5.12.0...v5.12.1) (2026-12-08)
+
+### Bug Fixes
+
+* **plugin-github:** doctor tokens says read only checked and can prove write with --check-write ([#3123](https://github.com/theholocron/holocron/issues/3123)) ([41c9b98](https://github.com/theholocron/holocron/commit/41c9b98c6dd00733c25790dc6d67eda75109ae88)), references [#3119](https://github.com/theholocron/holocron/issues/3119)
+
 ## [5.12.0](https://github.com/theholocron/holocron/compare/v5.11.0...v5.12.0) (2026-12-08)
 
 ### Features
