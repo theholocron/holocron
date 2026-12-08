@@ -26,6 +26,8 @@ export interface GitHubPullRequest {
 	};
 	/** Whether the pull request is a draft. */
 	draft?: boolean;
+	/** The labels on the pull request, as GitHub returns them from a read or a list. */
+	labels?: Array<{ name: string }>;
 	/** When the pull request was opened, as an ISO 8601 timestamp. */
 	created_at?: string;
 	/** When the pull request was closed or merged, as an ISO 8601 timestamp; `null` while it is open. */

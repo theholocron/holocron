@@ -107,6 +107,30 @@ async function run(
 }
 
 describe("runCloseWork on an open pull request", () => {
+	it("leaves a do not merge pull request alone: no checks read, not marked ready, and says why", async () => {
+		const held = sourceFake({
+			listPullRequests: vi.fn(async (state: string) =>
+				state === "open" ? [pr(7, "feat/12-do-it", { labels: ["enhancement", "do not merge"] })] : []
+			),
+		});
+		const { report, source, updateWork, text } = await run({ yes: true, source: held });
+		expect(source.markReady).not.toHaveBeenCalled();
+		expect(source.getPullRequestChecks).not.toHaveBeenCalled();
+		expect(updateWork).not.toHaveBeenCalled();
+		expect(report).toMatchObject({ status: "ok", pullRequest: { number: 7, state: "open" } });
+		expect(text).toContain(`#7 has the "do not merge" label, so it is not marked ready`);
+	});
+
+	it("marks a pull request with other labels ready as before", async () => {
+		const other = sourceFake({
+			listPullRequests: vi.fn(async (state: string) =>
+				state === "open" ? [pr(7, "feat/12-do-it", { labels: ["enhancement"] })] : []
+			),
+		});
+		const { source } = await run({ yes: true, source: other });
+		expect(source.markReady).toHaveBeenCalledWith(7);
+	});
+
 	it("marks it ready when the aggregate is green, then updates the area labels and the relations", async () => {
 		const { report, source, updateWork, text, confirm } = await run({ yes: true });
 		expect(source.markReady).toHaveBeenCalledWith(7);

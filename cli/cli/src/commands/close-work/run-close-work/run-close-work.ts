@@ -37,6 +37,7 @@ import {
 } from "../../../plugin/index.js";
 import { resolveRequiredChecks } from "../../../required-checks/index.js";
 import { runIssueUpdate } from "../../issue-update/run-issue-update/index.js";
+import { DO_NOT_MERGE_LABEL } from "../../setup/index.js";
 import { findWorkPullRequests } from "../../update-work/find-work-pull-request/index.js";
 import { runUpdateWork } from "../../update-work/run-update-work/index.js";
 import { abandonWork } from "../abandon-work/index.js";
@@ -235,6 +236,17 @@ export async function runCloseWork(input: RunCloseWorkInput): Promise<CloseWorkR
 	const noAggregate = aggregatePoster({ ci: input.loaded.resolved.ci }) === "none";
 	const words = checksWording(noAggregate);
 	rows.push(row("pull request", "ok", `#${pr.number} ${pr.title}`));
+	// A pull request held back on purpose (`start work --do-not-merge`) is left alone: no wait, not marked ready.
+	if (pr.labels?.includes(DO_NOT_MERGE_LABEL.name)) {
+		rows.push(
+			row(
+				"ready",
+				"skip",
+				`#${pr.number} has the "${DO_NOT_MERGE_LABEL.name}" label, so it is not marked ready; remove the label, then run \`close work ${key}\` again`
+			)
+		);
+		return finish();
+	}
 	if (!source.getPullRequestChecks) {
 		return fail(words.id, `the \`${source.providerName}\` provider cannot read a pull request's checks`);
 	}

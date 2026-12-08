@@ -2,7 +2,7 @@ import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { createGitHubClient } from "../rest.js";
-import { createPullRequest, markReady, updatePullRequest, withLink } from "./pull-requests.js";
+import { createPullRequest, markReady, toPullRequest, updatePullRequest, withLink } from "./pull-requests.js";
 
 const REPO = "theholocron/holocron";
 
@@ -42,6 +42,16 @@ describe("withLink", () => {
 	});
 });
 
+describe("toPullRequest", () => {
+	it("carries the label names, and none when GitHub sends none", () => {
+		expect(toPullRequest({ ...RAW, labels: [{ name: "do not merge" }, { name: "chore" }] }).labels).toEqual([
+			"do not merge",
+			"chore",
+		]);
+		expect(toPullRequest(RAW).labels).toEqual([]);
+	});
+});
+
 describe("createPullRequest", () => {
 	it("opens a draft with the link line and reports it created", async () => {
 		const { client, calls } = setup([{ body: [] }, { status: 201, body: RAW }]);
@@ -62,6 +72,7 @@ describe("createPullRequest", () => {
 				branch: "feat/1-x",
 				headSha: "abc",
 				url: RAW.html_url,
+				labels: [],
 			},
 			created: true,
 			draft: true,
