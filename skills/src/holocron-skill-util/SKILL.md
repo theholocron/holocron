@@ -23,7 +23,7 @@ template ever disagrees):
 
 ## 1. Create the package directory
 
-```
+```text
 utils/<name>-utils/
 ├── src/
 │   ├── index.ts
@@ -67,9 +67,9 @@ no `__tests__` directory. There is no per-package `LICENSE`, `CHANGELOG.md`,
   "type": "module",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.js"
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
     }
   },
   "files": ["dist"],
