@@ -1,3 +1,9 @@
+## [5.15.2](https://github.com/theholocron/holocron/compare/v5.15.1...v5.15.2) (2026-12-08)
+
+### Bug Fixes
+
+* **ci:** sentry release takes its sourcemap folder as an input and cannot fail a release ([#3139](https://github.com/theholocron/holocron/issues/3139)) ([950adda](https://github.com/theholocron/holocron/commit/950adda037801a42825f81d9a8cff52f3488172d)), references [#3138](https://github.com/theholocron/holocron/issues/3138)
+
 ## [5.15.1](https://github.com/theholocron/holocron/compare/v5.15.0...v5.15.1) (2026-12-08)
 
 ### Bug Fixes
