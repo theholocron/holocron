@@ -23,7 +23,7 @@ template ever disagrees):
 
 ## 1. Create the package directory
 
-```
+```text
 utils/<name>-utils/
 ├── src/
 │   ├── index.ts
