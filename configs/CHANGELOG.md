@@ -1,3 +1,9 @@
+## [9.1.1](https://github.com/theholocron/holocron/compare/configs-v9.1.0...configs-v9.1.1) (2026-12-08)
+
+### Bug Fixes
+
+* **utils:** exports of six utils name the files the build writes, and the build checks them ([#3137](https://github.com/theholocron/holocron/issues/3137)) ([3dae298](https://github.com/theholocron/holocron/commit/3dae2983082656e58d441609edfb2b48d376ffb0)), references [#3136](https://github.com/theholocron/holocron/issues/3136)
+
 ## [9.1.0](https://github.com/theholocron/holocron/compare/configs-v9.0.0...configs-v9.1.0) (2026-12-05)
 
 ### Features
