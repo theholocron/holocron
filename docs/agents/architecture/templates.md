@@ -158,12 +158,16 @@ adds the repository to the readers; it writes no secret and reads no value.
 - `Secrets.grantSecretAccess?(org, names)` returns, per name, `granted`, `already`, `not-selected` (visibility `all` or
   `private`: there is no list to join, nothing changes) or `missing`. The GitHub plugin lists the organization's secret
   names and visibility, reads the readers of a `selected` one, resolves this repository's id and calls the client's
-  `addSelectedRepository()` (`PUT /orgs/{org}/actions/secrets/{name}/repositories/{id}`, idempotent).
+  `addSelectedRepository()`, which reads the ids of the current readers and sets the whole list with this one added
+  (`PUT /orgs/{org}/actions/secrets/{name}/repositories` with `selected_repository_ids`, the call `sync secrets` makes,
+  idempotent). It does not use the add-one endpoint (`PUT .../repositories/{id}`): GitHub answers it 403 for a
+  fine-grained token that holds Organization secrets write, a repository that already reads the secret included (#3109).
 - `secretGrantsStep()` (`commands/setup/secret-grants-step/`) is `setup`'s `secret access` section: ok for `granted` and
   `already`, skip (with the reason) for the rest or for a provider that cannot grant, `dry-run` rows on `--dry-run`, a
   fail row with the provider's answer on a refusal. `new repo` runs `setup` after `sync`, so a new repo gets it there.
 - Token: an organization-secrets write (the "Secrets" organization permission, write; classic `admin:org`). The plugin
-  uses its organization client (`HOLOCRON_ORG_TOKEN`) for it.
+  uses its organization client for it: `HOLOCRON_SECRETS_TOKEN`, and the admin token when that is not found (which
+  cannot write organization secrets, so the step then fails with a 403).
 - Sync and doctor agree through `keepReaders` on a `repo.secrets.sync` entry (organization scope only; a `ConfigError`
   elsewhere). With it, `sync secrets` writes the declared `repos` plus the repositories that read the secret now
   (`withKeptReaders()` in `commands/secrets-sync/`, so a repository `setup` added is not dropped), and writes nothing

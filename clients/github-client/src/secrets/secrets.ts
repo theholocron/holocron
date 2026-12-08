@@ -35,9 +35,14 @@ interface OrgSecretsListResponse {
 	secrets: OrgSecretInfo[];
 }
 
+interface SelectedRepository {
+	id: number;
+	name: string;
+}
+
 interface SelectedReposResponse {
 	total_count: number;
-	repositories: Array<{ name: string }>;
+	repositories: SelectedRepository[];
 }
 
 function scopeBase(repo: string, scope: SecretScope): string {
@@ -52,6 +57,15 @@ function scopeBase(repo: string, scope: SecretScope): string {
 }
 
 export function secrets(rest: RestClient) {
+	/** The repositories that can read one organization secret of visibility `selected`, all pages, with their ids. */
+	const readSelectedRepositories = (org: string, name: string): Promise<SelectedRepository[]> =>
+		readAllPages<SelectedRepository>(async (query) => {
+			const r = await rest.request<SelectedReposResponse>(
+				`/orgs/${org}/actions/secrets/${name}/repositories?${query}`
+			);
+			return { items: r.repositories, total: r.total_count };
+		});
+
 	return {
 		/** Every secret name in the scope, all pages: GitHub lists 30 by default and at most 100 a page. */
 		listSecrets: (repo: string, scope: SecretScope): Promise<string[]> =>
@@ -69,22 +83,22 @@ export function secrets(rest: RestClient) {
 
 		/** The names of the repositories that can read one organization secret of visibility `selected`, all pages. */
 		listSelectedRepositories: (org: string, name: string): Promise<string[]> =>
-			readAllPages<{ name: string }>(async (query) => {
-				const r = await rest.request<SelectedReposResponse>(
-					`/orgs/${org}/actions/secrets/${name}/repositories?${query}`
-				);
-				return { items: r.repositories, total: r.total_count };
-			}).then((all) => all.map((repo) => repo.name)),
+			readSelectedRepositories(org, name).then((all) => all.map((repo) => repo.name)),
 
 		/**
-		 * Let one more repository read an organization secret of visibility `selected`. Idempotent: GitHub answers 204
-		 * whether or not the repository was already a reader, and no value is read or written.
+		 * Let one more repository read an organization secret of visibility `selected`. Idempotent, and no value is read
+		 * or written. It sets the whole list of readers (`PUT .../repositories` with `selected_repository_ids`, what
+		 * `putSecret` also sends) and not the add-one endpoint (`PUT .../repositories/{id}`), which GitHub answers 403 for a
+		 * fine-grained token that holds Organization secrets write.
 		 */
-		addSelectedRepository: (org: string, name: string, repoId: number): Promise<void> =>
-			rest.request<void>(`/orgs/${org}/actions/secrets/${name}/repositories/${repoId}`, {
+		addSelectedRepository: async (org: string, name: string, repoId: number): Promise<void> => {
+			const ids = (await readSelectedRepositories(org, name)).map((repo) => repo.id);
+			await rest.request<void>(`/orgs/${org}/actions/secrets/${name}/repositories`, {
 				method: "PUT",
+				body: { selected_repository_ids: [...new Set([...ids, repoId])] },
 				expectNoContent: true,
-			}),
+			});
+		},
 
 		getPublicKey: (repo: string, scope: SecretScope): Promise<GitHubPublicKey> =>
 			rest.request<GitHubPublicKey>(`${scopeBase(repo, scope)}/secrets/public-key`),

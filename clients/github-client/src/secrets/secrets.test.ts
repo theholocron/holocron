@@ -122,11 +122,34 @@ describe("secrets", () => {
 		expect(result).toEqual(["holocron", ".github"]);
 	});
 
-	it("PUT adds a repository to a selected organization secret", async () => {
-		const { fetch, calls } = stubFetch([{ status: 204 }]);
+	it("sets the readers list with the new id added, not the add-one endpoint", async () => {
+		const { fetch, calls } = stubFetch([
+			{
+				status: 200,
+				body: {
+					total_count: 2,
+					repositories: [
+						{ id: 7, name: ".github" },
+						{ id: 9, name: "holocron" },
+					],
+				},
+			},
+			{ status: 204 },
+		]);
 		const client = createGitHubClient({ token: TOKEN, fetch });
 		await client.secrets.addSelectedRepository("theholocron", "A", 42);
-		expect(calls[0]?.method).toBe("PUT");
-		expect(calls[0]?.url).toBe("https://api.github.com/orgs/theholocron/actions/secrets/A/repositories/42");
+		expect(calls[1]?.method).toBe("PUT");
+		expect(calls[1]?.url).toBe("https://api.github.com/orgs/theholocron/actions/secrets/A/repositories");
+		expect(calls[1]?.body).toEqual({ selected_repository_ids: [7, 9, 42] });
+	});
+
+	it("does not repeat an id that already reads the secret", async () => {
+		const { fetch, calls } = stubFetch([
+			{ status: 200, body: { total_count: 1, repositories: [{ id: 42, name: "x" }] } },
+			{ status: 204 },
+		]);
+		const client = createGitHubClient({ token: TOKEN, fetch });
+		await client.secrets.addSelectedRepository("theholocron", "A", 42);
+		expect(calls[1]?.body).toEqual({ selected_repository_ids: [42] });
 	});
 });

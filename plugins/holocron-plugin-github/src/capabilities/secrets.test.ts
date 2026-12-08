@@ -287,6 +287,7 @@ describe("GitHubSecrets — grantSecretAccess", () => {
 			]),
 			{ status: 200, body: { total_count: 0, repositories: [] } },
 			{ status: 200, body: { id: 77, name: "holocron" } },
+			{ status: 200, body: { total_count: 1, repositories: [{ id: 5, name: ".github" }] } },
 			{ status: 204 },
 			{ status: 200, body: { total_count: 1, repositories: [{ name: "holocron" }] } },
 		]);
@@ -303,9 +304,10 @@ describe("GitHubSecrets — grantSecretAccess", () => {
 			HOLOCRON_CLOUDFLARE_TOKEN: "already",
 		});
 		expect(calls[2]?.url).toBe("https://api.github.com/repos/theholocron/holocron");
-		expect(calls[3]?.method).toBe("PUT");
-		expect(calls[3]?.url).toBe(
-			"https://api.github.com/orgs/theholocron/actions/secrets/HOLOCRON_FERN_TOKEN/repositories/77"
+		expect(calls[4]?.method).toBe("PUT");
+		expect(calls[4]?.url).toBe(
+			"https://api.github.com/orgs/theholocron/actions/secrets/HOLOCRON_FERN_TOKEN/repositories"
 		);
+		expect(calls[4]?.body).toEqual({ selected_repository_ids: [5, 77] });
 	});
 });
