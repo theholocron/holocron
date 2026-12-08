@@ -32,7 +32,6 @@ export default {
 		"codecov/patch/documentation",
 		"validate:deps / Check dependency catalogs",
 		"validate:generated / Check generated files",
-		"validate:hold / Check for a merge hold",
 	],
 	topics: ["automation", "cli", "developer-tools", "holocron", "nodejs", "typescript"],
 	// The deployment Environments beside `staging` and `production` that `holocron setup` makes (#2674). The production
