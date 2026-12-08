@@ -18,6 +18,16 @@ describe("the github tokens declaration", () => {
 		}
 	});
 
+	it("marks as write only permissions the token requires somewhere, and the secrets token's org-secrets", () => {
+		for (const token of tokens) {
+			const required = new Set(tokenExpectations([token]).flatMap((e) => e.required));
+			for (const name of token.expect?.writes ?? []) expect(required).toContain(name);
+		}
+		const [entry] = tokenExpectations(tokens, { envName: "HOLOCRON_SECRETS_TOKEN", layer: "ci" });
+		expect(entry?.writes).toEqual(["org-secrets"]);
+		expect(tokenExpectations(tokens, { envName: "HOLOCRON_READ_TOKEN", layer: "ci" })[0]?.writes).toEqual([]);
+	});
+
 	it("names the page that makes each token, for `holocron new instance`", () => {
 		for (const token of tokens) expect(token.page).toBe("https://github.com/settings/personal-access-tokens/new");
 	});

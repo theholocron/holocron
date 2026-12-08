@@ -52,6 +52,12 @@ export interface TokenExpectation {
 	layers?: readonly EnvironmentLayer[];
 	/** Per layer, each permission's rule. A layer named here holds the token. */
 	permissions?: Readonly<Partial<Record<EnvironmentLayer, Readonly<Record<string, PermissionRule>>>>>;
+	/**
+	 * The permissions the token must be able to write (#3124), a subset of the ones a layer marks `required`; every other
+	 * `required` permission needs a read only. A probe that proves just a read reports a write-marked permission as the
+	 * gap it is (`read only checked`), and one that holds a token to a read is not asked for more. Default: none.
+	 */
+	writes?: readonly string[];
 	/** When the token is due for rotation, in every layer that holds it. Default: `DEFAULT_TOKEN_ROTATION`. */
 	rotation?: TokenRotation;
 	/**

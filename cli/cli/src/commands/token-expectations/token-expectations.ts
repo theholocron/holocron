@@ -15,7 +15,7 @@ export function tokenExpectations(
 	const found: LayerTokenExpectation[] = [];
 	for (const token of tokens) {
 		if (!token.expect || (filter.envName !== undefined && token.envName !== filter.envName)) continue;
-		const { layers = [], permissions = {} } = token.expect;
+		const { layers = [], permissions = {}, writes = [] } = token.expect;
 		for (const layer of ENVIRONMENT_LAYERS) {
 			if (filter.layer !== undefined && filter.layer !== layer) continue;
 			const rules = permissions[layer];
@@ -27,6 +27,9 @@ export function tokenExpectations(
 				rules: rules ?? {},
 				required: entries.filter(([, rule]) => rule === "required").map(([name]) => name),
 				absent: entries.filter(([, rule]) => rule === "absent").map(([name]) => name),
+				writes: entries
+					.filter(([name, rule]) => rule === "required" && writes.includes(name))
+					.map(([name]) => name),
 				rotation: { ...DEFAULT_TOKEN_ROTATION, ...token.expect.rotation },
 			});
 		}

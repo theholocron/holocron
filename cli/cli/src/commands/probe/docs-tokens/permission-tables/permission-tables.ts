@@ -1,6 +1,6 @@
 import { ENVIRONMENT_LAYERS } from "../../../../credentials-environments/index.js";
 import type { PermissionRule } from "../../../auth/index.js";
-import type { DocumentedPermission, PermissionTable } from "./permission-tables.type.js";
+import type { DocumentedPermission, PermissionAccess, PermissionTable } from "./permission-tables.type.js";
 
 const clean = (cell: string): string => cell.replace(/[`*_]/g, "").trim().toLowerCase();
 
@@ -21,9 +21,14 @@ function rule(cell: string | undefined): PermissionRule | undefined {
 	return word === "required" || word === "absent" ? word : undefined;
 }
 
+function access(cell: string | undefined): PermissionAccess | undefined {
+	const word = clean(cell ?? "");
+	return word === "read" || word === "write" ? word : undefined;
+}
+
 /**
  * Reads the permission tables of `tokens.mdx`: a table whose header has an `Id` column and a column named for a layer
- * (`local`, `dev`, `ci`, `prod`). A cell says `required` or `absent`; anything else (a dash, blank) is no rule. Other
+ * (`local`, `dev`, `ci`, `prod`). A cell says `required` or `absent`; anything else (a dash, blank) is no rule. An optional `Access` column says `read` or `write` (#3124). Other
  * tables, extra columns and prose around a table are ignored, so a page can grow rows and columns without a change here.
  */
 export function permissionTables(page: string): PermissionTable[] {
@@ -37,6 +42,7 @@ export function permissionTables(page: string): PermissionTable[] {
 		if (!isTableLine(line) || !isSeparator(lines[i + 1])) continue;
 		const header = cells(line).map(clean);
 		const idColumn = header.indexOf("id");
+		const accessColumn = header.indexOf("access");
 		const layerColumns = ENVIRONMENT_LAYERS.map((layer) => [layer, header.indexOf(layer)] as const).filter(
 			([, column]) => column >= 0
 		);
@@ -44,6 +50,7 @@ export function permissionTables(page: string): PermissionTable[] {
 		while (isTableLine(lines[end])) end++;
 		if (idColumn >= 0 && layerColumns.length > 0) {
 			const rows: Record<string, DocumentedPermission> = {};
+			const accesses: Record<string, PermissionAccess> = {};
 			for (const row of lines.slice(i + 2, end)) {
 				const values = cells(row);
 				const id = clean(values[idColumn] ?? "");
@@ -54,8 +61,10 @@ export function permissionTables(page: string): PermissionTable[] {
 					if (found) documented[layer] = found;
 				}
 				rows[id] = documented;
+				const stated = access(values[accessColumn]);
+				if (stated) accesses[id] = stated;
 			}
-			tables.push({ heading, rows });
+			tables.push({ heading, rows, access: accesses });
 		}
 		i = end - 1;
 	}

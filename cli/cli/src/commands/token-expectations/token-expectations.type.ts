@@ -13,6 +13,8 @@ export interface LayerTokenExpectation {
 	required: readonly string[];
 	/** The permissions the token must not have, in declaration order. */
 	absent: readonly string[];
+	/** The `required` permissions that must be writable, not only readable (`TokenExpectation.writes`), in declaration order. */
+	writes: readonly string[];
 	/** When the token is due for rotation: the declared policy over `DEFAULT_TOKEN_ROTATION`. */
 	rotation: Required<TokenRotation>;
 }

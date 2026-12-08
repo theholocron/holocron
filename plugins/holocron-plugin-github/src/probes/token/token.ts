@@ -27,6 +27,8 @@ interface Tried {
 	outcome: Outcome;
 	/** What the write check came back with, when it was asked for and the permission has one. */
 	write?: WriteOutcome;
+	/** What the declaration says the token does with it (`TokenExpectation.writes`): set only for a required permission. */
+	needs?: "read" | "write";
 }
 
 /** Does one GET with the token; the response headers are returned for the caller that wants them. */
@@ -55,16 +57,24 @@ async function reach(ctx: TokenProbeContext, token: string, permission: Permissi
 }
 
 /**
- * A required permission the token reaches. A read proves the token can see the area, so unless a write was proved the
- * row says `read only checked`; a write GitHub refused fails it, because the token cannot do what it is for.
+ * A required permission the token reaches, by what it is declared to need (#3124). One that needs only a read says
+ * `read`: the read is all there is to prove. One that needs a write says `write proved` when the write check ran and
+ * worked, fails when GitHub refused the write (the token cannot do what it is for), and otherwise is `info` saying
+ * `read only checked`, so a read that stands in for a write never reads as a pass.
  */
-function requiredRow(label: string, outcome: Outcome, write: WriteOutcome | undefined): ProbeRow {
+function requiredRow(
+	label: string,
+	outcome: Outcome,
+	write: WriteOutcome | undefined,
+	needs: "read" | "write" | undefined
+): ProbeRow {
+	if (needs !== "write") return { status: "ok", label, detail: `${outcome.detail}, needs read: read` };
 	if (write?.kind === "proved") return { status: "ok", label, detail: `write proved: ${write.detail}` };
 	if (write?.kind === "refused") return { status: "fail", label, detail: `${outcome.detail}, but ${write.detail}` };
 	if (write?.kind === "error")
 		return { status: "fail", label, detail: `${outcome.detail}; write check: ${write.detail}` };
-	const why = write ? ` (write not tried: ${write.detail})` : "";
-	return { status: "ok", label, detail: `${outcome.detail}, read only checked${why}` };
+	const why = write ? `; write not tried: ${write.detail}` : "";
+	return { status: "info", label, detail: `${outcome.detail}, read only checked (needs write${why})` };
 }
 
 /**
@@ -72,11 +82,11 @@ function requiredRow(label: string, outcome: Outcome, write: WriteOutcome | unde
  * judges: a required permission the token lacks fails, and one the layer must not have fails when the token has it; a
  * permission that is rightly absent is a bare `ok`.
  */
-function rowFor({ label, permission, outcome, write }: Tried, rule: PermissionRule | undefined): ProbeRow {
+function rowFor({ label, permission, outcome, write, needs }: Tried, rule: PermissionRule | undefined): ProbeRow {
 	if (outcome.kind === "error") return { status: "fail", label, detail: outcome.detail };
 	const has = outcome.kind === "has";
 	if (rule === "required")
-		return has ? requiredRow(label, outcome, write) : { status: "fail", label, detail: outcome.detail };
+		return has ? requiredRow(label, outcome, write, needs) : { status: "fail", label, detail: outcome.detail };
 	if (rule === "absent" && has && (PERMISSIONS[permission] as PermissionRead).publicRead) {
 		return {
 			status: "info",
@@ -102,8 +112,9 @@ function rowFor({ label, permission, outcome, write }: Tried, rule: PermissionRu
  * With no layer the token is only described. When the CLI passes `--layer` (because `--environment` named `ci`, `dev` or
  * `local`), the results are judged against what that token is meant to carry in that layer (the plugin's `tokens`
  * declaration, read with `tokenExpectations()`) and shown in two groups, what it should have and what it should not,
- * where a missing or extra permission fails. A required permission is `read only checked` unless `--check-write` is given:
- * then a permission with a safe no-op write (Organization secrets: re-set one secret's readers to the list it has,
+ * where a missing or extra permission fails. A required permission is marked `read` or `write` in the declaration (`TokenExpectation.writes`, #3124): a `read` one's row
+ * says `needs read: read`; a `write` one is `read only checked (needs write)`, an `info` row (the gap) unless `--check-write` is given:
+ * then a write-marked permission with a safe no-op write (Organization secrets: re-set one secret's readers to the list it has,
  * `checkOrgSecretWrite()`) is written to and reported `write proved`, or fails when GitHub refuses. A judged token also gets a `Rotation` group: its expiry (GitHub's
  * `github-authentication-token-expiration` header) against the layer's rotation, failing under 14 days left.
  */
@@ -164,6 +175,7 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				});
 			}
 			const rules = (declared?.rules ?? {}) as Partial<Record<Permission, PermissionRule>>;
+			const writes = (declared?.writes ?? []) as Permission[];
 			const names = declared ? (Object.keys(rules) as Permission[]) : (Object.keys(PERMISSIONS) as Permission[]);
 
 			const tried: Tried[] = [];
@@ -171,10 +183,11 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 			for (const permission of names) {
 				const outcome = await reach(ctx, token, permission);
 				const entry: Tried = { label: PERMISSIONS[permission].label, permission, outcome };
-				// Only a required permission the token reaches is worth a write, and only when asked for (never by default).
+				if (rules[permission] === "required") entry.needs = writes.includes(permission) ? "write" : "read";
+				// Only a permission marked write that the token reaches is worth a write, and only when asked for (never by default).
 				if (
 					checkWrite &&
-					rules[permission] === "required" &&
+					entry.needs === "write" &&
 					outcome.kind === "has" &&
 					"safeWrite" in PERMISSIONS[permission]
 				) {
