@@ -150,7 +150,7 @@ with fewer than 14 days left, about day 352, and `holocron doctor secrets --veri
 
 ### Check a GitHub token
 
-`holocron probe github token` tries a token with one read per permission and reports which it reaches. GitHub lists scopes only for a **classic** token (the `X-OAuth-Scopes` header, shown on the first row); a **fine-grained** token has no list, so each permission is found by a read, and the first row says which kind was read. A read proves a token can _see_ an area, not that it can write there, so the write half of a `read/write` row in the table above is not checked: a required permission's row says `read only checked`. Add `--check-write` (to `holocron probe github token`, or `holocron doctor tokens --check-write`, which hands it to each probe) to also try a write where one is safe. Only Organization secrets has one: it re-sets one secret's readers to the list it already has (`PUT /orgs/{org}/actions/secrets/{name}/repositories`, answered 204, nothing changes), and the row then says `write proved`, or fails with `write refused` when the token can read but not write. It writes nothing without the flag, on `--dry-run`, or when no secret has selected readers or more than 100. The two webhook rows are the clearest case: `GET /repos/{repo}/hooks` (or `/orgs/{org}/hooks`) answers for a token with Webhooks **read** alone, so the probe cannot show that making a webhook will work; only `setup notifications` does. A classic token needs `admin:repo_hook` (repository) or `admin:org_hook` (organization). On a public repository the Contents, Actions, Issues and Pull requests reads succeed for any token, so those can show a permission is present but not that it is absent; Administration, Secrets, Environments and the organization permissions can prove both.
+`holocron probe github token` tries a token with one read per permission and reports which it reaches. GitHub lists scopes only for a **classic** token (the `X-OAuth-Scopes` header, shown on the first row); a **fine-grained** token has no list, so each permission is found by a read, and the first row says which kind was read. A read proves a token can _see_ an area, not that it can write there, so the write half of a `read/write` row in the table above is not checked unless the permission has a safe write. Each permission in the tables below has an **Access** column, `read` or `write`, declared as the token's `writes` in `expectations.ts` and compared with the table by `holocron probe docs tokens`: a `read` permission's row says `needs read: read`, and a `write` permission that was only read says `read only checked (needs write)`, an `info` row, the gap. Add `--check-write` (to `holocron probe github token`, or `holocron doctor tokens --check-write`, which hands it to each probe) to also try a write where one is safe. Only Organization secrets has one: it re-sets one secret's readers to the list it already has (`PUT /orgs/{org}/actions/secrets/{name}/repositories`, answered 204, nothing changes), and the row (Access `write`) then says `write proved`, or fails with `write refused` when the token can read but not write. It writes nothing without the flag, on `--dry-run`, or when no secret has selected readers or more than 100. The two webhook rows are the clearest case: `GET /repos/{repo}/hooks` (or `/orgs/{org}/hooks`) answers for a token with Webhooks **read** alone, so the probe cannot show that making a webhook will work; only `setup notifications` does. A classic token needs `admin:repo_hook` (repository) or `admin:org_hook` (organization). On a public repository the Contents, Actions, Issues and Pull requests reads succeed for any token, so those can show a permission is present but not that it is absent; Administration, Secrets, Environments and the organization permissions can prove both.
 
 | Permission (declaration name)                  | The read that needs it                                                     |
 | ---------------------------------------------- | -------------------------------------------------------------------------- |
@@ -169,111 +169,111 @@ with fewer than 14 days left, about day 352, and `holocron doctor secrets --veri
 
 With `--environment ci` (or `dev`, `local`) the probe checks **every** GitHub token that layer's 1Password Environment holds, one after another, each under a heading with its variable name and judged against its own declaration: required permissions must be reached and the absent ones must not. Without `--environment` it checks the token the plugin resolves (`HOLOCRON_READ_TOKEN`), or the one `--token-name <VAR>` names (for example `--token-name HOLOCRON_ADMIN_TOKEN`), and only describes it.
 
-**Declared once:** the rules are the `expect` of each token in the plugin's `tokens` export (`plugins/holocron-plugin-github/src/probes/token/expectations.ts`), read through `tokenExpectations()`, and the tables below say the same ([`holocron probe docs tokens`](/holocron/commands/probe/#documentation) compares them). Every token has the same rules in `local`, `dev` and `ci`, except `HOLOCRON_RELEASE_TOKEN`, which only `ci` holds, and the two webhook permissions (`webhooks` on the admin token, `org-webhooks` on the org token, #2531), which `local` and `dev` must hold and `ci` must not, because only `setup notifications` run by a person makes a relay webhook, never a workflow: `contents` on the admin token is the same split (only `new repo`, run by a person, reads a template; #3053): the `sync-repo`, `sync-secrets`, `reconcile-projects` and `check-tokens` workflows read each of the others, so no split is declared (#2059). What the declaration does add is least privilege, which the probe now proves: a narrow token (`read`, `issues`, `sync`, `release`, `user-sync`) must not reach Administration or Secrets, the admin token must not reach organization secrets, and the secrets token must not reach Administration. A new permission is one change in the declaration, one row in these tables and one read in `permissions.ts`.
+**Declared once:** the rules are the `expect` of each token in the plugin's `tokens` export (`plugins/holocron-plugin-github/src/probes/token/expectations.ts`), read through `tokenExpectations()`, and the tables below say the same ([`holocron probe docs tokens`](/holocron/commands/probe/#documentation) compares them). The **Access** column says what the token does with a `required` permission (`read` or `write`; `-` for an `absent` one), the `writes` of its declaration. Every token has the same rules in `local`, `dev` and `ci`, except `HOLOCRON_RELEASE_TOKEN`, which only `ci` holds, and the two webhook permissions (`webhooks` on the admin token, `org-webhooks` on the org token, #2531), which `local` and `dev` must hold and `ci` must not, because only `setup notifications` run by a person makes a relay webhook, never a workflow: `contents` on the admin token is the same split (only `new repo`, run by a person, reads a template; #3053): the `sync-repo`, `sync-secrets`, `reconcile-projects` and `check-tokens` workflows read each of the others, so no split is declared (#2059). What the declaration does add is least privilege, which the probe now proves: a narrow token (`read`, `issues`, `sync`, `release`, `user-sync`) must not reach Administration or Secrets, the admin token must not reach organization secrets, and the secrets token must not reach Administration. A new permission is one change in the declaration, one row in these tables and one read in `permissions.ts`.
 
 #### `HOLOCRON_READ_TOKEN`
 
-| Permission     | Id               | `local`    | `dev`      | `ci`       | `agent`    |
-| -------------- | ---------------- | ---------- | ---------- | ---------- | ---------- |
-| Contents       | `contents`       | `required` | `required` | `required` | `required` |
-| Actions        | `actions`        | `required` | `required` | `required` | `required` |
-| Administration | `administration` | `absent`   | `absent`   | `absent`   | `absent`   |
-| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   | `absent`   |
-| Environments   | `environments`   | `absent`   | `absent`   | `absent`   | `absent`   |
+| Permission     | Id               | `local`    | `dev`      | `ci`       | `agent`    | Access |
+| -------------- | ---------------- | ---------- | ---------- | ---------- | ---------- | ------ |
+| Contents       | `contents`       | `required` | `required` | `required` | `required` | `read` |
+| Actions        | `actions`        | `required` | `required` | `required` | `required` | `read` |
+| Administration | `administration` | `absent`   | `absent`   | `absent`   | `absent`   | -      |
+| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   | `absent`   | -      |
+| Environments   | `environments`   | `absent`   | `absent`   | `absent`   | `absent`   | -      |
 
 #### `HOLOCRON_ISSUES_TOKEN`
 
 Only the backfill (`probe github issue-types`) needs one more permission, and only on this token: organization **Issue fields: read** (`GET /orgs/{org}/issue-fields`, which lists the Priority and Effort fields). It is not in the table because the table is the declaration `doctor tokens` judges, and a declaration cannot say "optional": a layer's token without it must not fail. Without it the backfill stops with a 403 on the fields. The probe shows the read as `Organization: Issue fields` (`info` when refused, with no layer). A classic token needs `read:org`.
 
-| Permission     | Id               | `local`    | `dev`      | `ci`       | `agent`    |
-| -------------- | ---------------- | ---------- | ---------- | ---------- | ---------- |
-| Issues         | `issues`         | `required` | `required` | `required` | `required` |
-| Administration | `administration` | `absent`   | `absent`   | `absent`   | `absent`   |
-| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   | `absent`   |
-| Environments   | `environments`   | `absent`   | `absent`   | `absent`   | `absent`   |
+| Permission     | Id               | `local`    | `dev`      | `ci`       | `agent`    | Access  |
+| -------------- | ---------------- | ---------- | ---------- | ---------- | ---------- | ------- |
+| Issues         | `issues`         | `required` | `required` | `required` | `required` | `write` |
+| Administration | `administration` | `absent`   | `absent`   | `absent`   | `absent`   | -       |
+| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   | `absent`   | -       |
+| Environments   | `environments`   | `absent`   | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_PULLS_TOKEN`
 
 Only the `agent` layer holds this token: a person's `source` capability falls back to `HOLOCRON_ADMIN_TOKEN`. Putting a pull request on a board needs the organization Projects permission, which this token must not have, so `--project` goes through `HOLOCRON_ORG_TOKEN`.
 
-| Permission     | Id               | `agent`    |
-| -------------- | ---------------- | ---------- |
-| Pull requests  | `pull-requests`  | `required` |
-| Contents       | `contents`       | `required` |
-| Administration | `administration` | `absent`   |
-| Secrets        | `secrets`        | `absent`   |
-| Environments   | `environments`   | `absent`   |
-| Actions        | `actions`        | `absent`   |
+| Permission     | Id               | `agent`    | Access  |
+| -------------- | ---------------- | ---------- | ------- |
+| Pull requests  | `pull-requests`  | `required` | `write` |
+| Contents       | `contents`       | `required` | `read`  |
+| Administration | `administration` | `absent`   | -       |
+| Secrets        | `secrets`        | `absent`   | -       |
+| Environments   | `environments`   | `absent`   | -       |
+| Actions        | `actions`        | `absent`   | -       |
 
 #### `HOLOCRON_SYNC_TOKEN`
 
-| Permission     | Id               | `local`    | `dev`      | `ci`       |
-| -------------- | ---------------- | ---------- | ---------- | ---------- |
-| Actions        | `actions`        | `required` | `required` | `required` |
-| Contents       | `contents`       | `required` | `required` | `required` |
-| Pull requests  | `pull-requests`  | `required` | `required` | `required` |
-| Administration | `administration` | `absent`   | `absent`   | `absent`   |
-| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   |
+| Permission     | Id               | `local`    | `dev`      | `ci`       | Access  |
+| -------------- | ---------------- | ---------- | ---------- | ---------- | ------- |
+| Actions        | `actions`        | `required` | `required` | `required` | `write` |
+| Contents       | `contents`       | `required` | `required` | `required` | `write` |
+| Pull requests  | `pull-requests`  | `required` | `required` | `required` | `write` |
+| Administration | `administration` | `absent`   | `absent`   | `absent`   | -       |
+| Secrets        | `secrets`        | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_RELEASE_TOKEN`
 
-| Permission     | Id               | `local` | `dev` | `ci`       |
-| -------------- | ---------------- | ------- | ----- | ---------- |
-| Contents       | `contents`       | -       | -     | `required` |
-| Issues         | `issues`         | -       | -     | `required` |
-| Pull requests  | `pull-requests`  | -       | -     | `required` |
-| Administration | `administration` | -       | -     | `absent`   |
-| Secrets        | `secrets`        | -       | -     | `absent`   |
+| Permission     | Id               | `local` | `dev` | `ci`       | Access  |
+| -------------- | ---------------- | ------- | ----- | ---------- | ------- |
+| Contents       | `contents`       | -       | -     | `required` | `write` |
+| Issues         | `issues`         | -       | -     | `required` | `write` |
+| Pull requests  | `pull-requests`  | -       | -     | `required` | `write` |
+| Administration | `administration` | -       | -     | `absent`   | -       |
+| Secrets        | `secrets`        | -       | -     | `absent`   | -       |
 
 #### `HOLOCRON_ADMIN_TOKEN`
 
-| Permission            | Id                  | `local`    | `dev`      | `ci`       |
-| --------------------- | ------------------- | ---------- | ---------- | ---------- |
-| Administration        | `administration`    | `required` | `required` | `required` |
-| Secrets               | `secrets`           | `required` | `required` | `required` |
-| Environments          | `environments`      | `required` | `required` | `required` |
-| Issues                | `issues`            | `required` | `required` | `required` |
-| Custom properties     | `custom-properties` | `required` | `required` | `required` |
-| Variables             | `actions-variables` | `required` | `required` | `required` |
-| Webhooks              | `webhooks`          | `required` | `required` | `absent`   |
-| Contents              | `contents`          | `required` | `required` | -          |
-| Organization: Secrets | `org-secrets`       | `absent`   | `absent`   | `absent`   |
+| Permission            | Id                  | `local`    | `dev`      | `ci`       | Access  |
+| --------------------- | ------------------- | ---------- | ---------- | ---------- | ------- |
+| Administration        | `administration`    | `required` | `required` | `required` | `write` |
+| Secrets               | `secrets`           | `required` | `required` | `required` | `write` |
+| Environments          | `environments`      | `required` | `required` | `required` | `write` |
+| Issues                | `issues`            | `required` | `required` | `required` | `write` |
+| Custom properties     | `custom-properties` | `required` | `required` | `required` | `write` |
+| Variables             | `actions-variables` | `required` | `required` | `required` | `write` |
+| Webhooks              | `webhooks`          | `required` | `required` | `absent`   | `write` |
+| Contents              | `contents`          | `required` | `required` | -          | `read`  |
+| Organization: Secrets | `org-secrets`       | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_SECRETS_TOKEN`
 
-| Permission            | Id               | `local`    | `dev`      | `ci`       |
-| --------------------- | ---------------- | ---------- | ---------- | ---------- |
-| Organization: Secrets | `org-secrets`    | `required` | `required` | `required` |
-| Administration        | `administration` | `absent`   | `absent`   | `absent`   |
+| Permission            | Id               | `local`    | `dev`      | `ci`       | Access  |
+| --------------------- | ---------------- | ---------- | ---------- | ---------- | ------- |
+| Organization: Secrets | `org-secrets`    | `required` | `required` | `required` | `write` |
+| Administration        | `administration` | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_DEPLOY_TOKEN`
 
-| Permission            | Id               | `local`    | `dev`      | `ci`       |
-| --------------------- | ---------------- | ---------- | ---------- | ---------- |
-| Pages                 | `pages`          | `required` | `required` | `required` |
-| Administration        | `administration` | `required` | `required` | `required` |
-| Secrets               | `secrets`        | `absent`   | `absent`   | `absent`   |
-| Organization: Secrets | `org-secrets`    | `absent`   | `absent`   | `absent`   |
+| Permission            | Id               | `local`    | `dev`      | `ci`       | Access  |
+| --------------------- | ---------------- | ---------- | ---------- | ---------- | ------- |
+| Pages                 | `pages`          | `required` | `required` | `required` | `write` |
+| Administration        | `administration` | `required` | `required` | `required` | `write` |
+| Secrets               | `secrets`        | `absent`   | `absent`   | `absent`   | -       |
+| Organization: Secrets | `org-secrets`    | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_USER_SYNC_TOKEN`
 
-| Permission                 | Id                   | `local`    | `dev`      | `ci`       |
-| -------------------------- | -------------------- | ---------- | ---------- | ---------- |
-| Contents (.github-private) | `user-sync-contents` | `required` | `required` | `required` |
-| Administration             | `administration`     | `absent`   | `absent`   | `absent`   |
-| Secrets                    | `secrets`            | `absent`   | `absent`   | `absent`   |
+| Permission                 | Id                   | `local`    | `dev`      | `ci`       | Access  |
+| -------------------------- | -------------------- | ---------- | ---------- | ---------- | ------- |
+| Contents (.github-private) | `user-sync-contents` | `required` | `required` | `required` | `write` |
+| Administration             | `administration`     | `absent`   | `absent`   | `absent`   | -       |
+| Secrets                    | `secrets`            | `absent`   | `absent`   | `absent`   | -       |
 
 #### `HOLOCRON_ORG_TOKEN`
 
 The backfill (`probe github issue-types`) reads the organization's issue types (GraphQL `organization.issueTypes`) with this token, not the issues token, so it needs organization **Issue types: read** here; without it the backfill fails with `FORBIDDEN` on `organization.issueTypes`. Like the issue fields on the issues token, it is left out of the table because the declaration cannot say "optional". A classic token needs `read:org`. Creating or updating an organization's issue types (`holocron apply issue-types`, and the `setup` step that makes the ones `issueTypes` declares) needs an organization administrator and **Issue types: write** on this token, and never deletes or renames one; the `setup` step is a skipped row when the permission is missing. The `local` layer holds this token with Issue types read and write; the `ci` layer holds a different value with Issue types **read** only, because CI never creates Types (revisit if a CI step ever must). Both permissions stay in prose here: a `TokenExpectation` rule is only `required` or `absent`, and the write is needed by one person on a laptop, not by every layer.
 
-| Permission              | Id               | `local`    | `dev`      | `ci`       |
-| ----------------------- | ---------------- | ---------- | ---------- | ---------- |
-| Administration          | `administration` | `required` | `required` | `required` |
-| Organization: Members   | `org-members`    | `required` | `required` | `required` |
-| Organization: Variables | `org-variables`  | `required` | `required` | `required` |
-| Organization: Webhooks  | `org-webhooks`   | `required` | `required` | `absent`   |
-| Organization: Secrets   | `org-secrets`    | `absent`   | `absent`   | `absent`   |
+| Permission              | Id               | `local`    | `dev`      | `ci`       | Access  |
+| ----------------------- | ---------------- | ---------- | ---------- | ---------- | ------- |
+| Administration          | `administration` | `required` | `required` | `required` | `write` |
+| Organization: Members   | `org-members`    | `required` | `required` | `required` | `read`  |
+| Organization: Variables | `org-variables`  | `required` | `required` | `required` | `write` |
+| Organization: Webhooks  | `org-webhooks`   | `required` | `required` | `absent`   | `write` |
+| Organization: Secrets   | `org-secrets`    | `absent`   | `absent`   | `absent`   | -       |
 
 Two tokens have a quiet fallback: when `HOLOCRON_USER_SYNC_TOKEN` is not set, the links files are read and written with `HOLOCRON_ORG_TOKEN`, then `HOLOCRON_ADMIN_TOKEN`; and `sync roles` reads a team with `HOLOCRON_ORG_TOKEN`, falling back to `HOLOCRON_ADMIN_TOKEN`. The separate tokens exist so that neither has to be that broad. A fallback token needs the same access the dedicated one would: **Contents: read/write** on `.github-private` for the links files, and the org or admin token as documented above will not have it unless you add it, so `link account` and `sync roles` fail with a 403 or 404 until you either set `HOLOCRON_USER_SYNC_TOKEN` or grant that permission.
 
@@ -409,9 +409,9 @@ A token scoped to one project (a good fit for `ci`, `prod` and `preview`) cannot
 
 The one permission declared is **webhooks** (Team Settings, Webhooks): `holocron setup notifications` makes the team's Comlink relay webhook for a `relay.sources` entry that names `provider: "vercel"` (`POST /v1/webhooks`), so the `local` and `dev` token must be able to manage the team's webhooks. A Vercel token has no per-endpoint scope, so this is the token's reach, not a flag you can switch on: it is a Full Account token, or a token for the team, held by a member who may manage its webhooks (the team must be on Pro or Enterprise). `ci` holds the token for the deploy workflows and has no rule: nothing in CI makes a webhook, but Vercel cannot take the permission off a token, so `absent` is not declared (it could not be proved). To keep a leaked CI token from adding a webhook, give `ci` a token for a member who cannot manage webhooks, or accept that it can.
 
-| Permission | Id         | `local`    | `dev`      | `ci` |
-| ---------- | ---------- | ---------- | ---------- | ---- |
-| Webhooks   | `webhooks` | `required` | `required` | -    |
+| Permission | Id         | `local`    | `dev`      | `ci` | Access |
+| ---------- | ---------- | ---------- | ---------- | ---- | ------ |
+| Webhooks   | `webhooks` | `required` | `required` | -    | `read` |
 
 `probe vercel token --environment <layer>` proves it only as far as `GET /v1/webhooks` answers: `local` and `dev` fail when Vercel refuses the list (401 or 403), `ci` and a run with no layer only note it, and making a webhook is never tried because it writes. The human step, in order: add the member's permission (or issue a Full Account or team token) in the Vercel dashboard, store it in the `local` and `dev` 1Password Environments, then run `holocron probe vercel token --environment dev` and `holocron doctor tokens`.
 

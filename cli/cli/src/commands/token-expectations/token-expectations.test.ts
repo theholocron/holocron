@@ -28,6 +28,7 @@ describe("tokenExpectations", () => {
 				rules: { pages: "required", dns: "required" },
 				required: ["pages", "dns"],
 				absent: [],
+				writes: [],
 				rotation: { maxAgeDays: 90, warnDays: 14 },
 			},
 			{
@@ -36,6 +37,7 @@ describe("tokenExpectations", () => {
 				rules: { pages: "required", dns: "absent" },
 				required: ["pages"],
 				absent: ["dns"],
+				writes: [],
 				rotation: { maxAgeDays: 90, warnDays: 14 },
 			},
 			{
@@ -44,6 +46,7 @@ describe("tokenExpectations", () => {
 				rules: {},
 				required: [],
 				absent: [],
+				writes: [],
 				rotation: { maxAgeDays: 90, warnDays: 14 },
 			},
 			{
@@ -52,6 +55,7 @@ describe("tokenExpectations", () => {
 				rules: {},
 				required: [],
 				absent: [],
+				writes: [],
 				rotation: { maxAgeDays: 90, warnDays: 14 },
 			},
 		]);
@@ -73,6 +77,26 @@ describe("tokenExpectations", () => {
 			{ ...base, envName: "E", expect: { layers: ["ci"], rotation: { maxAgeDays: 30 } } },
 		]);
 		expect(entry?.rotation).toEqual({ maxAgeDays: 30, warnDays: 14 });
+	});
+
+	it("lists the required permissions marked as needing a write, and ignores a mark on an absent or undeclared one", () => {
+		const entries = tokenExpectations([
+			{
+				...base,
+				envName: "W",
+				expect: {
+					permissions: {
+						ci: { pages: "required", dns: "required", zone: "absent" },
+						dev: { pages: "required" },
+					},
+					writes: ["dns", "zone", "nothing"],
+				},
+			},
+		]);
+		expect(entries.map((e) => [e.layer, e.writes])).toEqual([
+			["dev", []],
+			["ci", ["dns"]],
+		]);
 	});
 
 	it("is empty for no tokens", () => {

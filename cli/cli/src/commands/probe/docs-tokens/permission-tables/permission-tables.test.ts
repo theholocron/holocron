@@ -25,6 +25,7 @@ describe("permissionTables", () => {
 			{
 				heading: "Acme tokens",
 				rows: { read: { local: "required", dev: "required", ci: "absent" }, write: {} },
+				access: {},
 			},
 		]);
 	});
@@ -32,11 +33,23 @@ describe("permissionTables", () => {
 	it("is empty for a page with no table, and tolerates a row with fewer cells than the header", () => {
 		expect(permissionTables("just text\n| not a table")).toEqual([]);
 		const short = "| Id | `local` |\n| --- | --- |\n| `a` |";
-		expect(permissionTables(short)).toEqual([{ heading: "", rows: { a: {} } }]);
+		expect(permissionTables(short)).toEqual([{ heading: "", rows: { a: {} }, access: {} }]);
 	});
 
 	it("skips a row too short to have an id", () => {
 		const page = "| Name | Id | `local` |\n| --- | --- | --- |\n| a |\n| b | `x` | required |";
-		expect(permissionTables(page)).toEqual([{ heading: "", rows: { x: { local: "required" } } }]);
+		expect(permissionTables(page)).toEqual([{ heading: "", rows: { x: { local: "required" } }, access: {} }]);
+	});
+
+	it("reads an Access column as read or write, and leaves a blank or other cell out", () => {
+		const page = [
+			"| Name | Id | `dev` | Access |",
+			"| --- | --- | --- | --- |",
+			"| A | `a` | `required` | `write` |",
+			"| B | `b` | `required` | Read |",
+			"| C | `c` | `required` | - |",
+			"| D | `d` | `required` |",
+		].join("\n");
+		expect(permissionTables(page)[0]?.access).toEqual({ a: "write", b: "read" });
 	});
 });

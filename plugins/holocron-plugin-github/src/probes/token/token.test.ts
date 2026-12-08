@@ -167,7 +167,12 @@ describe("token probe", () => {
 		);
 		const labels = rows.map((r) => r.label);
 		expect(labels.indexOf("Should have")).toBeLessThan(labels.indexOf("Should not have"));
-		expect(row(rows, "Administration")).toMatchObject({ status: "ok" });
+		// A permission marked write that was only read is the gap, not a pass.
+		expect(row(rows, "Administration")).toEqual({
+			status: "info",
+			label: "Administration",
+			detail: "read /repos/acme/widgets/actions/permissions, read only checked (needs write)",
+		});
 		// Required but unreachable fails, with what it came back with.
 		expect(row(rows, "Secrets")).toEqual({ status: "fail", label: "Secrets", detail: "no access (403)" });
 		// Absent and rightly missing is a bare ok.
@@ -237,7 +242,7 @@ describe("token probe", () => {
 
 	it("judges the org token on the repository's Administration, not the organization's", async () => {
 		const { rows, calls } = await check({}, ["--layer", "ci", ...named("HOLOCRON_ORG_TOKEN")]);
-		expect(row(rows, "Administration")).toMatchObject({ status: "ok" });
+		expect(row(rows, "Administration")).toMatchObject({ status: "info" });
 		expect(row(rows, "Organization: Administration")).toBeUndefined();
 		expect(calls.map((c) => c.url)).not.toContain("https://gh.test/orgs/acme/actions/permissions");
 	});

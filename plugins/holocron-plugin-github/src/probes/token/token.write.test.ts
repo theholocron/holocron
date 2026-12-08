@@ -61,13 +61,13 @@ async function run(replies: Record<string, unknown>, args: string[], dryRun = fa
 }
 
 describe("token probe write check (--check-write)", () => {
-	it("writes nothing and says read only checked without the flag", async () => {
+	it("writes nothing and says read only checked, as the gap it is, without the flag", async () => {
 		const { writes, row } = await run(LISTS, []);
 		expect(writes).toEqual([]);
 		expect(row).toEqual({
-			status: "ok",
+			status: "info",
 			label: "Organization: Secrets",
-			detail: "read /orgs/acme/actions/secrets, read only checked",
+			detail: "read /orgs/acme/actions/secrets, read only checked (needs write)",
 		});
 	});
 
@@ -143,8 +143,8 @@ describe("token probe write check (--check-write)", () => {
 		]);
 		expect(writes).toEqual([]);
 		expect(row).toMatchObject({
-			status: "ok",
-			detail: expect.stringContaining("read only checked (write not tried: no organization secret"),
+			status: "info",
+			detail: expect.stringContaining("read only checked (needs write; write not tried: no organization secret"),
 		});
 	});
 
@@ -181,8 +181,24 @@ describe("token probe write check (--check-write)", () => {
 		const { writes, rows } = await run(LISTS, ["--check-write", "--token-name", "HOLOCRON_ADMIN_TOKEN"]);
 		expect(writes).toEqual([]);
 		expect(rows.find((r) => r.label === "Administration")?.detail).toBe(
-			"read /repos/acme/widgets/actions/permissions, read only checked"
+			"read /repos/acme/widgets/actions/permissions, read only checked (needs write)"
 		);
+	});
+
+	it("asks no more than a read of a permission marked read, even with the flag, and says read", async () => {
+		const { writes, rows } = await run(LISTS, [
+			"--check-write",
+			"--token-name",
+			"HOLOCRON_ADMIN_TOKEN",
+			"--layer",
+			"local",
+		]);
+		expect(writes).toEqual([]);
+		expect(rows.find((r) => r.label === "Contents")).toEqual({
+			status: "ok",
+			label: "Contents",
+			detail: "read /repos/acme/widgets/contents, needs read: read",
+		});
 	});
 
 	it("tries no write for a permission it cannot reach", async () => {

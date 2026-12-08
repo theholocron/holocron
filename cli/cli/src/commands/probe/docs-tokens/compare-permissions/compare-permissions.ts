@@ -9,8 +9,9 @@ const mentions = (heading: string, name: string): boolean => heading.toLowerCase
  * Compares what a plugin's tokens declare (`PluginToken.expect.permissions`, read through `tokenExpectations()`) with its
  * permission table in `tokens.mdx`, in both directions: a declared permission the table lacks or words differently for
  * a layer, and a permission or layer rule the table has that the declaration does not. The table is the one whose
- * heading names the token's `envName`, else the plugin (`short`, `cloudflare` for `holocron-plugin-cloudflare`). A token
- * that declares no permission rules is not compared.
+ * heading names the token's `envName`, else the plugin (`short`, `cloudflare` for `holocron-plugin-cloudflare`). A required
+ * permission's access (#3124) is compared too: one in `TokenExpectation.writes` is `write`, any other `read`, and a table
+ * with no `Access` word for it says `read`. A token that declares no permission rules is not compared.
  */
 export function comparePermissions(
 	tokens: readonly PluginToken[],
@@ -47,6 +48,17 @@ export function comparePermissions(
 						permission,
 						detail: `declared ${rule}, tokens.mdx says ${documented[entry.layer] ?? "nothing"}`,
 					});
+				} else if (rule === "required") {
+					const need = entry.writes.includes(permission) ? "write" : "read";
+					const says = table.access[permission.toLowerCase()] ?? "read";
+					if (says !== need) {
+						problems.push({
+							envName,
+							layer: entry.layer,
+							permission,
+							detail: `declared ${need}, tokens.mdx says ${says} access`,
+						});
+					}
 				}
 			}
 		}
