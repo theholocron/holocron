@@ -1,3 +1,9 @@
+## [5.15.0](https://github.com/theholocron/holocron/compare/v5.14.0...v5.15.0) (2026-12-08)
+
+### Features
+
+* **cli:** new issue accepts --repo to file in another repo of the organization ([#3130](https://github.com/theholocron/holocron/issues/3130)) ([a11e7ee](https://github.com/theholocron/holocron/commit/a11e7eeea0b73575f11383ecdf8e098d15c80180))
+
 ## [5.14.0](https://github.com/theholocron/holocron/compare/v5.13.0...v5.14.0) (2026-12-08)
 
 ### Features
