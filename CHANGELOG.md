@@ -1,3 +1,9 @@
+## [5.12.0](https://github.com/theholocron/holocron/compare/v5.11.0...v5.12.0) (2026-12-08)
+
+### Features
+
+* **astromech:** add the opt-in validate:hold check for the do not merge label ([#3121](https://github.com/theholocron/holocron/issues/3121)) ([c334363](https://github.com/theholocron/holocron/commit/c334363564bd4656a08aae3de5d50a784cb13b74)), references [#3120](https://github.com/theholocron/holocron/issues/3120)
+
 ## [5.11.0](https://github.com/theholocron/holocron/compare/v5.10.13...v5.11.0) (2026-12-08)
 
 ### Features
