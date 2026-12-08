@@ -46,7 +46,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown && cp src/styles.css dist/",
+    "build": "tsdown",
     "lint:code": "eslint .",
     "test:unit": "vitest run --coverage",
     "test:watch": "vitest",

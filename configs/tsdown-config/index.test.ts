@@ -66,9 +66,9 @@ describe("tsdown-config", () => {
 	});
 
 	describe("library preset bundle-size guard", () => {
-		type OnSuccess = (config: { outDir: string }, signal: AbortSignal) => Promise<void>;
+		type OnSuccess = (config: { outDir: string; cwd: string }, signal: AbortSignal) => Promise<void>;
 		const run = (config: ReturnType<typeof library>, outDir: string) =>
-			(config.onSuccess as unknown as OnSuccess)({ outDir }, new AbortController().signal);
+			(config.onSuccess as unknown as OnSuccess)({ outDir, cwd: outDir }, new AbortController().signal);
 		let dir: string;
 
 		beforeEach(() => {
@@ -114,6 +114,15 @@ describe("tsdown-config", () => {
 			writeFileSync(join(dir, "index.mjs"), "x".repeat(512_001));
 			await expect(run(library({ onSuccess }), dir)).rejects.toThrow();
 			expect(onSuccess).not.toHaveBeenCalled();
+		});
+
+		it("fails when package.json names a file that is not there, and counts a file the caller's onSuccess writes", async () => {
+			writeFileSync(join(dir, "index.mjs"), "export {};");
+			writeFileSync(join(dir, "package.json"), JSON.stringify({ exports: { "./styles.css": "./styles.css" } }));
+			await expect(run(library({}), dir)).rejects.toThrow(/check-package-exports.*\.\/styles\.css/);
+			const onSuccess = vi.fn(() => writeFileSync(join(dir, "styles.css"), ""));
+			await run(library({ onSuccess }), dir);
+			expect(onSuccess).toHaveBeenCalledOnce();
 		});
 
 		it("runs the caller's onSuccess shell command after the check", async () => {
