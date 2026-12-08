@@ -1,3 +1,9 @@
+## [1.3.12](https://github.com/theholocron/holocron/compare/templates-v1.3.11...templates-v1.3.12) (2026-12-08)
+
+### Bug Fixes
+
+* **templates:** ignore lint-staged in each template's knip config ([#3106](https://github.com/theholocron/holocron/issues/3106)) ([4356f6c](https://github.com/theholocron/holocron/commit/4356f6cf5cfac74f4f15a3e3138e9f9fa899bb4e)), closes [#3103](https://github.com/theholocron/holocron/issues/3103), references [#3103](https://github.com/theholocron/holocron/issues/3103)
+
 ## [1.3.11](https://github.com/theholocron/holocron/compare/templates-v1.3.10...templates-v1.3.11) (2026-12-07)
 
 ### Bug Fixes
