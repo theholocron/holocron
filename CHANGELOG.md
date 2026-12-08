@@ -1,3 +1,9 @@
+## [5.11.0](https://github.com/theholocron/holocron/compare/v5.10.13...v5.11.0) (2026-12-08)
+
+### Features
+
+* **cli:** start work takes --do-not-merge and --no-draft ([#3118](https://github.com/theholocron/holocron/issues/3118)) ([147aff5](https://github.com/theholocron/holocron/commit/147aff55d02ca10af0a8a9057515f08c82d4f8d5)), references [#3117](https://github.com/theholocron/holocron/issues/3117)
+
 ## [5.10.13](https://github.com/theholocron/holocron/compare/v5.10.12...v5.10.13) (2026-12-08)
 
 ### Bug Fixes
