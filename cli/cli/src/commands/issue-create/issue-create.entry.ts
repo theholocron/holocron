@@ -12,6 +12,7 @@ export const issueCreateEntry: MenuEntry = {
 		{ key: "label", flag: "--label", type: "input", message: "Label:" },
 		{ key: "assignee", flag: "--assignee", type: "input", message: "Assignee (login, or me):" },
 		{ key: "milestone", flag: "--milestone", type: "input", message: "Milestone (number or title):" },
+		{ key: "repo", flag: "--repo", type: "input", message: "Repo to file in (owner/name, blank for this one):" },
 		...ISSUE_FIELD_MENU_OPTIONS,
 	],
 	skipOptions: ["yes"],
