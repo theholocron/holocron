@@ -46,6 +46,8 @@ describe("start work", () => {
 			"assignees",
 			"project",
 			"noPr",
+			"draft",
+			"doNotMerge",
 			"yes",
 		])
 			expect(input).not.toHaveProperty(key);
@@ -77,6 +79,8 @@ describe("start work", () => {
 			"--project",
 			"v5",
 			"--no-pr",
+			"--no-draft",
+			"--do-not-merge",
 			"--yes"
 		);
 		expect(runStartWork).toHaveBeenCalledWith(
@@ -94,6 +98,8 @@ describe("start work", () => {
 				assignees: ["a", "b"],
 				project: "v5",
 				noPr: true,
+				draft: false,
+				doNotMerge: true,
 				yes: true,
 			})
 		);
