@@ -49,8 +49,17 @@ describe("patchHolocronConfig", () => {
 		});
 		expect(out).toContain(String.raw`description: "It has \"quotes\"",`);
 		expect(out).toContain(`homepage: "https://x.example.com",`);
-		expect(out).toContain(`topics: ["a","b"],`);
+		expect(out).toContain(`topics: ["a", "b"],`);
 		expect(out).toContain(`"lint:unused"`);
+	});
+
+	it("wraps a list that would pass the print width, one item a line, as Prettier does", () => {
+		const topics = Array.from({ length: 12 }, (_, i) => `topic-number-${i}`);
+		const out = patchHolocronConfig(TEMPLATE, { ...BASE, topics });
+		expect(out).toContain(`\t\ttopics: [\n\t\t\t"topic-number-0",\n`);
+		expect(out).toContain(`\t\t\t"topic-number-11",\n\t\t],\n`);
+		const skills = Array.from({ length: 9 }, (_, i) => `a-skill-name-${i}`);
+		expect(patchHolocronConfig(TEMPLATE, { ...BASE, skills })).toContain(`\tskills: [\n\t\t"a-skill-name-0",\n`);
 	});
 
 	it("keeps the template's topics when none are given", () => {
@@ -129,7 +138,7 @@ describe("patchHolocronConfig", () => {
 	it("sets the agent and the skills, and removes the agent for none", () => {
 		const out = patchHolocronConfig(TEMPLATE, { ...BASE, agent: "claude", skills: ["a", "b"] });
 		expect(out).toContain(`\tagent: "claude",`);
-		expect(out).toContain(`\tskills: ["a","b"],`);
+		expect(out).toContain(`\tskills: ["a", "b"],`);
 		const none = patchHolocronConfig(TEMPLATE, { ...BASE, agent: "none", skills: [] });
 		expect(none).not.toContain("agent");
 		expect(none).toContain(`skills: ["git-safety"],`);
