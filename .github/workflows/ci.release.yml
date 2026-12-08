@@ -124,6 +124,7 @@ jobs:
       exclude-groups: utils observability skills configs themes clients ci templates
       from-branch-tip: true
       sentry-project: holocron-cli
+      sentry-sourcemaps: cli/cli/dist
       deploy-on-release: true
     secrets: inherit
 

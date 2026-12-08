@@ -61,8 +61,13 @@ export default defineConfig({
 					{ name: "templates", "run-build": false, "tag-only": true },
 				],
 				// Everything in no group is released together, as before. The Sentry release and the
-				// post-release deploy belong to it alone, not to every group.
-				ungrouped: { "sentry-project": "holocron-cli", "deploy-on-release": true },
+				// post-release deploy belong to it alone, not to every group. Only the CLI's own build reports to that
+				// Sentry project, so only its sourcemaps are uploaded: every `dist` was about 170 files and a 429 (#3138).
+				ungrouped: {
+					"sentry-project": "holocron-cli",
+					"sentry-sourcemaps": "cli/cli/dist",
+					"deploy-on-release": true,
+				},
 				// A manual run can republish what npm lacks for an existing tag, without a release (#1387).
 				republish: true,
 			},
