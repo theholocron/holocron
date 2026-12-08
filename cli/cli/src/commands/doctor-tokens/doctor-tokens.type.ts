@@ -24,6 +24,8 @@ export interface RunDoctorTokensInput {
 	workspaceProviders?: readonly ResolvedTuple[];
 	/** Reads the remote a layer word is resolved from; tests inject one. */
 	gitExec?: GitExec;
+	/** `--check-write`: hands each probe `--check-write`, so a permission with a safe no-op write is tried with it. Default off: nothing is written. */
+	checkWrite?: boolean;
 	/** Where the rows and the closing count go. Defaults to the console. */
 	print?: (line: string) => void;
 	/** Structured-logging sink. Defaults to the command-bound root. */

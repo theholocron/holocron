@@ -32,6 +32,11 @@ describe("doctor tokens command", () => {
 		});
 	});
 
+	it("passes --check-write on only when given", async () => {
+		await (doctorTokensCommand.handler as (a: never) => Promise<void>)({ cwd: "/repo", checkWrite: true } as never);
+		expect(runDoctorTokens.mock.calls[0]![0]).toMatchObject({ checkWrite: true });
+	});
+
 	it("does nothing when the tokens cannot be parsed", async () => {
 		tokenContext.mockReturnValue(undefined);
 		await run();

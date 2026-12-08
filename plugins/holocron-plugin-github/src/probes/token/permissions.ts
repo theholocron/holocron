@@ -6,6 +6,8 @@ export interface PermissionRead {
 	path: string;
 	/** True when the read succeeds for any token on a public repository, so a success cannot show the token has the permission. */
 	publicRead?: true;
+	/** True when the probe knows a write for this permission that changes nothing (`checkOrgSecretWrite()`); every other permission is only ever read. */
+	safeWrite?: true;
 }
 
 /**
@@ -32,7 +34,7 @@ export const PERMISSIONS = {
 	"org-webhooks": { label: "Organization: Webhooks", path: "/orgs/{o}/hooks?per_page=1" },
 	"org-members": { label: "Organization: Members", path: "/orgs/{o}/members?per_page=1" },
 	"org-variables": { label: "Organization: Variables", path: "/orgs/{o}/actions/variables?per_page=1" },
-	"org-secrets": { label: "Organization: Secrets", path: "/orgs/{o}/actions/secrets?per_page=1" },
+	"org-secrets": { label: "Organization: Secrets", path: "/orgs/{o}/actions/secrets?per_page=1", safeWrite: true },
 	// Read only by the backfill (`probe github issue-types`), so no token declares them (a declaration cannot say
 	// "optional"): with no layer the probe describes them (`info` when missing), under a layer it does not try them.
 	// The fields list is the issues token's, the types list the org token's. `issue-types` is the REST read of what the

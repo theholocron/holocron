@@ -18,6 +18,10 @@ describe("parseTokenArgs", () => {
 		});
 	});
 
+	it("reads --check-write as a bare flag", () => {
+		expect(parseTokenArgs(["--check-write", "--layer", "ci"])).toEqual({ layer: "ci", checkWrite: true });
+	});
+
 	it("ignores other words and flags, and a flag with no value", () => {
 		expect(parseTokenArgs(["--copy", "extra", "--layer"])).toEqual({});
 	});

@@ -8,7 +8,7 @@
  * (`environmentTokens()`, `runProbe()`). One row per token per layer: it fails for a permission the token must not have,
  * one it lacks, a token the layer should hold and does not, or a token past its rotation age or near its expiry.
  *
- * Read-only. It prints names, counts and dates, never a token: the probes' output is scrubbed of every token in use. A
+ * Read-only unless `checkWrite` (`--check-write`) is set, which also tries a probe's safe no-op write. It prints names, counts and dates, never a token: the probes' output is scrubbed of every token in use. A
  * provider with no `token` probe, no declared layer, or one that cannot be read is a skip with the reason.
  */
 
@@ -287,7 +287,7 @@ async function runWith(
 			name: `${provider} ${PROBE}`,
 			provider,
 			probeName: PROBE,
-			args: ["--layer", c.layer, "--token-name", e.envName],
+			args: ["--layer", c.layer, "--token-name", e.envName, ...(c.input.checkWrite ? ["--check-write"] : [])],
 			probe,
 			dryRun: false,
 			yes: false,
