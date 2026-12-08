@@ -115,7 +115,7 @@ describe.each(types)("new repo keeps the config of the %s template", (type) => {
 		expect(tasksOf(config)).toBe(tasksOf(before));
 		expect(config).toContain(`name: "acme/my-repo",`);
 		expect(config).toContain(String.raw`description: "A \"quoted\" description",`);
-		expect(config).toContain(`topics: ["one","two"],`);
+		expect(config).toContain(`topics: ["one", "two"],`);
 		expect(config).toContain("open_source: false,");
 		expect(config).toContain("uses_external_packages: true,");
 		expect(config).toContain(`vault: ["1password", { vault: "my-repo" }],`);

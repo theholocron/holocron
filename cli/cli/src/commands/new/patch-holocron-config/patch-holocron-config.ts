@@ -17,7 +17,7 @@ export function patchHolocronConfig(source: string, opts: HolocronConfigOptions)
 	if (opts.homepage !== undefined) out = setLine(out, "\t", "homepage", JSON.stringify(opts.homepage));
 
 	out = setLine(out, "\t\t", "name", JSON.stringify(`${org}/${opts.name}`));
-	if (opts.topics?.length) out = setLine(out, "\t\t", "topics", JSON.stringify(opts.topics));
+	if (opts.topics?.length) out = setLine(out, "\t\t", "topics", list("\t\t", "topics", opts.topics));
 	if (opts.protection && opts.protection !== "strict") {
 		out = setOrInsert(out, "\t\t", "protection", JSON.stringify(opts.protection), "name");
 	}
@@ -55,9 +55,24 @@ export function patchHolocronConfig(source: string, opts: HolocronConfigOptions)
 
 	if (opts.agent === "none") out = removeLine(out, "agent");
 	else if (opts.agent) out = setOrAppend(out, "agent", JSON.stringify(opts.agent));
-	if (opts.skills?.length) out = setOrAppend(out, "skills", JSON.stringify(opts.skills));
+	if (opts.skills?.length) out = setOrAppend(out, "skills", list("\t", "skills", opts.skills));
 
 	return out;
+}
+
+/** The columns Prettier wraps at (`@theholocron/prettier-config`), a tab counting as four. */
+const PRINT_WIDTH = 120;
+const TAB_WIDTH = 4;
+
+/**
+ * A list of strings the way Prettier lays it out, so a repo made with `--topics` or `--skills` passes its own `format`
+ * check: `["a", "b"]` on the field's line, or one item a line when that line would pass the print width.
+ */
+function list(indent: string, key: string, values: readonly string[]): string {
+	const items = values.map((value) => JSON.stringify(value));
+	const line = `${key}: [${items.join(", ")}],`;
+	if (indent.length * TAB_WIDTH + line.length <= PRINT_WIDTH) return `[${items.join(", ")}]`;
+	return `[\n${items.map((item) => `${indent}\t${item},`).join("\n")}\n${indent}]`;
 }
 
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -74,7 +74,9 @@ writes no `holocron.config.ts` (the loader reads the TypeScript file first, so o
 and settings). Every other template keeps its own `holocron.config.ts` too (#3010, gap 4 of #2941): `patchHolocronConfig()`
 (`patch-holocron-config/`) sets only the repo-specific fields in place, each found by its line (`description`,
 `homepage`, `repo.name`, `repo.topics`, `repo.protection`, the `open_source`, `uses_external_packages` and
-`runtime_environment` properties, `providers.vault` and `providers.deployment`, `agent`, `skills`), so the template's
+`runtime_environment` properties, `providers.vault` and `providers.deployment`, `agent`, `skills`; the two lists are
+written as Prettier lays them out, `["a", "b"]`, one item a line past 120 columns, so the new repo's own `format` check
+passes on its first push, #3113), so the template's
 tasks, teams and providers survive. A field the file lacks is a `NewError` that names it (the properties, the vault
 and the deployment are added after the `...preset` spread line they follow), and a template with neither config is
 still given a generated `holocron.config.ts` (`generateHolocronConfig()`). The description is also
