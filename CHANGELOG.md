@@ -1,3 +1,9 @@
+## [5.13.0](https://github.com/theholocron/holocron/compare/v5.12.1...v5.13.0) (2026-12-08)
+
+### Features
+
+* **plugin-github:** mark each expected token permission as read or write ([#3125](https://github.com/theholocron/holocron/issues/3125)) ([83da749](https://github.com/theholocron/holocron/commit/83da749de2416a450eb46c08bd2beb62a471e7a5)), references [#3124](https://github.com/theholocron/holocron/issues/3124)
+
 ## [5.12.1](https://github.com/theholocron/holocron/compare/v5.12.0...v5.12.1) (2026-12-08)
 
 ### Bug Fixes
