@@ -1,3 +1,9 @@
+## [5.10.13](https://github.com/theholocron/holocron/compare/v5.10.12...v5.10.13) (2026-12-08)
+
+### Bug Fixes
+
+* **cli:** 🐛 new repo writes topics and skills the way prettier lays them out ([#3116](https://github.com/theholocron/holocron/issues/3116)) ([bc1d699](https://github.com/theholocron/holocron/commit/bc1d6994afb8ef8ed7ad6e321fa7a0005f1cc008)), references [#3114](https://github.com/theholocron/holocron/issues/3114) [#3113](https://github.com/theholocron/holocron/issues/3113)
+
 ## [5.10.12](https://github.com/theholocron/holocron/compare/v5.10.11...v5.10.12) (2026-12-08)
 
 ### Bug Fixes
