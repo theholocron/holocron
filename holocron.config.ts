@@ -91,6 +91,7 @@ export default defineConfig({
 		"codecov/patch/documentation",
 		"validate:deps / Check dependency catalogs",
 		"validate:generated / Check generated files",
+		"validate:hold / Check for a merge hold",
 	],
 	// Doc-comment coverage of the public API (#1368): the `documentation` Codecov flag fails a PR that adds or changes an
 	// export without a comment, and posts its statuses without marking them informational. `codecov/patch/documentation`
@@ -137,6 +138,7 @@ export default defineConfig({
 		"measure:docs",
 		"validate:deps",
 		"validate:generated",
+		"validate:hold",
 		{ name: "typecheck", required: true, with: { affected: true } },
 		// deploy-docs implies docs: true — this repo has no Storybook, so the dedicated task is more idiomatic than
 		// deploy + with: { docs: true } now that the two mean the same thing (astromech.ts).

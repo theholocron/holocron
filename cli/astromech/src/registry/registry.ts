@@ -248,6 +248,9 @@ export const TASKS: Record<string, TaskDef> = {
 		suite: "validate",
 		local: { command: "probe generated check" },
 	},
+	// A pull request held back on purpose (#3120): fails while a ready pull request carries the `do not merge` label that
+	// `start work --do-not-merge` puts on it. Opt-in (no preset lists it), CI only: the label is on the pull request.
+	"validate:hold": { group: "Platform", scope: "repo", suite: "validate", local: null },
 	// A plugin package's live check against its provider (its own `scripts/validate.mjs`, run by hand with the provider's
 	// credentials): the package's script is the whole task, so there is no built-in runner and no workflow, and it is not
 	// part of `holocron run ci`. It is a leaf so that the 16 plugins' script has a name in the suite and no collision.

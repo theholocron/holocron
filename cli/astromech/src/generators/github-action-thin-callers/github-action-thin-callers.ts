@@ -64,6 +64,7 @@ export const WORKFLOW_CHECK_CONTEXTS: Partial<Record<string, string>> = {
 	"validate:docs": "validate:docs / Validate docs",
 	"validate:deps": "validate:deps / Check dependency catalogs",
 	"validate:generated": "validate:generated / Check generated files",
+	"validate:hold": "validate:hold / Check for a merge hold",
 	"measure:bundle": "measure:bundle / Upload bundle stats to Codecov",
 };
 
