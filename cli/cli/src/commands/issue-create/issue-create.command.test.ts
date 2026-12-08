@@ -52,6 +52,7 @@ describe("new issue", () => {
 			"assignees",
 			"labels",
 			"milestone",
+			"repo",
 			"yes",
 			"kind",
 			"priority",
@@ -62,6 +63,29 @@ describe("new issue", () => {
 		])
 			expect(input).not.toHaveProperty(key);
 		expect(input.context.dryRun).toBe(true);
+	});
+
+	it("passes --repo to the runner and to the runtime context", async () => {
+		await go("Fix it", "--repo", "acme/components", "--yes");
+		expect(runIssueCreate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				repo: "acme/components",
+				context: expect.objectContaining({ repo: "acme/components" }),
+			})
+		);
+	});
+
+	it("refuses a --repo that is not owner/name, and --area with --repo", async () => {
+		const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		await go("Fix it", "--repo", "components");
+		expect(err).toHaveBeenCalledWith(expect.stringContaining("owner/name"));
+		expect(process.exitCode).toBe(1);
+		process.exitCode = undefined;
+		await go("Fix it", "--repo", "acme/components", "--area", "cli");
+		expect(err).toHaveBeenCalledWith(expect.stringContaining("--area"));
+		expect(process.exitCode).toBe(1);
+		expect(runIssueCreate).not.toHaveBeenCalled();
+		err.mockRestore();
 	});
 
 	it("passes repeated assignees and reads --body-file", async () => {

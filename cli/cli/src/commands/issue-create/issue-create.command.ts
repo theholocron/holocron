@@ -23,8 +23,12 @@ type Args = GlobalArgs &
 		label?: string[];
 		assignee?: string[];
 		milestone?: string;
+		repo?: string;
 		yes?: boolean;
 	};
+
+/** `owner/name`, one slash and nothing else a repository name cannot hold. */
+const REPO_FORM = /^[\w.-]+\/[\w.-]+$/;
 
 export const issueCreateCommand: CommandModule<GlobalArgs, Args> = {
 	command: "issue <title>",
@@ -45,10 +49,26 @@ export const issueCreateCommand: CommandModule<GlobalArgs, Args> = {
 				describe: "A person to assign, by login; `me` is you (repeatable)",
 			})
 			.option("milestone", { type: "string", describe: "The milestone: its number or its exact title" })
+			.option("repo", {
+				type: "string",
+				describe: "File it in this repo (`owner/name`) instead of the one the command runs in",
+			})
 			.option("yes", { type: "boolean", describe: "File without asking (required without a terminal)" }),
 	handler: async (argv) => {
 		const tokens = tokenContext(argv.token);
 		if (!tokens) return;
+		if (argv.repo && !REPO_FORM.test(argv.repo)) {
+			console.error(`--repo takes owner/name, not "${argv.repo}"`);
+			process.exitCode = 1;
+			return;
+		}
+		if (argv.repo && argv.area?.length) {
+			console.error(
+				`--area names this repo's areas, so it cannot go with --repo ${argv.repo}; add the label with --label`
+			);
+			process.exitCode = 1;
+			return;
+		}
 		const loaded = await loadConfig(argv.cwd);
 		applyResolvedConfig(argv, loaded.resolved);
 		const problem = kindProblem(argv.type, loaded.resolved.issueTypes);
@@ -70,7 +90,14 @@ export const issueCreateCommand: CommandModule<GlobalArgs, Args> = {
 		const report = await runIssueCreate({
 			title: String(argv.title),
 			loaded,
-			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
+			context: {
+				repoRoot: argv.cwd,
+				dryRun: argv.dryRun,
+				...tokens,
+				org: resolveOrg(argv, loaded.resolved),
+				...(argv.repo ? { repo: argv.repo } : {}),
+			},
+			...(argv.repo ? { repo: argv.repo } : {}),
 			...(body ? { body } : {}),
 			...(argv.assignee ? { assignees: argv.assignee.map(String) } : {}),
 			...(argv.label ? { labels: argv.label.map(String) } : {}),

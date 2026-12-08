@@ -16,6 +16,11 @@ export interface RunIssueCreateInput extends IssueFieldInput {
 	assignees?: string[];
 	/** The milestone: its number or its exact title. */
 	milestone?: string;
+	/**
+	 * `owner/name` of the repo to file in, when it is not the one the command runs in. The runtime context carries it to the
+	 * provider; here it qualifies the key (`owner/name#12`) so a board add and the report name the right issue.
+	 */
+	repo?: string;
 	/** The repo's config: its `issues` provider. */
 	loaded: LoadedConfig;
 	/** The runtime context; `dryRun` previews the issue and files nothing. */

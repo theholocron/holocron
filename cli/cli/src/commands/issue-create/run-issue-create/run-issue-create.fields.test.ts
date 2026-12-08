@@ -111,6 +111,19 @@ describe("runIssueCreate with issue fields", () => {
 		);
 	});
 
+	it("adds an issue filed in another repo to the board by its qualified key", async () => {
+		const addItems = vi.fn(async () => [{ key: "acme/components#9", added: true, dropped: [] }]);
+		const projects = fakeProjects({ find: vi.fn(async () => board("v5")), addItems });
+		const { report } = await run({ projects, project: "v5", repo: "acme/components" });
+		expect(report.key).toBe("acme/components#9");
+		expect(addItems).toHaveBeenCalledWith(
+			"acme",
+			expect.anything(),
+			[{ key: "acme/components#9" }],
+			expect.anything()
+		);
+	});
+
 	it("keeps the key and fails the run when the board is missing", async () => {
 		const projects = fakeProjects({ find: vi.fn(async () => undefined), addItems: vi.fn() });
 		const { report, text } = await run({ projects, project: "v5" });

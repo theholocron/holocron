@@ -96,12 +96,13 @@ export async function runIssueCreate(input: RunIssueCreateInput): Promise<IssueC
 		...describeIssueFields(prepared.fields, prepared.project),
 	].filter(Boolean);
 	const summary = details.length > 0 ? ` (${details.join("; ")})` : "";
+	const where = input.repo ? ` in ${input.repo}` : "";
 
 	if (dryRun) {
 		print(`  ${title}`);
 		for (const line of body ? body.split("\n").slice(0, PREVIEW_LINES) : []) print(`    ${style.skip(line)}`);
 		print("");
-		return finish([row(title, "skip", `would file the issue${summary}`)]);
+		return finish([row(title, "skip", `would file the issue${where}${summary}`)]);
 	}
 
 	if (!input.yes) {
@@ -112,7 +113,7 @@ export async function runIssueCreate(input: RunIssueCreateInput): Promise<IssueC
 			);
 		}
 		const proceed = await (input.confirm ?? ((message) => confirm({ message, default: false })))(
-			`File "${title}"${summary}?`
+			`File "${title}"${where}${summary}?`
 		);
 		if (!proceed) {
 			print(`  ${style.skip("cancelled; nothing was filed")}`);
@@ -121,7 +122,7 @@ export async function runIssueCreate(input: RunIssueCreateInput): Promise<IssueC
 	}
 
 	try {
-		const { key, dropped } = await loader.get("issues").create({
+		const made = await loader.get("issues").create({
 			summary: title,
 			...(body ? { body } : {}),
 			...(labels.length > 0 ? { labels } : {}),
@@ -129,6 +130,9 @@ export async function runIssueCreate(input: RunIssueCreateInput): Promise<IssueC
 			...(assignees.length > 0 ? { assignees } : {}),
 			...prepared.fields,
 		});
+		const { dropped } = made;
+		// A tracker's own key (`#12`) means this repo's issue; in another repo it must say which.
+		const key = input.repo && made.key.startsWith("#") ? `${input.repo}${made.key}` : made.key;
 		const board = prepared.project
 			? await addIssueToBoard({
 					loaded: input.loaded,

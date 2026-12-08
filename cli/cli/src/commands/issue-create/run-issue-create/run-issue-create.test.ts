@@ -93,6 +93,22 @@ describe("runIssueCreate", () => {
 		expect(text).toContain("dry-run");
 	});
 
+	it("names the other repo in the key, the dry run and the question when it files elsewhere", async () => {
+		const filed = await run({ repo: "acme/components" });
+		expect(filed.report).toMatchObject({ status: "ok", key: "acme/components#9" });
+		expect(filed.text).toContain("filed acme/components#9");
+		const dry = await run({ repo: "acme/components", context: { repoRoot: "/r", dryRun: true } });
+		expect(dry.text).toContain("would file the issue in acme/components");
+		const confirm = vi.fn(async () => false);
+		await run({ repo: "acme/components", yes: false, interactive: true, confirm });
+		expect(confirm).toHaveBeenCalledWith('File "Fix the thing" in acme/components?');
+	});
+
+	it("leaves a key that already names its tracker alone", async () => {
+		const { report } = await run({ repo: "acme/components", issues: issuesFake(async () => ({ key: "ENG-1" })) });
+		expect(report.key).toBe("ENG-1");
+	});
+
 	it("asks first, and files nothing when the answer is no", async () => {
 		const confirm = vi.fn(async () => false);
 		const { report, text, issues } = await run({ yes: false, interactive: true, confirm });
