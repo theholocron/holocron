@@ -1,3 +1,9 @@
+## [2.0.1](https://github.com/theholocron/holocron/compare/skills-v2.0.0...skills-v2.0.1) (2026-12-08)
+
+### Bug Fixes
+
+* **utils:** exports of six utils name the files the build writes, and the build checks them ([#3137](https://github.com/theholocron/holocron/issues/3137)) ([3dae298](https://github.com/theholocron/holocron/commit/3dae2983082656e58d441609edfb2b48d376ffb0)), references [#3136](https://github.com/theholocron/holocron/issues/3136)
+
 ## [2.0.0](https://github.com/theholocron/holocron/compare/skills-v1.13.0...skills-v2.0.0) (2026-12-03)
 
 ### ⚠ BREAKING CHANGES
