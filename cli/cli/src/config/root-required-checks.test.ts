@@ -35,6 +35,7 @@ const PINNED_CONTEXTS = [
 	"validate:deps / Check dependency catalogs",
 	"validate:docs / Validate docs",
 	"validate:generated / Check generated files",
+	"validate:hold / Check for a merge hold",
 	"validate:specs / Validate ADRs and specs",
 ];
 
