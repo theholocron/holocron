@@ -47,6 +47,10 @@ export interface RunStartWorkInput {
 	project?: string;
 	/** Make no pull request: the branch, the commit and the push only. */
 	noPr?: boolean;
+	/** Open the pull request as a draft. Default `true`; `false` (`--no-draft`) opens it ready for review. */
+	draft?: boolean;
+	/** Put the `do not merge` label on the pull request (made when the repository lacks it). */
+	doNotMerge?: boolean;
 	/** The repo's config. */
 	loaded: LoadedConfig;
 	/** The runtime context; `dryRun` runs the reads and writes nothing, local git included. */

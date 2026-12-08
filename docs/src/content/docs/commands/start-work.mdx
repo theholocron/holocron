@@ -4,7 +4,7 @@ description: Start work on an issue with its branch, worktree, first commit, pus
 ---
 
 ```bash
-holocron start work <issue> [--name <slug>] [--title <text>] [--base <branch>] [--no-worktree] [--worktree-path <path>] [--spec <file>] [--one-pr] [--type bug|feature|task] [--effort high|medium|low] [--assignee <login>]... [--project <board>] [--no-pr] [--dry-run] [--yes]
+holocron start work <issue> [--name <slug>] [--title <text>] [--base <branch>] [--no-worktree] [--worktree-path <path>] [--spec <file>] [--one-pr] [--type bug|feature|task] [--effort high|medium|low] [--assignee <login>]... [--project <board>] [--no-draft] [--do-not-merge] [--no-pr] [--dry-run] [--yes]
 ```
 
 Does the first moments of a piece of work in one run, so nobody types the `git` and `gh` steps by hand. It reads the issue through the repo's `issues` provider, makes the branch `<type>/<issue>-<slug>` (for example `feat/2429-work-commands`), a worktree for it under `.claude/worktrees/<name>`, the first commit, pushes, and opens a **draft** pull request through the `source` provider. Part 3 of the work commands (spec `tool-work-commands`, issue #2429).
@@ -68,6 +68,8 @@ The pull request mirrors the issue's assignee and boards. The assignee is the is
 | `--effort <size>`        | Set the issue's Effort with its start date                                                                                   |
 | `--assignee <login>`     | Assign the pull request, besides the issue's own assignee; repeat for more                                                   |
 | `--project <board>`      | Put the pull request on this board, besides the declared boards the issue is on                                              |
+| `--no-draft`             | Open the pull request ready for review (it is a draft by default)                                                            |
+| `--do-not-merge`         | Put the `do not merge` label on the pull request, making the label when the repository lacks it (`setup` makes it too)       |
 | `--no-pr`                | Stop after the push                                                                                                          |
 | `--dry-run`              | Show what would be done, change nothing                                                                                      |
 | `--yes`                  | Start without asking (required without a terminal)                                                                           |

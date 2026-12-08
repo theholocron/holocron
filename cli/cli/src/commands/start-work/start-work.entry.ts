@@ -19,7 +19,13 @@ export const startWorkEntry: MenuEntry = {
 		},
 		{ key: "effort", flag: "--effort", type: "select", choices: ["high", "medium", "low"], message: "Effort:" },
 		{ key: "project", flag: "--project", type: "input", message: "Board for the pull request:" },
+		{
+			key: "doNotMerge",
+			flag: "--do-not-merge",
+			type: "confirm",
+			message: "Put the do not merge label on the pull request?",
+		},
 	],
-	skipOptions: ["yes", "worktree", "worktree-path", "assignee", "pr"],
+	skipOptions: ["yes", "worktree", "worktree-path", "assignee", "pr", "draft"],
 	supportsDryRun: true,
 };
