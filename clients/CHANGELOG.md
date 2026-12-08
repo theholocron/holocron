@@ -1,3 +1,9 @@
+## [2.5.0](https://github.com/theholocron/holocron/compare/clients-v2.4.4...clients-v2.5.0) (2026-12-08)
+
+### Features
+
+* **cli:** start work takes --do-not-merge and --no-draft ([#3118](https://github.com/theholocron/holocron/issues/3118)) ([147aff5](https://github.com/theholocron/holocron/commit/147aff55d02ca10af0a8a9057515f08c82d4f8d5)), references [#3117](https://github.com/theholocron/holocron/issues/3117)
+
 ## [2.4.4](https://github.com/theholocron/holocron/compare/clients-v2.4.3...clients-v2.4.4) (2026-12-08)
 
 ### Bug Fixes
