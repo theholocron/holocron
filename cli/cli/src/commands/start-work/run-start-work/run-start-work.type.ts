@@ -31,7 +31,7 @@ export interface RunStartWorkInput {
 	base?: string;
 	/** Make a worktree. Default `true`; `false` only makes the branch and switches to it. */
 	worktree?: boolean;
-	/** Where the worktree goes. Default `.claude/worktrees/<name>` under the repo root. */
+	/** Where the worktree goes. Default `.claude/worktrees/<slug>-<hash>` under the repo root. */
 	worktreePath?: string;
 	/** The work's spec file (a path from the repo root or absolute); it is the first commit. */
 	spec?: string;

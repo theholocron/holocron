@@ -36,6 +36,7 @@ import { workBranchName } from "../work-branch/index.js";
 import { workReference } from "../work-reference/index.js";
 import { workSlug } from "../work-slug/index.js";
 import { kindCommitTypes, workTitle } from "../work-title/index.js";
+import { worktreeName } from "../worktree-name/index.js";
 import type { RunStartWorkInput, StartWorkReport } from "./run-start-work.type.js";
 
 /** The longest a commit subject or pull request title may be. */
@@ -191,7 +192,8 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 	});
 	const title = input.title?.trim() || named.title;
 	if (title.length > MAX_TITLE) return fail("title", `"${title}" is over ${MAX_TITLE} characters`);
-	const slug = workSlug(input.title?.trim() ? input.title : issue.summary, input.name);
+	const slugSource = input.title?.trim() ? input.title : issue.summary;
+	const slug = workSlug(slugSource, input.name);
 	if (!slug) {
 		return fail(
 			"name",
@@ -205,7 +207,7 @@ export async function runStartWork(input: RunStartWorkInput): Promise<StartWorkR
 		? isAbsolute(input.worktreePath)
 			? input.worktreePath
 			: join(root, input.worktreePath)
-		: join(root, WORKTREES, slug);
+		: join(root, WORKTREES, worktreeName(slug, key, slugSource));
 	const git = (args: readonly string[], cwd = root) => io.git(args, cwd);
 	const gitAt = (cwd: string) => (args: readonly string[]) => io.git(args, cwd);
 	const branchExists = ok(gitAt(root), ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
