@@ -1,3 +1,13 @@
+## [5.14.0](https://github.com/theholocron/holocron/compare/v5.13.0...v5.14.0) (2026-12-08)
+
+### Features
+
+* **astromech:** opt this repo in to the validate:hold check ([#3126](https://github.com/theholocron/holocron/issues/3126)) ([2458ca0](https://github.com/theholocron/holocron/commit/2458ca0b2c4678315bd67d2d88dc0a2d19b5027a)), closes [#3122](https://github.com/theholocron/holocron/issues/3122), references [#3122](https://github.com/theholocron/holocron/issues/3122) [#3121](https://github.com/theholocron/holocron/issues/3121)
+
+### Chores
+
+* 🔧 sync from holocron.config ([#3127](https://github.com/theholocron/holocron/issues/3127)) ([a9d5d68](https://github.com/theholocron/holocron/commit/a9d5d68b07f1868637d23eeec9531228cc4260e5))
+
 ## [5.13.0](https://github.com/theholocron/holocron/compare/v5.12.1...v5.13.0) (2026-12-08)
 
 ### Features
