@@ -1,3 +1,13 @@
+## [5.10.12](https://github.com/theholocron/holocron/compare/v5.10.11...v5.10.12) (2026-12-08)
+
+### Bug Fixes
+
+* **github-plugin:** require the github-client that sets the readers list ([#3112](https://github.com/theholocron/holocron/issues/3112)) ([29890b5](https://github.com/theholocron/holocron/commit/29890b5801e56620caa10404e78bce53125fbe3f)), references [#3111](https://github.com/theholocron/holocron/issues/3111)
+
+### Chores
+
+* 🔧 sync from holocron.config ([#3115](https://github.com/theholocron/holocron/issues/3115)) ([863ca3c](https://github.com/theholocron/holocron/commit/863ca3c0d0030224ad711e102106eafdd10249f7))
+
 ## [5.10.11](https://github.com/theholocron/holocron/compare/v5.10.10...v5.10.11) (2026-12-08)
 
 ### Bug Fixes
