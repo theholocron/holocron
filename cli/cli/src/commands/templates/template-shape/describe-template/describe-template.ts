@@ -28,6 +28,9 @@ import type { TemplateShapeOptions } from "./describe-template.type.js";
 /** Files `generateRepoFiles()` rewrites in a template that already has them (a merge), not ones it adds. */
 const MERGED = ["AGENTS.md", "package.json", "pnpm-workspace.yaml", ".gitignore", ".claude/settings.json"];
 
+/** Tools that only a hook `holocron sync` generates runs, so no file a template keeps imports or names them as a script. */
+const HOOK_ONLY_TOOLS = ["lint-staged"];
+
 /** The fields of a task entry these checks read. */
 interface TaskShape {
 	name: string;
@@ -186,7 +189,24 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			}
 		);
 
-		it("uses the checks the system has: Sentinel's lint checks and the options of its type (#3012)", async () => {
+		// `holocron sync` writes the git hooks (`.husky/`), and the template keeps none, so Knip sees no use of a tool
+		// only a hook runs and reports it as an unused devDependency (#3103). Knip itself cannot run here: it needs the
+		// template's dependencies installed, which takes the network.
+		it.runIf(shape.packageJson && existsSync(join(template, "knip.config.ts")))(
+			"lists a declared devDependency that only a generated hook runs in knip's ignoreDependencies (#3103)",
+			() => {
+				const pkg = JSON.parse(readFileSync(join(template, "package.json"), "utf8")) as {
+					dependencies?: Record<string, string>;
+					devDependencies?: Record<string, string>;
+				};
+				const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }));
+				const knip = readFileSync(join(template, "knip.config.ts"), "utf8");
+				const missing = HOOK_ONLY_TOOLS.filter((name) => declared.has(name) && !knip.includes(`"${name}"`));
+				expect(missing).toEqual([]);
+			}
+		);
+
+		it("uses the checks the system has:Sentinel's lint checks and the options of its type (#3012)", async () => {
 			const loaded = await loadConfig(copy);
 			const tasks = (loaded.resolved.tasks as Array<string | TaskShape>).map((task) =>
 				typeof task === "string" ? { name: task } : task
