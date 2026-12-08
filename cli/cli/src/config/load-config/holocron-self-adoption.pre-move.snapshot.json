@@ -189,6 +189,7 @@
         ],
         "ungrouped": {
           "sentry-project": "holocron-cli",
+          "sentry-sourcemaps": "cli/cli/dist",
           "deploy-on-release": true
         },
         "republish": true
