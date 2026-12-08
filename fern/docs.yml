@@ -114,14 +114,6 @@ navbar-links:
       - href: https://wiki.theholocron.dev
         text: Node Template
       - href: https://wiki.theholocron.dev
-        text: Node Template Proof 5
-      - href: https://wiki.theholocron.dev
-        text: Node Template Proof 6
-      - href: https://wiki.theholocron.dev
-        text: Node Template Proof 7
-      - href: https://wiki.theholocron.dev
-        text: Node Template Proof 8
-      - href: https://wiki.theholocron.dev
         text: React Template
 
 colors:
