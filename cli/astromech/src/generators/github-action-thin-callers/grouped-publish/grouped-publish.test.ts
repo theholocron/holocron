@@ -54,7 +54,28 @@ describe("groupedPublishCaller", () => {
 	});
 
 	it("does not set an input no group sets", () => {
-		expect(caller(["utils"])).not.toMatch(/matrix\.(sentry-project|deploy-on-release|post-release|run-build)/);
+		expect(caller(["utils"])).not.toMatch(
+			/matrix\.(sentry-project|sentry-sourcemaps|deploy-on-release|post-release|run-build)/
+		);
+	});
+
+	it("lets a group name the folder its Sentry sourcemaps come from (holocron#3138)", () => {
+		const out = caller([
+			"utils",
+			{ name: "cli", "sentry-project": "holocron-cli", "sentry-sourcemaps": "cli/cli/dist" },
+		]);
+		expect(out).toContain(`"sentry-sourcemaps":"cli/cli/dist"`);
+		expect(out).toContain("      sentry-sourcemaps: ${{ matrix.sentry-sourcemaps }}\n");
+	});
+
+	it("passes the ungrouped release's sourcemap folder as a constant", () => {
+		const out = groupedPublishCaller(
+			base,
+			["utils"],
+			{},
+			{ "sentry-project": "holocron-cli", "sentry-sourcemaps": "cli/cli/dist" }
+		);
+		expect(out.slice(out.indexOf("  release:\n"))).toContain("      sentry-sourcemaps: cli/cli/dist\n");
 	});
 
 	it("names a boolean input in every matrix entry, with the reusable's default for a group that omits it", () => {

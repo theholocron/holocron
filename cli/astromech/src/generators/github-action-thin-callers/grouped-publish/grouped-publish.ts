@@ -2,7 +2,7 @@ import { reusableWorkflowRef } from "../../ci-ref/index.js";
 import { yamlScalar } from "./yaml-scalar.js";
 
 /** The reusable's inputs a group may set for itself; everything else is shared by all releases. */
-const GROUP_INPUTS = ["deploy-on-release", "post-release", "run-build", "sentry-project"] as const;
+const GROUP_INPUTS = ["deploy-on-release", "post-release", "run-build", "sentry-project", "sentry-sourcemaps"] as const;
 
 /**
  * What each boolean input is when a group does not set it: the default the reusable workflow declares. The matrix

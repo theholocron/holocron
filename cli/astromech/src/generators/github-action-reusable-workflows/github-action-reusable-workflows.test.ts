@@ -355,6 +355,15 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		expect(step).toContain("continue-on-error: true");
 	});
 
+	it("the Sentry release step uploads the sourcemaps its caller names and never fails a published release (holocron#3138)", () => {
+		const wf = REUSABLE_WORKFLOWS["release"]!;
+		expect(wf).toMatch(/sentry-sourcemaps:[\s\S]*?default: "\*\*\/dist"/);
+		const step = wf.split("- name: Create Sentry release")[1]!.split("\n\n")[0]!;
+		expect(step).toContain("continue-on-error: true");
+		expect(step).toContain("sourcemaps: ${{ inputs.sentry-sourcemaps }}");
+		expect(step).not.toContain('sourcemaps: "**/dist"');
+	});
+
 	it("delivery.publish.yml uploads coverage for the [skip ci] release commit (holocron#644)", () => {
 		const wf = REUSABLE_WORKFLOWS["release"]!;
 		// detect the release commit semantic-release just pushed

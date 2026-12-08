@@ -100,6 +100,15 @@ on: # yamllint disable-line rule:truthy
         type: string
         required: false
         default: ""
+      sentry-sourcemaps:
+        description: >
+          Where the Sentry release step looks for sourcemaps: a path or glob, or several separated by spaces. The
+          default is every `dist` folder in the repository, which in a large monorepo uploads hundreds of files and
+          can hit Sentry's rate limit (HTTP 429); name only the folder that reports to `sentry-project`
+          (holocron#3138). Ignored without `sentry-project`.
+        type: string
+        required: false
+        default: "**/dist"
     secrets:
       HOLOCRON_RELEASE_TOKEN:
         description: >
@@ -344,6 +353,10 @@ jobs:
 
       - name: Create Sentry release
         if: ${{ inputs.sentry-project != '' && steps.release_version.outputs.release != '' && inputs.dry-run != true }}
+        # The packages are already published when this runs, and the release exists to help debugging: a Sentry error
+        # (a 429, an outage) must not turn the release red or make the deploy skip it (holocron#3138). The error still
+        # shows in the log.
+        continue-on-error: true
         uses: getsentry/action-release@2e505a70ff06dac263413242aa3617fec90134e5 # v3
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.HOLOCRON_SENTRY_RELEASE_TOKEN || secrets.SENTRY_AUTH_TOKEN }}
@@ -352,7 +365,7 @@ jobs:
         with:
           environment: production
           version: ${{ steps.release_version.outputs.release }}
-          sourcemaps: "**/dist"
+          sourcemaps: ${{ inputs.sentry-sourcemaps }}
 
   republish:
     name: Republish
