@@ -54,6 +54,31 @@ const consoleLogger: StorageLogger = {
 	error: (message, meta) => (meta === undefined ? console.error(message) : console.error(message, meta)),
 };
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Copies into `target` every stored key it does not have, going into objects both sides hold. A key `target` already
+ * has keeps its value; a reserved key (`__proto__`) is skipped, since `JSON.parse` makes it an own property.
+ */
+function mergeStored(target: Record<string, unknown>, stored: Record<string, unknown>): void {
+	for (const key of Object.keys(stored)) {
+		if (RESERVED_KEYS.has(key)) continue;
+		const incoming = stored[key];
+		if (!Object.hasOwn(target, key)) {
+			Object.defineProperty(target, key, {
+				value: incoming,
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
+		} else if (isPlainObject(target[key]) && isPlainObject(incoming)) {
+			mergeStored(target[key], incoming);
+		}
+	}
+}
+
 function createStorage(namespace = "theholocron", logger: StorageLogger = consoleLogger): TSessionStorage {
 	const prefixedNamespace = `@${namespace}`;
 	let lastRegisteredApp: string | undefined;
@@ -71,6 +96,24 @@ function createStorage(namespace = "theholocron", logger: StorageLogger = consol
 		return storage[prefixedNamespace][appName];
 	}
 
+	/**
+	 * Brings what `sessionStorage` already holds into the in-memory store before a write, so the write does not replace
+	 * it with a store that holds only what this page has written (a reload, or a second store on the same namespace).
+	 * What this store wrote wins; stored keys it has not written stay.
+	 */
+	function hydrate(): void {
+		if (!isSessionStorageAvailable) return;
+		try {
+			const storedData = sessionStorage.getItem(prefixedNamespace);
+			if (storedData) {
+				const parsed: unknown = JSON.parse(storedData);
+				if (isPlainObject(parsed)) mergeStored(storage, parsed);
+			}
+		} catch (error) {
+			logger.error("Failed to read data in sessionStorage", error);
+		}
+	}
+
 	return {
 		registerApp(appName: string) {
 			getAppStorage(appName);
@@ -80,6 +123,7 @@ function createStorage(namespace = "theholocron", logger: StorageLogger = consol
 			if (!lastRegisteredApp) {
 				throw new Error(ERROR_MSG);
 			}
+			hydrate();
 			const appStorage = getAppStorage(lastRegisteredApp);
 			const keys = key.split("."); // Split the key by '.'
 			assertWritablePath(keys);
@@ -162,6 +206,7 @@ function createStorage(namespace = "theholocron", logger: StorageLogger = consol
 			if (!lastRegisteredApp) {
 				throw new Error(ERROR_MSG);
 			}
+			hydrate();
 			const appStorage = getAppStorage(lastRegisteredApp);
 
 			// Split key by dot notation for nested access

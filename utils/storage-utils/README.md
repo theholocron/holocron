@@ -50,6 +50,8 @@ The returned object exposes:
 | `removeFrom(key)`      | Delete a key                                 |
 | `clear()`              | Clear all data for the namespace             |
 
+`sendTo` and `removeFrom` first read what `sessionStorage` already holds for the namespace and keep it: after a reload, or with a second store on the same namespace, a write adds to the stored data and does not replace it. A key this store wrote wins over the stored value for the same key.
+
 > **Note:** Requires a browser environment — falls back gracefully when `sessionStorage` is unavailable.
 
 ## Documentation
