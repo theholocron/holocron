@@ -28,7 +28,7 @@ RUN pnpm --filter "@theholocron/sentinel..." run build
 # dependencies at the versions installed here (which the bundle's own check proves it imports), and an .npmrc with
 # legacy-peer-deps. It asks npm about prerelease pins, so the build needs network access.
 RUN node cli/cli/dist/cli.mjs deploy stage --cwd apps/sentinel --out /stage \
- && cp -R apps/sentinel/container /stage/container
+	&& cp -R apps/sentinel/container /stage/container
 
 # ---- runtime: the staged payload and its dependencies, nothing else ------------------------------------------------
 FROM node:${NODE_VERSION}-slim AS runtime
@@ -40,7 +40,7 @@ USER node
 EXPOSE 3000
 # A platform's health check; the entry answers GET /healthz without reading anything.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+	CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 # `SIGTERM` makes the entry stop listening and wait for work in flight (SENTINEL_DRAIN_SECONDS, 280 by default); the
 # platform's stop timeout has to be at least that long.
 STOPSIGNAL SIGTERM
