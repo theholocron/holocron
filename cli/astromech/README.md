@@ -247,7 +247,7 @@ verdicts differ (it needs `jq`; CI has it, and without `jq` or `CI` it skips). O
 
 With `taskStatuses: true` (a CircleCI cutover, `ci.circleci.aggregateStatuses`, #3159; `aggregateChecks()` returns the flag
 only for a config that sets it, and `aggregateCaller()` then passes `task-statuses: true` to the reusable) an expected id
-is also satisfied by the newest commit status of each context that starts with `<id> / `. The id stays one row: any
+is also satisfied by the newest commit status of each context that starts with `<id> /`. The id stays one row: any
 pending or failing run or status holds it back, and a status replaces a run that never finished (running or cancelled).
 The summary says a cutover is counted. `postAggregate()` and `requiredChecksVerdict()` take the same flag. Off, nothing
 changes. `docs/agents/architecture/the-ci-aggregate-check.md` has the rules.

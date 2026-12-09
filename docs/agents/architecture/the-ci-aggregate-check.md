@@ -18,12 +18,12 @@ cannot satisfy, and never with `ci.circleci.report: false`, because then nothing
 cutover from data; a repo that leaves it out is unchanged byte for byte (generated files, verdicts, API calls).
 
 - **One rule, one place.** `evaluateAggregate()` takes `taskStatuses` and, for each expected id, also reads the commit
-  statuses whose context starts with `<id> / `. `aggregateChecks()` returns `taskStatuses: true` (the key is absent
+  statuses whose context starts with `<id> /`. `aggregateChecks()` returns `taskStatuses: true` (the key is absent
   otherwise), and every reader passes it on: Sentinel (`readAggregateChecks()` at the pull request's **base**, so a pull
   request cannot switch it on for itself; `runCiAggregate()`; `postAggregate()`), `reconcile ci`, and
   `requiredChecksVerdict()`. The Actions poller is the jq program in `ci/workflows/ci.yml`, a copy kept equal by
   `evaluate-aggregate.conformance.test.ts`; the generated caller passes `task-statuses: true` only for an opted-in repo.
-- **Matching.** A status counts for task `<id>` when its `context` starts with `<id> / `, the same match as a check run.
+- **Matching.** A status counts for task `<id>` when its `context` starts with `<id> /`, the same match as a check run.
   Per context the newest status wins (the API lists newest first; the poller's combined status call already keeps one
   per context). `success` passes, `pending` is not done, `failure` and `error` fail.
 - **One row per task.** A check run and a status for the same task never count twice or both as required: the id is one
@@ -31,7 +31,7 @@ cutover from data; a repo that leaves it out is unchanged byte for byte (generat
   or cancelled), which is what an Actions outage leaves behind. A completed run that did not pass still counts against the task.
 - **API cost.** None added. `postAggregate()` already reads the commit statuses on every read (pages of 100, up to 10), and
   the poller already reads the status API. Sentinel's quota reserve is unchanged. A `status` delivery for a context that
-  starts with `<id> / ` is now one the aggregate waits for (only for an opted-in base), so it is computed instead of
+  starts with `<id> /` is now one the aggregate waits for (only for an opted-in base), so it is computed instead of
   dropped after the cached config read.
 - **Saying so.** The aggregate's summary starts with "Cutover: a commit status named `<id> / ...` counts as that task's
   check", and a row that a status decided says `(commit status)` in its result.
