@@ -201,6 +201,16 @@ manifest spells the task**: `{ name: "test:unit" }` gives `test:unit`, `{ name: 
 `test:unit`. A repo's packages hold scripts in the vocabulary its `tasks:` list speaks, so rewriting the list
 to flat ids is what moves its keys, and the package scripts with them (`taskKey()`).
 
+### CircleCI config
+
+`circleciConfig(config, { pnpmVersion? })` renders `.circleci/config.yml` for a manifest with `ci.circleci` set, and
+returns `undefined` without it (spec `tech-circleci-ci-provider`, SPEC-0122). `circleciTasks(config)` picks the tasks:
+the merge-gating ones (`CI_ORDER`) with `ci` not `false`, a built-in runner or linter group (a `local: null` task would
+pass doing nothing), and a check context in `WORKFLOW_CHECK_CONTEXTS`; one Sentinel posts is left out unless
+`ci.circleci.tasks` names it, and `format` joins the `lint:code` job. Each job runs `holocron run <task>` and, with
+`report`, posts the task's context as a commit status. `fallback` mode gates the workflow on `holocron_cutover`.
+Pure and deterministic, so `holocron probe generated check` can compare it.
+
 ### Required checks
 
 `requiredChecks(aggregate)` is the branch-protection required-status-check list. With the `ci` aggregate (the repo

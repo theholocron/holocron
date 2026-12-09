@@ -2,6 +2,8 @@ export * from "./aggregate-caller/index.js";
 export * from "./aggregate-checks/index.js";
 export * from "./aggregate-poster/index.js";
 export * from "./ci-ref/index.js";
+export * from "./circleci-config/index.js";
+export * from "./circleci-tasks/index.js";
 export * from "./codecov/index.js";
 export * from "./github-action-reusable-workflows/index.js";
 export * from "./github-action-thin-callers/index.js";

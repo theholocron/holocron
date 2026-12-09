@@ -278,6 +278,25 @@ describe("resolveConfig", () => {
 		expect(() => resolveConfig({ ...minimal, ci: { pin: null as never } })).toThrow(/ci\.pin\.integrationId/);
 	});
 
+	it("passes ci.circleci through and rejects a setting of the wrong kind, naming it", () => {
+		const circleci = { mode: "primary" as const, tasks: ["build"], image: "cimg/node:lts", report: false };
+		expect(resolveConfig({ ...minimal, ci: { circleci } }).ci).toEqual({ circleci });
+		expect(resolveConfig({ ...minimal, ci: { circleci: {} } }).ci).toEqual({ circleci: {} });
+		const bad: [unknown, RegExp][] = [
+			[{ mode: "standby" }, /ci\.circleci\.mode.*"fallback", "side-by-side", "primary".*"standby"/],
+			[{ tasks: "build" }, /ci\.circleci\.tasks/],
+			[{ prepare: [1] }, /ci\.circleci\.prepare/],
+			[{ image: "" }, /ci\.circleci\.image/],
+			[{ resourceClass: 3 }, /ci\.circleci\.resourceClass/],
+			[{ report: "yes" }, /ci\.circleci\.report/],
+			[true, /ci\.circleci.*object/],
+			[[], /ci\.circleci.*object/],
+		];
+		for (const [value, message] of bad) {
+			expect(() => resolveConfig({ ...minimal, ci: { circleci: value as never } })).toThrow(message);
+		}
+	});
+
 	it("passes the credentials environment through, and leaves it unset by default", () => {
 		expect(resolveConfig({ ...minimal, credentials: { environment: "Demo" } }).credentials).toEqual({
 			environment: "Demo",

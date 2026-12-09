@@ -1,0 +1,31 @@
+# The CircleCI fallback (`ci.circleci`)
+
+Spec `tech-circleci-ci-provider` (SPEC-0122), issue #3157, spike #3133. An opt-in that writes `.circleci/config.yml` from
+the `tasks` manifest, so a repo can run its checks on CircleCI while GitHub Actions is down, next to Actions, or in its
+place. Nothing is written, and no existing repo's generated files change, unless the config sets `ci.circleci`.
+
+- **Generator.** `circleciConfig()` (`cli/astromech/src/generators/circleci-config/`) is pure: the manifest in, the YAML
+  out, no provider and no token. `circleciTasks()` (`generators/circleci-tasks/`) picks the tasks: merge-gating
+  (`CI_ORDER`), `ci` not `false`, a built-in runner or linter group (a `local: null` task such as `scan:code` or
+  `validate:hold` has none, and a job that ran nothing would pass), and a context in `WORKFLOW_CHECK_CONTEXTS`. A task
+  Sentinel posts is left to Sentinel unless `ci.circleci.tasks` names it (its context is then
+  `SENTINEL_CHECK_CONTEXTS`). `format` has no workflow of its own and runs as `format --check` in the `lint:code` job.
+- **One definition of a task.** Every job runs `<holocron script> run <task>` after `checkout`, a global install of pnpm
+  at the version of `packageManager` and `pnpm install --frozen-lockfile` (`prepare` adds commands for a repo whose
+  `holocron` script needs a build). The same command runs locally and in `holocron run ci`.
+- **Wiring.** `generateCircleciFiles()` (`cli/cli/src/commands/repo-files/`) is called by `generateConfigFiles()`, so
+  `setup`, `sync` (its `config` step) and `probe generated check` take the file with no new step. The CLI validates the
+  block in `resolveConfig()` (`validateCircleci()`, a `ConfigError` naming the setting).
+- **Cutover.** In `fallback` mode (the default) the one workflow has `when: << pipeline.parameters.holocron_cutover >>`
+  and the parameter defaults to `false`, so a push runs nothing and costs nothing. A person runs a pipeline with the
+  parameter `true`. `side-by-side` and `primary` do not gate. The command that does the cutover is #3158.
+- **Reporting back.** With `report` (default on) the job runs its commands, keeps the exit code, posts a commit status
+  whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
+  code. It needs `HOLOCRON_STATUS_TOKEN` in the CircleCI project's context. The `ci` aggregate reads task check runs, not
+  statuses (#3159), and `ci.pin` rejects a status, so the fallback is for `ci.aggregate: none` repos until then.
+- **Limits.** It survives an Actions outage, not a git or API one (CircleCI reads the config and clones from GitHub). It
+  does not release, and has nothing for Dependabot or CodeQL.
+- **Not verified live** (no CircleCI account was used): that CircleCI accepts a pipeline whose only workflow is gated
+  off, that `CIRCLE_PROJECT_USERNAME` and `CIRCLE_PROJECT_REPONAME` are the org and repo in a GitHub App project, that the
+  `cimg/node:lts` image carries the Node version the repo needs, and that a commit status satisfies a ruleset's
+  required check of the same name. `circleci config validate` was not available.

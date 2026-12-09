@@ -469,6 +469,42 @@ bypass or the `reconcile-ci` sweep can satisfy, so turn it on only after the byp
 `ci.pin` whose `integrationId` is not a positive integer is a config error. The classic branch-protection fallback (free
 plans) cannot pin and ignores it.
 
+#### A CircleCI fallback (`ci.circleci`)
+
+`ci: { circleci: {} }` is an opt-in (spec `tech-circleci-ci-provider`, SPEC-0122): `holocron setup` and `holocron sync`
+then write `.circleci/config.yml` from the same `tasks` list, and `holocron probe generated check` keeps it true. Each
+merge-gating task that has a local runner becomes one job that runs `holocron run <task>` (the holocron script of the
+config, `pnpm exec holocron` by default), so CircleCI holds no second definition of a task. A repo that leaves
+`ci.circleci` out gets no file and no change.
+
+```ts
+ci: {
+  circleci: {
+    mode: "fallback", // "fallback" (default) | "side-by-side" | "primary"
+    tasks: ["typecheck", "lint:code", "test:unit"], // default: every runnable task of the manifest
+    image: "cimg/node:lts", // the Docker image of every job
+    resourceClass: "medium", // 10 credits a minute on Docker
+    report: true, // post each task's required check as a commit status
+    prepare: ["pnpm build"], // commands after `pnpm install`, before the tasks
+  },
+},
+```
+
+- `fallback` gates the one workflow on the pipeline parameter `holocron_cutover` (default `false`), so a push creates a
+  pipeline that runs no job. A person starts a cutover by running a pipeline with the parameter set to `true`
+  (CircleCI's "Trigger pipeline", or `POST /api/v2/project/gh/<org>/<repo>/pipeline` with
+  `{"parameters": {"holocron_cutover": true}}`). `side-by-side` and `primary` run on every push.
+- A task with no runner (`scan:code`, `release`, `validate:hold`, deploys) is left out: a job that does nothing would
+  pass. A task Sentinel posts (`sentinel: true`) is left to Sentinel unless `tasks` names it. `format`, a step of
+  `lint:code`, runs in the `lint:code` job.
+- With `report`, a job ends by posting a commit status named like the task's required check (for example
+  `lint:code / Run eslint, actionlint and prettier`), which is how a required check is met from CircleCI. It reads the
+  secret `HOLOCRON_STATUS_TOKEN` (a token with the Statuses write permission) from the project's CircleCI context,
+  which a person makes once. The `ci` aggregate does not read a task's status yet (#3159), so use it with
+  `ci.aggregate: "none"` (as this repo does), and leave `ci.pin` off during a cutover.
+- It survives an outage of GitHub Actions. It does not survive one of GitHub's git or API: CircleCI reads the config
+  and clones the code from GitHub. It cannot release. Dependabot and CodeQL have no equivalent.
+
 ### Doc-comment coverage
 
 `repoValidation.docsCoverage` decides what `holocron probe docs patch` and the `documentation` Codecov flag do about an

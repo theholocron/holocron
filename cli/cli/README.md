@@ -390,6 +390,15 @@ required check that never posts. It also ignores `**/*.mdx`, so a docs-only PR t
 adds pages is not judged to change testable files and left with an empty upload.
 A re-run of `holocron setup` backfills all of these into an existing repo.
 
+#### CircleCI fallback (`ci.circleci`)
+
+`ci: { circleci: {} }` opts in to `.circleci/config.yml`, written by `holocron setup` and `holocron sync` and checked by
+`holocron probe generated check`: one job per runnable task of the manifest, each running `holocron run <task>` and
+posting the task's required check as a commit status. The default `fallback` mode runs nothing until a pipeline is
+started with the parameter `holocron_cutover` set to `true`; `side-by-side` and `primary` run on every push. A repo
+that leaves it out gets no file. It survives a GitHub Actions outage but not a git or API one, and does not release.
+See the config reference in the docs site and spec `tech-circleci-ci-provider`.
+
 ### Default branch (`repo.defaultBranch`)
 
 ```ts
