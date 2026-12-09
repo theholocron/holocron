@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { defineConfig } from "vitest/config";
+import type { CoverageV8Options } from "vitest/node";
 
 // storybook() does a dynamic import of this plugin which resolves the .storybook
 // directory at call time — mock it so the preset is testable in isolation.
@@ -63,8 +65,20 @@ describe("vitest-config — coverage defaults", () => {
 		expect(coverage.reporter).toContain("lcov");
 	});
 
-	it("sets all to false", () => {
-		expect(coverage.all).toBe(false);
+	// Vitest 4 removed `coverage.all`; it is a silent no-op there and a type error in Vitest's own options type (#3142).
+	it("does not set `all`, which Vitest 4 and 5 removed", () => {
+		expect("all" in coverage).toBe(false);
+		// @ts-expect-error `all` is not part of the shared coverage object any more; this fails to compile if it returns
+		expect(coverage.all).toBeUndefined();
+	});
+
+	it("is a valid coverage option object for Vitest, spread with no cast", () => {
+		const options: CoverageV8Options = { ...coverage, include: ["src/**/*.ts"] };
+		const config = defineConfig({ test: { coverage: { ...coverage, thresholds: { lines: 90 } } } });
+
+		expect(options.provider).toBe("v8");
+		expect(config.test?.coverage?.provider).toBe("v8");
+		expect(config.test?.coverage?.thresholds?.lines).toBe(90);
 	});
 
 	it("expose an array of excludes", () => {

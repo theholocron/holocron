@@ -74,6 +74,8 @@ coverage: {
 }
 ```
 
+Coverage counts the files the tests load. Vitest 4 removed the `all` option, so to count source the tests never import, name it with `include` (for example `include: ["src/**/*.{ts,tsx}"]`), which works under Vitest 4 and 5.
+
 ## MSW setup helpers
 
 Use `setupMSWBrowser` and `setupMSWNode` from `@theholocron/vitest-config/setup/msw` to wire MSW lifecycle hooks. Pass optional Storybook annotations to ensure `annotations.beforeAll` runs before the worker starts.
