@@ -14,6 +14,13 @@ on: # yamllint disable-line rule:truthy
         type: string
         required: false
         default: javascript-typescript
+      config-file:
+        description: >
+          Path, in the calling repository, of a CodeQL configuration file (for example `.github/codeql/codeql-config.yml`
+          with `paths-ignore` to keep a generated file out of the analysis). Empty uses CodeQL's defaults.
+        type: string
+        required: false
+        default: ""
 
 jobs:
   analyze:
@@ -33,6 +40,7 @@ jobs:
         name: Initialize CodeQL
         with:
           languages: ${{ inputs.language }}
+          config-file: ${{ inputs.config-file }}
 
       - uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         name: Autobuild

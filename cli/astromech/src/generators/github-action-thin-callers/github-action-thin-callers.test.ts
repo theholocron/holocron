@@ -108,6 +108,16 @@ describe("generateThinCallerContent", () => {
 		expect(content).toContain("secrets: inherit");
 	});
 
+	it("passes a CodeQL config file through to the scan:code reusable (holocron#3147)", () => {
+		const content = generateThinCallerContent("scan:code", { "config-file": ".github/codeql/codeql-config.yml" });
+		expect(content).toContain("uses: theholocron/holocron/.github/workflows/scan-code.yml@ci-v1");
+		expect(content).toContain("with:");
+		expect(content).toContain("config-file: .github/codeql/codeql-config.yml");
+		expect(content).toContain("secrets: inherit");
+		// A repo that sets none keeps the caller it had.
+		expect(generateThinCallerContent("scan:code", {})).not.toContain("config-file");
+	});
+
 	it("single-quotes a JSON string so it stays one string, doubling any apostrophe", () => {
 		const uploads = JSON.stringify([
 			{ flag: "apps", files: "apps/*/coverage/lcov.info" },
