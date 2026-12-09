@@ -355,6 +355,14 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		expect(step).toContain("continue-on-error: true");
 	});
 
+	it("the CodeQL scan takes an optional config file and hands it to init, empty by default (holocron#3147)", () => {
+		const wf = REUSABLE_WORKFLOWS["scan:code"] ?? REUSABLE_WORKFLOWS["scan-code"] ?? "";
+		expect(wf).toMatch(/config-file:[\s\S]*?type: string[\s\S]*?required: false[\s\S]*?default: ""/);
+		const init = wf.split("github/codeql-action/init@")[1]!.split("\n\n")[0]!;
+		expect(init).toContain("languages: ${{ inputs.language }}");
+		expect(init).toContain("config-file: ${{ inputs.config-file }}");
+	});
+
 	it("the Sentry release step uploads the sourcemaps its caller names and never fails a published release (holocron#3138)", () => {
 		const wf = REUSABLE_WORKFLOWS["release"]!;
 		expect(wf).toMatch(/sentry-sourcemaps:[\s\S]*?default: "\*\*\/dist"/);

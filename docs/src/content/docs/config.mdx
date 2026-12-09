@@ -384,6 +384,20 @@ dist-tags, Cloudflare/Vercel do per-PR preview deploys, Fern previews docs.
 None of these earn their own task; it's one capability any
 publish/deploy-shaped task can carry, toggled via that task's `with:`.
 
+`scan:code` takes a `config-file`: the path, in the repo, of a CodeQL configuration file, for a repo that has a
+generated file it cannot change and wants kept out of the analysis (for example the worker `msw init` writes). Empty,
+the default, leaves CodeQL as it is.
+
+```ts
+tasks: [{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } }];
+```
+
+```yaml
+# .github/codeql/codeql-config.yml
+paths-ignore:
+  - "**/mockServiceWorker.js"
+```
+
 ### Tasks Sentinel runs
 
 A task entry can say that [Sentinel](/holocron/sentinel/) posts its check, so no Actions workflow does:
