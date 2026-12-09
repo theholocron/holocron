@@ -2,6 +2,25 @@ import { describe, expect, it } from "vitest";
 
 import { ensureRootWorkspaceMember, ensureTurboDependency, turboConfig } from "./turbo.js";
 
+/** The `build` task's inputs and outputs as the registry gives them, written out once so a change to them is one edit. */
+const BUILD_INPUTS = [
+	"src/**",
+	"package.json",
+	"tsdown.config.ts",
+	"$TURBO_ROOT$/tsdown.config.ts",
+	"vite.config.ts",
+	"rollup.config.ts",
+	"tsconfig.json",
+	"tsconfig.build.json",
+	"app/**",
+	"pages/**",
+	"public/**",
+	"next.config.*",
+	".env",
+	".env.production",
+];
+const BUILD_OUTPUTS = ["dist/**", ".next/**", "!.next/cache/**", "out/**"];
+
 describe("turboConfig", () => {
 	it("returns null with no config", () => {
 		expect(turboConfig({})).toBeNull();
@@ -28,18 +47,33 @@ describe("turboConfig", () => {
 			tasks: Record<string, { inputs: string[]; outputs: string[]; dependsOn: string[] }>;
 		};
 		expect(parsed.tasks["build"]).toEqual({
-			inputs: [
-				"src/**",
-				"package.json",
-				"tsdown.config.ts",
-				"$TURBO_ROOT$/tsdown.config.ts",
-				"vite.config.ts",
-				"rollup.config.ts",
-				"tsconfig.json",
-			],
-			outputs: ["dist/**"],
+			inputs: BUILD_INPUTS,
+			outputs: BUILD_OUTPUTS,
 			dependsOn: ["^build"],
 		});
+	});
+
+	it("caches a Next app's build (holocron#3155): .next without its cache, and the static export in out", () => {
+		const outputs = (
+			JSON.parse(turboConfig({ tasks: ["build"] })!) as { tasks: Record<string, { outputs: string[] }> }
+		).tasks["build"]!.outputs;
+		expect(outputs).toContain(".next/**");
+		expect(outputs).toContain("!.next/cache/**");
+		expect(outputs).toContain("out/**");
+		// a library's `dist` is still cached
+		expect(outputs).toContain("dist/**");
+		// the exclusion comes after the pattern it excludes from, which is how turbo reads it
+		expect(outputs.indexOf("!.next/cache/**")).toBeGreaterThan(outputs.indexOf(".next/**"));
+	});
+
+	it("keys a Next app's build on its sources, not only src (holocron#3155)", () => {
+		const inputs = (
+			JSON.parse(turboConfig({ tasks: ["build"] })!) as { tasks: Record<string, { inputs: string[] }> }
+		).tasks["build"]!.inputs;
+		for (const glob of ["app/**", "pages/**", "public/**", "next.config.*", ".env", ".env.production"]) {
+			expect(inputs).toContain(glob);
+		}
+		expect(inputs).toContain("tsconfig.build.json");
 	});
 
 	it("includes the always-on globalDependencies + $schema", () => {
@@ -229,30 +263,13 @@ describe("turboConfig", () => {
 			tasks: [{ name: "build", turbo: { inputs: ["**/*.ts"] } }],
 		});
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["build"]?.inputs).toEqual([
-			"src/**",
-			"package.json",
-			"tsdown.config.ts",
-			"$TURBO_ROOT$/tsdown.config.ts",
-			"vite.config.ts",
-			"rollup.config.ts",
-			"tsconfig.json",
-			"**/*.ts",
-		]);
+		expect(parsed.tasks["build"]?.inputs).toEqual([...BUILD_INPUTS, "**/*.ts"]);
 	});
 
 	it("omits the inputs override entirely when none is given — the registry default is used as-is", () => {
 		const content = turboConfig({ tasks: ["build"] });
 		const parsed = JSON.parse(content!) as { tasks: Record<string, { inputs: string[] }> };
-		expect(parsed.tasks["build"]?.inputs).toEqual([
-			"src/**",
-			"package.json",
-			"tsdown.config.ts",
-			"$TURBO_ROOT$/tsdown.config.ts",
-			"vite.config.ts",
-			"rollup.config.ts",
-			"tsconfig.json",
-		]);
+		expect(parsed.tasks["build"]?.inputs).toEqual(BUILD_INPUTS);
 	});
 
 	it("ignores an empty inputs override the same as no override", () => {
@@ -319,7 +336,7 @@ describe("turboConfig", () => {
 		expect(parsed.tasks["build"]?.inputs).toContain("**/*.ts");
 		expect(parsed.tasks["build"]?.inputs).toContain("**/*.tsx");
 		// Not duplicated beyond the two distinct globs each entry added.
-		expect(parsed.tasks["build"]?.inputs).toHaveLength(9);
+		expect(parsed.tasks["build"]?.inputs).toHaveLength(BUILD_INPUTS.length + 2);
 	});
 
 	it("throws a clear error when turbo.inputs is a bare string instead of an array (review on #845)", () => {

@@ -186,8 +186,8 @@ export const TASKS: Record<string, TaskDef> = {
 			],
 		},
 		turbo: {
-			// Covers every `local.detect` build tool above — turbo doesn't mind
-			// listing a config filename a given package doesn't have.
+			// Covers every `local.detect` build tool above, and a Next app's own `next build` —
+			// turbo doesn't mind listing a config filename or a folder a given package doesn't have.
 			inputs: [
 				"src/**",
 				"package.json",
@@ -197,8 +197,21 @@ export const TASKS: Record<string, TaskDef> = {
 				"vite.config.ts",
 				"rollup.config.ts",
 				"tsconfig.json",
+				// A build that runs `tsc --project tsconfig.build.json` reads it, and `tsconfig.json` does not name it.
+				"tsconfig.build.json",
+				// What a Next build reads that `src/**` does not cover (holocron#3155). Other folders a Next app keeps
+				// (`components/`, `lib/`, `middleware.ts`) are a package's own `turbo.json` to append, with `$TURBO_EXTENDS$`.
+				"app/**",
+				"pages/**",
+				"public/**",
+				"next.config.*",
+				".env",
+				".env.production",
 			],
-			outputs: ["dist/**"],
+			// `dist/**` for a library; for a Next app `.next/**` (without its cache, which is large and not an output)
+			// and, with `output: "export"`, the static site in `out/` (holocron#3155). Turbo warns only when none of a
+			// task's outputs exists, so listing the others costs a library nothing.
+			outputs: ["dist/**", ".next/**", "!.next/cache/**", "out/**"],
 			// Depends only on upstream workspaces — a package can't depend on
 			// its own not-yet-built output.
 			dependsOn: ["^build"],
