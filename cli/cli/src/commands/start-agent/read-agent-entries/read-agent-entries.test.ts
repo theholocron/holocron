@@ -174,6 +174,26 @@ describe("readAgentEntries", () => {
 			expect((error as Error).message).toContain("catalogs.holocron");
 		});
 
+		it("names the first package when the vault entry is a list, which the type allows", async () => {
+			const asList = {
+				cardinality: "many",
+				tuples: [
+					{ provider: "doppler", packageName: "@theholocron/holocron-plugin-doppler", options: {} },
+					{ provider: "infisical", packageName: "@theholocron/holocron-plugin-infisical", options: {} },
+				],
+			};
+			const d = deps({
+				config: {
+					resolved: { org: "acme", providers: { vault: asList } },
+					filepath: "/x",
+				} as unknown as LoadedConfig,
+				hasVault: false,
+			});
+			const error = await readAgentEntries(input, d.value).catch((e: unknown) => e);
+			expect((error as Error).message).toContain("@theholocron/holocron-plugin-doppler");
+			expect((error as Error).message).not.toContain("infisical");
+		});
+
 		it("names the package when a declared vault could not be loaded", async () => {
 			const d = deps({ config: loadedWithVault, hasVault: false });
 			const error = await readAgentEntries(input, d.value).catch((e: unknown) => e);
