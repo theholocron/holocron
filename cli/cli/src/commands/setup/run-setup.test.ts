@@ -2659,6 +2659,72 @@ describe("runSetup", () => {
 		}
 	});
 
+	describe("run from a package of a monorepo (holocron#3149)", () => {
+		async function runIn(workingDir: (root: string) => string) {
+			const root = await mkdtemp(join(tmpdir(), "holocron-setup-subpackage-"));
+			await mkdir(join(root, ".git"));
+			await mkdir(join(root, "packages", "forms"), { recursive: true });
+			await writeFile(join(root, "package.json"), JSON.stringify({ name: "root" }));
+			const repoFiles: Record<string, string> = {};
+			const workflows: Record<string, string> = {};
+			const loaded: LoadedConfig = {
+				resolved: resolveConfig({
+					name: "demo",
+					tasks: ["lint:code", "typecheck"],
+					providers: { source: "github" },
+				}),
+				// the config is found above the package, at the root
+				filepath: join(root, "holocron.config.json"),
+			};
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-github": makePlugin("gh", {
+					source: {
+						enableVulnerabilityAlerts: async () => {},
+						enableAutomatedSecurityFixes: async () => {},
+						enableSecretScanning: async () => {},
+						enablePrivateVulnerabilityReporting: async () => {},
+						writeRepoFile: async (path: string, content: string) => {
+							repoFiles[path] = content;
+						},
+						writeWorkflowFile: async (name: string, contents: string) => {
+							workflows[name] = contents;
+						},
+					},
+				}),
+			});
+			const report = await runSetup({ loaded, context: { repoRoot: workingDir(root) }, loader, print: () => {} });
+
+			return { root, report, repoFiles, workflows };
+		}
+
+		it("writes no repo-wide file, and says why for each, from a package directory", async () => {
+			const { root, report, repoFiles, workflows } = await runIn((r) => join(r, "packages", "forms"));
+			try {
+				expect(Object.keys(repoFiles)).toEqual([]);
+				// the root package.json is untouched (nothing wrote the package's content over it)
+				expect(JSON.parse(await readFile(join(root, "package.json"), "utf8"))).toEqual({ name: "root" });
+				const skipped = report.steps.filter((s) => s.message?.includes("monorepo subpackage"));
+				expect(skipped.length).toBeGreaterThan(0);
+				expect(skipped.every((s) => s.status === "skip")).toBe(true);
+				expect(report.steps.some((s) => s.step === "set package.json prepare script")).toBe(false);
+				// the package's own thin callers are still written, as `sync` writes them
+				expect(Object.keys(workflows).length).toBeGreaterThan(0);
+			} finally {
+				await rm(root, { recursive: true, force: true });
+			}
+		});
+
+		it("writes the repo-wide files from the repository root, as before", async () => {
+			const { root, report, repoFiles } = await runIn((r) => r);
+			try {
+				expect(Object.keys(repoFiles).length).toBeGreaterThan(0);
+				expect(report.steps.some((s) => s.message?.includes("monorepo subpackage"))).toBe(false);
+			} finally {
+				await rm(root, { recursive: true, force: true });
+			}
+		});
+	});
+
 	it("re-running setup for the same package overwrites its own file without a collision (holocron#1068)", async () => {
 		const tmpDir = await mkdtemp(join(tmpdir(), "holocron-setup-collision-"));
 		try {
