@@ -152,6 +152,17 @@ tasks: [{ name: "build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } }];
 tasks: [{ name: "lint:code", turbo: { dependsOn: ["@theholocron/eslint-config#build"] } }];
 ```
 
+The `build` task caches `dist/**` for a library, and for a Next app `.next/**` (without `.next/cache`) and, with `output: "export"`, the static site in `out/**`. Its cache key covers `src/**`, the tool configs, `tsconfig.build.json` and what a Next build reads: `app/**`, `pages/**`, `public/**`, `next.config.*` and the `.env` and `.env.production` files. A path the package does not have costs nothing: turbo warns that a task has no output only when none of its outputs exists. A Next app that keeps source in other folders (`components/`, `lib/`, `middleware.ts`) adds them with `turbo.inputs`, or with a `turbo.json` of its own in the package that extends the root and appends to its lists:
+
+```json
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": { "inputs": ["$TURBO_EXTENDS$", "components/**", "lib/**"] }
+  }
+}
+```
+
 ### The repo that holds the reusables
 
 The reusable workflows and composite actions that every repo's callers use are written in one repo, in its `ci/` folder (the private `@theholocron/ci` package). A repo with that package is the **home repo**: the `workflows` step does two things differently there.

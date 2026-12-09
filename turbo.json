@@ -51,9 +51,16 @@
         "$TURBO_ROOT$/tsdown.config.ts",
         "vite.config.ts",
         "rollup.config.ts",
-        "tsconfig.json"
+        "tsconfig.json",
+        "tsconfig.build.json",
+        "app/**",
+        "pages/**",
+        "public/**",
+        "next.config.*",
+        ".env",
+        ".env.production"
       ],
-      "outputs": ["dist/**"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**"],
       "dependsOn": ["^build"],
       "passThroughEnv": ["SENTRY_AUTH_TOKEN"]
     },
