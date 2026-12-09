@@ -1,3 +1,18 @@
+## [5.16.0](https://github.com/theholocron/holocron/compare/v5.15.2...v5.16.0) (2026-12-09)
+
+### Features
+
+* **ci:** scan:code takes a CodeQL config file ([#3148](https://github.com/theholocron/holocron/issues/3148)) ([604eaf8](https://github.com/theholocron/holocron/commit/604eaf8ee58a0417603e4483db72caa486d7e569)), closes [#3147](https://github.com/theholocron/holocron/issues/3147), references [#3147](https://github.com/theholocron/holocron/issues/3147)
+
+### Bug Fixes
+
+* **ci:** require a task Sentinel runs under Sentinel's check name ([#3146](https://github.com/theholocron/holocron/issues/3146)) ([6b89c68](https://github.com/theholocron/holocron/commit/6b89c68ac6fb99ed76737efab47ba6f86ab35bb1)), closes [#3145](https://github.com/theholocron/holocron/issues/3145), references [#3145](https://github.com/theholocron/holocron/issues/3145)
+* **cli:** setup run from a monorepo package no longer writes repo-wide files ([#3150](https://github.com/theholocron/holocron/issues/3150)) ([e7d53c9](https://github.com/theholocron/holocron/commit/e7d53c92ef359682299a03e169383848cf5f4084)), closes [#3149](https://github.com/theholocron/holocron/issues/3149), references [#3149](https://github.com/theholocron/holocron/issues/3149)
+
+### Chores
+
+* **ci:** upload only the cli's sourcemaps to sentry ([#3141](https://github.com/theholocron/holocron/issues/3141)) ([21e0604](https://github.com/theholocron/holocron/commit/21e06040cbfd8417d5c766f6c8d30d8f87768919)), references [#3140](https://github.com/theholocron/holocron/issues/3140)
+
 ## [5.15.2](https://github.com/theholocron/holocron/compare/v5.15.1...v5.15.2) (2026-12-08)
 
 ### Bug Fixes
