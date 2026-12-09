@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/eslint-config",
-  "version": "9.1.1",
+  "version": "9.1.2",
   "description": "A ESLint configuration for writing well-formed Javascript within the Galaxy.",
   "keywords": [
     "eslint",

@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/storybook-config",
-  "version": "9.1.1",
+  "version": "9.1.2",
   "description": "A Storybook configuration for writing tested components within the Galaxy.",
   "keywords": [
     "storybook",

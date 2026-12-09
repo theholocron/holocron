@@ -1,3 +1,9 @@
+## [9.1.2](https://github.com/theholocron/holocron/compare/configs-v9.1.1...configs-v9.1.2) (2026-12-09)
+
+### Bug Fixes
+
+* **configs:** drop all: false from the shared vitest coverage object ([#3151](https://github.com/theholocron/holocron/issues/3151)) ([940cf23](https://github.com/theholocron/holocron/commit/940cf2356321f3d201b2d4bf6132542df7f160f6)), closes [#3142](https://github.com/theholocron/holocron/issues/3142), references [#3142](https://github.com/theholocron/holocron/issues/3142)
+
 ## [9.1.1](https://github.com/theholocron/holocron/compare/configs-v9.1.0...configs-v9.1.1) (2026-12-08)
 
 ### Bug Fixes

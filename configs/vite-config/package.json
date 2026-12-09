@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/vite-config",
-  "version": "9.1.1",
+  "version": "9.1.2",
   "description": "Vite configuration presets for libraries, React apps, and Node tools within the Galaxy.",
   "keywords": [
     "vite",

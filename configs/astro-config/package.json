@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/astro-config",
-  "version": "9.1.1",
+  "version": "9.1.2",
   "description": "Astro configuration factory for theholocron docs sites.",
   "keywords": [
     "astro",
