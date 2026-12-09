@@ -18,6 +18,7 @@ import {
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { ownCatalogPackages } from "../setup/own-catalog-packages/index.js";
+import { generateCircleciFiles } from "./generate-circleci-files.js";
 import { hooksEnabled } from "./hooks-enabled.js";
 import { hostsReusables } from "./hosted-reusables.js";
 import type { GeneratedRepoFile, RepoFileEntry, RepoFilesInput } from "./repo-files.type.js";
@@ -58,7 +59,8 @@ function coverageConfigEntries(input: RepoFilesInput, taskNames: string[]): Repo
 
 /**
  * The config files that are not workflows: the labeler and Dependabot configs, the lint and editor configs, the
- * git hooks and the coverage provider's config (`codecov.yml`), in the order `setup` writes them.
+ * git hooks, the coverage provider's config (`codecov.yml`) and the CircleCI config of a repo that opts in with
+ * `ci.circleci`, in the order `setup` writes them.
  */
 export function generateConfigFiles(input: RepoFilesInput): RepoFileEntry[] {
 	const config = input.loaded.resolved;
@@ -109,6 +111,6 @@ export function generateConfigFiles(input: RepoFilesInput): RepoFileEntry[] {
 		}
 	}
 
-	entries.push(...coverageConfigEntries(input, taskNames));
+	entries.push(...coverageConfigEntries(input, taskNames), ...generateCircleciFiles(input));
 	return entries;
 }

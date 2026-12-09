@@ -100,6 +100,33 @@ describe("generateConfigFiles", () => {
 		expect(entries.map((e) => e.step)).not.toContain("write .github/dco.yml");
 	});
 
+	describe("CircleCI config", () => {
+		it("is not written unless ci.circleci opts in, so a repo's generated files do not change", () => {
+			const loaded = loadedFrom({ name: "x", tasks: ["typecheck"] });
+			expect(generateConfigFiles({ loaded, repoRoot: root }).map((e) => e.step)).not.toContain(
+				"write .circleci/config.yml"
+			);
+		});
+
+		it("is written from the manifest, with the pnpm version of package.json", () => {
+			writeFileSync(join(root, "package.json"), JSON.stringify({ packageManager: "pnpm@10.34.4+sha512.abc" }));
+			const loaded = loadedFrom({ name: "x", tasks: ["typecheck"], ci: { circleci: {} } });
+			const entry = generateConfigFiles({ loaded, repoRoot: root }).find(
+				(e) => e.step === "write .circleci/config.yml"
+			);
+			expect(entry).toMatchObject({ kind: "file", path: ".circleci/config.yml" });
+			const content = (entry as { content: string }).content;
+			expect(content).toContain("pnpm exec holocron run typecheck");
+			expect(content).toContain("npm install --global pnpm@10.34.4");
+		});
+
+		it("comes from generateRepoFiles too, so setup and the generated check see it", async () => {
+			const loaded = loadedFrom({ name: "x", tasks: ["typecheck"], ci: { circleci: { mode: "primary" } } });
+			const entries = await generateRepoFiles({ loaded, repoRoot: root, logger: getLogger() });
+			expect(entries.filter((e) => e.kind === "file" && e.path === ".circleci/config.yml")).toHaveLength(1);
+		});
+	});
+
 	describe("with a coverage provider's config files", () => {
 		const files = () => ({ "codecov.yml": "flags: []\n" });
 		const tasks = ["test:unit"];
