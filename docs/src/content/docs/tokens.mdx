@@ -42,7 +42,7 @@ export default defineConfig({
 });
 ```
 
-A 1Password entry with no `environment` option derives its Environment names: `<org>/<repo>` from the repository's `origin` remote, plus a layer from `detectEnvironment()`. A machine reads `<org/repo> - local` and then `<org/repo> - dev` (the only fallback; a missing `- local` is skipped silently). `holocron dev` reads `- dev`, CI reads `- ci`, a deployed app reads `- prod`, an agent's process (`HOLOCRON_ENVIRONMENT=agent`) reads `- agent` and nothing else, and the `test` and `preview` layers read none. A missing `- dev`, `- ci`, `- prod` or `- agent` is an error that names the Environment, and a layer never reads another's. A remote the CLI cannot parse is an error that asks for an explicit `environment`.
+A 1Password entry with no `environment` option derives its Environment names: `<org>/<repo>` from the repository's `origin` remote, plus a layer from `detectEnvironment()`. A machine reads `<org/repo> - local` and then `<org/repo> - dev` (the only fallback; a missing `- local` is skipped silently). `holocron dev` reads `- dev`, CI reads `- ci`, a deployed app reads `- prod`, an agent's process (`HOLOCRON_ENVIRONMENT=agent`) reads `<org>/holocron - agent`, the CLI's own, in every repository, and nothing else, and the `test` and `preview` layers read none. A missing `- dev`, `- ci`, `- prod` or `- agent` is an error that names the Environment, and a layer never reads another's. A remote the CLI cannot parse is an error that asks for an explicit `environment`.
 
 The rest of the config names a layer the same way (`layer: "ci"` on a sync entry, `vault: ["1password", { layer: "prod" }]`, `holocron sync secrets --env prod`; see [sync secrets](/holocron/commands/sync-secrets/)), through the same derivation.
 
@@ -630,9 +630,12 @@ holocron setup --token github=ghp_xxx --token vercel=v_yyy
 
 ## The `agent` layer
 
-An agent's process (`HOLOCRON_ENVIRONMENT=agent`) reads one Environment of its own, `<org/repo> - agent`, and none of a
-person's layers (spec `tech-agent-secrets`). It holds a token only when one is made for agents: its own value and its own
-name, never a copy of one held in another layer, so revoking it touches nothing else.
+An agent's process (`HOLOCRON_ENVIRONMENT=agent`) reads one Environment of its own, the CLI's, `<org>/holocron - agent`
+(`theholocron/holocron - agent`), and none of a person's layers (spec `tech-agent-secrets`). It is the same Environment in
+every repository of the organization: an agent is a program that runs the CLI, so what it is given belongs to the CLI and
+not to the repository it happens to work in, and no repository needs an `- agent` Environment of its own. It holds a token
+only when one is made for agents: its own value and its own name, never a copy of one held in another layer, so revoking
+it touches nothing else.
 
 ### Tokens to create
 
@@ -640,13 +643,13 @@ Make each of these, one per row, and put it in the `agent` Environment under the
 the plugins' `tokens` exports (`PluginToken.expect`, the `agent` layer), and the tables above carry the same rules, so
 `holocron probe <provider> token --environment agent` and `holocron doctor tokens` prove each one.
 
-| Variable                | Make it at                                                                           | Reach it needs                                | It must have                                                  | It must not have                               |
-| ----------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
-| `HOLOCRON_READ_TOKEN`   | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | this repository only (`theholocron/holocron`) | Contents: read, Actions: read, Metadata: read                 | Administration, Secrets, Environments          |
-| `HOLOCRON_ISSUES_TOKEN` | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | this repository only                          | Issues: read and write, Metadata: read                        | Administration, Secrets, Environments          |
-| `HOLOCRON_PULLS_TOKEN`  | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | this repository only                          | Pull requests: read and write, Contents: read, Metadata: read | Administration, Secrets, Environments, Actions |
-| `HOLOCRON_AXIOM_TOKEN`  | [Axiom API tokens](https://app.axiom.co/settings/api-tokens)                         | the CLI's own dataset (`holocron`)            | Read, Ingest                                                  | Query                                          |
-| `HOLOCRON_NPM_TOKEN`    | [npm access tokens](https://www.npmjs.com/settings/~/tokens)                         | the `@theholocron` scope                      | Read and write, stage only (it cannot publish directly)       | 2FA bypass, an IP range, organization access   |
+| Variable                | Make it at                                                                           | Reach it needs                     | It must have                                                  | It must not have                               |
+| ----------------------- | ------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------- | ---------------------------------------------- |
+| `HOLOCRON_READ_TOKEN`   | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | the repositories an agent works in | Contents: read, Actions: read, Metadata: read                 | Administration, Secrets, Environments          |
+| `HOLOCRON_ISSUES_TOKEN` | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | the repositories an agent works in | Issues: read and write, Metadata: read                        | Administration, Secrets, Environments          |
+| `HOLOCRON_PULLS_TOKEN`  | [GitHub, fine-grained token](https://github.com/settings/personal-access-tokens/new) | the repositories an agent works in | Pull requests: read and write, Contents: read, Metadata: read | Administration, Secrets, Environments, Actions |
+| `HOLOCRON_AXIOM_TOKEN`  | [Axiom API tokens](https://app.axiom.co/settings/api-tokens)                         | the CLI's own dataset (`holocron`) | Read, Ingest                                                  | Query                                          |
+| `HOLOCRON_NPM_TOKEN`    | [npm access tokens](https://www.npmjs.com/settings/~/tokens)                         | the `@theholocron` scope           | Read and write, stage only (it cannot publish directly)       | 2FA bypass, an IP range, organization access   |
 
 Give each a name that says whose it is and what it is for (`github-agent-read`, `github-agent-issues`, `github-agent-pulls`, `axiom-agent`), and
 set an expiry; `holocron doctor tokens` reports one that is due.

@@ -115,7 +115,8 @@ describe("doctor secrets — --shared", () => {
 			"acme/demo - ci",
 			"acme/demo - prod",
 			"acme/demo - preview",
-			"acme/demo - agent",
+			// the agent layer is the CLI's own, whichever repository this is (holocron#3163)
+			"acme/holocron - agent",
 		]);
 	});
 

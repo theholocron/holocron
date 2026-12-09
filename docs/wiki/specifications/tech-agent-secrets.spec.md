@@ -31,7 +31,18 @@ tokens are kept, and CI already reads one Environment through a read-only Servic
 ### An `agent` layer
 
 `agent` joins `ENVIRONMENT_LAYERS` beside `preview` (`credentials-environments/layer-environment/`): the Environment is
-`<org/repo> - agent`, made by hand (`op` cannot create one). Like `local` and `dev` it is **never synced**
+`<org>/holocron - agent`, made by hand (`op` cannot create one).
+
+**Amended (holocron#3163): one Environment, the CLI's own, for every repository.** This spec first named it
+`<org/repo> - agent`, one per repository. The maintainer's intent is that an agent is a program that runs the CLI, so the
+Environment belongs to the CLI (`theholocron/holocron - agent`) and `holocron start agent -- <program>` reads it from any
+repository of the organization, with no flag and no Environment to make per repository. `layerEnvironment()` is the one
+place that decides it: the `agent` layer takes the organization from the repository's slug and the CLI's repository name,
+and every other layer is still `<org/repo> - <layer>`. The cost is that the agent's tokens are no longer narrowed by
+repository: a fine-grained GitHub token in it must reach every repository an agent works in, which is a choice made when the
+token is created, not a rule of the CLI. The Service Account's access is still one Environment.
+
+Like `local` and `dev` it is **never synced**
 (`assertSyncableLayer()`): no `repo.secrets.sync` or `deploy` entry may name it, so nothing in it reaches GitHub or a
 deployment. It holds only what an agent may use, and each value is a credential of its own, made for agents, with the
 fewest permissions (`github-agent-local-dev`, not a personal token). Revoking one must not touch any other work.

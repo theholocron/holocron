@@ -15,6 +15,18 @@ describe("resolveEnvironmentId", () => {
 		}
 	);
 
+	it("turns the agent layer word into the CLI's own Environment, from whichever repository it is asked in (holocron#3163)", async () => {
+		const inComponents = async () => "https://github.com/theholocron/components.git\n";
+		expect(await resolveEnvironmentId("agent", { repoRoot: "/r", gitExec: inComponents })).toBe(
+			"theholocron/holocron - agent"
+		);
+		expect(await resolveEnvironmentId("agent", { repoRoot: "/r", gitExec })).toBe("theholocron/holocron - agent");
+		// the layers of the same repository are still its own
+		expect(await resolveEnvironmentId("ci", { repoRoot: "/r", gitExec: inComponents })).toBe(
+			"theholocron/components - ci"
+		);
+	});
+
 	it("leaves a literal Environment name as it is, without reading the remote", async () => {
 		const exec = vi.fn(gitExec);
 		expect(await resolveEnvironmentId("Sentinel", { repoRoot: "/r", gitExec: exec })).toBe("Sentinel");

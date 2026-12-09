@@ -16,7 +16,8 @@ and nothing else. `start agent` runs the program you give it, after `--`, in the
    `~/.config/holocron/agent.token`, or the path in `HOLOCRON_AGENT_TOKEN_FILE`. The command refuses a file that is missing,
    empty, a link, not owned by you, or not mode 600, and a directory that is not mode 700 and yours. The reason names the
    path and the mode, never the token.
-2. **Reads the `agent` Environment in memory.** `<org/repo> - agent`, with that token. The token is in this process's
+2. **Reads the `agent` Environment in memory.** The CLI's own, `<org>/holocron - agent` (`theholocron/holocron - agent`),
+   the same one in every repository of the organization, with that token. The token is in this process's
    environment only for that one read (`OP_SERVICE_ACCOUNT_TOKEN`, never an argument), with `HOLOCRON_ENVIRONMENT=agent` so
    the credentials this process loads read `- agent` and nothing of yours. Both are removed again, even when the read
    throws.
@@ -39,7 +40,9 @@ runs as you. No value is ever printed, logged or returned: the rows name the fil
 
 ## Set up
 
-1. Make the `agent` Environment in 1Password (the CLI cannot) and the tokens it holds: [the `agent` layer](/holocron/tokens/#the-agent-layer).
+1. Make the `agent` Environment in 1Password once, named `<org>/holocron - agent` (the CLI cannot make it), and the tokens it
+   holds: [the `agent` layer](/holocron/tokens/#the-agent-layer). No repository needs one of its own: `start agent` reads this
+   one wherever you run it.
 2. Make a Service Account with read access to that one Environment (1Password.com, Developer, Service Accounts).
 3. Have the 1Password plugin installed (`@theholocron/holocron-plugin-1password`, under `catalogs.holocron` in
    `pnpm-workspace.yaml` and in the root `devDependencies`; every template lists it). Nothing else is needed in
