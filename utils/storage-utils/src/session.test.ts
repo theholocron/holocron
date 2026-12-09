@@ -226,6 +226,104 @@ describe("Session Storage", () => {
 			expect(value).toBe("abc123");
 		});
 
+		describe("a write keeps what sessionStorage already holds (a reload)", () => {
+			test("sendTo of another key keeps the key stored before the reload", () => {
+				const before = storage.session.create("reload");
+				before.registerApp("app");
+				before.sendTo("location", { city: "Boston" });
+
+				// A reload: a new store on the same namespace, nothing read yet.
+				const after = storage.session.create("reload");
+				after.registerApp("app");
+				after.sendTo("theme", "dark");
+
+				const parsed = JSON.parse(sessionStorage.getItem("@reload")!);
+				expect(parsed["@reload"]["app"]).toEqual({ location: { city: "Boston" }, theme: "dark" });
+				expect(after.getFrom("location")).toEqual({ city: "Boston" });
+			});
+
+			test("two apps in one namespace keep each other's data", () => {
+				const first = storage.session.create("apps");
+				first.registerApp("one");
+				first.sendTo("a", 1);
+
+				const second = storage.session.create("apps");
+				second.registerApp("two");
+				second.sendTo("b", 2);
+
+				const parsed = JSON.parse(sessionStorage.getItem("@apps")!);
+				expect(parsed["@apps"]).toEqual({ one: { a: 1 }, two: { b: 2 } });
+			});
+
+			test("a nested key written before the reload survives a write beside it", () => {
+				const before = storage.session.create("deep");
+				before.registerApp("app");
+				before.sendTo("user.name", "Alice");
+
+				const after = storage.session.create("deep");
+				after.registerApp("app");
+				after.sendTo("user.email", "alice@test.com");
+
+				const parsed = JSON.parse(sessionStorage.getItem("@deep")!);
+				expect(parsed["@deep"]["app"]["user"]).toEqual({ name: "Alice", email: "alice@test.com" });
+			});
+
+			test("what this page writes wins over the stored value for the same key", () => {
+				const before = storage.session.create("wins");
+				before.registerApp("app");
+				before.sendTo("k", "old");
+
+				const after = storage.session.create("wins");
+				after.registerApp("app");
+				after.sendTo("k", "new");
+
+				expect(JSON.parse(sessionStorage.getItem("@wins")!)["@wins"]["app"]["k"]).toBe("new");
+			});
+
+			test("removeFrom keeps the other stored keys after a reload", () => {
+				const before = storage.session.create("rmreload");
+				before.registerApp("app");
+				before.sendTo("a", 1);
+				before.sendTo("b", 2);
+
+				const after = storage.session.create("rmreload");
+				after.registerApp("app");
+				after.removeFrom("a");
+
+				expect(JSON.parse(sessionStorage.getItem("@rmreload")!)["@rmreload"]["app"]).toEqual({ b: 2 });
+			});
+
+			test("a stored __proto__ key is not merged into the store", () => {
+				sessionStorage.setItem("@evil", '{"@evil":{"app":{"__proto__":{"polluted":true},"ok":1}}}');
+				const vault = storage.session.create("evil");
+				vault.registerApp("app");
+				vault.sendTo("k", "v");
+
+				expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+				expect(vault.getFrom("ok")).toBe(1);
+			});
+
+			test("stored data that is not an object is ignored and the write still lands", () => {
+				sessionStorage.setItem("@junk", "[1,2]");
+				const vault = storage.session.create("junk");
+				vault.registerApp("app");
+				vault.sendTo("k", "v");
+
+				expect(JSON.parse(sessionStorage.getItem("@junk")!)["@junk"]["app"]).toEqual({ k: "v" });
+			});
+
+			test("stored data that does not parse is logged and the write still lands", () => {
+				const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+				sessionStorage.setItem("@bad", "{not json");
+				const vault = storage.session.create("bad");
+				vault.registerApp("app");
+				vault.sendTo("k", "v");
+
+				expect(errorSpy).toHaveBeenCalledWith("Failed to read data in sessionStorage", expect.any(SyntaxError));
+				expect(JSON.parse(sessionStorage.getItem("@bad")!)["@bad"]["app"]).toEqual({ k: "v" });
+			});
+		});
+
 		test("removeFrom updates sessionStorage", () => {
 			const vault = storage.session.create("rem");
 			vault.registerApp("app");
