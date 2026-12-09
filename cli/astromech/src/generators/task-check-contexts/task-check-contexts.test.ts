@@ -104,6 +104,35 @@ describe("taskCheckContexts", () => {
 		]);
 	});
 
+	describe("a task Sentinel runs (#3145)", () => {
+		it("is required under the name Sentinel posts, not the Actions job's", () => {
+			expect(
+				taskCheckContexts({ tasks: [{ name: "lint:editorconfig", required: true, sentinel: true }] })
+			).toEqual(["lint:editorconfig / Run editorconfig"]);
+		});
+
+		it("keeps the Actions job's name when Actions runs the task", () => {
+			expect(
+				taskCheckContexts({ tasks: [{ name: "lint:editorconfig", required: true, sentinel: false }] })
+			).toEqual(["lint:editorconfig / Run editorconfig-checker"]);
+		});
+
+		it("leaves a Sentinel task that posts under the table's name as it is", () => {
+			expect(
+				taskCheckContexts({
+					tasks: [
+						{ name: "lint:markdown", required: true, sentinel: true },
+						{ name: "lint:commits", required: true, sentinel: true },
+					],
+				})
+			).toEqual(["lint:markdown / Run markdownlint", "lint:commits / Run commitlint"]);
+		});
+
+		it("does not add a context for a Sentinel task that is not required", () => {
+			expect(taskCheckContexts({ tasks: [{ name: "lint:editorconfig", sentinel: true }] })).toEqual([]);
+		});
+	});
+
 	it("accepts a bare string task (never required)", () => {
 		expect(taskCheckContexts({ tasks: ["lint:code"], extraRequiredChecks: ["X"] })).toEqual(["X"]);
 	});

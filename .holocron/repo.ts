@@ -15,7 +15,8 @@ export default {
 		"typecheck / Run tsc --noEmit",
 		"lint:code / Run eslint, actionlint and prettier",
 		// Sentinel runs this task (`sentinel: true`) and names its check `Run editorconfig`; the Actions job it replaced was
-		// `Run editorconfig-checker`, which is the name the task table derives. The ruleset needs the one that posts.
+		// `Run editorconfig-checker`. The task table derives the name that posts for a Sentinel task since #3145, so this
+		// line now only repeats it (the list is written out in full).
 		"lint:editorconfig / Run editorconfig",
 		"lint:markdown / Run markdownlint",
 		"lint:data / Run yamllint",
