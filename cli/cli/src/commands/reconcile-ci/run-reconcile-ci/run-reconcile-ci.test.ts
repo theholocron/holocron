@@ -293,6 +293,33 @@ describe("runReconcileCi", () => {
 			expect(source.createCheckRun).toHaveBeenCalledWith("sha1", "ci / Required checks", expect.anything());
 		});
 
+		it("counts a task's commit status when ci.circleci.aggregateStatuses is set, and only then", async () => {
+			const statuses = async () => [{ context: "typecheck / Run typecheck", state: "success", url: null }];
+			const onlyCodecov = () => ({ sha1: [leaf("codecov/patch", "success", 1)] });
+			const optedIn = loadedWithTasks();
+			const loaded = {
+				...optedIn,
+				resolved: {
+					...optedIn.resolved,
+					ci: { aggregate: "sentinel" as const, circleci: { aggregateStatuses: true } },
+				},
+			};
+			const on = sourceFake(onlyCodecov(), { listCommitStatuses: vi.fn(statuses) });
+			await run(on, { loaded });
+			expect(on.createCheckRun).toHaveBeenCalledWith(
+				"sha1",
+				"ci / Required checks",
+				expect.objectContaining({ status: "completed", conclusion: "success" })
+			);
+			const off = sourceFake(onlyCodecov(), { listCommitStatuses: vi.fn(statuses) });
+			await run(off);
+			expect(off.createCheckRun).toHaveBeenCalledWith(
+				"sha1",
+				"ci / Required checks",
+				expect.objectContaining({ status: "in_progress" })
+			);
+		});
+
 		it("leaves a commit alone where the Actions job already posts the check", async () => {
 			const actions = { ...leaf("ci / Required checks", "success", 9), appSlug: "github-actions" };
 			const source = sourceFake({ sha1: [...green(1), actions] });

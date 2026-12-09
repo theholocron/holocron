@@ -62,6 +62,18 @@ describe("aggregateChecks", () => {
 		).toEqual({ expected: ["tsdown (every workspace)", "Generated files"], statuses: [] });
 	});
 
+	it("marks taskStatuses only when `ci.circleci.aggregateStatuses` is true, and leaves the result alone otherwise", () => {
+		const tasks = [{ name: "typecheck", required: true }];
+		const plain = { expected: ["typecheck"], statuses: [] };
+		expect(aggregateChecks({ tasks })).toEqual(plain);
+		expect(aggregateChecks({ tasks, ci: { circleci: {} } })).toEqual(plain);
+		expect(aggregateChecks({ tasks, ci: { circleci: { aggregateStatuses: false } } })).toEqual(plain);
+		expect(aggregateChecks({ tasks, ci: { circleci: { aggregateStatuses: true } } })).toEqual({
+			...plain,
+			taskStatuses: true,
+		});
+	});
+
 	it("takes the statuses from the provider when it reports them, and adds its required ones", () => {
 		expect(
 			aggregateChecks(

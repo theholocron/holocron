@@ -76,6 +76,7 @@ export async function postAggregate(input: PostAggregateInput): Promise<PostAggr
 			now: input.now,
 			startedAt,
 			timeoutMs,
+			...(input.taskStatuses === true ? { taskStatuses: true } : {}),
 		});
 		return { own, foreign, stored: newestCheckRuns(own)[0], startedAt, result };
 	};

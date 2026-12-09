@@ -24,6 +24,32 @@ describe("readAggregateChecks", () => {
 		expect(validateConfig).toHaveBeenCalledWith({ client: CLIENT, repo: "acme/demo", ref: "alpha" });
 	});
 
+	it("sets taskStatuses only for a base whose config opted in to a CircleCI cutover", async () => {
+		const optedIn = {
+			...valid,
+			config: { ...valid.config, ci: { circleci: { aggregateStatuses: true } } },
+		};
+		const out = await readAggregateChecks({
+			client: CLIENT,
+			repo: "acme/demo",
+			baseRef: "alpha",
+			cache: new Map(),
+			validateConfig: async () => optedIn,
+		});
+		expect(out).toEqual({ ok: true, expected: ["typecheck"], statuses: ["codecov/patch"], taskStatuses: true });
+		const off = await readAggregateChecks({
+			client: CLIENT,
+			repo: "acme/demo",
+			baseRef: "alpha",
+			cache: new Map(),
+			validateConfig: async () => ({
+				...valid,
+				config: { ...valid.config, ci: { circleci: { aggregateStatuses: false } } },
+			}),
+		});
+		expect(off).not.toHaveProperty("taskStatuses");
+	});
+
 	it("reads each repo and base once while the cache is fresh, and again after it expires", async () => {
 		const validateConfig = vi.fn(async () => valid);
 		const cache = new Map();

@@ -225,7 +225,15 @@ function validateCircleci(circleci: unknown): void {
 	if (typeof circleci !== "object" || circleci === null || Array.isArray(circleci)) {
 		throw new ConfigError(`\`ci.circleci\` must be an object, got ${JSON.stringify(circleci)}`);
 	}
-	const { mode, tasks, prepare, image, resourceClass, report } = circleci as Record<string, unknown>;
+	const { mode, tasks, prepare, image, resourceClass, report, aggregateStatuses } = circleci as Record<
+		string,
+		unknown
+	>;
+	if (aggregateStatuses !== undefined && typeof aggregateStatuses !== "boolean") {
+		throw new ConfigError(
+			`\`ci.circleci.aggregateStatuses\` must be true or false, got ${JSON.stringify(aggregateStatuses)}`
+		);
+	}
 	if (mode !== undefined && !CIRCLECI_MODES.includes(mode as string)) {
 		throw new ConfigError(
 			`\`ci.circleci.mode\` must be one of ${CIRCLECI_MODES.map((m) => `"${m}"`).join(", ")}, got ${JSON.stringify(mode)}`
@@ -323,6 +331,20 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	}
 
 	validateCircleci(raw.ci?.circleci);
+	const circleci = raw.ci?.circleci;
+	if (circleci?.aggregateStatuses === true) {
+		// A status cannot satisfy a pinned `ci / Required checks`, and with `report: false` the job posts no status at all.
+		if (raw.ci?.pin !== undefined) {
+			throw new ConfigError(
+				"`ci.circleci.aggregateStatuses` cannot be used with `ci.pin`: unpin the aggregate first"
+			);
+		}
+		if (circleci.report === false) {
+			throw new ConfigError(
+				"`ci.circleci.aggregateStatuses` needs `ci.circleci.report` on: the jobs post the statuses"
+			);
+		}
+	}
 
 	if (raw.credentials !== undefined) {
 		const environment = raw.credentials.environment;

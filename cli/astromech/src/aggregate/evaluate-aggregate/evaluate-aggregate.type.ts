@@ -47,6 +47,11 @@ export interface EvaluateAggregateInput {
 	 * then never `success`.
 	 */
 	incomplete?: string;
+	/**
+	 * Count a commit status whose context starts with `<id> / ` as a check of task `<id>` (the CircleCI cutover,
+	 * `ci.circleci.aggregateStatuses`). Off when absent: only check runs satisfy an expected id.
+	 */
+	taskStatuses?: boolean;
 }
 
 /** One line of the aggregate: an expected check id or a status context. */

@@ -16,6 +16,11 @@ on: # yamllint disable-line rule:truthy
         type: string
         required: false
         default: "[]"
+      task-statuses:
+        description: Count a commit status named `<id> / ...` as the check of task `<id>` (a CircleCI cutover, `ci.circleci.aggregateStatuses`).
+        type: boolean
+        required: false
+        default: false
       timeout-minutes:
         description: How long to wait for the expected checks before failing the ones still missing.
         type: number
@@ -59,6 +64,7 @@ jobs:
               --jq '.statuses | map({context, state, url: .target_url})')
 
             rows=$(jq -n -c \
+              --argjson task_statuses "${TASK_STATUSES:-false}" \
               --argjson expected "$expected" --argjson wanted "$STATUSES" \
               --argjson runs "$runs" --argjson posted "$posted" --argjson timed_out "$timed_out" '
               def ok: . == "success" or . == "skipped" or . == "neutral";
@@ -70,13 +76,22 @@ jobs:
               # run of each name counts, whatever the older ones said.
               ($runs | group_by(.name) | map(sort_by([.started_at // "", .id // 0]) | last)) as $latest
               | ($expected | map(. as $id
-                | ($latest | map(select(.name | startswith($id + " / ")))) as $found
+                | ($latest | map(select(.name | startswith($id + " / ")))) as $all
+                # A CircleCI cutover (`task-statuses`): the newest commit status of each context `<id> / ...` is also
+                # check of the task, and replaces a run that never finished (still going, or cancelled).
+                | (if $task_statuses then ($posted | map(select(.context | startswith($id + " / "))) | group_by(.context) | map(.[0])) else [] end) as $sts
+                | (if ($sts | length) > 0 then ($all | map(select(.status == "completed" and .conclusion != "cancelled"))) else $all end) as $found
                 | ($found | map(select(.status != "completed"))) as $open
+                | ($sts | map(select(.state == "pending"))) as $waiting
                 | ($found | map(select(.status == "completed" and ((.conclusion // "") | ok | not)))) as $bad
-                | if ($found | length) == 0 then row($id; "check"; "missing"; "never posted"; null)
+                | ($sts | map(select(.state != "pending" and .state != "success"))) as $failed
+                | if ($found | length) + ($sts | length) == 0 then row($id; "check"; "missing"; "never posted"; null)
                   elif ($open | length) > 0 then expire(row($id; "check"; "pending"; "still running"; $open[0].url))
+                  elif ($waiting | length) > 0 then expire(row($id; "check"; "pending"; "still pending (commit status)"; $waiting[0].url))
                   elif ($bad | length) > 0 then row($id; "check"; "failure"; ($bad[0].conclusion // "none"); $bad[0].url)
-                  else row($id; "check"; "success"; $found[0].conclusion; $found[0].url) end))
+                  elif ($failed | length) > 0 then row($id; "check"; "failure"; ($failed[0].state + " (commit status)"); $failed[0].url)
+                  elif ($found | length) > 0 then row($id; "check"; "success"; $found[0].conclusion; $found[0].url)
+                  else row($id; "check"; "success"; "success (commit status)"; $sts[0].url) end))
               + ($wanted | map(. as $context
                 # Codecov posts through its GitHub App as a check run named like the context; a plain commit status is
                 # the fallback, so either shape counts.
@@ -105,6 +120,10 @@ jobs:
           summary() {
             echo "## ci"
             echo
+            if [ "${TASK_STATUSES:-false}" = true ]; then
+              echo 'Cutover: a commit status named `<id> / ...` counts as that task'"'"'s check (`ci.circleci.aggregateStatuses`).'
+              echo
+            fi
             echo "| Check | Result | Link |"
             echo "| --- | --- | --- |"
             jq -r '
@@ -133,5 +152,6 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EXPECTED: ${{ inputs.expected }}
           STATUSES: ${{ inputs.statuses }}
+          TASK_STATUSES: ${{ inputs.task-statuses }}
           TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
           INTERVAL: ${{ inputs.interval-seconds }}

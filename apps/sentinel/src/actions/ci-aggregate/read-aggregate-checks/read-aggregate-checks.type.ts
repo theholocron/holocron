@@ -4,7 +4,7 @@ import type { ValidateConfigResult } from "../../../utils/validate-config/index.
 
 /** The ids and contexts the aggregate waits on, from a repository's config at one ref. */
 export type ReadAggregateChecksResult =
-	{ ok: true; expected: string[]; statuses: string[] } | { ok: false; reason: string };
+	{ ok: true; expected: string[]; statuses: string[]; taskStatuses?: true } | { ok: false; reason: string };
 
 /** What {@link readAggregateChecks} reads with. */
 export interface ReadAggregateChecksInput {

@@ -316,6 +316,16 @@ describe("postAggregate", () => {
 			expect(api.runs.find((r) => r.id === 50)?.conclusion).toBe("failure");
 		});
 
+		it("counts a task's commit status only with taskStatuses, and reads the statuses once per read either way", async () => {
+			const { api, input } = setup([["typecheck / Conclusion", "success"]]);
+			api.commitStatuses = [{ context: "test:unit / Run vitest", state: "success", url: null }];
+			const off = await postAggregate({ ...input, dryRun: true });
+			expect(off.result.conclusion).toBe("pending");
+			const on = await postAggregate({ ...input, dryRun: true, taskStatuses: true });
+			expect(on.result.conclusion).toBe("success");
+			expect(on.result.summary).toContain("Cutover:");
+		});
+
 		it("reads which apps are foreign from the input, and a run with no slug is ours", async () => {
 			const { api, input } = setup(green());
 			api.runs.push({ ...actionsRun, appSlug: "other-app" });

@@ -245,6 +245,13 @@ describe("requiredChecksVerdict", () => {
 			});
 		});
 
+		it("counts a task's commit status only with taskStatuses", () => {
+			const commitStatuses = [{ context: "test:unit / Run vitest", state: "success", url: null }];
+			const only = [green[0] as AggregateCheckRun];
+			expect(verdict(only, { commitStatuses })).toMatchObject({ state: "pending", pending: ["test:unit"] });
+			expect(verdict(only, { commitStatuses, taskStatuses: true }).state).toBe("success");
+		});
+
 		it("reads a check run named like the context", () => {
 			expect(verdict([...green, run("codecov/patch", "success", T1, 5)], options).state).toBe("success");
 			expect(verdict([...green, run("codecov/patch", null, T1, 5)], options).state).toBe("pending");

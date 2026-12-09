@@ -34,8 +34,15 @@ export async function readAggregateChecks(input: ReadAggregateChecksInput): Prom
 			reason: `${input.repo}@${input.baseRef} has no usable holocron config (${validated.status})`,
 		};
 	}
-	const { expected, statuses } = aggregateChecks(validated.config);
-	const value: ReadAggregateChecksResult = { ok: true, expected, statuses };
+	// `taskStatuses` is set only for a base that opted in (`ci.circleci.aggregateStatuses`), so a pull request cannot turn it on
+	// for itself, and no other repository's result changes.
+	const { expected, statuses, taskStatuses } = aggregateChecks(validated.config);
+	const value: ReadAggregateChecksResult = {
+		ok: true,
+		expected,
+		statuses,
+		...(taskStatuses === true ? { taskStatuses } : {}),
+	};
 	cache.set(key, { at: now, value });
 	return value;
 }

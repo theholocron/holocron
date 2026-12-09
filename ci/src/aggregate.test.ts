@@ -263,6 +263,27 @@ describe.skipIf(!hasJq)("ci workflow script", () => {
 		expect(r.code).toBe(0);
 	});
 
+	it("counts a task's commit status only with `task-statuses` (a CircleCI cutover)", () => {
+		const polls = [
+			{
+				runs: [done("Typecheck / a", "success")],
+				statuses: [{ context: "Test / Run vitest", state: "success", url: "https://gh.test/s" }],
+			},
+		];
+		const off = run(polls, { TIMEOUT_MINUTES: "0" });
+		expect(off.code).toBe(1);
+		expect(off.out).toContain("::error title=Test::never posted");
+		const on = run(polls, { TASK_STATUSES: "true" });
+		expect(on.code).toBe(0);
+		expect(on.summary).toContain("Cutover:");
+		expect(on.summary).toContain("| `Test` | pass: success (commit status) | [open](https://gh.test/s) |");
+		expect(off.summary).not.toContain("Cutover:");
+	});
+
+	it("takes `task-statuses` as an input that defaults to false", () => {
+		expect(ciWorkflow).toMatch(/task-statuses:[\s\S]*?type: boolean[\s\S]*?default: false/);
+	});
+
 	it("falls back to `none` when a completed run has no conclusion", () => {
 		const r = run([
 			{ runs: [{ name: "Typecheck / a", status: "completed", conclusion: null }, done("Test / a", "success")] },

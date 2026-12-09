@@ -12,6 +12,8 @@ export interface RequiredChecksInput {
 	commitStatuses: AggregateCommitStatus[];
 	/** Set when the state could not be read in full (a truncated list, a failed read): the verdict is then `none`. */
 	incomplete?: string;
+	/** Count a commit status named `<id> / ...` as task `<id>`'s check, as {@link evaluateAggregate} does. Off when absent. */
+	taskStatuses?: boolean;
 }
 
 /** Where the required checks of a commit stand: the same four words as `PullRequestChecks.state` in the CLI. */

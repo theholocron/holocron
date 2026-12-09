@@ -16,6 +16,12 @@ describe("aggregateCaller", () => {
 		expect(yaml).toContain(`      statuses: '["codecov/patch"]'\n`);
 	});
 
+	it("passes `task-statuses` only for a cutover, so every other caller is unchanged", () => {
+		expect(yaml).not.toContain("task-statuses");
+		const cutover = aggregateCaller({ expected: ["typecheck"], statuses: [], taskStatuses: true });
+		expect(cutover).toContain(`      statuses: '[]'\n      task-statuses: true\n`);
+	});
+
 	it("grants the reusable read access only", () => {
 		expect(yaml).toContain("permissions:\n  checks: read\n  statuses: read\n  contents: read\n");
 		expect(yaml).not.toContain("write");
