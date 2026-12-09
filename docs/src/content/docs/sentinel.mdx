@@ -89,6 +89,50 @@ holocron setup --cwd apps/sentinel
 - **Automated.** A workflow deploys on merges to `main` that touch the app, and a `deploy` task with `on: "release"` deploys it after a release that changes it (see [`holocron deploy`](/holocron/commands/deploy/)).
 - **Secrets.** `holocron sync secrets --env prod --cwd apps/sentinel` syncs the 1Password Environment of the `prod` layer to the deployment. It targets production only, deliberately, so the app's private key is never exposed to PR preview deployments. The sync writes nothing to repository Actions secrets here (an Environment with no `repo.secrets.sync` entry is refused unless `--github-secret` names the destination, #2104). GitHub refuses names that start with `GITHUB_`, which is why the App's id and key are `SENTINEL_GITHUB_APP_ID` and `SENTINEL_GITHUB_APP_PRIVATE_KEY`. An Environment that still holds the old bare names has them reported as skipped (`invalid name`) rather than failing with a 422; they are read by the deployed app from Vercel, not by Actions, so nothing is lost. Pass `--github-secret SENTINEL_AXIOM_INGEST_TOKEN` (as the Sentinel Secrets Sync workflow does) to keep the other keys out of GitHub as well.
 
+## Running it in a container
+
+Sentinel can also run as a plain Node server in a container: `apps/sentinel/container/` holds a `Dockerfile` and the entry `serve.mjs` (holocron#3172). Nothing deploys it and no workflow builds it, and Vercel stays the only home. It is there so that leaving Vercel (a change of price, limits or terms; the [Coolify spike](https://github.com/theholocron/holocron/issues/3135) weighed a self-hosted home) is a build and some configuration, not a rewrite.
+
+```bash
+# from the repository root
+docker build -f apps/sentinel/container/Dockerfile -t sentinel .
+docker run --rm -p 3000:3000 --env-file sentinel.env sentinel
+```
+
+The entry is what `api/webhook.mjs` and `api/scheduled.mjs` are for Vercel, with what Vercel supplies done in the process (`src/container-server/`). The handlers are the same, and so are the paths, so the GitHub App's webhook URL does not change.
+
+- **`POST /api/webhook`** is `handleWebhookRequest()`. It answers `202` at once and runs the work after the response, as on Vercel; the process keeps count of that work (its own `waitUntil`).
+- **`/api/scheduled?task=<id>`** is `handleScheduledRequest()`, which checks `Authorization: Bearer <CRON_SECRET>` itself.
+- **`GET /healthz`** answers `200 ok` for a platform's health check and reads nothing.
+- **`SIGTERM`** stops listening, lets requests in flight finish and waits for the work after a response for `SENTINEL_DRAIN_SECONDS` (default 280), then exits `0`, or `1` if work was left. A delivery answered `202` is never sent again by GitHub, so a process that exits at once loses its work: the platform's stop timeout has to be at least the drain time (Coolify: `stop_grace_period`).
+- It logs one JSON line when it starts and when it stops, and the handlers log as they do on Vercel (Axiom and Sentry through `@theholocron/observability`).
+
+| Environment variable     | Meaning                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`, `HOST`           | Where it listens (`3000`, `0.0.0.0`)                                                                                                                                                                                     |
+| `SENTINEL_DRAIN_SECONDS` | How long a `SIGTERM` waits for work in flight (`280`)                                                                                                                                                                    |
+| the bindings             | What the handlers read: the App's id and private key, `SENTINEL_WEBHOOK_SECRET`, `SENTINEL_DEFAULT_BRANCH` and the keys `repo.secrets.deploy` names in `apps/sentinel/holocron.config.ts`, as `sync secrets` writes them |
+
+**The crons.** A container has no scheduler, and Vercel's `crons` in `vercel.json` do not come with it. Only the preview instance runs them (its App holds this repository's installation; production's payload leaves them out), so a container standing in for it needs something to make these calls, each with `Authorization: Bearer $CRON_SECRET` (a Coolify scheduled task, the host's cron, any scheduler):
+
+| Task                 | Schedule       |
+| -------------------- | -------------- |
+| `sync-incidents`     | `*/10 * * * *` |
+| `sync-prs`           | `*/15 * * * *` |
+| `sync-specs`         | `17 * * * *`   |
+| `reconcile-projects` | `23 * * * *`   |
+| `check-tokens`       | `17 6 * * *`   |
+
+```bash
+curl -fsS -H "Authorization: Bearer $CRON_SECRET" "https://<host>/api/scheduled?task=sync-prs"
+```
+
+A unit test keeps this table in step with `vercel.json`, and another keeps the Dockerfile's Node and pnpm versions in step with the repository's.
+
+**What a container does not give.** There is no spend cap's counterpart and no scale-out: one box takes every delivery, a burst queues, and the box has to be patched and watched. While it is down every delivery fails, and GitHub does not send it again by itself; after an outage run [`holocron redeliver webhooks`](/holocron/commands/redeliver-webhooks/) to replay what was missed. An external check (the Checkly checks in `.holocron/monitoring.ts`, pointed at the new host) is then the only proof the box is up.
+
+**Not verified.** The image has not been built: it was written where no Docker daemon ran. The entry is tested (the server unit tests, and a run of `serve.mjs` against the built bundle that answered a signed webhook, refused a bad signature and exited `0` on `SIGTERM`), but the `Dockerfile`, the staged `npm install` in it and whether Sentinel needs a `git` binary the slim image lacks (Vercel's runtime has none either) are untested. Build it once before relying on it.
+
 ## Area labels
 
 Sentinel adds `area:<name>` labels (holocron#2430, `tech-github-area-labels`). A pull request, when it is opened, reopened, pushed to or has its title edited, gets the labels of the folders it changes (read from the API); an issue, when it is opened or has its title edited, gets the label its title's scope maps to. Both maps are `repo.labels` (`areas` and `scopes`) in the repository's own config, so a repo that declares no `areas` is left alone.

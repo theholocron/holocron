@@ -1,0 +1,17 @@
+# The ignore file BuildKit uses for apps/sentinel/container/Dockerfile (it prefers `<Dockerfile>.dockerignore` to a root
+# `.dockerignore`). The build context is the repository root, so keep out what the image rebuilds or must never hold.
+.git
+.claude
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/.next
+**/.vercel
+**/.vercel-deploy
+**/.vercel-deploy-no-crons
+**/test-report.junit.xml
+# Secrets are passed to the container at run time, never baked into a layer.
+**/.env
+**/.env.*
+.holocron/.private
