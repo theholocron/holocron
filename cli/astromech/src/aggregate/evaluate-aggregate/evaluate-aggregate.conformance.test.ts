@@ -65,6 +65,9 @@ function viaJq(program: string, input: EvaluateAggregateInput, timedOut: boolean
 			"--argjson",
 			"timed_out",
 			String(timedOut),
+			"--argjson",
+			"task_statuses",
+			String(input.taskStatuses === true),
 			program,
 		],
 		{ encoding: "utf8" }
@@ -185,5 +188,55 @@ conformance("evaluateAggregate agrees with the workflow's jq program", () => {
 				expect(result.conclusion).toBe(conclusionOf(theirs, timedOut));
 			}
 		}
+	});
+
+	it("agrees on task statuses (a CircleCI cutover) for every run and status combination", () => {
+		const runs = [
+			[],
+			[run("t / c", "success", "2026-11-22T10:01:00Z", 1)],
+			[run("t / c", "failure", "2026-11-22T10:01:00Z", 1)],
+			[run("t / c", null, "2026-11-22T10:01:00Z", 1)],
+			[run("t / c", "cancelled", "2026-11-22T10:01:00Z", 1)],
+			[run("t / c", "success", "2026-11-22T10:01:00Z", 1), run("t / d", null, "2026-11-22T10:01:00Z", 2)],
+		];
+		const st = (context: string, state: string, n: number) => ({
+			context,
+			state,
+			url: `https://example.test/s/${n}`,
+		});
+		const statuses = [
+			[],
+			[st("t / x", "success", 1)],
+			[st("t / x", "pending", 1)],
+			[st("t / x", "failure", 1)],
+			[st("t / x", "error", 1)],
+			[st("t / x", "success", 2), st("t / x", "failure", 1)],
+			[st("t / x", "failure", 2), st("t / x", "success", 1)],
+			[st("t / x", "success", 1), st("t / y", "failure", 2)],
+			[st("t / x", "success", 1), st("t / y", "pending", 2)],
+			[st("other / x", "success", 1)],
+		];
+		let compared = 0;
+		for (const checkRuns of runs) {
+			for (const commitStatuses of statuses) {
+				for (const taskStatuses of [true, false]) {
+					for (const timed of ["before", "after"] as const) {
+						const input = {
+							...build([["t", { kind: "none" }]], [], timed),
+							checkRuns,
+							commitStatuses,
+							taskStatuses,
+						};
+						const timedOut = timed === "after";
+						const theirs = viaJq(program, input, timedOut);
+						const result = evaluateAggregate(input);
+						expect(result.rows).toEqual(normal(theirs, timedOut));
+						expect(result.conclusion).toBe(conclusionOf(theirs, timedOut));
+						compared += 1;
+					}
+				}
+			}
+		}
+		expect(compared).toBe(240);
 	});
 });

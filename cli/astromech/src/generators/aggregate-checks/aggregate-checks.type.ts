@@ -7,4 +7,9 @@ export interface AggregateChecks {
 	expected: string[];
 	/** Commit-status contexts (`codecov/patch`, ...) that must reach `success`. */
 	statuses: string[];
+	/**
+	 * Present (`true`) only when the config sets `ci.circleci.aggregateStatuses`: the aggregate then also counts a commit
+	 * status named `<id> / ...` as the check of task `<id>`. Absent for every other repo, so their callers do not change.
+	 */
+	taskStatuses?: true;
 }

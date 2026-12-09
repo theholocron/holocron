@@ -297,6 +297,25 @@ describe("resolveConfig", () => {
 		}
 	});
 
+	it("accepts ci.circleci.aggregateStatuses, and refuses it with a pin, with report off, or of the wrong kind", () => {
+		const circleci = { aggregateStatuses: true };
+		expect(resolveConfig({ ...minimal, ci: { circleci } }).ci).toEqual({ circleci });
+		expect(resolveConfig({ ...minimal, ci: { circleci: { aggregateStatuses: false, report: false } } }).ci).toEqual(
+			{
+				circleci: { aggregateStatuses: false, report: false },
+			}
+		);
+		expect(() => resolveConfig({ ...minimal, ci: { circleci: { aggregateStatuses: "yes" as never } } })).toThrow(
+			/ci\.circleci\.aggregateStatuses.*true or false/
+		);
+		expect(() => resolveConfig({ ...minimal, ci: { circleci, pin: { integrationId: 7 } } })).toThrow(
+			/aggregateStatuses.*ci\.pin/
+		);
+		expect(() =>
+			resolveConfig({ ...minimal, ci: { circleci: { aggregateStatuses: true, report: false } } })
+		).toThrow(/aggregateStatuses.*report/);
+	});
+
 	it("passes the credentials environment through, and leaves it unset by default", () => {
 		expect(resolveConfig({ ...minimal, credentials: { environment: "Demo" } }).credentials).toEqual({
 			environment: "Demo",

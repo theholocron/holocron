@@ -396,7 +396,8 @@ A re-run of `holocron setup` backfills all of these into an existing repo.
 `holocron probe generated check`: one job per runnable task of the manifest, each running `holocron run <task>` and
 posting the task's required check as a commit status. The default `fallback` mode runs nothing until a pipeline is
 started with the parameter `holocron_cutover` set to `true`; `side-by-side` and `primary` run on every push. A repo
-that leaves it out gets no file. It survives a GitHub Actions outage but not a git or API one, and does not release.
+that leaves it out gets no file. With `ci.aggregate: actions|sentinel`, `aggregateStatuses: true` makes the `ci`
+aggregate count a task's commit status (`<id> / ...`) as that task's check; it refuses `ci.pin` and `report: false`. It survives a GitHub Actions outage but not a git or API one, and does not release.
 See the config reference in the docs site and spec `tech-circleci-ci-provider`.
 
 ### Default branch (`repo.defaultBranch`)

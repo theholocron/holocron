@@ -54,6 +54,11 @@ export interface PostAggregateInput {
 	expected: string[];
 	/** The status contexts that must reach success. */
 	statuses: string[];
+	/**
+	 * Count a commit status named `<id> / ...` as task `<id>`'s check (a CircleCI cutover). The commit statuses are read
+	 * on every call either way, so this adds no API call.
+	 */
+	taskStatuses?: boolean;
 	/** The current time in epoch milliseconds. */
 	now: number;
 	/** The name to post under; defaults to {@link AGGREGATE_CHECK_NAME}. */

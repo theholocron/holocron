@@ -106,8 +106,10 @@ Consequences:
 
 - `ci.aggregate: none` (this repo) works: required contexts are matched by name, whichever system posts them.
 - `ci.aggregate: actions|sentinel` reads **check runs** for `<id> / ...` and **statuses** only for names listed in
-  `statuses` (Codecov's today). A commit status for a task would not count until `aggregateChecks()` can list task
-  contexts as statuses during a cutover. Follow-up.
+  `statuses` (Codecov's today). With `ci.circleci.aggregateStatuses: true` (#3159, built) the aggregate also counts a
+  commit status named `<id> / ...` as task `<id>`'s check: the rule is `evaluateAggregate()`'s `taskStatuses`, the newest
+  status per context wins, a status replaces a run that never finished, and the id stays one row, so a run and a
+  status never count twice. Off by default, so no other repo changes.
 - `ci.pin` (the opt-in pin of `ci / Required checks` to one GitHub App) does not accept a status: a repo using it must
   unpin to cut over. The pin is off by default.
 - Side by side with the same name from two systems: GitHub shows both a check run and a status under one context and
@@ -243,11 +245,12 @@ provider, no token.
 
 Issue: #3157 (generator and wiring). Follow-ups: #3158 (cutover command and `ci` provider), #3159 (aggregate on
 statuses), #3160 (secrets to CircleCI). `ci.circleci` is `{ mode?: "fallback" | "side-by-side" |
-"primary"; tasks?: string[]; image?: string; resourceClass?: string; report?: boolean }`. Default mode is `fallback`.
+"primary"; tasks?: string[]; image?: string; resourceClass?: string; report?: boolean; aggregateStatuses?: boolean }`.
+Default mode is `fallback`; `aggregateStatuses` was added by #3159.
 
 ## Not done, on purpose
 
-- The cutover command and a CircleCI `ci` provider (#3158), aggregate support for statuses (#3159), the secrets
+- The cutover command and a CircleCI `ci` provider (#3158), the secrets
   provider (#3160) and a Sentinel route (not filed: option 2, only if wanted).
 - Nothing was created in CircleCI, no ruleset or secret changed.
 

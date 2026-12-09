@@ -21,8 +21,10 @@ place. Nothing is written, and no existing repo's generated files change, unless
   parameter `true`. `side-by-side` and `primary` do not gate. The command that does the cutover is #3158.
 - **Reporting back.** With `report` (default on) the job runs its commands, keeps the exit code, posts a commit status
   whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
-  code. It needs `HOLOCRON_STATUS_TOKEN` in the CircleCI project's context. The `ci` aggregate reads task check runs, not
-  statuses (#3159), and `ci.pin` rejects a status, so the fallback is for `ci.aggregate: none` repos until then.
+  code. It needs `HOLOCRON_STATUS_TOKEN` in the CircleCI project's context. With `ci.aggregate: none` the ruleset matches the
+  names itself. With `actions|sentinel`, `ci.circleci.aggregateStatuses: true` (#3159) makes the aggregate count a task's
+  commit status as its check, and `ci.pin` must be off (a status cannot satisfy it; the config refuses both). Details:
+  [the-ci-aggregate-check](the-ci-aggregate-check.md).
 - **Limits.** It survives an Actions outage, not a git or API one (CircleCI reads the config and clones from GitHub). It
   does not release, and has nothing for Dependabot or CodeQL.
 - **Not verified live** (no CircleCI account was used): that CircleCI accepts a pipeline whose only workflow is gated

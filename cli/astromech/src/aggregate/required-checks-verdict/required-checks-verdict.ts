@@ -18,6 +18,7 @@ function rowsFor(input: RequiredChecksInput, checkRuns: AggregateCheckRun[]): Ag
 		statuses: input.statuses,
 		checkRuns,
 		commitStatuses: input.commitStatuses,
+		...(input.taskStatuses === true ? { taskStatuses: true } : {}),
 		...NO_DEADLINE,
 	}).rows.filter((row) => row.kind !== "config");
 }

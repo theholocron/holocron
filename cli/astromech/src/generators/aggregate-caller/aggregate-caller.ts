@@ -8,7 +8,7 @@ import { withRunName } from "../github-action-thin-callers/with-run-name/index.j
  * with the ids to wait on. The job runs from the PR's own workflow file, so a PR that changes the ids is judged by them.
  * It holds the permissions the reusable needs and nothing else; the reusable reads the Checks and status APIs only.
  */
-export function aggregateCaller({ expected, statuses }: AggregateChecks): string {
+export function aggregateCaller({ expected, statuses, taskStatuses }: AggregateChecks): string {
 	return withRunName(
 		[
 			`name: ci`,
@@ -32,6 +32,8 @@ export function aggregateCaller({ expected, statuses }: AggregateChecks): string
 			`    with:`,
 			`      expected: ${yamlScalar(JSON.stringify(expected))}`,
 			`      statuses: ${yamlScalar(JSON.stringify(statuses))}`,
+			// Only a repo that opted in to a CircleCI cutover gets the input, so every other caller stays as it was.
+			...(taskStatuses === true ? [`      task-statuses: true`] : []),
 			``,
 		].join("\n"),
 		"ci",

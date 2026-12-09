@@ -245,7 +245,14 @@ never gives `success`. Nothing calls it yet: the reusable `ci.yml` still polls w
 verdicts differ (it needs `jq`; CI has it, and without `jq` or `CI` it skips). One deliberate difference: the jq passes an empty
 `expected` list, the function does not.
 
-`requiredChecksVerdict({ expected, statuses, checkRuns, commitStatuses, incomplete? })` is the verdict for a repo with no
+With `taskStatuses: true` (a CircleCI cutover, `ci.circleci.aggregateStatuses`, #3159; `aggregateChecks()` returns the flag
+only for a config that sets it, and `aggregateCaller()` then passes `task-statuses: true` to the reusable) an expected id
+is also satisfied by the newest commit status of each context that starts with `<id> / `. The id stays one row: any
+pending or failing run or status holds it back, and a status replaces a run that never finished (running or cancelled).
+The summary says a cutover is counted. `postAggregate()` and `requiredChecksVerdict()` take the same flag. Off, nothing
+changes. `docs/agents/architecture/the-ci-aggregate-check.md` has the rules.
+
+`requiredChecksVerdict({ expected, statuses, checkRuns, commitStatuses, incomplete?, taskStatuses? })` is the verdict for a repo with no
 aggregate (`ci: { aggregate: "none" }`; SPEC-0118, #2754, step 1): the same question, "are the required checks green?",
 answered from the newest run of each required check, as `{ state: "success" | "failure" | "pending" | "none", failing }`
 (the shape of the CLI's `PullRequestChecks`; each `failing` entry is `{ name, url?, required }`). It is pure and runs

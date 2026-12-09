@@ -8,3 +8,32 @@ the names the checks post) and `aggregateCaller()` renders the thin caller, writ
 the reusables. The summary lists every expected check with a link, failures first, plus `::error` annotations.
 `requiredChecks(config, aggregate)` is `ci / Required checks` and `DCO` where the repo has the aggregate (`ci.aggregate: actions|sentinel`) and the per-task list elsewhere (holocron itself sets `ci.aggregate: none`, #2748), so a repo with no
 `ci` caller is never told to require it. A rename or a new workflow no longer touches a ruleset.
+
+## Counting a task's commit status in a CircleCI cutover (#3159)
+
+The CircleCI fallback (`circleci-fallback.md`, SPEC-0122) posts each task's required context as a commit status, not a
+check run, so an aggregate that reads check runs would never pass. A repo opts in with
+`ci.circleci.aggregateStatuses: true` (validated in `resolveConfig()`: a boolean, never with `ci.pin`, which a status
+cannot satisfy, and never with `ci.circleci.report: false`, because then nothing posts a status). Nothing infers a
+cutover from data; a repo that leaves it out is unchanged byte for byte (generated files, verdicts, API calls).
+
+- **One rule, one place.** `evaluateAggregate()` takes `taskStatuses` and, for each expected id, also reads the commit
+  statuses whose context starts with `<id> / `. `aggregateChecks()` returns `taskStatuses: true` (the key is absent
+  otherwise), and every reader passes it on: Sentinel (`readAggregateChecks()` at the pull request's **base**, so a pull
+  request cannot switch it on for itself; `runCiAggregate()`; `postAggregate()`), `reconcile ci`, and
+  `requiredChecksVerdict()`. The Actions poller is the jq program in `ci/workflows/ci.yml`, a copy kept equal by
+  `evaluate-aggregate.conformance.test.ts`; the generated caller passes `task-statuses: true` only for an opted-in repo.
+- **Matching.** A status counts for task `<id>` when its `context` starts with `<id> / `, the same match as a check run.
+  Per context the newest status wins (the API lists newest first; the poller's combined status call already keeps one
+  per context). `success` passes, `pending` is not done, `failure` and `error` fail.
+- **One row per task.** A check run and a status for the same task never count twice or both as required: the id is one
+  row, any pending or failing run or status holds it back, and a status replaces a run that never finished (still going
+  or cancelled), which is what an Actions outage leaves behind. A completed run that did not pass still counts against the task.
+- **API cost.** None added. `postAggregate()` already reads the commit statuses on every read (pages of 100, up to 10), and
+  the poller already reads the status API. Sentinel's quota reserve is unchanged. A `status` delivery for a context that
+  starts with `<id> / ` is now one the aggregate waits for (only for an opted-in base), so it is computed instead of
+  dropped after the cached config read.
+- **Saying so.** The aggregate's summary starts with "Cutover: a commit status named `<id> / ...` counts as that task's
+  check", and a row that a status decided says `(commit status)` in its result.
+- **Not done.** `close work` and the board's checks read the ruleset's required names, not the config, so they do not
+  pass `taskStatuses` yet; a CircleCI `ci` provider and the cutover command are #3158.

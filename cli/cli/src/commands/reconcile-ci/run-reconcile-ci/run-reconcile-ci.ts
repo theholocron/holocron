@@ -133,6 +133,8 @@ export async function runReconcileCi(input: RunReconcileCiInput): Promise<Reconc
 	const tasksConfig: TasksConfig = { tasks: config.tasks ?? [] };
 	if (config.extraRequiredChecks) tasksConfig.extraRequiredChecks = config.extraRequiredChecks;
 	const { expected, statuses } = aggregateChecks(tasksConfig);
+	// A repo in a CircleCI cutover counts a task's commit status, as Sentinel does (`ci.circleci.aggregateStatuses`).
+	const taskStatuses = config.ci?.circleci?.aggregateStatuses === true;
 
 	let pullRequests: PullRequest[];
 	try {
@@ -174,6 +176,7 @@ export async function runReconcileCi(input: RunReconcileCiInput): Promise<Reconc
 				sha: pr.headSha,
 				expected,
 				statuses,
+				...(taskStatuses ? { taskStatuses } : {}),
 				now: now(),
 				graceMs,
 				dryRun,

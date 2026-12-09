@@ -29,5 +29,6 @@ export function aggregateChecks(config: TasksConfig, statusContexts?: readonly S
 		if (isStatus(context)) statuses.add(context);
 		else expected.add(context.split(" / ")[0]);
 	}
-	return { expected: [...expected], statuses: [...statuses] };
+	const taskStatuses = config.ci?.circleci?.aggregateStatuses === true;
+	return { expected: [...expected], statuses: [...statuses], ...(taskStatuses ? { taskStatuses } : {}) };
 }

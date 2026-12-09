@@ -165,6 +165,14 @@ export interface CircleciConfig {
 	 * context. Default `true`.
 	 */
 	report?: boolean;
+	/**
+	 * Let the `ci` aggregate (`ci.aggregate: actions|sentinel`) count a task's commit status as that task's check: a
+	 * status whose context starts with `<id> / ` stands for the check run the task's Actions job would have posted. Off
+	 * when omitted, and then the aggregate reads check runs only. Meant for a cutover (the fallback posts statuses, not
+	 * check runs); it needs `report` on and `ci.pin` off, and a repo with `ci.aggregate: none` has nothing to change.
+	 * Sentinel reads it from the config at the pull request's base branch, so merge it before the cutover.
+	 */
+	aggregateStatuses?: boolean;
 	/** Shell commands run after `pnpm install`, before the tasks (a build the `holocron` script needs). Default none. */
 	prepare?: string[];
 }

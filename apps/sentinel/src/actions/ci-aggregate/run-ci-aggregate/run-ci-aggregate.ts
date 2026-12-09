@@ -15,10 +15,13 @@ import type { CiAggregatePosted, RunCiAggregateInput, RunCiAggregateResult } fro
 function isWaitedOn(
 	kind: "check_run" | "status",
 	name: string | undefined,
-	checks: { expected: string[]; statuses: string[] }
+	checks: { expected: string[]; statuses: string[]; taskStatuses?: true }
 ): boolean {
 	if (name === undefined) return false;
 	if (checks.statuses.includes(name)) return true;
+	// A repo in a CircleCI cutover: a task's commit status is that task's check.
+	if (kind === "status" && checks.taskStatuses === true)
+		return checks.expected.some((id) => name.startsWith(`${id} / `));
 	return kind === "check_run" && checks.expected.some((id) => name.startsWith(`${id} / `));
 }
 
@@ -130,6 +133,7 @@ export async function runCiAggregate(input: RunCiAggregateInput): Promise<RunCiA
 						sha: pr.head.sha,
 						expected: checks.expected,
 						statuses: checks.statuses,
+						...(checks.taskStatuses === true ? { taskStatuses: true } : {}),
 						now,
 						name,
 						refreshOutput: true,
