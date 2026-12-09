@@ -66,6 +66,11 @@ is started after it has finished. An agent therefore holds credentials that are 
 for anything else, even though it runs as the same macOS user. The `holocron` CLI inside the agent finds its tokens in the
 process environment first (the credential chain), so no plugin changes.
 
+The read goes through the config's `vault` provider and, when the config declares none, through 1Password (the
+`1password` plugin, holocron#3152): this is a 1Password Service Account flow, so a repo is not asked to repeat that in
+`providers`, and a repo made from a template, which lists the plugin and declares only `credentials`, works as it is. A
+plugin that is not installed is named in the error.
+
 This is the same exception `open requests` already has (a concealed value read for a process the person starts on their
 own machine, named entries only, never into a plugin, log or row), widened to a whole Environment because an agent needs
 all of it.

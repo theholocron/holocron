@@ -8,7 +8,18 @@ import type { ReadAgentEntriesDeps } from "./read-agent-entries.type.js";
 const TOKEN = "ops_service-account-token";
 const loaded = { resolved: { org: "acme" }, filepath: "/x" } as unknown as LoadedConfig;
 
+/** A config that declares its own vault, as `theholocron/holocron` does. */
+const declaredVault = {
+	cardinality: "single",
+	tuple: { provider: "doppler", packageName: "@theholocron/holocron-plugin-doppler", options: {} },
+};
+const loadedWithVault = {
+	resolved: { org: "acme", providers: { vault: declaredVault } },
+	filepath: "/x",
+} as unknown as LoadedConfig;
+
 function deps(over: {
+	config?: LoadedConfig;
 	env?: Record<string, string | undefined>;
 	vault?: unknown;
 	hasVault?: boolean;
@@ -35,7 +46,7 @@ function deps(over: {
 			({ load, has: () => over.hasVault !== false, get: () => vault }) as unknown as PluginLoader
 	);
 	const applyResolvedConfig = vi.fn();
-	const loadConfig = vi.fn(async () => loaded);
+	const loadConfig = vi.fn(async () => over.config ?? loaded);
 	const value: ReadAgentEntriesDeps = { env, loadConfig, applyResolvedConfig, makeLoader };
 	return { value, env, entries, makeLoader, applyResolvedConfig, loadConfig, load, vault };
 }
@@ -101,14 +112,74 @@ describe("readAgentEntries", () => {
 		const d = deps({});
 		await readAgentEntries({ ...input, org: "acme" }, d.value);
 		expect(d.loadConfig).toHaveBeenCalledWith("/repo");
+		// the config as the repo wrote it goes to the process; the loader gets it with the default vault added
 		expect(d.applyResolvedConfig).toHaveBeenCalledWith({ org: "acme" }, loaded.resolved);
-		expect(d.makeLoader).toHaveBeenCalledWith(loaded.resolved, {
+		expect(d.makeLoader).toHaveBeenCalledWith(expect.objectContaining({ org: "acme" }), {
 			repoRoot: "/repo",
 			dryRun: false,
 			cliToken: "t",
 			org: "acme",
 		});
 		expect(d.load).toHaveBeenCalled();
+	});
+
+	describe("the vault (holocron#3152)", () => {
+		it("reads through 1Password when the config declares no vault", async () => {
+			const d = deps({});
+			await readAgentEntries(input, d.value);
+
+			const resolved = d.makeLoader.mock.calls[0]![0] as {
+				providers: { vault: { cardinality: string; tuple: { provider: string; packageName: string } } };
+			};
+			expect(resolved.providers.vault.cardinality).toBe("single");
+			expect(resolved.providers.vault.tuple).toMatchObject({
+				provider: "1password",
+				packageName: "@theholocron/holocron-plugin-1password",
+			});
+		});
+
+		it("keeps the other providers when it adds the default", async () => {
+			const github = { cardinality: "single", tuple: { provider: "github", packageName: "x", options: {} } };
+			const d = deps({
+				config: {
+					resolved: { org: "acme", providers: { source: github } },
+					filepath: "/x",
+				} as unknown as LoadedConfig,
+			});
+			await readAgentEntries(input, d.value);
+
+			const { providers } = d.makeLoader.mock.calls[0]![0] as { providers: Record<string, unknown> };
+			expect(providers["source"]).toBe(github);
+			expect(Object.keys(providers).sort()).toEqual(["source", "vault"]);
+		});
+
+		it("leaves the loaded config as the repo wrote it", async () => {
+			const d = deps({});
+			await readAgentEntries(input, d.value);
+			expect(loaded.resolved).toEqual({ org: "acme" });
+		});
+
+		it("uses a vault the config declares as it is", async () => {
+			const d = deps({ config: loadedWithVault });
+			await readAgentEntries(input, d.value);
+			expect(d.makeLoader.mock.calls[0]![0]).toBe(loadedWithVault.resolved);
+		});
+
+		it("names the package to install when the default's plugin could not be loaded", async () => {
+			const d = deps({ hasVault: false });
+			const error = await readAgentEntries(input, d.value).catch((e: unknown) => e);
+			expect(error).toBeInstanceOf(Error);
+			expect((error as Error).message).toMatch(/no `vault` provider is declared/);
+			expect((error as Error).message).toContain("@theholocron/holocron-plugin-1password");
+			expect((error as Error).message).toContain("catalogs.holocron");
+		});
+
+		it("names the package when a declared vault could not be loaded", async () => {
+			const d = deps({ config: loadedWithVault, hasVault: false });
+			const error = await readAgentEntries(input, d.value).catch((e: unknown) => e);
+			expect((error as Error).message).toMatch(/the `vault` provider could not be loaded/);
+			expect((error as Error).message).toContain("@theholocron/holocron-plugin-doppler");
+		});
 	});
 
 	it("leaves the organization out when none was given", async () => {
@@ -118,14 +189,9 @@ describe("readAgentEntries", () => {
 		expect(d.makeLoader.mock.calls[0]![1]).not.toHaveProperty("org");
 	});
 
-	it("says when no vault provider is configured", async () => {
-		const d = deps({ hasVault: false });
-		await expect(readAgentEntries(input, d.value)).rejects.toThrow(/no `vault` provider is configured/);
-	});
-
-	it("says when the vault is configured but returns nothing to read with", async () => {
+	it("says when the vault loaded but returns nothing to read with", async () => {
 		const d = deps({ vault: undefined });
-		await expect(readAgentEntries(input, d.value)).rejects.toThrow(/no `vault` provider is configured/);
+		await expect(readAgentEntries(input, d.value)).rejects.toThrow(/no `vault` provider is declared/);
 	});
 
 	it("says when the vault cannot list an Environment's entries, naming it", async () => {

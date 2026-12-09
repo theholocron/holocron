@@ -41,7 +41,11 @@ runs as you. No value is ever printed, logged or returned: the rows name the fil
 
 1. Make the `agent` Environment in 1Password (the CLI cannot) and the tokens it holds: [the `agent` layer](/holocron/tokens/#the-agent-layer).
 2. Make a Service Account with read access to that one Environment (1Password.com, Developer, Service Accounts).
-3. Run `./.humans/setup.sh`. Its "Agent access" step makes `~/.config/holocron` (mode 700), reads the token with a hidden
+3. Have the 1Password plugin installed (`@theholocron/holocron-plugin-1password`, under `catalogs.holocron` in
+   `pnpm-workspace.yaml` and in the root `devDependencies`; every template lists it). Nothing else is needed in
+   `holocron.config.ts`: with no `vault` provider declared, the Environment is read through 1Password. A repo that
+   declares its own `vault` provider is read through that one. Without the plugin the command says which package to add.
+4. Run `./.humans/setup.sh`. Its "Agent access" step makes `~/.config/holocron` (mode 700), reads the token with a hidden
    prompt straight into `agent.token` (mode 600, never echoed, never over a token already there) and runs
    [`holocron doctor agent`](/holocron/commands/doctor-agent/) to check it all. `./.humans/setup.sh doctor` only reports.
 

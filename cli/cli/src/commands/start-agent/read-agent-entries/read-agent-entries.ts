@@ -1,4 +1,11 @@
+import { resolveEntry } from "../../../config/index.js";
 import type { EnvironmentEntry, ReadAgentEntriesDeps, ReadAgentEntriesInput } from "./read-agent-entries.type.js";
+
+/**
+ * The vault used when the config declares none. The `agent` Environment is a 1Password Environment read with a
+ * 1Password Service Account (spec `tech-agent-secrets`), so a repo need not say so again in `providers` (holocron#3152).
+ */
+const DEFAULT_VAULT = "1password";
 
 /** The variables set for one read and put back after it. */
 const SET_FOR_THE_READ = ["OP_SERVICE_ACCOUNT_TOKEN", "HOLOCRON_ENVIRONMENT", "ENVIRONMENT"] as const;
@@ -29,7 +36,15 @@ export async function readAgentEntries(
 	try {
 		const loaded = await deps.loadConfig(input.cwd);
 		deps.applyResolvedConfig({ ...(input.org ? { org: input.org } : {}) }, loaded.resolved);
-		const loader = deps.makeLoader(loaded.resolved, {
+		// A copy with the default vault when none is declared: the loaded config itself is left as the repo wrote it.
+		const declared = loaded.resolved.providers?.vault;
+		const resolved = declared
+			? loaded.resolved
+			: {
+					...loaded.resolved,
+					providers: { ...loaded.resolved.providers, vault: resolveEntry("vault", DEFAULT_VAULT) },
+				};
+		const loader = deps.makeLoader(resolved, {
 			repoRoot: input.cwd,
 			dryRun: false,
 			...input.tokens,
@@ -37,10 +52,17 @@ export async function readAgentEntries(
 		});
 		await loader.load();
 		const vault = loader.has("vault") ? loader.get("vault") : undefined;
-		if (!vault)
+		if (!vault) {
+			// `load()` skips a plugin it cannot import without a word, so say which package and where it comes from.
+			const entry = resolved.providers?.vault;
+			const packageName =
+				entry?.cardinality === "single" ? entry.tuple.packageName : entry?.tuples[0]?.packageName;
 			throw new Error(
-				"no `vault` provider is configured, so there is nothing to read the agent Environment with"
+				declared
+					? `the \`vault\` provider could not be loaded, so there is nothing to read the agent Environment with: is ${packageName} installed?`
+					: `no \`vault\` provider is declared, so the agent Environment is read through 1Password, whose plugin could not be loaded: add ${packageName} to \`catalogs.holocron\` in pnpm-workspace.yaml and to the root devDependencies (a repo made from a template has it), or declare another \`vault\` provider`
 			);
+		}
 		if (!vault.readEnvironmentEntries) {
 			throw new Error(`the \`${vault.providerName}\` vault cannot list an Environment's entries`);
 		}
