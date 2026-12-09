@@ -1,3 +1,9 @@
+## [5.16.2](https://github.com/theholocron/holocron/compare/v5.16.1...v5.16.2) (2026-12-09)
+
+### Bug Fixes
+
+* **ci:** the generated turbo.json caches a Next app's build and keys it on its sources ([#3156](https://github.com/theholocron/holocron/issues/3156)) ([71272f3](https://github.com/theholocron/holocron/commit/71272f398d6a5df5ceeeae7f5aa249a80f064250)), closes [#3155](https://github.com/theholocron/holocron/issues/3155), references [#3155](https://github.com/theholocron/holocron/issues/3155)
+
 ## [5.16.1](https://github.com/theholocron/holocron/compare/v5.16.0...v5.16.1) (2026-12-09)
 
 ### Bug Fixes
