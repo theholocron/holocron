@@ -9,6 +9,8 @@ holocron setup [--repo owner/name] [--hooks | --no-hooks] [--dry-run]
 
 `setup` is the primary provisioning command. It applies a deterministic set of infrastructure actions for every configured capability. Each step is wrapped in a try/catch — failures are reported but don't abort subsequent steps. A summary at the end shows counts for ok, fail, and skip.
 
+Run it from the repository root. From a package of a monorepo (`packages/forms`), `setup` writes only that package's own workflow callers and skips the repo-wide files (`.gitignore`, `turbo.json`, the root `package.json`, hooks, Dependabot), each with "`--cwd` is a monorepo subpackage, not the git root — run from the root", as [`sync`](/holocron/commands/sync/) does. Before this, those files were generated for the package and written at the root, which broke it (#3149).
+
 ## What setup does
 
 ### Always (no capability required)

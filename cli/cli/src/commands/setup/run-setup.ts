@@ -18,6 +18,7 @@
  * one central place.
  */
 
+import { realpathSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
@@ -104,6 +105,17 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 	// run to catch, with no protection of its own in either direction).
 	const setupGitRoot = findRootSync(input.context.repoRoot, ".git", { fallback: "start", realpath: true }) as string;
 	const setupPkgRelPath = resolvePkgRelPath(setupGitRoot, input.loaded.filepath);
+	// Run from a package of a monorepo (`packages/forms`), the repo-wide files (`.gitignore`, `turbo.json`, the root
+	// `package.json`, hooks, Dependabot) would be generated for that package and written at the git root, which breaks
+	// the root (holocron#3149). Only the package's own workflow callers are written from there, as `sync` does.
+	// `realpath` on both sides, as `sync` compares them, so a different spelling of the same directory is not a package.
+	let setupResolvedRoot: string;
+	try {
+		setupResolvedRoot = realpathSync(input.context.repoRoot);
+	} catch {
+		setupResolvedRoot = input.context.repoRoot;
+	}
+	const setupIsSubpackage = setupResolvedRoot !== setupGitRoot;
 
 	print(style.header(`Holocron setup — ${config.name}${dryRun ? " (dry-run)" : ""}`));
 	print(style.dim(`  config: ${input.loaded.filepath}`));
@@ -208,6 +220,13 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						throw new Error(entry.message);
 					})
 				);
+			} else if (!entry.workflow && setupIsSubpackage) {
+				steps.push({
+					capability: "source",
+					step: entry.step,
+					status: "skip",
+					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
+				});
 			} else {
 				steps.push(
 					await runStep("source", entry.step, dryRun, async () => {
@@ -226,7 +245,12 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			}
 			print(formatStep(steps[steps.length - 1]));
 
-			if (entry.kind === "file" && entry.path === ".husky/pre-commit" && config.syncScripts !== false) {
+			if (
+				entry.kind === "file" &&
+				entry.path === ".husky/pre-commit" &&
+				config.syncScripts !== false &&
+				!setupIsSubpackage
+			) {
 				steps.push(
 					await runStep("source", "set package.json prepare script", dryRun, async () => {
 						return (await ensurePrepareScript(input.context.repoRoot))
