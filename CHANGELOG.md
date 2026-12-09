@@ -1,3 +1,9 @@
+## [5.16.1](https://github.com/theholocron/holocron/compare/v5.16.0...v5.16.1) (2026-12-09)
+
+### Bug Fixes
+
+* **cli:** start agent reads through 1Password when the config declares no vault ([#3153](https://github.com/theholocron/holocron/issues/3153)) ([e42b27d](https://github.com/theholocron/holocron/commit/e42b27d0b36889191beab3ee59e02924335c17ce)), closes [#3152](https://github.com/theholocron/holocron/issues/3152), references [#3152](https://github.com/theholocron/holocron/issues/3152)
+
 ## [5.16.0](https://github.com/theholocron/holocron/compare/v5.15.2...v5.16.0) (2026-12-09)
 
 ### Features
