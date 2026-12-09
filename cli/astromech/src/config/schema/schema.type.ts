@@ -131,4 +131,40 @@ export interface CiConfig {
 	 * entry of a `strict` repo's ruleset; `holocron doctor repo` compares it. Other required checks are never pinned.
 	 */
 	pin?: CiPin;
+	/**
+	 * Opt in to a CircleCI config (`.circleci/config.yml`) written from the same manifest: a fallback for when GitHub
+	 * Actions is down, a way to run some tasks next to Actions, or a replacement (spec `tech-circleci-ci-provider`,
+	 * SPEC-0122). Off when omitted, and then nothing is written.
+	 */
+	circleci?: CircleciConfig;
+}
+
+/**
+ * How the generated CircleCI config runs. `fallback` (the default) gates every workflow on the pipeline parameter
+ * `holocron_cutover`, so nothing runs, and nothing costs credits, until a person starts a pipeline with it set;
+ * `side-by-side` and `primary` run on every push.
+ */
+export type CircleciMode = "fallback" | "side-by-side" | "primary";
+
+/** The `ci.circleci` block of the manifest. */
+export interface CircleciConfig {
+	/** When the jobs run. Default `fallback`. */
+	mode?: CircleciMode;
+	/**
+	 * The tasks to run, by name. Default: every task of the manifest that has a local runner and a check context, and
+	 * that Sentinel does not post. Naming a `sentinel: true` task here runs it on CircleCI as well.
+	 */
+	tasks?: string[];
+	/** The Docker image of every job. Default `cimg/node:lts` (the Node version is not pinned to the repo's). */
+	image?: string;
+	/** The resource class of every job (credits per minute depend on it). Default `medium`. */
+	resourceClass?: string;
+	/**
+	 * Post each task's required check context as a commit status when the job ends, so the ruleset's required checks are
+	 * met by the CircleCI run. Needs the variable `HOLOCRON_STATUS_TOKEN` (statuses write) in the project's CircleCI
+	 * context. Default `true`.
+	 */
+	report?: boolean;
+	/** Shell commands run after `pnpm install`, before the tasks (a build the `holocron` script needs). Default none. */
+	prepare?: string[];
 }

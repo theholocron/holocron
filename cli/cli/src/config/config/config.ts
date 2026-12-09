@@ -216,6 +216,42 @@ function validateVaultLayer(entry: ResolvedProviderEntry | undefined): void {
 /** The values `repoValidation.docsCoverage` accepts. */
 const DOCS_COVERAGE_MODES: readonly string[] = ["off", "warn", "required"];
 
+/** The values `ci.circleci.mode` accepts. */
+const CIRCLECI_MODES: readonly string[] = ["fallback", "side-by-side", "primary"];
+
+/** Throws a {@link ConfigError} when `ci.circleci` is not an object, its `mode` is unknown, or a list or text setting has the wrong type. */
+function validateCircleci(circleci: unknown): void {
+	if (circleci === undefined) return;
+	if (typeof circleci !== "object" || circleci === null || Array.isArray(circleci)) {
+		throw new ConfigError(`\`ci.circleci\` must be an object, got ${JSON.stringify(circleci)}`);
+	}
+	const { mode, tasks, prepare, image, resourceClass, report } = circleci as Record<string, unknown>;
+	if (mode !== undefined && !CIRCLECI_MODES.includes(mode as string)) {
+		throw new ConfigError(
+			`\`ci.circleci.mode\` must be one of ${CIRCLECI_MODES.map((m) => `"${m}"`).join(", ")}, got ${JSON.stringify(mode)}`
+		);
+	}
+	for (const [key, list] of [
+		["tasks", tasks],
+		["prepare", prepare],
+	] as const) {
+		if (list !== undefined && (!Array.isArray(list) || list.some((item) => typeof item !== "string"))) {
+			throw new ConfigError(`\`ci.circleci.${key}\` must be a list of strings, got ${JSON.stringify(list)}`);
+		}
+	}
+	for (const [key, text] of [
+		["image", image],
+		["resourceClass", resourceClass],
+	] as const) {
+		if (text !== undefined && (typeof text !== "string" || text.trim() === "")) {
+			throw new ConfigError(`\`ci.circleci.${key}\` must be a non-empty string, got ${JSON.stringify(text)}`);
+		}
+	}
+	if (report !== undefined && typeof report !== "boolean") {
+		throw new ConfigError(`\`ci.circleci.report\` must be true or false, got ${JSON.stringify(report)}`);
+	}
+}
+
 /** The values `ci.aggregate` accepts. */
 const CI_AGGREGATE_POSTERS: readonly string[] = ["actions", "sentinel", "none"];
 
@@ -285,6 +321,8 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 			`\`ci.pin.integrationId\` must be a positive integer (the GitHub App's id), got ${JSON.stringify(pin)}`
 		);
 	}
+
+	validateCircleci(raw.ci?.circleci);
 
 	if (raw.credentials !== undefined) {
 		const environment = raw.credentials.environment;
