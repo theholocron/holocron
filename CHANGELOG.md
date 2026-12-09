@@ -1,3 +1,17 @@
+## [5.18.0](https://github.com/theholocron/holocron/compare/v5.17.0...v5.18.0) (2026-12-09)
+
+### Features
+
+* **ci:** generate a CircleCI fallback config from the task manifest ([#3166](https://github.com/theholocron/holocron/issues/3166)) ([e88f5c7](https://github.com/theholocron/holocron/commit/e88f5c7f46f163007568b896ca6f9f5809a4af64)), closes [#3157](https://github.com/theholocron/holocron/issues/3157), references [#3157](https://github.com/theholocron/holocron/issues/3157) [#3133](https://github.com/theholocron/holocron/issues/3133)
+
+### Documentation
+
+* **ci:** spec CircleCI as a fallback, side by side and replacement ([#3165](https://github.com/theholocron/holocron/issues/3165)) ([a84ba38](https://github.com/theholocron/holocron/commit/a84ba38fcdcdfd2ce70046d45b28a7c0d447145b)), references [#3133](https://github.com/theholocron/holocron/issues/3133)
+
+### Chores
+
+* spike: investigate Coolify as a place to deploy to ([#3162](https://github.com/theholocron/holocron/issues/3162)) ([760610a](https://github.com/theholocron/holocron/commit/760610ac2137da775d964d87c8ae74c79f1ae984)), references [#3135](https://github.com/theholocron/holocron/issues/3135)
+
 ## [5.17.0](https://github.com/theholocron/holocron/compare/v5.16.2...v5.17.0) (2026-12-09)
 
 ### Features

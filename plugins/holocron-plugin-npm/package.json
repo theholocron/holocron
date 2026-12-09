@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-npm",
-  "version": "5.17.0",
+  "version": "5.18.0",
   "description": "Holocron plugin for the npm registry. Implements the registry capability: who a token is and a package's latest version, and checks the stage-only npm token.",
   "keywords": [
     "holocron",
