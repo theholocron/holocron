@@ -255,17 +255,17 @@ statuses), #3160 (secrets to CircleCI). `ci.circleci` is `{ mode?: "fallback" | 
 
 All read on 2026-12-09.
 
-- CircleCI pricing: https://circleci.com/pricing/ (plans, credits, concurrency, $15 per 25,000 credits, 6,000 minutes
+- CircleCI pricing: <https://circleci.com/pricing/> (plans, credits, concurrency, $15 per 25,000 credits, 6,000 minutes
   on small Docker).
-- Credit pricing and resource classes: https://circleci.com/product/features/resource-classes/ (credits per minute).
-- Resource class sizes: https://circleci.com/docs/reference/configuration-reference/.
-- Trigger options: https://circleci.com/docs/guides/orchestrate/triggers-overview/ (API supported for GitHub; custom
+- Credit pricing and resource classes: <https://circleci.com/product/features/resource-classes/> (credits per minute).
+- Resource class sizes: <https://circleci.com/docs/reference/configuration-reference/>.
+- Trigger options: <https://circleci.com/docs/guides/orchestrate/triggers-overview/> (API supported for GitHub; custom
   webhook for GitHub App; not for GitLab).
-- Status updates and Checks: https://circleci.com/docs/guides/integration/status-updates/ and
-  https://circleci.com/docs/guides/integration/enable-checks/ (naming).
-- npm trusted publishing: https://docs.npmjs.com/trusted-publishers (GitHub Actions, GitLab CI/CD, CircleCI cloud; no
+- Status updates and Checks: <https://circleci.com/docs/guides/integration/status-updates/> and
+  <https://circleci.com/docs/guides/integration/enable-checks/> (naming).
+- npm trusted publishing: <https://docs.npmjs.com/trusted-publishers> (GitHub Actions, GitLab CI/CD, CircleCI cloud; no
   provenance on CircleCI).
-- GitHub runner prices: https://docs.github.com/en/billing/reference/actions-minute-multipliers ($0.006 per 2-core
+- GitHub runner prices: <https://docs.github.com/en/billing/reference/actions-minute-multipliers> ($0.006 per 2-core
   Linux minute).
-- GitHub availability reports 2026: https://github.blog/news-insights/company-news/ (monthly reports).
+- GitHub availability reports 2026: <https://github.blog/news-insights/company-news/> (monthly reports).
 - This org's usage: `gh api orgs/theholocron/settings/billing/usage`, 2026-12-09.
