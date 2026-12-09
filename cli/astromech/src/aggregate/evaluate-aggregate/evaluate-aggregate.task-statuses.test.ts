@@ -47,6 +47,21 @@ describe("evaluateAggregate with taskStatuses (a CircleCI cutover)", () => {
 		]);
 	});
 
+	it("orders several statuses of one task by context, whatever order they arrive in, so the row it shows is stable", () => {
+		// Newest first, as the API returns them; three contexts out of order, all failing.
+		const commitStatuses = [
+			status("failure", "typecheck / c", 3),
+			status("failure", "typecheck / a", 1),
+			status("failure", "typecheck / b", 2),
+		];
+		const out = verdict({ taskStatuses: true, commitStatuses });
+		expect(out.conclusion).toBe("failure");
+		expect(out.rows[0]?.url).toBe("https://example.test/s/1");
+
+		const reversed = verdict({ taskStatuses: true, commitStatuses: [...commitStatuses].reverse() });
+		expect(reversed.rows[0]?.url).toBe("https://example.test/s/1");
+	});
+
 	it("says in the summary that statuses are counted, and only then", () => {
 		expect(verdict({ taskStatuses: true, commitStatuses: [status("success")] }).summary).toContain("Cutover:");
 		expect(verdict({ commitStatuses: [status("success")] }).summary).not.toContain("Cutover:");
