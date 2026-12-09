@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/ci",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "The reusable workflows and composite actions every repo of the org calls, versioned and tagged as the ci group.",
   "keywords": [

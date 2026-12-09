@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/theholocron/holocron/compare/ci-v1.1.1...ci-v1.2.0) (2026-12-09)
+
+### Features
+
+* **ci:** scan:code takes a CodeQL config file ([#3148](https://github.com/theholocron/holocron/issues/3148)) ([604eaf8](https://github.com/theholocron/holocron/commit/604eaf8ee58a0417603e4483db72caa486d7e569)), closes [#3147](https://github.com/theholocron/holocron/issues/3147), references [#3147](https://github.com/theholocron/holocron/issues/3147)
+
 ## [1.1.1](https://github.com/theholocron/holocron/compare/ci-v1.1.0...ci-v1.1.1) (2026-12-08)
 
 ### Bug Fixes
