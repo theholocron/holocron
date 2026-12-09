@@ -95,6 +95,8 @@ export const COMMAND_CONTEXTS = {
 	"reconcile ci": "workspace",
 	"reconcile project": "workspace",
 	"redeliver webhooks": "workspace",
+	// `cutover circleci` loads the `circleci` plugin by name for its `ci` capability, so its package must be resolvable.
+	"cutover circleci": "workspace",
 	// Reads every layer's Environment through `doctor tokens`, then makes tokens through the providers.
 	"rotate tokens": "workspace",
 	"doctor all": "workspace",

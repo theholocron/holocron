@@ -5,6 +5,7 @@ import { checkCommand } from "../../commands/check/index.js";
 import { cleanupCommand } from "../../commands/cleanup/index.js";
 import { cloneCommand } from "../../commands/clone/clone.command.js";
 import { closeCommand } from "../../commands/close/index.js";
+import { cutoverCommand } from "../../commands/cutover/index.js";
 import { deployCommand } from "../../commands/deploy/deploy.command.js";
 import { devCommand } from "../../commands/dev/index.js";
 import { doctorCommand } from "../../commands/doctor/index.js";
@@ -73,4 +74,5 @@ export const COMMAND_MODULES = [
 	redeliverCommand,
 	rotateCommand,
 	projectCommand,
+	cutoverCommand,
 ] as unknown as CommandModule[];

@@ -47,7 +47,7 @@ export function createContext(options: CircleciPluginOptions = {}): PluginContex
 
 /** Builds the `ci` capability from a plugin context. */
 export function ci(ctx: PluginContext): Ci {
-	return new CircleciCi(ctx.client, resolveTarget(ctx.options));
+	return new CircleciCi(ctx.client, resolveTarget(ctx.options), ctx.options.baseUrl);
 }
 
 /** Creates the CircleCI plugin: its `connection` probe, `whoami` and the `ci` capability. */

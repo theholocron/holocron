@@ -1,6 +1,7 @@
 import type {
 	Ci,
 	CiJob,
+	CiRequestDescription,
 	CiRerunOptions,
 	CiRun,
 	CiRunFilter,
@@ -9,11 +10,23 @@ import type {
 	CiStartInput,
 } from "@theholocron/cli";
 
-import type { CircleciClient, CircleciWorkflow } from "../rest.js";
+import type { CircleciClient, CircleciWorkflow, TriggerPipelineInput } from "../rest.js";
 import { type CircleciTarget, projectSlug } from "../target.js";
 
-/** The pipelines `listRuns` reads workflows for when the filter gives no `limit`; each costs one more call. */
+/** The pipelines `listRuns` reads workflows for; each costs one more call. */
 const DEFAULT_PIPELINES = 5;
+
+/** CircleCI's API v2 address, which the client defaults to as well. */
+const DEFAULT_BASE_URL = "https://circleci.com/api/v2";
+
+/** The body `POST /project/{slug}/pipeline` takes, from a start input: only the fields that are set. */
+function startBody(input: CiStartInput): TriggerPipelineInput {
+	return {
+		...(input.branch !== undefined ? { branch: input.branch } : {}),
+		...(input.tag !== undefined ? { tag: input.tag } : {}),
+		...(input.parameters !== undefined ? { parameters: input.parameters } : {}),
+	};
+}
 
 /**
  * Maps a CircleCI workflow status to the capability's: `success` and `failed` are the outcomes, `running` and `failing`
@@ -55,7 +68,8 @@ export class CircleciCi implements Ci {
 
 	constructor(
 		private readonly client: () => CircleciClient,
-		private readonly target: CircleciTarget | undefined
+		private readonly target: CircleciTarget | undefined,
+		private readonly baseUrl: string = DEFAULT_BASE_URL
 	) {}
 
 	/** The project's slug, or an error that says what to set when the plugin was given no repository. */
@@ -70,20 +84,36 @@ export class CircleciCi implements Ci {
 
 	/** Starts a pipeline for a branch or tag with the given parameters; answers the pipeline, not a workflow. */
 	async startRun(input: CiStartInput): Promise<CiStartedRun> {
-		const made = await this.client().pipelines.trigger(this.slug(), {
-			...(input.branch !== undefined ? { branch: input.branch } : {}),
-			...(input.tag !== undefined ? { tag: input.tag } : {}),
-			...(input.parameters !== undefined ? { parameters: input.parameters } : {}),
-		});
+		const made = await this.client().pipelines.trigger(this.slug(), startBody(input));
 		return { id: made.id, number: made.number, state: made.state };
 	}
 
-	/** Lists workflows of the project's newest pipelines (`limit` of them, default 5), narrowed by branch and status. */
+	/**
+	 * The request {@link CircleciCi.startRun} sends, built with no token and no call: the method, the address, the
+	 * headers with the `Circle-Token` value left out, and the body.
+	 */
+	describeStartRun(input: CiStartInput): CiRequestDescription {
+		return {
+			method: "POST",
+			url: `${this.baseUrl}/project/${this.slug()}/pipeline`,
+			headers: {
+				accept: "application/json",
+				"content-type": "application/json",
+				"Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>",
+			},
+			body: startBody(input),
+		};
+	}
+
+	/**
+	 * Lists the workflows of the project's newest pipelines (the newest {@link DEFAULT_PIPELINES}, newest first),
+	 * narrowed by branch and status, and cut to `limit` workflows when given.
+	 */
 	async listRuns(filter?: CiRunFilter): Promise<CiRun[]> {
 		const client = this.client();
 		const pipelines = (
 			await client.pipelines.list(this.slug(), filter?.branch ? { branch: filter.branch } : {})
-		).slice(0, filter?.limit ?? DEFAULT_PIPELINES);
+		).slice(0, DEFAULT_PIPELINES);
 		const runs: CiRun[] = [];
 		for (const pipeline of pipelines) {
 			for (const workflow of await client.pipelines.workflows(pipeline.id)) {

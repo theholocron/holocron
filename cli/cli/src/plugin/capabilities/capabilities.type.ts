@@ -959,6 +959,18 @@ export interface CiStartedRun {
 	url?: string;
 }
 
+/** The request a provider would send for {@link Ci.startRun}, for a dry run to print. */
+export interface CiRequestDescription {
+	/** The HTTP method. */
+	method: string;
+	/** The full address. */
+	url: string;
+	/** The headers, with the credential's value replaced by a note that it is not shown. */
+	headers: Record<string, string>;
+	/** The JSON body. */
+	body: unknown;
+}
+
 /** What {@link Ci.rerun} narrows a rerun by. */
 export interface CiRerunOptions {
 	/** Rerun from the failed job rather than the whole run. */
@@ -998,6 +1010,11 @@ export interface Ci extends ProviderIdentity {
 	 * provider's side (and may cost credits), so a caller asks first and honours `--dry-run` itself.
 	 */
 	startRun?(input: CiStartInput): Promise<CiStartedRun>;
+	/**
+	 * Optional: the request {@link Ci.startRun} would send, built without a token and without a call, so `--dry-run` can
+	 * print it. The credential is named, never filled in.
+	 */
+	describeStartRun?(input: CiStartInput): CiRequestDescription;
 	/** Optional: run a run again, from the start or from its failed job. Answers the id of what it started. */
 	rerun?(id: string | number, options?: CiRerunOptions): Promise<{ id: string | number }>;
 	/**

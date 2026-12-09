@@ -3,4 +3,5 @@ export {
 	type CircleciClientOptions,
 	type CircleciWorkflow,
 	createCircleciClient,
+	type TriggerPipelineInput,
 } from "@theholocron/circleci-client";

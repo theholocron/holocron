@@ -13,6 +13,7 @@ import { closeIncidentEntry } from "../../commands/close-incident/close-incident
 import { closeWorkEntry } from "../../commands/close-work/close-work.entry.js";
 import { configShowEntry } from "../../commands/config-show/config-show.entry.js";
 import { councilSetupEntry } from "../../commands/council-setup/council-setup.entry.js";
+import { cutoverCircleciEntry } from "../../commands/cutover-circleci/cutover-circleci.entry.js";
 import { deployEntry } from "../../commands/deploy/deploy.entry.js";
 import { deployOnReleaseEntry } from "../../commands/deploy/deploy-on-release.entry.js";
 import { doctorEntry } from "../../commands/doctor/doctor.entry.js";
@@ -216,6 +217,7 @@ const registry = createCommandRegistry(
 		projectStatusEntry,
 		// project (SPEC-0020)
 		projectReconcileEntry,
+		cutoverCircleciEntry,
 		reconcileCiEntry,
 		redeliverWebhooksEntry,
 		rotateTokensEntry,

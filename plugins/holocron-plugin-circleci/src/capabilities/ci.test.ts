@@ -58,6 +58,32 @@ describe("CircleciCi", () => {
 		expect(calls[0]?.body).toEqual({ tag: "v1" });
 	});
 
+	it("describeStartRun is the request startRun sends, with no call and no token value", async () => {
+		const { ci, calls } = make([]);
+		const described = ci.describeStartRun({ branch: "main", parameters: { holocron_cutover: true } });
+		expect(described).toEqual({
+			method: "POST",
+			url: "https://circleci.com/api/v2/project/gh/theholocron/holocron/pipeline",
+			headers: {
+				accept: "application/json",
+				"content-type": "application/json",
+				"Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>",
+			},
+			body: { branch: "main", parameters: { holocron_cutover: true } },
+		});
+		expect(calls).toHaveLength(0);
+	});
+
+	it("describeStartRun follows the plugin's base URL", () => {
+		const { fetch } = stubFetch([]);
+		const ci = new CircleciCi(
+			() => createCircleciClient({ token: "t", fetch }),
+			target,
+			"https://x.invalid/api/v2"
+		);
+		expect(ci.describeStartRun({}).url).toBe("https://x.invalid/api/v2/project/gh/theholocron/holocron/pipeline");
+	});
+
 	it("says what to set when the plugin has no project", async () => {
 		const { ci } = make([], null);
 		const err = await ci.startRun({}).catch((e: unknown) => e);
