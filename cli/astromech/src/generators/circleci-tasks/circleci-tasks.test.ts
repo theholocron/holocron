@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { TASKS } from "../../registry/index.js";
 import { circleciTasks } from "./circleci-tasks.js";
 
 const ci = { circleci: {} };
@@ -63,5 +64,34 @@ describe("circleciTasks", () => {
 
 	it("is empty with no manifest", () => {
 		expect(circleciTasks({ ci })).toEqual([]);
+	});
+
+	it("ignores a name in circleci.tasks that is no task, rather than failing", () => {
+		const tasks = circleciTasks({ ci: { circleci: { tasks: ["not-a-task"] } }, tasks: ["typecheck"] });
+		expect(tasks).toEqual([]);
+	});
+
+	it("ignores a manifest entry that names no known task", () => {
+		const tasks = circleciTasks({ ci, tasks: [{ name: "not-a-task" }, "typecheck"] });
+		expect(tasks.map((t) => t.id)).toEqual(["typecheck"]);
+	});
+
+	it("runs a hosted task as it is when it has no check form of its own", () => {
+		// Today `format` is the only hosted task and it has one, so the other branch is reached by hosting another.
+		const markdown = TASKS["lint:markdown"]!;
+		const before = markdown.host;
+		markdown.host = "lint:code";
+		try {
+			const tasks = circleciTasks({ ci, tasks: ["lint:code", "lint:markdown", "format"] });
+			// `lint:markdown` still has a job of its own (it has a context); here it is also part of `lint:code`'s
+			expect(tasks.find((t) => t.id === "lint:code")?.runs).toEqual([
+				"lint:code",
+				"lint:markdown",
+				"format --check",
+			]);
+		} finally {
+			if (before === undefined) delete markdown.host;
+			else markdown.host = before;
+		}
 	});
 });
