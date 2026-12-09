@@ -1,3 +1,13 @@
+## [5.17.0](https://github.com/theholocron/holocron/compare/v5.16.2...v5.17.0) (2026-12-09)
+
+### Features
+
+* **cli:** the agent Environment is the CLI's own, read from any repository ([#3164](https://github.com/theholocron/holocron/issues/3164)) ([1db3bb8](https://github.com/theholocron/holocron/commit/1db3bb8a4621f5de1d351c01b2112d637e512abd)), closes [#3163](https://github.com/theholocron/holocron/issues/3163), references [#3163](https://github.com/theholocron/holocron/issues/3163)
+
+### Documentation
+
+* **specs:** investigate Architect (arc.codes) ([#3161](https://github.com/theholocron/holocron/issues/3161)) ([254bb34](https://github.com/theholocron/holocron/commit/254bb3444564ab0e65a0b848bba593f7f06aff95)), references [#3134](https://github.com/theholocron/holocron/issues/3134)
+
 ## [5.16.2](https://github.com/theholocron/holocron/compare/v5.16.1...v5.16.2) (2026-12-09)
 
 ### Bug Fixes
