@@ -1,9 +1,13 @@
 import { coverageConfigDefaults } from "vitest/config";
 
-/** Default Vitest coverage options: the V8 provider with text and lcov reports. */
+/**
+ * Default Vitest coverage options: the V8 provider with text and lcov reports.
+ *
+ * There is no `all` option: Vitest 4 removed it, so coverage counts the files the tests load, and `coverage.include`
+ * adds the ones they do not (holocron#3142). A package that wants unloaded source counted sets `include` in its own
+ * config.
+ */
 export const coverage = {
-	/** Off, so only files loaded by tests are counted in coverage. */
-	all: false,
 	/** Paths excluded from coverage, starting from Vitest's own defaults. */
 	exclude: [...coverageConfigDefaults.exclude] as string[],
 	/** The coverage provider: V8's built-in coverage. */
