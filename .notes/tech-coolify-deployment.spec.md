@@ -72,7 +72,7 @@ from the commit share), and the advisory rate is high. Several advisories are mu
 one-team install; the webhook, RCE and Compose ones matter to us. Funding: the repository carries no `FUNDING.yml`; the
 paid Cloud plan is the visible revenue (**not verified** beyond that).
 
-## What it hosts for us, and what it lacks
+## What it runs for us, and what it lacks
 
 | Workload                                  | Fit                  | Note                                                                                                                                                        |
 | ----------------------------------------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -255,8 +255,8 @@ same order of magnitude, and it only removes the Vercel line if **nothing else**
 Vercel events in Comlink, the preview project and the sentinel monitor all assume it). The Hobby plan, which hit its
 limits in 2026-10 (#945: 75% of the 4 Active CPU hours), is no option for a team that already moved to Pro.
 
-What the server price does buy is a **fixed bill**: no metered Active CPU, no deploy credits (the exhausted-credit trap
-that ended the Netlify idea), no spend surprise. That was #945's requirement, and a flat server meets it more simply than
+What the server price does buy is a **fixed bill**: no metered Active CPU, no deploy credits (the exhausted-credit pitfall
+that ended the Netlify idea), no spend surprise. That was #945's requirement, and a flat server meets it more directly than
 Vercel's pause does. It is a benefit, not a saving.
 
 ## Operating burden of self-hosting
@@ -272,7 +272,7 @@ Who runs it: the maintainer, alone (**inference**; there is no second operator i
   checks until the deliveries are replayed. Needs an external check (Checkly, already in use), an alert route that does not
   depend on the same box (Comlink on Cloudflare, which is why it must stay there), and a drill for `redeliver webhooks`.
 - **Security.** The API is on the internet unless limited by an IP allowlist; the server holds production secrets and a
-  token that can deploy privileged containers on it. Firewall, SSH keys, disabled password logins, a closed dashboard
+  token that can deploy privileged containers on it. Firewall, SSH keys, password logins turned off, a closed dashboard
   port behind a tunnel or allowlist.
 - **Time.** My estimate is 2 to 4 hours a month in steady state and a bad day a few times a year (**inference**, not a
   measurement), on top of the 13 to 15 days to build it. The experiment below exists to replace this guess with a count.
