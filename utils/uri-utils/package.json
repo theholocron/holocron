@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/uri-utils",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Grab details from a URL.",
   "keywords": [
     "typescript",

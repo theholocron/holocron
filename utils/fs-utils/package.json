@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/fs-utils",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Walk a directory tree upward to find the nearest match or project root.",
   "keywords": [
     "filesystem",

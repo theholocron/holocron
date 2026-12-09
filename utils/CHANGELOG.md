@@ -1,3 +1,9 @@
+## [2.0.2](https://github.com/theholocron/holocron/compare/utils-v2.0.1...utils-v2.0.2) (2026-12-09)
+
+### Bug Fixes
+
+* **utils:** storage-utils keeps stored data when it writes after a reload ([#3144](https://github.com/theholocron/holocron/issues/3144)) ([7524062](https://github.com/theholocron/holocron/commit/7524062544aa2429604772df8e4f4720b29b6947)), closes [#3143](https://github.com/theholocron/holocron/issues/3143), references [#3143](https://github.com/theholocron/holocron/issues/3143)
+
 ## [2.0.1](https://github.com/theholocron/holocron/compare/utils-v2.0.0...utils-v2.0.1) (2026-12-08)
 
 ### Bug Fixes

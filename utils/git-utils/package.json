@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/git-utils",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Parse git remote URLs, read a repo's remote, and maintain managed blocks in .gitignore.",
   "keywords": [
     "git",

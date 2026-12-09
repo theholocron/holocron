@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/json-utils",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Stringify JSON with a trailing newline, preserving a file's own indent and line endings.",
   "keywords": [
     "json",
