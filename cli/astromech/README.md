@@ -210,7 +210,9 @@ single always-run jobs now, so their context
 names that job directly (`"typecheck / Run tsc --noEmit"`) — the `… /
 Conclusion` fan-in job inside a workflow is only used where a task genuinely has
 several conditionally-run jobs feeding one check
-(`test:unit`). `holocron setup`
+(`test:unit`). A task Sentinel runs (`sentinel: true`) is required under the name Sentinel posts where that differs
+from the Actions job (`SENTINEL_CHECK_CONTEXTS`: `lint:editorconfig` is `lint:editorconfig / Run editorconfig`, not
+`… / Run editorconfig-checker`), because a required check that never posts blocks the merge for good. `holocron setup`
 applies the list for `protection: "strict"` repos. Policy-free — manifest only.
 
 ### The `ci` aggregate

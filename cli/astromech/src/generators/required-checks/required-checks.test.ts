@@ -38,6 +38,12 @@ describe("requiredChecks", () => {
 		).toEqual([DCO_CHECK, "typecheck / Run tsc --noEmit", "codecov/patch"]);
 	});
 
+	it("requires a Sentinel-run `lint:editorconfig` under the name Sentinel posts (#3145)", () => {
+		expect(
+			requiredChecks({ tasks: [{ name: "lint:editorconfig", required: true, sentinel: true }] }, false)
+		).toEqual([DCO_CHECK, "lint:editorconfig / Run editorconfig"]);
+	});
+
 	it("adds the required statuses a coverage provider reports, after the extras, and not the others", () => {
 		const statusContexts = [
 			{ name: "cov/patch", required: true },

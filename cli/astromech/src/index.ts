@@ -74,6 +74,7 @@ export {
 	generateThinCallerContent,
 	KNOWN_WORKFLOWS,
 	normalizeWorkflowWith,
+	SENTINEL_CHECK_CONTEXTS,
 	WORKFLOW_CHECK_CONTEXTS,
 	WORKFLOW_TEMPLATES,
 } from "./generators/github-action-thin-callers/index.js";

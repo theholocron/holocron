@@ -13,7 +13,7 @@
 import { normalizeTaskEntry, type TasksConfig } from "../../config/schema/index.js";
 import { CI_ORDER } from "../../registry/index.js";
 import { isTask, workflowKey } from "../../vocabulary/index.js";
-import { WORKFLOW_CHECK_CONTEXTS } from "../github-action-thin-callers/index.js";
+import { SENTINEL_CHECK_CONTEXTS, WORKFLOW_CHECK_CONTEXTS } from "../github-action-thin-callers/index.js";
 import type { StatusContext } from "./task-check-contexts.type.js";
 
 /** Ordered (task contexts in {@link CI_ORDER}, then extras), de-duplicated. */
@@ -23,9 +23,12 @@ export function taskCheckContexts(config: TasksConfig, statusContexts?: readonly
 	const out: string[] = [];
 
 	for (const id of CI_ORDER) {
-		const required = entries.some((e) => e.required === true && isTask(e.name, id));
+		const entry = entries.find((e) => e.required === true && isTask(e.name, id));
+		const key = workflowKey(id);
+		// A task Sentinel runs is named by Sentinel where that differs from the Actions job, or the required check never posts.
+		const sentinelContext = entry?.sentinel === true ? SENTINEL_CHECK_CONTEXTS[key] : undefined;
 		// `format` has no workflow of its own: its check is a step of `lint:code`, so it adds that context (de-duplicated).
-		const context = required ? WORKFLOW_CHECK_CONTEXTS[workflowKey(id)] : undefined;
+		const context = entry ? (sentinelContext ?? WORKFLOW_CHECK_CONTEXTS[key]) : undefined;
 		if (context && !seen.has(context)) {
 			seen.add(context);
 			out.push(context);

@@ -69,6 +69,17 @@ export const WORKFLOW_CHECK_CONTEXTS: Partial<Record<string, string>> = {
 };
 
 /**
+ * The context of a task Sentinel runs (`sentinel: true`), where Sentinel names its check differently from the Actions
+ * job in {@link WORKFLOW_CHECK_CONTEXTS}. Only `lint:editorconfig` differs: Sentinel posts `Run editorconfig`, the job it
+ * replaced was `Run editorconfig-checker`, and a required check that never posts blocks the merge for good (#3145). The
+ * other Sentinel checks (`lint:commits`, `lint:markdown`, `validate:docs`, `validate:specs`, `validate:dco`) post under
+ * the table's names, so they need no entry. Keep this in step with `sentinelCheckName()` in `apps/sentinel`.
+ */
+export const SENTINEL_CHECK_CONTEXTS: Partial<Record<string, string>> = {
+	"lint:editorconfig": "lint:editorconfig / Run editorconfig",
+};
+
+/**
  * Triggers actionlint treats as low-trust: their runs default to read-only
  * cache access, so a reusable-workflow call must cap what the callee may ask
  * for (`cache-call-unrestricted`).
