@@ -108,8 +108,8 @@ Consequences:
 - `ci.aggregate: actions|sentinel` reads **check runs** for `<id> / ...` and **statuses** only for names listed in
   `statuses` (Codecov's today). A commit status for a task would not count until `aggregateChecks()` can list task
   contexts as statuses during a cutover. Follow-up.
-- `ci.pin` (the opt-in pin of `ci / Required checks` to one GitHub App) rejects a status: a repo using it must unpin to
-  cut over. The pin is off by default.
+- `ci.pin` (the opt-in pin of `ci / Required checks` to one GitHub App) does not accept a status: a repo using it must
+  unpin to cut over. The pin is off by default.
 - Side by side with the same name from two systems: GitHub shows both a check run and a status under one context and
   a red result in either could block or confuse the merge box **(unverified)**. Rule: a task runs in one system per
   commit, never both.
@@ -150,7 +150,7 @@ the contexts. Mechanism, so the fallback costs nothing while idle:
 ### Real Actions usage (read 2026-12-09)
 
 `gh api orgs/theholocron/settings/billing/usage` returned the org's Actions usage. This repo is public, so every month
-has a gross amount and an equal discount: net $0. Billing rows carry one repository per month in this report, so
+has a full amount and an equal discount: net $0. Billing rows carry one repository per month in this report, so
 only the monthly totals are used here, not a per-repo split.
 
 | Month (2026)           | Linux minutes | Gross at $0.006/min |
