@@ -60,6 +60,22 @@ describe("toWebRequest", () => {
 		expect(request.url).toBe("http://localhost/");
 	});
 
+	it("takes a request with no method as a GET", async () => {
+		const stream = incoming();
+		(stream as { method?: string }).method = undefined;
+		const request = (await toWebRequest(stream)) as Request;
+		expect(request.method).toBe("GET");
+		expect(request.body).toBeNull();
+	});
+
+	it("skips a header whose value is undefined", async () => {
+		const request = (await toWebRequest(
+			incoming({ headers: { host: "h", "x-set": "yes", "x-unset": undefined } })
+		)) as Request;
+		expect(request.headers.get("x-set")).toBe("yes");
+		expect(request.headers.has("x-unset")).toBe(false);
+	});
+
 	it("refuses a body over the limit instead of reading it all", async () => {
 		const result = await toWebRequest(incoming({ chunks: ["12345", "67890"] }), 8);
 		expect(result).toBe(BODY_TOO_LARGE);

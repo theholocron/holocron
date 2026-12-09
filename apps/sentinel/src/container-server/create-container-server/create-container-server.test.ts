@@ -1,5 +1,6 @@
-import { request as httpRequest } from "node:http";
+import { type IncomingMessage, request as httpRequest, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { Readable } from "node:stream";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -227,6 +228,57 @@ describe("createContainerServer", () => {
 			const { get } = await start({ webhook: (async () => broken) as never });
 			const res = await get("/api/webhook", { method: "POST", body: "{}" });
 			expect(res.status).toBe(500);
+		});
+	});
+
+	describe("a request the server hands over directly", () => {
+		/** What the request listener reads of a request, and what it writes to a response. */
+		function fakeRequest(over: { url?: string; method?: string } = {}) {
+			const req = Readable.from([]) as IncomingMessage;
+			req.url = over.url;
+			req.method = over.method ?? "POST";
+			req.headers = { host: "sentinel.example" };
+			return req;
+		}
+		function fakeResponse(headersSent: boolean) {
+			const writeHead = vi.fn();
+			const end = vi.fn();
+			return { res: { headersSent, writeHead, end } as unknown as ServerResponse, writeHead, end };
+		}
+		/** Emits a request to the server and waits for the response to be ended. */
+		async function emit(
+			container: ContainerServer,
+			req: IncomingMessage,
+			end: ReturnType<typeof vi.fn>,
+			res: ServerResponse
+		) {
+			const ended = new Promise<void>((resolve) => end.mockImplementation(() => resolve()));
+			container.server.emit("request", req, res);
+			await ended;
+		}
+
+		it("treats a request with no URL as the root, which is a 404", async () => {
+			const container = createContainerServer({ env: ENV, logger: { error: vi.fn() } });
+			const { res, writeHead, end } = fakeResponse(false);
+			await emit(container, fakeRequest({ url: undefined, method: "GET" }), end, res);
+			expect(writeHead).toHaveBeenCalledWith(404, expect.any(Object));
+		});
+
+		it("ends the response without a second status when a handler throws after the headers went out", async () => {
+			const logger = { error: vi.fn() };
+			const webhook = (async () => {
+				throw new Error("late failure");
+			}) as never;
+			const container = createContainerServer({ env: ENV, logger, webhook });
+			const { res, writeHead, end } = fakeResponse(true);
+			await emit(container, fakeRequest({ url: "/api/webhook" }), end, res);
+
+			expect(writeHead).not.toHaveBeenCalled();
+			expect(end).toHaveBeenCalledWith();
+			expect(logger.error).toHaveBeenCalledWith("container server: a handler threw", {
+				path: "/api/webhook",
+				err: "late failure",
+			});
 		});
 	});
 
