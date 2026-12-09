@@ -1,3 +1,16 @@
+## [5.19.0](https://github.com/theholocron/holocron/compare/v5.18.0...v5.19.0) (2026-12-09)
+
+### Features
+
+* **sentinel:** a container entry and a Dockerfile, ready if Sentinel has to leave Vercel ([#3173](https://github.com/theholocron/holocron/issues/3173)) ([06a45d0](https://github.com/theholocron/holocron/commit/06a45d0ba98957d9e1eef30e98c10b9ce23a7f73)), closes [#3172](https://github.com/theholocron/holocron/issues/3172), references [#3172](https://github.com/theholocron/holocron/issues/3172) [#3135](https://github.com/theholocron/holocron/issues/3135)
+
+### Chores
+
+* **deps:** bump @sentry/node from 10.75.2 to 11.23.0 ([#3170](https://github.com/theholocron/holocron/issues/3170)) ([c49748f](https://github.com/theholocron/holocron/commit/c49748f9a65d5ffc48d21f0e437c31defd0df12b))
+* **deps:** bump googleapis from 190.0.0 to 191.0.0 ([#3168](https://github.com/theholocron/holocron/issues/3168)) ([0ccba0d](https://github.com/theholocron/holocron/commit/0ccba0dae9115bb80508633cb1106f518fc14b70))
+* **deps:** bump posthog-node from 5.52.5 to 6.7.0 ([#3169](https://github.com/theholocron/holocron/issues/3169)) ([755cac0](https://github.com/theholocron/holocron/commit/755cac04b516cbef27809d378750d9edebf2f144))
+* **deps:** bump the all-actions group across 4 directories with 4 updates ([#3171](https://github.com/theholocron/holocron/issues/3171)) ([eb27f99](https://github.com/theholocron/holocron/commit/eb27f991be32ae20c97b32ddb7ad368ad6029cd5))
+
 ## [5.18.0](https://github.com/theholocron/holocron/compare/v5.17.0...v5.18.0) (2026-12-09)
 
 ### Features
