@@ -22,6 +22,7 @@ const UTILS = [
 const CLIENTS = [
 	"axiom-client",
 	"checkly-client",
+	"circleci-client",
 	"clerk-client",
 	"cloudflare-client",
 	"confluence-client",
@@ -71,6 +72,7 @@ const PLUGINS = [
 	["axiom", "Axiom"],
 	["bruno", "Bruno"],
 	["checkly", "Checkly"],
+	["circleci", "CircleCI"],
 	["clerk", "Clerk"],
 	["cloudflare", "Cloudflare"],
 	["discord", "Discord"],

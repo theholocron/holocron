@@ -1,0 +1,55 @@
+---
+title: CircleCI Plugin
+description: Implements the ci capability against CircleCI's API v2, so a repo can start a pipeline, read its workflows and jobs and run one again.
+---
+
+import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
+import { getPlugins } from "../../../lib/registry.ts";
+
+<PluginHeader entry={getPlugins()["holocron-plugin-circleci"]} capability="ci" />
+
+<Installation package={getPlugins()["holocron-plugin-circleci"].package} dev />
+
+<CapabilitiesTable rows={[{ capability: "ci", token: "HOLOCRON_CIRCLECI_TOKEN" }]} />
+
+The plugin is the provider behind [`holocron cutover circleci`](/holocron/commands/cutover-circleci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It is part of the CircleCI fallback (`ci.circleci`, spec `tech-circleci-ci-provider`).
+
+## What it does
+
+| `ci` method       | CircleCI call                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| `startRun(input)` | `POST /project/gh/{org}/{repo}/pipeline` with `branch` or `tag` and `parameters`                    |
+| `listRuns()`      | `GET /project/{slug}/pipeline`, then `GET /pipeline/{id}/workflow` for each of the newest pipelines |
+| `getRun(id)`      | `GET /workflow/{id}`, then `GET /project/{slug}/pipeline/{number}` for the branch and the commit    |
+| `rerun(id)`       | `POST /workflow/{id}/rerun`, with `from_failed` for `fromFailed`                                    |
+| `listJobs(id)`    | `GET /workflow/{id}/job`                                                                            |
+
+A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are optional methods of the `ci` capability: the GitHub plugin does not have them and is unchanged. There is no way to read a job's output, because CircleCI's API v2 documents no endpoint for one.
+
+## Config
+
+`ci` takes one provider and GitHub keeps it, so there is nothing to put under `providers`. The CLI loads this plugin by name when a command needs it. The repo opts in to the fallback itself:
+
+```ts
+ci: { circleci: {} },
+```
+
+The project is `gh/<owner>/<repo>`, from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
+
+| Option  | Default                         | Description                            |
+| ------- | ------------------------------- | -------------------------------------- |
+| `vcs`   | `gh`                            | The prefix of CircleCI's project slug. |
+| `owner` | the active repo's owner, or org | The user or organization.              |
+| `repo`  | the active repo                 | The repository name, or `owner/name`.  |
+
+## Authentication
+
+```text
+--token flag
+→ HOLOCRON_CIRCLECI_TOKEN (env var)
+→ CIRCLECI_TOKEN (vendor fallback)
+→ keyring "circleci.<org>" (org-namespaced)
+→ keyring "circleci" (unnamespaced fallback)
+```
+
+A CircleCI personal API token (create one under your user settings, Personal API Tokens). It is declared for the `dev` layer and is optional: only the person who cuts a repo over needs it, so `doctor tokens` does not call a missing one a failure. CircleCI reports no scope or expiry for a personal token, so `holocron provider circleci whoami` proves only that `GET /me` answers and names the login.

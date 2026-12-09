@@ -198,6 +198,7 @@ const config: KnipConfig = {
 		"@theholocron/holocron-plugin-axiom",
 		"@theholocron/holocron-plugin-bruno",
 		"@theholocron/holocron-plugin-checkly",
+		"@theholocron/holocron-plugin-circleci",
 		"@theholocron/holocron-plugin-clerk",
 		"@theholocron/holocron-plugin-cloudflare",
 		"@theholocron/holocron-plugin-codecov",

@@ -103,6 +103,8 @@ coverage:
           - npm-client
           - holocron-plugin-npm
           - templates
+          - circleci-client
+          - holocron-plugin-circleci
         target: auto
         if_not_found: success
         threshold: 2%
@@ -206,6 +208,8 @@ coverage:
           - npm-client
           - holocron-plugin-npm
           - templates
+          - circleci-client
+          - holocron-plugin-circleci
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -315,6 +319,8 @@ flag_management:
     - name: npm-client
     - name: holocron-plugin-npm
     - name: templates
+    - name: circleci-client
+    - name: holocron-plugin-circleci
 
 component_management:
   default_rules:
@@ -382,6 +388,11 @@ component_management:
       name: "checkly-client"
       paths:
         - clients/checkly-client/**
+
+    - component_id: circleci-client
+      name: "circleci-client"
+      paths:
+        - clients/circleci-client/**
 
     - component_id: clerk-client
       name: "clerk-client"
@@ -611,6 +622,11 @@ component_management:
       name: "holocron-plugin-checkly"
       paths:
         - plugins/holocron-plugin-checkly/**
+
+    - component_id: holocron-plugin-circleci
+      name: "holocron-plugin-circleci"
+      paths:
+        - plugins/holocron-plugin-circleci/**
 
     - component_id: holocron-plugin-clerk
       name: "holocron-plugin-clerk"

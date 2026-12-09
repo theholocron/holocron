@@ -132,6 +132,7 @@ catalogs:
   peers:
     "@theholocron/axiom-client": ^2.0.0
     "@theholocron/checkly-client": ^2.0.0
+    "@theholocron/circleci-client": ^2.0.0
     "@theholocron/clerk-client": ^2.0.0
     "@theholocron/cloudflare-client": ^2.0.0
     "@theholocron/codecov-client": ^2.0.0
