@@ -50,7 +50,9 @@ async function rootTasksConfig(): Promise<TasksConfig> {
 describe("this repo's required checks (#1727, B6)", () => {
 	it("has no aggregate (#2636): `ci.aggregate` is none and the ruleset requires each check on its own", async () => {
 		const { resolved } = await loadConfig(REPO_ROOT);
-		expect(resolved.ci).toEqual({ aggregate: "none" });
+		expect(resolved.ci?.aggregate).toBe("none");
+		// The CircleCI config beside it (#3176) is a shadow that posts no required check.
+		expect(resolved.ci?.circleci).toMatchObject({ mode: "side-by-side", report: false });
 		await expect(readFile(`${REPO_ROOT}.github/workflows/ci.ci.yml`, "utf8")).rejects.toThrow(/ENOENT/);
 		await expect(readFile(`${REPO_ROOT}.github/workflows/ci.yml`, "utf8")).rejects.toThrow(/ENOENT/);
 	});

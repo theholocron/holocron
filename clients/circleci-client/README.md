@@ -47,3 +47,6 @@ GitLab; such a project uses the newer trigger API and a slug of `circleci/<org-i
 GitHub OAuth form.
 
 There is no documented endpoint here for a job's step output, so the client reads job status only.
+
+`pipelines.run` starts a pipeline definition (the call a GitHub App project needs), and `projects` reads a project, its
+pipeline definitions and its environment variables (`envVars`, `createEnvVar`, `deleteEnvVar`; values come back masked).

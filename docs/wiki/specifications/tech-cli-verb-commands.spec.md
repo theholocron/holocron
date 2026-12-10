@@ -148,6 +148,9 @@ The object is the capability and the provider is a flag, as in `migrate` and `sy
 `cutover` is the right word for it and no existing verb fits: `start` makes work, `sync` makes files match the config, and
 `deploy` ships an app.
 
+`update ci` (#3176) is the existing `update` verb with a capability as its object: it changes the `ci` provider's shadow
+switch.
+
 ### Interactive menu
 
 Every `COMMAND_REGISTRY` entry is renamed, and the `group` values follow the verbs. `setup` appears three times

@@ -482,6 +482,7 @@ ci: {
   circleci: {
     mode: "fallback", // "fallback" (default) | "side-by-side" | "primary"
     tasks: ["typecheck", "lint:code", "test:unit"], // default: every runnable task of the manifest
+    shadowTasks: ["typecheck"], // side-by-side only: what the shadow runs; default: all of `tasks`
     image: "cimg/node:lts", // the Docker image of every job
     resourceClass: "medium", // 10 credits a minute on Docker
     report: true, // post each task's required check as a commit status
@@ -493,8 +494,10 @@ ci: {
 
 - `fallback` gates the one workflow on the pipeline parameter `holocron_cutover` (default `false`), so a push creates a
   pipeline that runs no job. A person starts a cutover by running a pipeline with the parameter set to `true`
-  (CircleCI's "Trigger pipeline", or `POST /api/v2/project/gh/<org>/<repo>/pipeline` with
-  `{"parameters": {"holocron_cutover": true}}`). `side-by-side` and `primary` run on every push.
+  (CircleCI's "Trigger pipeline", or `holocron cutover ci --to circleci`). `primary` runs on every push.
+- `side-by-side` writes two workflows. `holocron-shadow` runs `shadowTasks` on every push, and each job ends before the
+  checkout unless the CircleCI project variable `HOLOCRON_SHADOW` is `on` (`holocron update ci --shadow on`); with
+  `report: false` it posts no status. `holocron` runs `tasks` on a cutover, ignores the switch and always posts.
 - A task with no runner (`scan:code`, `release`, `validate:hold`, deploys) is left out: a job that does nothing would
   pass. A task Sentinel posts (`sentinel: true`) is left to Sentinel unless `tasks` names it. `format`, a step of
   `lint:code`, runs in the `lint:code` job.
@@ -506,7 +509,9 @@ ci: {
   a commit status named `<id> / ...` as task `<id>`'s check (the newest status per context wins, `success` passes,
   `failure` and `error` fail, `pending` waits, and a status replaces a check run of that task that never finished).
   The aggregate's summary says a cutover is counted. It cannot be combined with `ci.pin` (a status cannot satisfy a
-  pinned check) or with `report: false`. Merge it before the cutover: Sentinel reads it from the base branch.
+  pinned check) or with `report: false`.
+- A task whose linter is not in the image (`yamllint`, `gitleaks`, `actionlint` on `cimg/node`) passes without
+  checking, so leave it out of `tasks` or install the linter with `prepare`. Merge it before the cutover: Sentinel reads it from the base branch.
 - It survives an outage of GitHub Actions. It does not survive one of GitHub's git or API: CircleCI reads the config
   and clones the code from GitHub. It cannot release. Dependabot and CodeQL have no equivalent.
 

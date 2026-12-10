@@ -97,6 +97,8 @@ export const COMMAND_CONTEXTS = {
 	"redeliver webhooks": "workspace",
 	// `cutover ci` loads the `--to` plugin by name for its `ci` capability, so its package must be resolvable.
 	"cutover ci": "workspace",
+	// `update ci` loads the provider by name too, for the shadow switch.
+	"update ci": "workspace",
 	// Reads every layer's Environment through `doctor tokens`, then makes tokens through the providers.
 	"rotate tokens": "workspace",
 	"doctor all": "workspace",

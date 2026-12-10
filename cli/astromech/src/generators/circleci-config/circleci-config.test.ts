@@ -1,6 +1,8 @@
+import { spawnSync } from "node:child_process";
+
 import { describe, expect, it } from "vitest";
 
-import { circleciConfig } from "./circleci-config.js";
+import { circleciConfig, SHADOW_VARIABLE } from "./circleci-config.js";
 
 const tasks = ["typecheck", "lint:code", "format", "test:unit"];
 
@@ -24,10 +26,17 @@ describe("circleciConfig", () => {
 		expect(text).toContain("workflows:\n  holocron:\n    when: << pipeline.parameters.holocron_cutover >>\n");
 	});
 
-	it.each(["side-by-side", "primary"] as const)("does not gate the workflow in %s mode", (mode) => {
-		const text = circleciConfig({ tasks, ci: { circleci: { mode } } }) as string;
+	it("does not gate the workflow in primary mode, and has no shadow switch", () => {
+		const text = circleciConfig({ tasks, ci: { circleci: { mode: "primary" } } }) as string;
 		expect(text).toContain("workflows:\n  holocron:\n    jobs:\n");
-		expect(text).not.toContain("when: <<");
+		expect(text).not.toContain("when:");
+		expect(text).not.toContain("shadow");
+	});
+
+	it("installs pnpm with sudo when the image has it", () => {
+		expect(circleciConfig({ tasks, ci: { circleci: {} } })).toContain(
+			"if command -v sudo > /dev/null; then sudo npm install --global pnpm@latest; else npm install --global pnpm@latest; fi"
+		);
 	});
 
 	it("has one job per task, in CI order, and lists each in the workflow", () => {
@@ -91,5 +100,96 @@ describe("circleciConfig", () => {
 	it("gives the same bytes twice", () => {
 		const input = { tasks, ci: { circleci: { mode: "primary" as const } } };
 		expect(circleciConfig(input)).toBe(circleciConfig(input));
+	});
+});
+
+/** The script of the `run` step named `name`, with CircleCI's `<< ... >>` filled in as CircleCI would. */
+function script(text: string, name: string, cutover: boolean): string {
+	const from = text
+		.slice(text.indexOf(`name: ${name}\n          command: |\n`))
+		.split("\n")
+		.slice(2);
+	const lines: string[] = [];
+	for (const line of from) {
+		if (!line.startsWith("            ")) break;
+		lines.push(line.slice(12));
+	}
+	return lines
+		.join("\n")
+		.replaceAll("<< pipeline.parameters.holocron_cutover >>", String(cutover))
+		.replaceAll("<< parameters.context >>", "typecheck / x");
+}
+
+/** Runs a step's script with `circleci-agent` and `curl` stubbed to say they were called. */
+function shell(body: string, env: Record<string, string> = {}) {
+	const stubs = "circleci-agent() { echo HALTED; }\ncurl() { echo POSTED; }\n";
+	return spawnSync("bash", ["-c", stubs + body], { env: { PATH: process.env.PATH, ...env }, encoding: "utf8" });
+}
+
+describe("circleciConfig: side-by-side", () => {
+	const manifest = ["typecheck", "lint:code", "test:unit", "build"];
+	const make = (settings: object = {}) =>
+		circleciConfig({
+			tasks: manifest,
+			ci: { circleci: { mode: "side-by-side", report: false, ...settings } },
+		}) as string;
+
+	it("writes a shadow workflow for ordinary pipelines and a cutover one for the parameter", () => {
+		const text = make({ shadowTasks: ["typecheck", "build", "test:unit"] });
+		expect(text.slice(text.indexOf("workflows:\n"))).toBe(
+			[
+				"workflows:",
+				"  holocron-shadow:",
+				"    when:",
+				"      not: << pipeline.parameters.holocron_cutover >>",
+				"    jobs:",
+				"      - typecheck",
+				"      - test-unit",
+				"      - build",
+				"  holocron:",
+				"    when: << pipeline.parameters.holocron_cutover >>",
+				"    jobs:",
+				"      - typecheck",
+				"      - lint-code",
+				"      - test-unit",
+				"      - build",
+				"",
+			].join("\n")
+		);
+	});
+
+	it("shadows every task without shadowTasks, and writes no shadow workflow when they match nothing", () => {
+		expect(make()).toMatch(/holocron-shadow:[\s\S]*- lint-code[\s\S]*\n {2}holocron:/);
+		expect(make({ shadowTasks: ["release"] })).not.toContain("holocron-shadow");
+		expect(make({ shadowTasks: ["no-such-task"] })).not.toContain("holocron-shadow");
+	});
+
+	it("reads the switch before the checkout and the install in every job", () => {
+		const jobs = make().slice(make().indexOf("jobs:\n"));
+		const steps = [...jobs.matchAll(/ {4}steps:\n {6}- (\S+)\n {6}- (\S+)/g)].map((m) => [m[1], m[2]]);
+		expect(steps).toEqual(Array.from({ length: 4 }, () => ["shadow-switch", "install"]));
+	});
+
+	it.each([
+		["halts when the variable is not set", false, {}, true],
+		["halts when it is not on", false, { [SHADOW_VARIABLE]: "off" }, true],
+		["goes on when it is on", false, { [SHADOW_VARIABLE]: "on" }, false],
+		["never stops a cutover", true, {}, false],
+	])("the switch %s", (_name, cutover, env, halted) => {
+		const result = shell(script(make(), "Shadow switch", cutover), env);
+		expect(result.status).toBe(0);
+		expect(result.stdout.includes("HALTED")).toBe(halted);
+	});
+
+	it("posts no status from a shadow run with report off, and does from a cutover", () => {
+		const shadow = shell(script(make(), "Post the check status", false));
+		expect(shadow.stdout).not.toContain("POSTED");
+		// No exit-code file, so the step fails, as it does when the task's step never ran.
+		expect(shadow.status).toBe(1);
+		expect(shell(script(make(), "Post the check status", true)).stdout).toContain("POSTED");
+	});
+
+	it("posts from a shadow run too with report on", () => {
+		expect(shell(script(make({ report: true }), "Post the check status", false)).stdout).toContain("POSTED");
 	});
 });

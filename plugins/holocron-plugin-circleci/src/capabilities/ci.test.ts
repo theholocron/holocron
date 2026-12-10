@@ -193,3 +193,127 @@ describe("CircleciCi", () => {
 		]);
 	});
 });
+
+describe("CircleciCi: a GitHub App project", () => {
+	const app = { vcs: "circleci", owner: "org-id", repo: "proj-id" };
+	const url = "https://circleci.com/api/v2/project/circleci/org-id/proj-id";
+	const started = { status: 201, body: { id: "p1", state: "created", number: 4, created_at: "t" } };
+	const make = (responses: Parameters<typeof stubFetch>[0], definition?: string) => {
+		const { fetch, calls } = stubFetch(responses);
+		const client = () => createCircleciClient({ token: "t", fetch });
+		return { calls, ci: new CircleciCi(client, app, undefined, definition) };
+	};
+	const definitions = (...items: object[]) => [{ body: { id: "uuid" } }, { body: { items } }];
+
+	it("starts through pipeline/run with the project's only definition", async () => {
+		const { ci, calls } = make([...definitions({ id: "d1" }), started]);
+		expect(await ci.startRun({ branch: "main", parameters: { holocron_cutover: true } })).toEqual({
+			id: "p1",
+			number: 4,
+			state: "created",
+		});
+		expect(calls[2]?.url).toBe(`${url}/pipeline/run`);
+		expect(calls[2]?.body).toEqual({
+			definition_id: "d1",
+			config: { branch: "main" },
+			checkout: { branch: "main" },
+			parameters: { holocron_cutover: true },
+		});
+	});
+
+	it("picks the definition that reads .circleci/config.yml among several, with a tag", async () => {
+		const { ci, calls } = make([
+			...definitions(
+				{ id: "d1", config_source: { file_path: ".circleci/other.yml" } },
+				{ id: "d2", config_source: { file_path: ".circleci/config.yml" } }
+			),
+			{ status: 201, body: { id: "p1" } },
+		]);
+		expect(await ci.startRun({ tag: "v1" })).toEqual({ id: "p1" });
+		expect(calls[2]?.body).toEqual({ definition_id: "d2", config: { tag: "v1" }, checkout: { tag: "v1" } });
+	});
+
+	it("uses the definition it was given and reads nothing", async () => {
+		const { ci, calls } = make([started], "d9");
+		await ci.startRun({ branch: "main" });
+		expect(calls).toHaveLength(1);
+		expect(calls[0]?.body).toMatchObject({ definition_id: "d9" });
+	});
+
+	it.each([
+		["none", [], /found: none/],
+		["two unnamed", [{ id: "d1" }, { id: "d2" }], /unnamed \(d1\), unnamed \(d2\)/],
+		[
+			"two for the same file",
+			[
+				{ id: "d1", name: "a", config_source: { file_path: ".circleci/config.yml" } },
+				{ id: "d2", name: "b", config_source: { file_path: ".circleci/config.yml" } },
+			],
+			/HOLOCRON_CIRCLECI_PIPELINE_DEFINITION/,
+		],
+	])("fails when it cannot choose a definition (%s)", async (_name, items, message) => {
+		const { ci } = make(definitions(...items));
+		const err = await ci.startRun({}).catch((e: unknown) => e);
+		expect((err as Error).message).toMatch(message);
+	});
+
+	it.each([
+		[{ message: "CI skip" }, "CircleCI started no pipeline: CI skip"],
+		[{}, "CircleCI started no pipeline: it gave no reason"],
+	])("fails when CircleCI answers no pipeline", async (body, message) => {
+		const { ci } = make([{ body }], "d1");
+		const err = await ci.startRun({}).catch((e: unknown) => e);
+		expect((err as Error).message).toBe(message);
+	});
+
+	it("describes the pipeline/run request with no call", () => {
+		const { ci, calls } = make([]);
+		expect(ci.describeStartRun({ branch: "main" })).toMatchObject({
+			method: "POST",
+			url: `${url}/pipeline/run`,
+			body: { definition_id: "<read from the project when sent>", checkout: { branch: "main" } },
+		});
+		expect(make([], "d9").ci.describeStartRun({}).body).toMatchObject({ definition_id: "d9" });
+		expect(calls).toHaveLength(0);
+	});
+});
+
+describe("CircleciCi: project variables", () => {
+	const url = "https://circleci.com/api/v2/project/gh/theholocron/holocron/envvar";
+
+	it("reads one variable by name, or undefined", async () => {
+		const items = [{ name: "A", value: "xxxxon" }];
+		const { ci } = make([{ body: { items } }, { body: { items } }]);
+		expect(await ci.getVariable("A")).toEqual({ name: "A", maskedValue: "xxxxon" });
+		expect(await ci.getVariable("B")).toBeUndefined();
+	});
+
+	it("sets and deletes a variable", async () => {
+		const { ci, calls } = make([{ status: 201, body: {} }, { body: {} }]);
+		await ci.setVariable("A", "on");
+		await ci.deleteVariable("A");
+		expect([calls[0]?.method, calls[0]?.url]).toEqual(["POST", url]);
+		expect([calls[1]?.method, calls[1]?.url]).toEqual(["DELETE", `${url}/A`]);
+	});
+
+	it("describes a set and a delete with no call and no token value", () => {
+		const { ci, calls } = make([]);
+		expect(ci.describeVariableChange("A", "on")).toEqual({
+			method: "POST",
+			url,
+			headers: {
+				accept: "application/json",
+				"content-type": "application/json",
+				"Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>",
+			},
+			body: { name: "A", value: "on" },
+		});
+		expect(ci.describeVariableChange("A")).toEqual({
+			method: "DELETE",
+			url: `${url}/A`,
+			headers: { accept: "application/json", "Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>" },
+			body: undefined,
+		});
+		expect(calls).toHaveLength(0);
+	});
+});

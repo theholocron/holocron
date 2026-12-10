@@ -1,0 +1,61 @@
+---
+title: "update ci"
+description: Turn the CircleCI shadow runs beside GitHub Actions on or off, or read the switch.
+---
+
+```bash
+holocron update ci --shadow on|off [--provider <name>] [--dry-run] [--yes]
+holocron update ci --status [--provider <name>]
+```
+
+A repo with `ci.circleci.mode: "side-by-side"` has a shadow workflow that runs some tasks on CircleCI beside GitHub
+Actions, to see how it performs. It posts no required check, so it never changes what a pull request needs to merge. It
+is also off until this command turns it on: the first step of every shadow job reads the CircleCI project variable
+`HOLOCRON_SHADOW` and ends the job, before the checkout and the install, unless the value is `on`.
+
+| Flag                | What it does                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------- |
+| `--shadow on`       | sets `HOLOCRON_SHADOW` to `on`. Needs `ci.circleci.mode: "side-by-side"` in the config          |
+| `--shadow off`      | deletes the variable. Does nothing when it is already gone                                      |
+| `--status`          | only reads the switch. CircleCI shows a value masked, so it reports whether the variable is set |
+| `--provider <name>` | the `ci` provider, loaded by name. Default: `circleci`                                          |
+| `--dry-run`         | prints the request it would send, sends nothing and reads no token                              |
+| `--yes`             | changes the switch without asking. Without a terminal it is required, unless `--dry-run`        |
+
+Give exactly one of `--shadow` and `--status`. A [cutover](/holocron/commands/cutover-ci/) does not read the switch.
+
+## Preview
+
+```text
+Holocron update ci (dry-run)
+
+Would send:
+  POST https://circleci.com/api/v2/project/circleci/<org-id>/<project-id>/envvar
+  accept: application/json
+  content-type: application/json
+  Circle-Token: <HOLOCRON_CIRCLECI_TOKEN: not shown>
+
+  {
+    "name": "HOLOCRON_SHADOW",
+    "value": "on"
+  }
+
+  · shadow  dry run: would set HOLOCRON_SHADOW to on on circleci; nothing was sent
+
+0 ok, 0 fail, 1 skipped
+```
+
+## From GitHub Actions
+
+The `switch-shadow` workflow has an on/off input and runs the same command with `--yes`, then `--status`. Its job
+declares the `ci-shadow` Environment, so it waits for a reviewer, and reads `HOLOCRON_CIRCLECI_TOKEN` and
+`HOLOCRON_CIRCLECI_PROJECT` from that Environment's secrets. It runs only from the default branch.
+
+## What it needs
+
+- A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token` or the keyring entry `circleci`.
+- The project slug, from Project Settings in CircleCI, as `HOLOCRON_CIRCLECI_PROJECT`. A GitHub App project's is
+  `circleci/<org-id>/<project-id>`. With none set it is `gh/<org>/<repo>`.
+
+Nothing here was run against CircleCI: the tests stub the HTTP calls, and the requests follow
+[CircleCI's API v2 reference](https://circleci.com/docs/api/v2/index.html).

@@ -971,6 +971,14 @@ export interface CiRequestDescription {
 	body: unknown;
 }
 
+/** A variable the provider keeps for a project's runs, as it reports it. */
+export interface CiVariable {
+	/** The variable's name. */
+	name: string;
+	/** What the provider shows of the value, which is masked (CircleCI shows `xxxx` and at most the last characters). */
+	maskedValue: string;
+}
+
 /** What {@link Ci.rerun} narrows a rerun by. */
 export interface CiRerunOptions {
 	/** Rerun from the failed job rather than the whole run. */
@@ -995,8 +1003,8 @@ export interface CiJob {
 
 /**
  * CI history: lists workflow runs and reads one back. A provider may also start a run, run one again and list a run's
- * jobs; those three are optional (a caller checks the method is there), so a provider that only reads, such as the
- * GitHub one, is unchanged.
+ * jobs, and read and change the variables its runs see; those are optional (a caller checks the method is there), so a
+ * provider that only reads, such as the GitHub one, is unchanged.
  */
 export interface Ci extends ProviderIdentity {
 	/** Identifies this provider as the `ci` capability. */
@@ -1022,6 +1030,17 @@ export interface Ci extends ProviderIdentity {
 	 * to read a job's output (CircleCI's API v2 has none); a provider that has one adds a method for it.
 	 */
 	listJobs?(id: string | number): Promise<CiJob[]>;
+	/** Optional: one variable of the project's runs, or `undefined` when it is not set. */
+	getVariable?(name: string): Promise<CiVariable | undefined>;
+	/** Optional: set a variable of the project's runs, replacing any value it had. A write, as {@link Ci.startRun} is. */
+	setVariable?(name: string, value: string): Promise<void>;
+	/** Optional: remove a variable of the project's runs. A write; the caller checks that it is there first. */
+	deleteVariable?(name: string): Promise<void>;
+	/**
+	 * Optional: the request {@link Ci.setVariable} (with a value) or {@link Ci.deleteVariable} (without) would send,
+	 * built without a token and without a call, for `--dry-run`.
+	 */
+	describeVariableChange?(name: string, value?: string): CiRequestDescription;
 }
 
 // ───────────────────────────────────────────────────────────────────────

@@ -18,10 +18,24 @@ export interface CircleciTargetOptions {
 	repo?: string;
 	/** The active org, which the CLI passes to every plugin. */
 	org?: string;
+	/**
+	 * The project slug as Project Settings > Overview shows it, which wins over `vcs`, `owner` and `repo`. A GitHub App
+	 * project's is `circleci/<org-id>/<project-id>`. Default: `HOLOCRON_CIRCLECI_PROJECT` (`CIRCLECI_PROJECT`).
+	 */
+	projectSlug?: string;
 }
 
 /** Works out the project from the plugin options, or `undefined` when they do not name one. */
 export function resolveTarget(options: CircleciTargetOptions): CircleciTarget | undefined {
+	if (options.projectSlug) {
+		const [vcs, owner, repo, ...rest] = options.projectSlug.split("/");
+		if (!vcs || !owner || !repo || rest.length > 0) {
+			throw new Error(
+				`the CircleCI project slug must have three parts, such as circleci/<org-id>/<project-id>, got ${options.projectSlug}`
+			);
+		}
+		return { vcs, owner, repo };
+	}
 	const [first, second] = (options.repo ?? "").split("/");
 	const name = second === undefined ? first : second;
 	const owner = options.owner ?? (second === undefined ? undefined : first) ?? options.org;

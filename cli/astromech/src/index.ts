@@ -52,7 +52,7 @@ export { aggregateChecks } from "./generators/aggregate-checks/index.js";
 export { aggregatePoster } from "./generators/aggregate-poster/index.js";
 export { DEFAULT_ORG, DOT_GITHUB_REPO, HOLOCRON_REPO, localize } from "./generators/ci-ref/index.js";
 export type { CircleciConfigOptions } from "./generators/circleci-config/index.js";
-export { circleciConfig } from "./generators/circleci-config/index.js";
+export { circleciConfig, SHADOW_VARIABLE } from "./generators/circleci-config/index.js";
 export type { CircleciTask } from "./generators/circleci-tasks/index.js";
 export { circleciTasks } from "./generators/circleci-tasks/index.js";
 export type { DocsCoverageMode, WorkspacePackage } from "./generators/codecov/index.js";

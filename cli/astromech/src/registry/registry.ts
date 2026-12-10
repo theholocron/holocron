@@ -319,6 +319,10 @@ export const TASKS: Record<string, TaskDef> = {
 	// `tech-open-status-page-incidents`). It writes to the public status page, so it is only ever dispatched by hand, never
 	// part of `holocron run ci`, and a repo with no status page never lists it.
 	"open-incident": { group: "Platform", scope: "repo", local: null },
+	// `holocron update ci --shadow on|off` from a manual run, behind an Environment's reviewer (#3176, spec
+	// `tech-circleci-ci-provider`): the switch for the CircleCI shadow runs. Only ever dispatched by hand, never part of
+	// `holocron run ci`, and a repo with no `ci.circleci` shadow never lists it.
+	"switch-shadow": { group: "Platform", scope: "repo", local: null },
 
 	// ── Knowledge — published content, not software ───────────────────────
 	// `holocron sync specs`: keeps a forum post in #ideas per ADR and spec in step with the files and opens one pull

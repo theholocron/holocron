@@ -103,7 +103,11 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(after?.requiredChecks).toHaveLength(20);
 		// And (#2674): the `sentinel-production` Environment, with its reviewer, and `sentinel-preview` are new, so the old
 		// inline text has none.
-		expect(after?.environments?.map((entry) => entry.name)).toEqual(["sentinel-production", "sentinel-preview"]);
+		expect(after?.environments?.map((entry) => entry.name)).toEqual([
+			"sentinel-production",
+			"sentinel-preview",
+			"ci-shadow",
+		]);
 		// And (#2733): the saved views of the Issues page are new, so the old inline text has none.
 		expect(Object.keys(after?.views ?? {})).toContain("blocked");
 		// And (#2894): `alpha` is protected beside the default branch; the old text had no such list.
@@ -195,6 +199,12 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 				keys: ["HOLOCRON_VERCEL_TOKEN"],
 			}
 		);
+		// And (#3176): the CircleCI token and project slug of the `ci-shadow` Environment, from the `ci` layer, after those.
+		sync.push({
+			environment: "theholocron/holocron - ci",
+			scope: "env=ci-shadow",
+			keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
+		});
 		expect(afterRest).toEqual(beforeRest);
 		// Guard against a vacuous pass: the moved keys are really there on both sides, and the kept ones too.
 		expect(before).toMatchObject({
