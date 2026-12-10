@@ -288,6 +288,11 @@ eslint and prettier only.
 `lint:commits`, `lint:editorconfig`, `lint:markdown`, `validate:specs` and `validate:docs`. So a merge during an
 Actions outage still needs the ruleset bypass for the seven that nothing posts.
 
+**Seen on the first live run** (PR #3196): dynamic configuration is on for this project, the deciding job has the
+continuation key and reads the project variables, the `cimg/base` curl has no `--fail-with-body`, and
+`CIRCLE_PROJECT_USERNAME` is the CircleCI organization's name (`The Holocron`), not the GitHub owner, so a job reads the
+repository from the checkout's remote. The status step of the first form would have posted nothing in a cutover.
+
 **Unverified** (no live run of these): the backup and primary states, that a `pipeline/run` start with
 `holocron_cutover` continues without a parameter error, what CircleCI posts for a continued workflow, and that the
 `cimg/base` image's `jq` and `curl` are enough (the not-running state shows this one).

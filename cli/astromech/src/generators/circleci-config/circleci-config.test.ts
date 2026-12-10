@@ -71,9 +71,7 @@ describe("circleciConfig", () => {
 	it("posts each task's required context as a commit status, and still exits with the task's code", () => {
 		const yaml = text({ tasks, ci: { circleci: {} } });
 		expect(yaml).toContain('context: "lint:code / Run eslint, actionlint and prettier"');
-		expect(yaml).toContain(
-			"https://api.github.com/repos/$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME/statuses/$CIRCLE_SHA1"
-		);
+		expect(yaml).toContain("https://api.github.com/repos/$repo/statuses/$CIRCLE_SHA1");
 		expect(yaml).toContain("Bearer $HOLOCRON_STATUS_TOKEN");
 		expect(yaml).toContain('exit "$code"');
 	});
@@ -125,9 +123,21 @@ function script(yaml: string, name: string, values: Record<string, string> = {})
 	);
 }
 
-/** Runs a step's script with `jq` and `curl` stubbed to print what they were given. */
+/**
+ * Runs a step's script with `jq`, `curl` and `git` stubbed. `curl` writes what it was given where `-o` says (else to
+ * standard output) and answers `HTTP` as the status; `git` answers `ORIGIN` as the checkout's remote.
+ */
 function shell(body: string, env: Record<string, string> = {}) {
-	const stubs = 'jq() { echo "JQ $*"; }\ncurl() { cat; echo "POSTED $*"; }\n';
+	const stubs = [
+		'jq() { echo "JQ $*"; }',
+		"curl() {",
+		'  out=/dev/stdout; args="$*"',
+		'  while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done',
+		'  if [ "$out" = /dev/stdout ]; then echo "POSTED $args"; else { cat; echo "POSTED $args"; } > "$out"; printf "%s" "${HTTP:-200}"; fi',
+		"}",
+		'git() { echo "$ORIGIN"; }',
+		"",
+	].join("\n");
 	return spawnSync("bash", ["-eo", "pipefail", "-c", stubs + body], {
 		env: { PATH: process.env.PATH, ...env },
 		encoding: "utf8",
@@ -219,6 +229,29 @@ describe("circleciConfig: side-by-side", () => {
 		expect(result.stdout).toContain(`JQ -n --arg state ${state} --rawfile config .circleci/continue.yml`);
 		expect(result.stdout).toContain("parameters: {holocron_state: $state}}");
 		expect(result.stdout).toContain("https://circleci.com/api/v2/pipeline/continue");
+	});
+
+	it("fails, and shows CircleCI's answer, when the pipeline is not continued", () => {
+		const body = script(make().config, "Decide what CircleCI runs", {
+			"pipeline.parameters.holocron_cutover": "true",
+		});
+		const result = shell(body, { CIRCLE_CONTINUATION_KEY: "k", HTTP: "400" });
+		expect(result.status).toBe(1);
+		expect(result.stdout).toContain("POSTED");
+	});
+
+	it.each([
+		"https://github.com/theholocron/holocron.git",
+		"git@github.com:theholocron/holocron.git",
+		"https://github.com/theholocron/holocron",
+	])("posts to the repository of the checkout's remote (%s)", (origin) => {
+		const body = script(make().continuation, "Post the check status", {
+			"pipeline.parameters.holocron_state": "primary",
+			"parameters.context": "typecheck / x",
+		});
+		expect(shell(body, { ORIGIN: origin, CIRCLE_SHA1: "abc" }).stdout).toContain(
+			"https://api.github.com/repos/theholocron/holocron/statuses/abc "
+		);
 	});
 
 	it("fails, and says which setting, without a continuation key", () => {

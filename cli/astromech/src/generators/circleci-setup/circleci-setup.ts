@@ -23,10 +23,14 @@ const DECIDE_COMMAND = [
 	`  echo "The backup run is off. Turn it on with: holocron update ci --backup on"`,
 	`fi`,
 	`echo "CircleCI state: $state"`,
-	`jq -n --arg state "$state" --rawfile config ${CIRCLECI_CONTINUATION_PATH} \\`,
+	// The status is checked by hand: the image's curl has no `--fail-with-body`, and `-f` would hide CircleCI's reason.
+	`status=$(jq -n --arg state "$state" --rawfile config ${CIRCLECI_CONTINUATION_PATH} \\`,
 	`  '{"continuation-key": env.CIRCLE_CONTINUATION_KEY, configuration: $config, parameters: {holocron_state: $state}}' |`,
-	`  curl --fail-with-body -sS --retry 3 -X POST -H "Content-Type: application/json" --data-binary @- \\`,
-	`  https://circleci.com/api/v2/pipeline/continue`,
+	`  curl -sS --retry 3 -o /tmp/holocron-continue -w '%{http_code}' -X POST -H "Content-Type: application/json" \\`,
+	`  --data-binary @- https://circleci.com/api/v2/pipeline/continue)`,
+	`cat /tmp/holocron-continue`,
+	`echo`,
+	`[ "$status" = "200" ]`,
 ];
 
 /**

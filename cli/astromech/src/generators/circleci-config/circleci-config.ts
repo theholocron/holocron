@@ -25,10 +25,12 @@ const REPORT_COMMAND = [
 	`code=$(cat /tmp/holocron-exit 2>/dev/null || echo 1)`,
 	`state=success`,
 	`[ "$code" = "0" ] || state=failure`,
+	// From the checkout, not `CIRCLE_PROJECT_USERNAME`: a GitHub App project has CircleCI's organization name there.
+	`repo=$(git config --get remote.origin.url | sed -E 's#^.*github\\.com[:/]##; s#\\.git$##')`,
 	`curl -fsS -X POST \\`,
 	`  -H "Authorization: Bearer $HOLOCRON_STATUS_TOKEN" \\`,
 	`  -H "Accept: application/vnd.github+json" \\`,
-	`  "https://api.github.com/repos/$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME/statuses/$CIRCLE_SHA1" \\`,
+	`  "https://api.github.com/repos/$repo/statuses/$CIRCLE_SHA1" \\`,
 	`  -d "{\\"state\\":\\"$state\\",\\"context\\":\\"<< parameters.context >>\\",\\"target_url\\":\\"$CIRCLE_BUILD_URL\\",\\"description\\":\\"Run on CircleCI\\"}" \\`,
 	`  || echo "could not post the status for << parameters.context >>"`,
 	`exit "$code"`,

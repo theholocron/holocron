@@ -63,13 +63,14 @@ place. Nothing is written, and no existing repo's generated files change, unless
   job of the project reads a project variable, backup jobs included.
 - **Reporting back.** With `report` (default on; `side-by-side` ignores it: a backup run never posts, a cutover always does) the job runs its commands, keeps the exit code, posts a commit status
   whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
-  code. It needs `HOLOCRON_STATUS_TOKEN` among the CircleCI project's variables. With `ci.aggregate: none` the ruleset matches the
+  code. The repository comes from the checkout's `origin` remote: in a GitHub App project `CIRCLE_PROJECT_USERNAME` is
+  CircleCI's organization name. It needs `HOLOCRON_STATUS_TOKEN` among the CircleCI project's variables. With `ci.aggregate: none` the ruleset matches the
   names itself. With `actions|sentinel`, `ci.circleci.aggregateStatuses: true` (#3159) makes the aggregate count a task's
   commit status as its check, and `ci.pin` must be off (a status cannot satisfy it; the config refuses both). Details:
   [the-ci-aggregate-check](the-ci-aggregate-check.md).
 - **Limits.** It survives an Actions outage, not a git or API one (CircleCI reads the config and clones from GitHub). It
   does not release, and has nothing for Dependabot or CodeQL.
 - **Not verified live** (no CircleCI account was used): that CircleCI accepts a pipeline whose only workflow is gated
-  off, that `CIRCLE_PROJECT_USERNAME` and `CIRCLE_PROJECT_REPONAME` are the org and repo in a GitHub App project, that the
+  off, that the
   `cimg/node:lts` image carries the Node version the repo needs, and that a commit status satisfies a ruleset's
   required check of the same name. `circleci config validate` was not available.
