@@ -228,7 +228,7 @@ export async function matrixPlaces(input: MatrixPlacesInput): Promise<MatrixPlac
 				if (resolvedEnvironment(entry) !== environment) continue;
 				if (entry.scope === CIRCLECI_SCOPE) {
 					// Needed once the vault holds it: a CircleCI token nobody has made yet is not `MISSING`.
-					for (const name of (entry.keys ?? []).filter((key) => present.includes(key))) {
+					for (const name of entry.keys!.filter((key) => present.includes(key))) {
 						needed.push(name);
 						addReason(
 							reasons,

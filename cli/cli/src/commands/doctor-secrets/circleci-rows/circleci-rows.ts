@@ -56,7 +56,8 @@ export async function circleciRows(
 			];
 		}
 		// The values are only asked whether they are blank, then dropped.
-		for (const key of entry.keys ?? []) (held[key]?.trim() ? made : unmade).add(key);
+		// config validation: a circleci entry lists its keys
+		for (const key of entry.keys!) (held[key]?.trim() ? made : unmade).add(key);
 	}
 	for (const key of made) unmade.delete(key);
 	const note = unmade.size > 0 ? `; not in the vault environment yet: ${[...unmade].join(", ")}` : "";
@@ -72,7 +73,10 @@ export async function circleciRows(
 		);
 		if (problems.length > 0) {
 			return [
-				fail(`${problems.length} problem(s): run \`holocron sync secrets --to circleci\`${note}`, problems),
+				fail(
+					`${problems.length} problem(s): run \`holocron sync secrets --env <layer> --to circleci\`${note}`,
+					problems
+				),
 			];
 		}
 		return [
