@@ -29,6 +29,7 @@ import type {
 	WorkspaceDeploy,
 } from "./doctor-secrets.type.js";
 import { environmentSkipRow } from "./environment-skip-row.js";
+import { expiryRows } from "./expiry-rows/index.js";
 import { buildMatrix } from "./matrix-build.js";
 import { explainName } from "./matrix-explain.js";
 import { matrixPlaces } from "./matrix-places.js";
@@ -139,6 +140,8 @@ export async function runDoctorSecrets(input: RunDoctorSecretsInput): Promise<Do
 	// `--verify`: ask each vendor whether the tokens the plugins take are still accepted. The only part that goes online.
 	if (input.verify) {
 		ran = true;
+		// The dates declared for tokens whose provider reports none (#3185).
+		rows.push(...expiryRows(input.loaded.resolved.repo?.secrets?.expires, input.now?.() ?? new Date()));
 		try {
 			const loader = await getLoader();
 			rows.push(

@@ -101,6 +101,9 @@ export default {
 	// only. A key that is blank in the Environment is skipped, so a placeholder never overwrites a working secret.
 	// `doctor secrets` expects every key listed here at its scope.
 	secrets: {
+		// CircleCI reports no expiry, so the day is declared here and `check-tokens` fails from 7 days before it (#3185).
+		// The `dev` and `ci` tokens were made together. Change the date when they are renewed.
+		expires: { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09" },
 		sync: [
 			// Organization secrets name who can read them (`repos`, visibility `selected`; never every repository, #2062).
 			// Read by `holocron` and by the frozen reusables and actions in `.github`, which read them by these names.
@@ -115,9 +118,15 @@ export default {
 					"HOLOCRON_ISSUES_TOKEN",
 					"HOLOCRON_ORG_TOKEN",
 					"HOLOCRON_READ_TOKEN",
-					"HOLOCRON_RELEASE_TOKEN",
 					"HOLOCRON_SYNC_TOKEN",
 				],
+			},
+			// `components` releases with this one too (theholocron/components#147).
+			{
+				layer: "ci",
+				scope: "org=theholocron",
+				repos: ["theholocron/holocron", "theholocron/.github", "theholocron/components"],
+				keys: ["HOLOCRON_RELEASE_TOKEN"],
 			},
 			// Read by repositories made from a template too, which `holocron setup` adds to the readers through
 			// `repo.secrets.grant` (#3093): `keepReaders` keeps them when this sync writes the secrets, and `doctor secrets`
