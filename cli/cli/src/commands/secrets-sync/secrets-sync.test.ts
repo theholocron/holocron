@@ -1524,3 +1524,127 @@ describe("runSecretsSync — keepReaders keeps the repositories setup granted (#
 		expect(report.summary.fail).toBe(2);
 	});
 });
+
+describe("runSecretsSync: CircleCI project variables", () => {
+	const loaded = () =>
+		loadedFrom({ name: "demo", providers: { vault: "1password", secrets: "github", deployment: "vercel" } });
+
+	function setup(options: { circleci?: "missing" | "refuses" } = {}) {
+		const github = vi.fn(async () => {});
+		const circleci = vi.fn(async () => {
+			if (options.circleci === "refuses") throw new Error("CircleCI POST /envvar → 401");
+		});
+		const readEnvironment = vi.fn(async () => ({ STATUS: "status-value", BLANK: "", OTHER: "other-value" }));
+		const config = loaded();
+		const loader = makeLoaderWith(config, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", {
+				vault: { providerName: "1password", readEnvironment },
+			}),
+			"@theholocron/holocron-plugin-github": makePlugin("gh", {
+				secrets: { providerName: "github", setSecret: github },
+			}),
+			"@theholocron/holocron-plugin-vercel": makePlugin("v", {
+				deployment: { providerName: "vercel", setEnvVar: vi.fn() },
+			}),
+			...(options.circleci === "missing"
+				? {}
+				: {
+						"@theholocron/holocron-plugin-circleci": makePlugin("circle", {
+							secrets: { providerName: "circleci", setSecret: circleci },
+						}),
+					}),
+		});
+		const lines: string[] = [];
+		const run = (input: Partial<Parameters<typeof runSecretsSync>[0]> = {}) =>
+			runSecretsSync({
+				loaded: config,
+				context: { repoRoot: "/tmp/test" },
+				environmentId: "env_1",
+				loader,
+				print: (line) => lines.push(stripVTControlCharacters(line)),
+				circleciKeys: ["STATUS", "BLANK", "ABSENT"],
+				...input,
+			});
+		return { run, github, circleci, readEnvironment, lines };
+	}
+
+	it("writes only the listed names, skips blank and missing ones, and leaves the other destinations alone", async () => {
+		const { run, github, circleci, lines } = setup();
+		const report = await run();
+
+		expect(circleci.mock.calls).toEqual([[{ kind: "repo" }, "STATUS", "status-value"]]);
+		expect(github).not.toHaveBeenCalled();
+		expect(report.summary).toEqual({ ok: 1, fail: 0, skip: 2, dryRun: 0 });
+		expect(report.rows.map((r) => [r.destination, r.scope, r.key, r.status])).toEqual([
+			["secrets:circleci", "project", "STATUS", "ok"],
+			["secrets:circleci", "project", "BLANK", "skip"],
+			["secrets:circleci", "project", "ABSENT", "skip"],
+		]);
+		const out = lines.join("\n");
+		expect(out).toContain("secrets (circleci project)");
+		expect(out).not.toContain("deployment");
+		expect(out).not.toContain("status-value");
+	});
+
+	it("writes nothing on a dry run and prints the section", async () => {
+		const { run, circleci, lines } = setup();
+		const report = await run({ context: { repoRoot: "/tmp/test", dryRun: true } });
+
+		expect(circleci).not.toHaveBeenCalled();
+		expect(report.summary).toEqual({ ok: 0, fail: 0, skip: 2, dryRun: 1 });
+		expect(lines.join("\n")).toContain("secrets (circleci project)");
+		expect(lines.join("\n")).not.toContain("status-value");
+	});
+
+	it("also writes the GitHub routes, and --to circleci writes only CircleCI", async () => {
+		const secretRoutes = [{ scope: { kind: "repo" as const }, keys: ["OTHER"] }];
+		const both = setup();
+		await both.run({ secretRoutes });
+		expect(both.github).toHaveBeenCalledTimes(1);
+		expect(both.circleci).toHaveBeenCalledTimes(1);
+
+		const only = setup();
+		const report = await only.run({
+			secretRoutes,
+			variableRoutes: [{ scope: { kind: "repo" }, keys: ["OTHER"] }],
+			to: "circleci",
+		});
+		expect(only.github).not.toHaveBeenCalled();
+		expect(only.circleci).toHaveBeenCalledTimes(1);
+		expect(report.rows.every((r) => r.destination === "secrets:circleci")).toBe(true);
+	});
+
+	it.each([
+		["--project-id", { projectId: "prj" }],
+		["--worker", { workerScript: "comlink" }],
+		["--github-secret", { githubSecretKeys: ["A"] }],
+		["--github-secret-scope", { githubSecretScope: { kind: "repo" as const } }],
+	])("refuses --to circleci with %s before the vault is read", async (_flag, extra) => {
+		const { run, readEnvironment } = setup();
+		await expect(run({ to: "circleci", ...extra })).rejects.toThrow(/writes only CircleCI/);
+		expect(readEnvironment).not.toHaveBeenCalled();
+	});
+
+	it("refuses --to circleci for an environment with no circleci entry", async () => {
+		const { run, readEnvironment } = setup();
+		await expect(run({ to: "circleci", circleciKeys: undefined })).rejects.toThrow(/no `repo.secrets.sync` entry/);
+		expect(readEnvironment).not.toHaveBeenCalled();
+	});
+
+	it.each(["refuses", "missing"] as const)(
+		"turns a CircleCI plugin that %s into failing rows and still writes GitHub",
+		async (circleci) => {
+			const { run, github } = setup({ circleci });
+			const report = await run({
+				secretRoutes: [{ scope: { kind: "repo" }, keys: ["OTHER"] }],
+				circleciKeys: ["STATUS"],
+				variableRoutes: [{ scope: { kind: "repo" }, keys: ["OTHER"] }],
+			});
+
+			expect(github).toHaveBeenCalledTimes(1);
+			expect(report.rows.filter((r) => r.destination === "secrets:circleci")).toMatchObject([{ status: "fail" }]);
+			// the destinations after CircleCI still run
+			expect(report.rows.some((r) => r.destination.startsWith("variables:"))).toBe(true);
+		}
+	);
+});

@@ -105,3 +105,29 @@ describe("validateSecretsSync", () => {
 		});
 	});
 });
+
+describe("validateSecretsSync: the circleci scope", () => {
+	it("accepts an entry that lists its keys", () => {
+		expect(() =>
+			validateSecretsSync({ sync: [{ layer: "ci", scope: "circleci", keys: ["A_TOKEN"] }] })
+		).not.toThrow();
+	});
+
+	it.each([
+		["no keys", undefined],
+		["an empty list", []],
+		["a blank name", [" "]],
+		["something that is not a name", [3]],
+		["text instead of a list", "A_TOKEN"],
+	])("refuses %s, which would send more than was listed", (_label, keys) => {
+		expect(() => validateSecretsSync({ sync: [{ layer: "ci", scope: "circleci", keys: keys as never }] })).toThrow(
+			/scope "circleci" and needs `keys`/
+		);
+	});
+
+	it("refuses readers, which only an organization secret has", () => {
+		expect(() =>
+			validateSecretsSync({ sync: [{ layer: "ci", scope: "circleci", keys: ["A"], repos: ["x"] }] })
+		).toThrow(/only an organization scope/);
+	});
+});

@@ -503,8 +503,8 @@ ci: {
   `lint:code`, runs in the `lint:code` job.
 - With `report`, a job ends by posting a commit status named like the task's required check (for example
   `lint:code / Run eslint, actionlint and prettier`), which is how a required check is met from CircleCI. It reads the
-  secret `HOLOCRON_STATUS_TOKEN` (a token with the Statuses write permission) from the project's CircleCI context,
-  which a person makes once. With `ci.aggregate: "none"` (as this repo has) the ruleset matches those names itself. With
+  secret `HOLOCRON_STATUS_TOKEN` (a token with the Statuses write permission) from the project's CircleCI environment variables,
+  which `holocron sync secrets` writes once a person has made the token. With `ci.aggregate: "none"` (as this repo has) the ruleset matches those names itself. With
   `ci.aggregate: "actions"` or `"sentinel"`, set `aggregateStatuses: true` so the `ci / Required checks` aggregate counts
   a commit status named `<id> / ...` as task `<id>`'s check (the newest status per context wins, `success` passes,
   `failure` and `error` fail, `pending` waits, and a status replaces a check run of that task that never finished).

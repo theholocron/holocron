@@ -1,7 +1,7 @@
 {
   "name": "@theholocron/holocron-plugin-circleci",
   "version": "5.24.1",
-  "description": "Holocron plugin for CircleCI. Implements the ci capability against CircleCI API v2: start a pipeline, read its workflows and jobs, run a workflow again.",
+  "description": "Holocron plugin for CircleCI. Implements the ci and secrets capabilities against CircleCI API v2: start a pipeline, read its workflows and jobs, run a workflow again, write the project's environment variables.",
   "keywords": [
     "circleci",
     "ci",

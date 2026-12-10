@@ -7,6 +7,8 @@
  *
  *  - `secrets` capability (e.g., GH Actions secrets) — repo-scope
  *  - `deployment` capability (e.g., Vercel env vars) — per-target
+ *  - CircleCI project environment variables, for the keys of a `scope: "circleci"` entry of `repo.secrets.sync`
+ *    (#3160), through the CircleCI plugin's `secrets` capability loaded by name; `--to circleci` writes only these
  *  - local `.env` file (optional, planned for v5.1 — currently skipped
  *    with a soft "not yet" note)
  *
@@ -112,10 +114,28 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 
 	const dryRun = input.context.dryRun ?? false;
 
-	// An environment declared only for variables is not a deployment's: it would otherwise print a "projectId" skip.
-	const variablesOnly =
-		(input.variableRoutes?.length ?? 0) > 0 && input.secretRoutes?.length === 0 && !input.projectId;
-	const wantsDeployment = loader.has("deployment") && !variablesOnly && Boolean(input.projectId);
+	const toCircleci = input.circleciKeys ?? [];
+	const circleciOnly = input.to === "circleci";
+	if (circleciOnly) {
+		if (toCircleci.length === 0) {
+			throw new ConfigError(
+				`--to circleci: no \`repo.secrets.sync\` entry with scope "circleci" for environment ${JSON.stringify(input.environmentId)}. Add { environment: ${JSON.stringify(input.environmentId)} (or layer: "<layer>"), scope: "circleci", keys: [...] }`
+			);
+		}
+		if (input.projectId || input.workerScript || input.githubSecretKeys?.length || input.githubSecretScope) {
+			throw new ConfigError(
+				"--to circleci writes only CircleCI: leave out --project-id, --worker, --github-secret and --github-secret-scope"
+			);
+		}
+	}
+	// An environment declared only for variables, or only for CircleCI, is not a deployment's: it would otherwise
+	// print a "projectId" skip.
+	const noDeployment =
+		circleciOnly ||
+		(!input.projectId &&
+			(((input.variableRoutes?.length ?? 0) > 0 && input.secretRoutes?.length === 0) ||
+				(toCircleci.length > 0 && !input.secretRoutes?.length && !input.githubSecretKeys?.length)));
+	const wantsDeployment = loader.has("deployment") && !noDeployment && Boolean(input.projectId);
 	if ((wantsDeployment || input.workerScript) && !input.deployFilter) {
 		// Fail closed, before anything is read: a deployment never gets every key (#2061).
 		throw new ConfigError(
@@ -130,7 +150,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 			`--github-secret-scope names a scope but no keys: pass the keys to write with --github-secret <KEY>, or declare environment ${JSON.stringify(input.environmentId)} in \`repo.secrets.sync\``
 		);
 	}
-	if (!namesSecretsDestination && !input.projectId && !input.workerScript) {
+	if (!namesSecretsDestination && !input.projectId && !input.workerScript && toCircleci.length === 0) {
 		throw new ConfigError(
 			noSecretsEntryMessage(input.environmentId, input.loaded.resolved.repo?.secrets?.sync ?? [])
 		);
@@ -189,7 +209,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 	const rows: SyncRow[] = [];
 
 	// ── Push to `secrets` (CI/Actions secrets) ─────────────────────────
-	if (loader.has("secrets")) {
+	if (!circleciOnly && loader.has("secrets")) {
 		const secrets = loader.get("secrets");
 		// With neither an entry nor a flag naming `secrets` (a deployment or Worker sync), nothing goes to it (#2104).
 		const routes =
@@ -233,10 +253,41 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 		}
 	}
 
+	// ── Push to CircleCI project environment variables ─────────────────
+	if (toCircleci.length > 0) {
+		print(style.step("secrets (circleci project)"));
+		const destination = "secrets:circleci";
+		let circleci: Secrets | undefined;
+		try {
+			// By name: `secrets` takes one provider, and GitHub is it. This leaves the registry alone.
+			circleci = (await loader.loadNamedCapability("circleci", {}, "secrets")) as Secrets;
+		} catch (err) {
+			// A failing row, so the other destinations still run.
+			const row: SyncRow = {
+				destination,
+				scope: "project",
+				key: "(all)",
+				status: "fail",
+				message: `the circleci plugin could not be loaded: ${describeError(err)}`,
+			};
+			rows.push(row);
+			print(formatRow(row));
+		}
+		if (circleci) {
+			for (const key of toCircleci) {
+				const row = await pushRow(destination, "project", key, envVars, dryRun, async (value) => {
+					await circleci.setSecret({ kind: "repo" }, key, value);
+				});
+				rows.push(row);
+				print(formatRow(row));
+			}
+		}
+	}
+
 	// ── Push to Actions variables (through `source`) ───────────────────
 	// Variables are readable in GitHub afterwards, which is why they come from an environment of their own. Values go
 	// through the same `pushRow()` as secrets: a blank is skipped, a dry run writes nothing, nothing is printed.
-	const variableRoutes = input.variableRoutes ?? [];
+	const variableRoutes = circleciOnly ? [] : (input.variableRoutes ?? []);
 	if (variableRoutes.length > 0) {
 		const source = loader.has("source") ? loader.get("source") : undefined;
 		for (const route of variableRoutes) {
@@ -285,7 +336,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 	}
 
 	// ── Push to `deployment` (Vercel env vars) ─────────────────────────
-	if (loader.has("deployment") && !variablesOnly) {
+	if (loader.has("deployment") && !noDeployment) {
 		const deploy = loader.get("deployment");
 		if (!input.projectId) {
 			print(style.step("deployment"));

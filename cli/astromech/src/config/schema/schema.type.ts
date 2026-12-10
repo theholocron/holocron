@@ -167,8 +167,8 @@ export interface CircleciConfig {
 	resourceClass?: string;
 	/**
 	 * Post each task's required check context as a commit status when the job ends, so the ruleset's required checks are
-	 * met by the CircleCI run. Needs the variable `HOLOCRON_STATUS_TOKEN` (statuses write) in the project's CircleCI
-	 * context. Default `true`. In `side-by-side` it is about shadow runs only: a cutover run (`holocron_cutover`) always
+	 * met by the CircleCI run. Needs the variable `HOLOCRON_STATUS_TOKEN` (statuses write) among the project's CircleCI
+	 * environment variables (`holocron sync secrets`, scope `circleci`). Default `true`. In `side-by-side` it is about shadow runs only: a cutover run (`holocron_cutover`) always
 	 * posts them.
 	 */
 	report?: boolean;

@@ -4,15 +4,17 @@
  * Implements the `ci` capability against CircleCI's API v2 (spec `tech-circleci-ci-provider`, #3158): it starts a
  * pipeline (the call `holocron cutover ci --to circleci` makes), lists and reads workflows, runs one again, lists its jobs,
  * and reads and changes the project's environment variables (the shadow switch of `holocron update ci`).
- * It is loaded by name, so a repo keeps GitHub as its `ci` provider and still reaches CircleCI. See the README.
+ * It also implements `secrets` over the project's environment variables (`holocron sync secrets`, #3160). It is loaded
+ * by name, so a repo keeps GitHub as its `ci` and `secrets` provider and still reaches CircleCI. See the README.
  */
 
-import type { Ci } from "@theholocron/cli";
+import type { Ci, Secrets } from "@theholocron/cli";
 import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { CircleciCi } from "./capabilities/ci.js";
+import { CircleciSecrets } from "./capabilities/secrets.js";
 import { readInfoSlug } from "./info-slug.js";
 import { type CircleciClient, createCircleciClient } from "./rest.js";
 import { type CircleciTargetOptions, resolveTarget } from "./target.js";
@@ -55,20 +57,31 @@ export function createContext(options: CircleciPluginOptions = {}): PluginContex
 	};
 }
 
+const value = (options: CircleciPluginOptions, name: string) => resolveValue([name], options.env, { prefix: PREFIX });
+
+/** The project: the option, `.circleci/info.yml`, `HOLOCRON_CIRCLECI_PROJECT`, then the repository's name. */
+function pluginTarget(options: CircleciPluginOptions) {
+	const projectSlug = options.projectSlug ?? readInfoSlug(options.repoRoot) ?? value(options, "CIRCLECI_PROJECT");
+	return resolveTarget({ ...options, ...(projectSlug ? { projectSlug } : {}) });
+}
+
+/** Builds the `secrets` capability from a plugin context. */
+export function secrets(ctx: PluginContext): Secrets {
+	return new CircleciSecrets(ctx.client, pluginTarget(ctx.options));
+}
+
 /** Builds the `ci` capability from a plugin context. */
 export function ci(ctx: PluginContext): Ci {
 	const { options } = ctx;
-	const value = (name: string) => resolveValue([name], options.env, { prefix: PREFIX });
-	const projectSlug = options.projectSlug ?? readInfoSlug(options.repoRoot) ?? value("CIRCLECI_PROJECT");
 	return new CircleciCi(
 		ctx.client,
-		resolveTarget({ ...options, ...(projectSlug ? { projectSlug } : {}) }),
+		pluginTarget(options),
 		options.baseUrl,
-		options.pipelineDefinition ?? value("CIRCLECI_PIPELINE_DEFINITION")
+		options.pipelineDefinition ?? value(options, "CIRCLECI_PIPELINE_DEFINITION")
 	);
 }
 
-/** Creates the CircleCI plugin: its `connection` probe, `whoami` and the `ci` capability. */
+/** Creates the CircleCI plugin: its `connection` probe, `whoami` and the `ci` and `secrets` capabilities. */
 export function createPlugin(options: CircleciPluginOptions = {}) {
 	const ctx = createContext(options);
 	const verify = (token: string) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch });
@@ -87,6 +100,7 @@ export function createPlugin(options: CircleciPluginOptions = {}) {
 		whoami: whoamiAction({ provider: "circleci", token: () => resolveToken(options), verify, tokens }),
 		capabilities: {
 			ci: () => ci(ctx),
+			secrets: () => secrets(ctx),
 		},
 	};
 }
@@ -99,6 +113,7 @@ export const AUTH_HINT =
 
 export * from "./auth.js";
 export { CircleciCi, workflowStatus } from "./capabilities/ci.js";
+export { CircleciSecrets } from "./capabilities/secrets.js";
 export { type CircleciClient, type CircleciClientOptions, createCircleciClient } from "./rest.js";
-export { type CircleciTarget, type CircleciTargetOptions, projectSlug, resolveTarget } from "./target.js";
+export { type CircleciTarget, type CircleciTargetOptions, projectSlug, requireSlug, resolveTarget } from "./target.js";
 export { verifyToken } from "./verify-token.js";

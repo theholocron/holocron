@@ -289,7 +289,11 @@ export interface RepoSecretsSync {
 	 * environment holds, which the doctor then asks the `vault` provider to list.
 	 */
 	keys?: string[];
-	/** Where the secrets land, as `--github-secret-scope` words it: `"repo"` (the default), `"env=<name>"` or `"org=<name>"`. */
+	/**
+	 * Where the secrets land, as `--github-secret-scope` words it: `"repo"` (the default), `"env=<name>"` or
+	 * `"org=<name>"`. `"circleci"` makes them CircleCI project environment variables instead (#3160): `keys` is then
+	 * required, and every job of the CircleCI project reads them.
+	 */
 	scope?: string;
 	/**
 	 * Organization scope only: who can read the secrets. Only `"selected"` is accepted for a secret (`"all"` and
