@@ -1,3 +1,13 @@
+## [5.22.0](https://github.com/theholocron/holocron/compare/v5.21.0...v5.22.0) (2026-12-10)
+
+### Features
+
+* **ci:** ✨ 👷 run CircleCI in shadow beside Actions, with an on/off switch ([#3180](https://github.com/theholocron/holocron/issues/3180)) ([9a6cad3](https://github.com/theholocron/holocron/commit/9a6cad3733a710dc238b23181490bc77d6a06c60)), references [#3176](https://github.com/theholocron/holocron/issues/3176)
+
+### Bug Fixes
+
+* **council:** 🐛 type-check trashNote on Obsidian 1.16 ([#3182](https://github.com/theholocron/holocron/issues/3182)) ([2407016](https://github.com/theholocron/holocron/commit/240701691c85efbf5ffa769cdd2583d9b1e182a7))
+
 ## [5.21.0](https://github.com/theholocron/holocron/compare/v5.20.0...v5.21.0) (2026-12-10)
 
 ### Features
