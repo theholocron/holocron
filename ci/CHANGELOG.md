@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/theholocron/holocron/compare/ci-v1.2.1...ci-v1.3.0) (2026-12-10)
+
+### Features
+
+* **ci:** count a task's commit status in the ci aggregate for a CircleCI cutover ([#3174](https://github.com/theholocron/holocron/issues/3174)) ([114f195](https://github.com/theholocron/holocron/commit/114f195778d51bc0b912cc81cec357ae07fbf555))
+
 ## [1.2.1](https://github.com/theholocron/holocron/compare/ci-v1.2.0...ci-v1.2.1) (2026-12-09)
 
 ### Chores
