@@ -54,6 +54,7 @@ on: # yamllint disable-line rule:truthy
       - deploy-components
       - preview
       - deploy-sentinel
+      - switch-shadow
       - sync-specs
       - reconcile-projects
       - reconcile-ci

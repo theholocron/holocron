@@ -22,9 +22,9 @@ reasoning from those sources, and one marked **(unverified)** needs a live test 
   webhook outage if the pipeline is started through CircleCI's API). It does **not** survive a git or API outage:
   CircleCI reads the config file and clones the code from GitHub **(inferred)**. A release cannot run in a real GitHub
   outage, because it pushes tags and a changelog commit to GitHub.
-- **Side by side: defer.** The same generator can run a chosen subset (`ci.circleci.tasks`), but with Actions free for
-  this public repo (net cost $0 in every month of 2026) there is no money reason, and two systems posting the same
-  required context is a real risk (see "Side by side"). Revisit when Actions minutes start costing money.
+- **Side by side: in shadow, behind a switch** (#3176, the maintainer's decision, replacing this spike's "defer"). A
+  chosen subset runs beside Actions to see how CircleCI performs. It never gates: it posts no required context, and it
+  does nothing until a person turns it on. See "Shadow runs".
 - **Full replacement: do not build now.** Dependabot, CodeQL, Sentinel's webhook-driven checks, the `ci` aggregate poller
   and the release job (tag, GitHub Release, OIDC) are GitHub features. Replacing Actions means keeping GitHub
   anyway. The generator makes a replacement possible for the tasks that are `holocron run` commands, which is the
@@ -130,8 +130,8 @@ the contexts. Mechanism, so the fallback costs nothing while idle:
   `{"branch": "<branch>", "parameters": {"holocron_cutover": true}}`, from a person's shell, a script or a scheduled job
   somewhere that is not Actions. A command that does it (with `--dry-run`) is follow-up work; the generated config also
   works from the CircleCI web app's "Trigger pipeline" button, which lets the parameter be set by hand.
-- `side-by-side` mode gates nothing: the named tasks run on every push. `primary` mode (full replacement) likewise,
-  for every runnable task.
+- `side-by-side` mode keeps the cutover and adds the shadow (see "Shadow runs"). `primary` mode (full replacement)
+  gates nothing: every runnable task runs on every push.
 - Sentinel and the ruleset keep gating. Sentinel posts its own checks from webhooks and is unaffected by an Actions
   outage; its checks (`validate:dco` and the others it runs) are not duplicated by the fallback.
 
@@ -227,11 +227,57 @@ provider, no token.
 
 - Which tasks could move without changing required checks: any task with a `holocron run` runner and a context in
   `WORKFLOW_CHECK_CONTEXTS`, as long as it posts the same context and Actions stops posting it. In practice
-  `test:unit`, `build` and `typecheck`, the long ones.
-- Split: per task, by cost or length; `ci.circleci.tasks` names the subset. The Actions caller of a moved task is
-  removed with `ci: false` on the entry, which also takes it out of `holocron run ci`, a trade-off the owner must make.
-- Trouble to expect: duplicate contexts, a rerun that exists in one system only, and the aggregate not reading
-  statuses. No money reason today. **Defer.**
+  `test:unit`, `build` and `typecheck`, the long ones. Moving a task is not done and not planned.
+- Trouble to expect when a task moves: duplicate contexts, a rerun that exists in one system only, and the aggregate not
+  reading statuses. The shadow avoids all three by posting nothing.
+
+## Shadow runs (#3176)
+
+One file serves the shadow and the cutover. `mode: "side-by-side"` writes two workflows over the same jobs:
+
+| Workflow          | Runs when                              | Tasks                                    | Switch     | Statuses                       |
+| ----------------- | -------------------------------------- | ---------------------------------------- | ---------- | ------------------------------ |
+| `holocron-shadow` | `holocron_cutover` is `false` (a push) | `shadowTasks`, by default all of `tasks` | read first | only with `report` on          |
+| `holocron`        | `holocron_cutover` is `true`           | `tasks`                                  | ignored    | always, whatever `report` says |
+
+The alternative, one ungated workflow with `report: false`, was rejected: a cutover pipeline would have run the jobs
+and posted nothing, so the fallback would have been lost without a word.
+
+**The switch** is the CircleCI project environment variable `HOLOCRON_SHADOW`. The first step of every job, before the
+checkout, goes on when the pipeline is a cutover or the variable is `on`, and otherwise runs
+`circleci-agent step halt`, which ends the job without failing it
+(<https://circleci.com/docs/reference/configuration-reference/>, "Ending a job from within a step"). Off is the default.
+`holocron update ci --shadow on` sets it, `--shadow off` deletes it (so presence is the state: CircleCI shows a value
+only masked) and `--status` reads it. A manually run workflow, `switch-shadow`, calls the same command behind the
+`ci-shadow` Environment's reviewer.
+
+Endpoints, from the API v2 reference (<https://circleci.com/docs/api/v2/index.html>), which documents the slug
+`circleci/<org-id>/<project-id>` for a GitHub App project on each:
+`GET /project/{slug}/envvar` (`listEnvVars`), `POST /project/{slug}/envvar` (`createEnvVar`) and
+`DELETE /project/{slug}/envvar/{name}` (`deleteEnvVar`).
+
+**GitHub App projects.** This repo's CircleCI project is one (a `circleci/...` slug). `POST /project/{slug}/pipeline`,
+which the cutover used until now, is documented as not supporting it, so for a `circleci/` slug `startRun` now uses
+`POST /project/circleci/{org}/{project}/pipeline/run` (`triggerPipelineRun`) with a pipeline definition, read from
+`GET /project/{slug}` and `GET /projects/{id}/pipeline-definitions` unless `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` names
+it. The slug is `HOLOCRON_CIRCLECI_PROJECT`; with none it is `gh/<org>/<repo>`.
+
+**This repo.** `.holocron/circleci.ts`: shadow `typecheck`, `build`, `test:unit`; cutover those plus `lint:code`
+(with `format`), `validate:deps`, `validate:generated` and `lint:unused`. `lint:data` and `scan:secrets` are left out:
+`cimg/node` has no yamllint or gitleaks, and `holocron run` passes when a linter is missing, so the job would post a
+green check having checked nothing. `actionlint` is missing for the same reason, so a cutover's `lint:code` checks
+eslint and prettier only.
+
+**What a cutover does not post here**, of the required checks in `.holocron/repo.ts`: `lint:data`, `scan:secrets`,
+`measure:bundle`, `validate:hold` and the three `codecov/*` statuses. Sentinel keeps posting `validate:dco`,
+`lint:commits`, `lint:editorconfig`, `lint:markdown`, `validate:specs` and `validate:docs`. So a merge during an
+Actions outage still needs the ruleset bypass for the seven that nothing posts.
+
+**Unverified** (no live run): that the variable endpoints work with this project and token, what a halted job costs in
+credits, what CircleCI posts on the commit (its documentation says a `ci/circleci: <job>` status per job, and a check
+per workflow when the CircleCI Checks app is installed, none of them a required name, and a halted job reports success),
+that `CIRCLE_PROJECT_USERNAME` and `CIRCLE_PROJECT_REPONAME` are set in a GitHub App project, and that the test suite
+fits a `medium` container (2 vCPU, 4 GB; GitHub's runner is larger).
 
 ## Done when (from #3133)
 
@@ -286,3 +332,9 @@ All read on 2026-12-09.
   Linux minute).
 - GitHub availability reports 2026: <https://github.blog/news-insights/company-news/> (monthly reports).
 - This org's usage: `gh api orgs/theholocron/settings/billing/usage`, 2026-12-09.
+
+## Fourth slice built (#3176)
+
+`ci.circleci.shadowTasks`, the two workflows and the switch step in the generator; `holocron update ci`; the optional
+`getVariable`, `setVariable`, `deleteVariable` and `describeVariableChange` of the `ci` capability; the `projects` group
+of the client and `pipelines.run`; the `switch-shadow` task. The token is now declared for the `dev` and `ci` layers.

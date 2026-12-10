@@ -12,17 +12,21 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <CapabilitiesTable rows={[{ capability: "ci", token: "HOLOCRON_CIRCLECI_TOKEN" }]} />
 
-The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocron/commands/cutover-ci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It is part of the CircleCI fallback (`ci.circleci`, spec `tech-circleci-ci-provider`).
+The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocron/commands/cutover-ci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It also provides the switch of [`holocron update ci`](/holocron/commands/update-ci/). It is part of the CircleCI support (`ci.circleci`, spec `tech-circleci-ci-provider`).
 
 ## What it does
 
-| `ci` method       | CircleCI call                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------- |
-| `startRun(input)` | `POST /project/gh/{org}/{repo}/pipeline` with `branch` or `tag` and `parameters`                    |
-| `listRuns()`      | `GET /project/{slug}/pipeline`, then `GET /pipeline/{id}/workflow` for each of the newest pipelines |
-| `getRun(id)`      | `GET /workflow/{id}`, then `GET /project/{slug}/pipeline/{number}` for the branch and the commit    |
-| `rerun(id)`       | `POST /workflow/{id}/rerun`, with `from_failed` for `fromFailed`                                    |
-| `listJobs(id)`    | `GET /workflow/{id}/job`                                                                            |
+| `ci` method                | CircleCI call                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `startRun(input)`          | `POST /project/gh/{org}/{repo}/pipeline` with `branch` or `tag` and `parameters`                     |
+| `startRun(input)`          | a `circleci/` slug: `POST /project/circleci/{org}/{project}/pipeline/run` with a pipeline definition |
+| `listRuns()`               | `GET /project/{slug}/pipeline`, then `GET /pipeline/{id}/workflow` for each of the newest pipelines  |
+| `getRun(id)`               | `GET /workflow/{id}`, then `GET /project/{slug}/pipeline/{number}` for the branch and the commit     |
+| `rerun(id)`                | `POST /workflow/{id}/rerun`, with `from_failed` for `fromFailed`                                     |
+| `listJobs(id)`             | `GET /workflow/{id}/job`                                                                             |
+| `getVariable(name)`        | `GET /project/{slug}/envvar` (values masked)                                                         |
+| `setVariable(name, value)` | `POST /project/{slug}/envvar`                                                                        |
+| `deleteVariable(name)`     | `DELETE /project/{slug}/envvar/{name}`                                                               |
 
 A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are optional methods of the `ci` capability: the GitHub plugin does not have them and is unchanged. There is no way to read a job's output, because CircleCI's API v2 documents no endpoint for one.
 
@@ -34,13 +38,15 @@ A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are
 ci: { circleci: {} },
 ```
 
-The project is `gh/<owner>/<repo>`, from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
+The project is `HOLOCRON_CIRCLECI_PROJECT` (the slug from Project Settings) when set, else `gh/<owner>/<repo>` from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
 
-| Option  | Default                         | Description                            |
-| ------- | ------------------------------- | -------------------------------------- |
-| `vcs`   | `gh`                            | The prefix of CircleCI's project slug. |
-| `owner` | the active repo's owner, or org | The user or organization.              |
-| `repo`  | the active repo                 | The repository name, or `owner/name`.  |
+| Option               | Default                                 | Description                                      |
+| -------------------- | --------------------------------------- | ------------------------------------------------ |
+| `vcs`                | `gh`                                    | The prefix of CircleCI's project slug.           |
+| `owner`              | the active repo's owner, or org         | The user or organization.                        |
+| `repo`               | the active repo                         | The repository name, or `owner/name`.            |
+| `projectSlug`        | `HOLOCRON_CIRCLECI_PROJECT`             | The whole slug, which wins over the three above. |
+| `pipelineDefinition` | `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` | The definition `pipeline/run` starts.            |
 
 ## Authentication
 
@@ -52,4 +58,4 @@ The project is `gh/<owner>/<repo>`, from the config's `repo.name` and the active
 → keyring "circleci" (unnamespaced fallback)
 ```
 
-A CircleCI personal API token (create one under your user settings, Personal API Tokens). It is declared for the `dev` layer and is optional: only the person who cuts a repo over needs it, so `doctor tokens` does not call a missing one a failure. CircleCI reports no scope or expiry for a personal token, so `holocron provider circleci whoami` proves only that `GET /me` answers and names the login.
+A CircleCI personal API token (create one under your user settings, Personal API Tokens). It is declared for the `dev` and `ci` layers and is optional: only a repo that uses CircleCI needs it, so `doctor tokens` does not call a missing one a failure. CircleCI reports no scope or expiry for a personal token, so `holocron provider circleci whoami` proves only that `GET /me` answers and names the login.

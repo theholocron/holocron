@@ -2,12 +2,14 @@
  * `@theholocron/holocron-plugin-circleci`: entrypoint.
  *
  * Implements the `ci` capability against CircleCI's API v2 (spec `tech-circleci-ci-provider`, #3158): it starts a
- * pipeline (the call `holocron cutover ci --to circleci` makes), lists and reads workflows, runs one again and lists its jobs.
+ * pipeline (the call `holocron cutover ci --to circleci` makes), lists and reads workflows, runs one again, lists its jobs,
+ * and reads and changes the project's environment variables (the shadow switch of `holocron update ci`).
  * It is loaded by name, so a repo keeps GitHub as its `ci` provider and still reaches CircleCI. See the README.
  */
 
 import type { Ci } from "@theholocron/cli";
-import { connectionProbe, whoamiAction } from "@theholocron/cli";
+import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
+import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { CircleciCi } from "./capabilities/ci.js";
@@ -21,6 +23,11 @@ export interface CircleciPluginOptions extends ResolveTokenInput, CircleciTarget
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
 	fetch?: typeof fetch;
+	/**
+	 * The pipeline definition a GitHub App project's run uses. Default: `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION`, then the
+	 * project's own definition when it has one.
+	 */
+	pipelineDefinition?: string;
 }
 
 /** What the plugin's capability and probes share: the options and a lazily built client. */
@@ -47,7 +54,15 @@ export function createContext(options: CircleciPluginOptions = {}): PluginContex
 
 /** Builds the `ci` capability from a plugin context. */
 export function ci(ctx: PluginContext): Ci {
-	return new CircleciCi(ctx.client, resolveTarget(ctx.options), ctx.options.baseUrl);
+	const { options } = ctx;
+	const value = (name: string) => resolveValue([name], options.env, { prefix: PREFIX });
+	const projectSlug = options.projectSlug ?? value("CIRCLECI_PROJECT");
+	return new CircleciCi(
+		ctx.client,
+		resolveTarget({ ...options, ...(projectSlug ? { projectSlug } : {}) }),
+		options.baseUrl,
+		options.pipelineDefinition ?? value("CIRCLECI_PIPELINE_DEFINITION")
+	);
 }
 
 /** Creates the CircleCI plugin: its `connection` probe, `whoami` and the `ci` capability. */

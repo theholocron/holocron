@@ -8,9 +8,16 @@ import type {
 	CiRunStatus,
 	CiStartedRun,
 	CiStartInput,
+	CiVariable,
 } from "@theholocron/cli";
 
-import type { CircleciClient, CircleciWorkflow, TriggerPipelineInput } from "../rest.js";
+import type {
+	CircleciClient,
+	CircleciPipelineDefinition,
+	CircleciWorkflow,
+	RunPipelineInput,
+	TriggerPipelineInput,
+} from "../rest.js";
 import { type CircleciTarget, projectSlug } from "../target.js";
 
 /** The pipelines `listRuns` reads workflows for; each costs one more call. */
@@ -26,6 +33,43 @@ function startBody(input: CiStartInput): TriggerPipelineInput {
 		...(input.tag !== undefined ? { tag: input.tag } : {}),
 		...(input.parameters !== undefined ? { parameters: input.parameters } : {}),
 	};
+}
+
+/** The slug prefix of a GitHub App (or GitLab) project, which only the `pipeline/run` endpoint can start. */
+const APP_VCS = "circleci";
+
+/** The config file `holocron sync` writes, which picks the pipeline definition when a project has several. */
+const CONFIG_PATH = ".circleci/config.yml";
+
+/** What a dry run shows for a pipeline definition id that is only read when the request is sent. */
+const DEFINITION_PLACEHOLDER = "<read from the project when sent>";
+
+/** The body `pipeline/run` takes: the config is read from, and the code checked out at, the same branch or tag. */
+function runBody(input: CiStartInput, definition: string): RunPipelineInput {
+	const at = {
+		...(input.branch !== undefined ? { branch: input.branch } : {}),
+		...(input.tag !== undefined ? { tag: input.tag } : {}),
+	};
+	return {
+		definition_id: definition,
+		config: at,
+		checkout: at,
+		...(input.parameters !== undefined ? { parameters: input.parameters } : {}),
+	};
+}
+
+/** The one definition to run: the only one, or the only one that reads {@link CONFIG_PATH}. */
+function pickDefinition(definitions: CircleciPipelineDefinition[]): string {
+	const matching =
+		definitions.length > 1
+			? definitions.filter((definition) => definition.config_source?.file_path === CONFIG_PATH)
+			: definitions;
+	const [only, ...more] = matching;
+	if (only && more.length === 0) return only.id;
+	const found = definitions.map((definition) => `${definition.name ?? "unnamed"} (${definition.id})`).join(", ");
+	throw new Error(
+		`cannot tell which pipeline definition to run (found: ${found || "none"}); set HOLOCRON_CIRCLECI_PIPELINE_DEFINITION to its id`
+	);
 }
 
 /**
@@ -69,7 +113,8 @@ export class CircleciCi implements Ci {
 	constructor(
 		private readonly client: () => CircleciClient,
 		private readonly target: CircleciTarget | undefined,
-		private readonly baseUrl: string = DEFAULT_BASE_URL
+		private readonly baseUrl: string = DEFAULT_BASE_URL,
+		private readonly definition?: string
 	) {}
 
 	/** The project's slug, or an error that says what to set when the plugin was given no repository. */
@@ -82,10 +127,30 @@ export class CircleciCi implements Ci {
 		return projectSlug(this.target);
 	}
 
-	/** Starts a pipeline for a branch or tag with the given parameters; answers the pipeline, not a workflow. */
+	/**
+	 * Starts a pipeline for a branch or tag with the given parameters; answers the pipeline, not a workflow. A GitHub App
+	 * project (`circleci/...`) is started through `pipeline/run`, with its pipeline definition; any other through
+	 * `POST /project/{slug}/pipeline`.
+	 */
 	async startRun(input: CiStartInput): Promise<CiStartedRun> {
-		const made = await this.client().pipelines.trigger(this.slug(), startBody(input));
-		return { id: made.id, number: made.number, state: made.state };
+		const client = this.client();
+		const slug = this.slug();
+		if (this.target?.vcs !== APP_VCS) {
+			const made = await client.pipelines.trigger(slug, startBody(input));
+			return { id: made.id, number: made.number, state: made.state };
+		}
+		const definition =
+			this.definition ??
+			pickDefinition(await client.projects.pipelineDefinitions((await client.projects.get(slug)).id));
+		const made = await client.pipelines.run(slug, runBody(input, definition));
+		if (made.id === undefined) {
+			throw new Error(`CircleCI started no pipeline: ${made.message ?? "it gave no reason"}`);
+		}
+		return {
+			id: made.id,
+			...(made.number !== undefined ? { number: made.number } : {}),
+			...(made.state !== undefined ? { state: made.state } : {}),
+		};
 	}
 
 	/**
@@ -93,15 +158,47 @@ export class CircleciCi implements Ci {
 	 * headers with the `Circle-Token` value left out, and the body.
 	 */
 	describeStartRun(input: CiStartInput): CiRequestDescription {
+		const app = this.target?.vcs === APP_VCS;
+		return this.describe(
+			"POST",
+			app ? `/project/${this.slug()}/pipeline/run` : `/project/${this.slug()}/pipeline`,
+			app ? runBody(input, this.definition ?? DEFINITION_PLACEHOLDER) : startBody(input)
+		);
+	}
+
+	/** One project environment variable, its value masked, or `undefined` when the project does not have it. */
+	async getVariable(name: string): Promise<CiVariable | undefined> {
+		const found = (await this.client().projects.envVars(this.slug())).find((variable) => variable.name === name);
+		return found === undefined ? undefined : { name: found.name, maskedValue: found.value };
+	}
+
+	/** Creates or replaces a project environment variable, which every job of the project then sees. */
+	async setVariable(name: string, value: string): Promise<void> {
+		await this.client().projects.createEnvVar(this.slug(), name, value);
+	}
+
+	/** Removes a project environment variable. */
+	async deleteVariable(name: string): Promise<void> {
+		await this.client().projects.deleteEnvVar(this.slug(), name);
+	}
+
+	/** The request {@link CircleciCi.setVariable} or {@link CircleciCi.deleteVariable} sends, with no token and no call. */
+	describeVariableChange(name: string, value?: string): CiRequestDescription {
+		return value === undefined
+			? this.describe("DELETE", `/project/${this.slug()}/envvar/${name}`)
+			: this.describe("POST", `/project/${this.slug()}/envvar`, { name, value });
+	}
+
+	private describe(method: string, path: string, body?: unknown): CiRequestDescription {
 		return {
-			method: "POST",
-			url: `${this.baseUrl}/project/${this.slug()}/pipeline`,
+			method,
+			url: `${this.baseUrl}${path}`,
 			headers: {
 				accept: "application/json",
-				"content-type": "application/json",
+				...(body === undefined ? {} : { "content-type": "application/json" }),
 				"Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>",
 			},
-			body: startBody(input),
+			body,
 		};
 	}
 

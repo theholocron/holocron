@@ -1,0 +1,79 @@
+# AUTO-GENERATED — do not edit directly.
+# Source:  theholocron/holocron · ci/workflows/switch-shadow.yml
+# Tool:    holocron sync
+# Changes: edit source in theholocron/holocron
+# Source package: .
+
+name: Switch CircleCI shadow runs
+
+# Turns the CircleCI shadow runs on or off from a manual run (#3176, spec `tech-circleci-ci-provider`): it runs
+# `holocron update ci --shadow <on|off> --yes`, then `--status` to show what the switch reads. The switch is the CircleCI
+# project variable `HOLOCRON_SHADOW`; a cutover run does not read it.
+#
+# The job waits for an approval: it declares the `ci-shadow` Environment, whose required reviewers decide and whose
+# secrets hold the CircleCI token. A personal CircleCI token acts as its user, so no other job reads that copy. It runs
+# only from the default branch itself (the full ref, so a tag named like the branch does not count), because a dispatch
+# from another ref could carry a changed copy of this file that prints the token. The input goes in through `env`, never
+# into the script text. Without the token or the project slug the job fails and says which is missing.
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      shadow:
+        description: Turn the shadow runs on or off.
+        type: string
+        required: true
+    secrets:
+      HOLOCRON_CIRCLECI_TOKEN:
+        description: A CircleCI personal API token that may change the project's variables.
+        required: false
+      HOLOCRON_CIRCLECI_PROJECT:
+        description: The project slug from CircleCI's Project Settings (a GitHub App one is circleci/<org-id>/<project-id>).
+        required: false
+
+jobs:
+  switch-shadow:
+    name: Switch the CircleCI shadow runs
+    if: github.repository == format('{0}/holocron', github.repository_owner) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    # Waits for a reviewer of the Environment before it starts.
+    environment: ci-shadow
+    concurrency:
+      group: switch-shadow
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
+        name: Setup
+
+      - name: Build the CLI
+        run: pnpm turbo run build --filter=@theholocron/cli...
+
+      - name: Switch the shadow runs
+        env:
+          HOLOCRON_CIRCLECI_TOKEN: ${{ secrets.HOLOCRON_CIRCLECI_TOKEN }}
+          HOLOCRON_CIRCLECI_PROJECT: ${{ secrets.HOLOCRON_CIRCLECI_PROJECT }}
+          SHADOW: ${{ inputs.shadow }}
+        run: |
+          if [ -z "$HOLOCRON_CIRCLECI_TOKEN" ] || [ -z "$HOLOCRON_CIRCLECI_PROJECT" ]; then
+            echo "::error::HOLOCRON_CIRCLECI_TOKEN and HOLOCRON_CIRCLECI_PROJECT must be secrets of ci-shadow."
+            exit 1
+          fi
+          case "$SHADOW" in
+            on | off) ;;
+            *)
+              echo "::error::shadow must be on or off."
+              exit 1
+              ;;
+          esac
+          code=0
+          out=$(node cli/cli/dist/cli.mjs update ci --shadow "$SHADOW" --yes 2>&1 &&
+            node cli/cli/dist/cli.mjs update ci --status 2>&1) || code=$?
+          fence=$(printf '\140\140\140')
+          printf '### CircleCI shadow runs\n\n%s\n%s\n%s\n' "$fence" "$out" "$fence" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$code"

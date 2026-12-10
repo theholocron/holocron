@@ -26,6 +26,13 @@ describe("cutoverTarget", () => {
 		});
 	});
 
+	it("says a side-by-side cutover ignores the shadow switch and posts the checks", () => {
+		expect(cutoverTarget("circleci", loaded({ mode: "side-by-side", report: false }))).toMatchObject({
+			detail: expect.stringMatching(/mode side-by-side.*ignores the shadow switch and posts the required checks/),
+			parameters: { holocron_cutover: true },
+		});
+	});
+
 	it("asks nothing of a provider with no rules, and is not fooled by an inherited name", () => {
 		for (const provider of ["buildkite", "constructor"]) {
 			expect(cutoverTarget(provider, loaded())).toEqual({

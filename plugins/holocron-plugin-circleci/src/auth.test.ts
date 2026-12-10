@@ -41,14 +41,14 @@ describe("resolveToken", () => {
 });
 
 describe("tokens", () => {
-	it("declares the one token, optional, held in the dev layer", () => {
+	it("declares the one token, optional, held in the dev and ci layers", () => {
 		expect(tokens).toEqual([
 			{
 				envName: "HOLOCRON_CIRCLECI_TOKEN",
 				vendorEnvName: "CIRCLECI_TOKEN",
 				keyringKey: "circleci",
 				optional: true,
-				expect: { layers: ["dev"] },
+				expect: { layers: ["dev", "ci"] },
 			},
 		]);
 	});

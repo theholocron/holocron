@@ -39,4 +39,4 @@ The token is a CircleCI personal API token, sent in the `Circle-Token` header, n
 | `pipelines` | `POST /project/{slug}/pipeline`, `GET /project/{slug}/pipeline`, `GET /project/{slug}/pipeline/{number}`, `GET /pipeline/{id}/workflow` |
 | `workflows` | `GET /workflow/{id}`, `GET /workflow/{id}/job`, `POST /workflow/{id}/rerun`                                                             |
 
-CircleCI documents `POST /project/{slug}/pipeline` as not supporting a project integrated through the GitHub App or GitLab. Such a project uses the newer trigger API, which this client does not cover. The API reference documents no endpoint for a job's step output, so the client reads job status only.
+CircleCI documents `POST /project/{slug}/pipeline` (`pipelines.trigger`) as not supporting a project integrated through the GitHub App or GitLab. A GitHub App project uses `pipelines.run` (`pipeline/run`) with an id from `projects.pipelineDefinitions`. The `projects` group also reads a project and lists, creates and deletes its environment variables. The API reference documents no endpoint for a job's step output, so the client reads job status only.

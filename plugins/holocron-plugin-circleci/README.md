@@ -42,3 +42,10 @@ so `provider circleci whoami` proves only that `GET /me` answers.
 
 `POST /project/{slug}/pipeline` is documented as not supporting a project integrated through the GitHub App or GitLab.
 Such a project needs CircleCI's newer trigger API; this plugin covers the GitHub OAuth form.
+
+## The shadow switch and GitHub App projects
+
+`getVariable`, `setVariable` and `deleteVariable` read and change a project environment variable, which
+`holocron update ci` uses for `HOLOCRON_SHADOW`. Set `HOLOCRON_CIRCLECI_PROJECT` to the slug from Project Settings: a
+GitHub App project's is `circleci/<org-id>/<project-id>`, and its pipelines start through `pipeline/run`
+(`HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` picks the definition when there are several).
