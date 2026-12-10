@@ -20,7 +20,8 @@ export interface CircleciTargetOptions {
 	org?: string;
 	/**
 	 * The project slug as Project Settings > Overview shows it, which wins over `vcs`, `owner` and `repo`. A GitHub App
-	 * project's is `circleci/<org-id>/<project-id>`. Default: `HOLOCRON_CIRCLECI_PROJECT` (`CIRCLECI_PROJECT`).
+	 * project's is `circleci/<org-id>/<project-id>`. Default: `project.slug` of `.circleci/info.yml`, else
+	 * `HOLOCRON_CIRCLECI_PROJECT` (`CIRCLECI_PROJECT`).
 	 */
 	projectSlug?: string;
 }

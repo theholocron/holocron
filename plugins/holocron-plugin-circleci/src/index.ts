@@ -13,6 +13,7 @@ import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { CircleciCi } from "./capabilities/ci.js";
+import { readInfoSlug } from "./info-slug.js";
 import { type CircleciClient, createCircleciClient } from "./rest.js";
 import { type CircleciTargetOptions, resolveTarget } from "./target.js";
 import { verifyToken } from "./verify-token.js";
@@ -23,6 +24,8 @@ export interface CircleciPluginOptions extends ResolveTokenInput, CircleciTarget
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
 	fetch?: typeof fetch;
+	/** The repository's folder, which the CLI passes: where `.circleci/info.yml` is read from. */
+	repoRoot?: string;
 	/**
 	 * The pipeline definition a GitHub App project's run uses. Default: `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION`, then the
 	 * project's own definition when it has one.
@@ -56,7 +59,7 @@ export function createContext(options: CircleciPluginOptions = {}): PluginContex
 export function ci(ctx: PluginContext): Ci {
 	const { options } = ctx;
 	const value = (name: string) => resolveValue([name], options.env, { prefix: PREFIX });
-	const projectSlug = options.projectSlug ?? value("CIRCLECI_PROJECT");
+	const projectSlug = options.projectSlug ?? readInfoSlug(options.repoRoot) ?? value("CIRCLECI_PROJECT");
 	return new CircleciCi(
 		ctx.client,
 		resolveTarget({ ...options, ...(projectSlug ? { projectSlug } : {}) }),

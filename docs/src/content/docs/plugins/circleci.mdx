@@ -38,14 +38,14 @@ A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are
 ci: { circleci: {} },
 ```
 
-The project is `HOLOCRON_CIRCLECI_PROJECT` (the slug from Project Settings) when set, else `gh/<owner>/<repo>` from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
+The project is `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT` (the slug from Project Settings), else `gh/<owner>/<repo>` from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
 
 | Option               | Default                                 | Description                                      |
 | -------------------- | --------------------------------------- | ------------------------------------------------ |
 | `vcs`                | `gh`                                    | The prefix of CircleCI's project slug.           |
 | `owner`              | the active repo's owner, or org         | The user or organization.                        |
 | `repo`               | the active repo                         | The repository name, or `owner/name`.            |
-| `projectSlug`        | `HOLOCRON_CIRCLECI_PROJECT`             | The whole slug, which wins over the three above. |
+| `projectSlug`        | `info.yml`, then the variable           | The whole slug, which wins over the three above. |
 | `pipelineDefinition` | `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` | The definition `pipeline/run` starts.            |
 
 ## Authentication

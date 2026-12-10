@@ -46,7 +46,7 @@ place. Nothing is written, and no existing repo's generated files change, unless
   plugin implements none of them. `@theholocron/circleci-client` (`clients/circleci-client`, groups `me`, `pipelines`,
   `workflows`, the token in the `Circle-Token` header) and `@theholocron/holocron-plugin-circleci` (`CircleciCi`, a run
   is a workflow) are the two packages; `HOLOCRON_CIRCLECI_TOKEN` (`CIRCLECI_TOKEN`, keyring `circleci`) is declared
-  optional for the `dev` layer. The project slug is `HOLOCRON_CIRCLECI_PROJECT`, else `gh/<owner>/<repo>` from `repo.name` and the org. An API v2 endpoint for a job's step output
+  optional for the `dev` layer. The project slug is `project.slug` in `.circleci/info.yml` (committed, #3183), else `HOLOCRON_CIRCLECI_PROJECT`, else `gh/<owner>/<repo>` from `repo.name` and the org. An API v2 endpoint for a job's step output
   is not documented, so `listJobs` is as far as logs go. Secrets to CircleCI contexts (#3160) add a `secrets` capability
   to the same plugin and client.
 - **Reporting back.** With `report` (default on; in `side-by-side` it is about shadow runs, and a cutover always posts) the job runs its commands, keeps the exit code, posts a commit status

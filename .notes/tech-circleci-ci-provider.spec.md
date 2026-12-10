@@ -260,7 +260,7 @@ Endpoints, from the API v2 reference (<https://circleci.com/docs/api/v2/index.ht
 which the cutover used until now, is documented as not supporting it, so for a `circleci/` slug `startRun` now uses
 `POST /project/circleci/{org}/{project}/pipeline/run` (`triggerPipelineRun`) with a pipeline definition, read from
 `GET /project/{slug}` and `GET /projects/{id}/pipeline-definitions` unless `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` names
-it. The slug is `HOLOCRON_CIRCLECI_PROJECT`; with none it is `gh/<org>/<repo>`.
+it. The slug is `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT`; with neither it is `gh/<org>/<repo>`.
 
 **This repo.** `.holocron/circleci.ts`: shadow `typecheck`, `build`, `test:unit`; cutover those plus `lint:code`
 (with `format`), `validate:deps`, `validate:generated` and `lint:unused`. `lint:data` and `scan:secrets` are left out:

@@ -46,6 +46,6 @@ Such a project needs CircleCI's newer trigger API; this plugin covers the GitHub
 ## The shadow switch and GitHub App projects
 
 `getVariable`, `setVariable` and `deleteVariable` read and change a project environment variable, which
-`holocron update ci` uses for `HOLOCRON_SHADOW`. Set `HOLOCRON_CIRCLECI_PROJECT` to the slug from Project Settings: a
+`holocron update ci` uses for `HOLOCRON_SHADOW`. The slug is read from `.circleci/info.yml`; without that file, set `HOLOCRON_CIRCLECI_PROJECT` to the slug from Project Settings: a
 GitHub App project's is `circleci/<org-id>/<project-id>`, and its pipelines start through `pipeline/run`
 (`HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` picks the definition when there are several).

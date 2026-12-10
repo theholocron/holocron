@@ -48,14 +48,15 @@ Would send:
 ## From GitHub Actions
 
 The `switch-shadow` workflow has an on/off input and runs the same command with `--yes`, then `--status`. Its job
-declares the `ci-shadow` Environment, so it waits for a reviewer, and reads `HOLOCRON_CIRCLECI_TOKEN` and
-`HOLOCRON_CIRCLECI_PROJECT` from that Environment's secrets. It runs only from the default branch.
+declares the `ci-shadow` Environment, so it waits for a reviewer, and reads `HOLOCRON_CIRCLECI_TOKEN` from that
+Environment's secrets, with `HOLOCRON_CIRCLECI_PROJECT` as a fallback for the slug. It runs only from the default branch.
 
 ## What it needs
 
 - A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token` or the keyring entry `circleci`.
-- The project slug, from Project Settings in CircleCI, as `HOLOCRON_CIRCLECI_PROJECT`. A GitHub App project's is
-  `circleci/<org-id>/<project-id>`. With none set it is `gh/<org>/<repo>`.
+- The project slug. It is read from `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT` (Project
+  Settings in CircleCI shows it). A GitHub App project's has the form `circleci/(org-id)/(project-id)`. With neither it is
+  `gh/(org)/(repo)`.
 
 Nothing here was run against CircleCI: the tests stub the HTTP calls, and the requests follow
 [CircleCI's API v2 reference](https://circleci.com/docs/api/v2/index.html).
