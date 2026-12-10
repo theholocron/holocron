@@ -1,3 +1,9 @@
+## [5.20.0](https://github.com/theholocron/holocron/compare/v5.19.0...v5.20.0) (2026-12-10)
+
+### Features
+
+* **ci:** count a task's commit status in the ci aggregate for a CircleCI cutover ([#3174](https://github.com/theholocron/holocron/issues/3174)) ([114f195](https://github.com/theholocron/holocron/commit/114f195778d51bc0b912cc81cec357ae07fbf555))
+
 ## [5.19.0](https://github.com/theholocron/holocron/compare/v5.18.0...v5.19.0) (2026-12-09)
 
 ### Features
