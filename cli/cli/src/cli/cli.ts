@@ -39,6 +39,12 @@ const { name: CLI_PACKAGE_NAME, version: CLI_VERSION } = ownPackageJson(import.m
  */
 const USER_FACING_ERRORS = new Set(["WorkspaceContextError", "ConfigFileError", "NonInteractiveError"]);
 
+/**
+ * Thrown by `.fail()` for a command line yargs rejects. Returning from `.fail()` lets yargs carry on to the command's
+ * handler, so a misspelled `--dry-run` would write for real (#3177). The message is already printed when it is thrown.
+ */
+class RejectedCommandLine extends Error {}
+
 /** Whether to print the correlation id at command end (`--debug` / `--verbose`). */
 let printRunId = false;
 
@@ -176,14 +182,16 @@ try {
 			// telemetry + the generic path own it.
 			if (err) throw err;
 			// A yargs validation failure (unknown command, missing positional):
-			// keep yargs' own message.
+			// keep yargs' own message, and stop before the handler runs.
 			reportError(msg);
 			errorReported = true;
 			process.exitCode = 1;
+			throw new RejectedCommandLine(msg);
 		})
 		.parse();
 } catch (err) {
-	captureException(err);
+	// A typo on the command line is not a fault to report to the error tracker.
+	if (!(err instanceof RejectedCommandLine)) captureException(err);
 	// Whatever a handler threw is printed (unless `.fail()` already did): a command that throws a plain Error must
 	// not exit 1 in silence. No stack trace either way; telemetry has it.
 	if (!errorReported) reportError(commandFailureMessage(err));
