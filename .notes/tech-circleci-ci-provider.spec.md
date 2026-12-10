@@ -248,10 +248,24 @@ statuses), #3160 (secrets to CircleCI). `ci.circleci` is `{ mode?: "fallback" | 
 "primary"; tasks?: string[]; image?: string; resourceClass?: string; report?: boolean; aggregateStatuses?: boolean }`.
 Default mode is `fallback`; `aggregateStatuses` was added by #3159.
 
+## Second slice built (#3158)
+
+`holocron cutover ci --to circleci [--from github] [--branch] [--status] [--dry-run] [--yes]` starts a pipeline with
+`holocron_cutover: true` through the `ci` capability of the new `@theholocron/holocron-plugin-circleci`, over
+`@theholocron/circleci-client`. The command names the capability and takes the provider as a flag, as `migrate` and
+`sync issues` do: the plugin is loaded by the `--to` name, `--from` is only checked (GitHub Actions is not turned off),
+and cutting back is not implemented. The capability gained the optional `startRun`, `rerun`, `listJobs` and `describeStartRun`; the GitHub plugin is unchanged.
+The plugin is loaded by name, because `ci` takes one provider and GitHub keeps it. The token is
+`HOLOCRON_CIRCLECI_TOKEN`, optional for the `dev` layer. Endpoints used, from the API v2 reference
+(<https://circleci.com/docs/api/v2/index.html>): `POST /project/{slug}/pipeline`, `GET /project/{slug}/pipeline`,
+`GET /project/{slug}/pipeline/{number}`, `GET /pipeline/{id}/workflow`, `GET /workflow/{id}`, `GET /workflow/{id}/job`,
+`POST /workflow/{id}/rerun` and `GET /me`, with the `Circle-Token` header. Two limits found while reading it: the
+pipeline endpoint is documented as not supporting a GitHub App or GitLab project (which need the newer trigger API), and
+no endpoint for a job's step output is documented, so there is no log reader.
+
 ## Not done, on purpose
 
-- The cutover command and a CircleCI `ci` provider (#3158), the secrets
-  provider (#3160) and a Sentinel route (not filed: option 2, only if wanted).
+- The secrets provider (#3160) and a Sentinel route (not filed: option 2, only if wanted).
 - Nothing was created in CircleCI, no ruleset or secret changed.
 
 ## Sources

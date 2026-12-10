@@ -937,7 +937,67 @@ export interface CiRunFilter {
 	limit?: number;
 }
 
-/** CI history: lists workflow runs and reads one back, with no way to start or change one. */
+/** What {@link Ci.startRun} starts a run with (spec `tech-circleci-ci-provider`, #3158). */
+export interface CiStartInput {
+	/** The branch to run on. Not with `tag`. */
+	branch?: string;
+	/** The tag to run on. Not with `branch`. */
+	tag?: string;
+	/** Parameters the provider's pipeline declares, by name (CircleCI's pipeline parameters). */
+	parameters?: Record<string, string | number | boolean>;
+}
+
+/** What {@link Ci.startRun} answers with: a run that was asked for, which may not have its workflows yet. */
+export interface CiStartedRun {
+	/** The provider's id for what it started (a CircleCI pipeline id). */
+	id: string | number;
+	/** Its number in the project, when the provider numbers them. */
+	number?: number;
+	/** Where it is, in the provider's own words (`created`, `errored`). */
+	state?: string;
+	/** The address of its page, when the provider can name it without another call. */
+	url?: string;
+}
+
+/** The request a provider would send for {@link Ci.startRun}, for a dry run to print. */
+export interface CiRequestDescription {
+	/** The HTTP method. */
+	method: string;
+	/** The full address. */
+	url: string;
+	/** The headers, with the credential's value replaced by a note that it is not shown. */
+	headers: Record<string, string>;
+	/** The JSON body. */
+	body: unknown;
+}
+
+/** What {@link Ci.rerun} narrows a rerun by. */
+export interface CiRerunOptions {
+	/** Rerun from the failed job rather than the whole run. */
+	fromFailed?: boolean;
+}
+
+/** One job of a run, with how it ended. */
+export interface CiJob {
+	/** The provider's id for the job. */
+	id: string | number;
+	/** The job's name. */
+	name: string;
+	/** The job's status in the provider's own words (`success`, `failed`, `running`, `blocked`). */
+	status: string;
+	/** The job's number in the project, when it has one. */
+	number?: number;
+	/** When it started, as an ISO timestamp. */
+	startedAt?: string;
+	/** When it finished, as an ISO timestamp. */
+	completedAt?: string;
+}
+
+/**
+ * CI history: lists workflow runs and reads one back. A provider may also start a run, run one again and list a run's
+ * jobs; those three are optional (a caller checks the method is there), so a provider that only reads, such as the
+ * GitHub one, is unchanged.
+ */
 export interface Ci extends ProviderIdentity {
 	/** Identifies this provider as the `ci` capability. */
 	readonly key: "ci";
@@ -945,6 +1005,23 @@ export interface Ci extends ProviderIdentity {
 	listRuns(filter?: CiRunFilter): Promise<CiRun[]>;
 	/** One workflow run by its id. */
 	getRun(id: string | number): Promise<CiRun>;
+	/**
+	 * Optional: start a run, for a branch or tag and with the parameters given. A write: it starts work on the
+	 * provider's side (and may cost credits), so a caller asks first and honours `--dry-run` itself.
+	 */
+	startRun?(input: CiStartInput): Promise<CiStartedRun>;
+	/**
+	 * Optional: the request {@link Ci.startRun} would send, built without a token and without a call, so `--dry-run` can
+	 * print it. The credential is named, never filled in.
+	 */
+	describeStartRun?(input: CiStartInput): CiRequestDescription;
+	/** Optional: run a run again, from the start or from its failed job. Answers the id of what it started. */
+	rerun?(id: string | number, options?: CiRerunOptions): Promise<{ id: string | number }>;
+	/**
+	 * Optional: the jobs of one run with their status. It is as far as "logs" goes for a provider that documents no way
+	 * to read a job's output (CircleCI's API v2 has none); a provider that has one adds a method for it.
+	 */
+	listJobs?(id: string | number): Promise<CiJob[]>;
 }
 
 // ───────────────────────────────────────────────────────────────────────

@@ -1,0 +1,42 @@
+---
+title: CircleCI Client
+description: A TypeScript client for the CircleCI API v2.
+---
+
+A TypeScript client for the [CircleCI API v2](https://circleci.com/docs/api/v2/index.html): it starts a pipeline, reads a project's pipelines, a pipeline's workflows and a workflow's jobs, and runs a workflow again.
+
+## Installation
+
+```bash
+pnpm add @theholocron/circleci-client
+```
+
+## Usage
+
+```ts
+import { createCircleciClient } from "@theholocron/circleci-client";
+
+const client = createCircleciClient({ token: process.env.CIRCLECI_TOKEN! });
+
+// A GitHub OAuth project's slug is gh/<org>/<repo>.
+const pipeline = await client.pipelines.trigger("gh/theholocron/holocron", {
+  branch: "main",
+  parameters: { holocron_cutover: true },
+});
+
+const workflows = await client.pipelines.workflows(pipeline.id);
+const jobs = await client.workflows.jobs(workflows[0].id);
+await client.workflows.rerun(workflows[0].id, { from_failed: true });
+```
+
+The token is a CircleCI personal API token, sent in the `Circle-Token` header, not as a bearer token.
+
+## Namespaces
+
+| Namespace   | Covers                                                                                                                                  |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `me`        | `GET /me`                                                                                                                               |
+| `pipelines` | `POST /project/{slug}/pipeline`, `GET /project/{slug}/pipeline`, `GET /project/{slug}/pipeline/{number}`, `GET /pipeline/{id}/workflow` |
+| `workflows` | `GET /workflow/{id}`, `GET /workflow/{id}/job`, `POST /workflow/{id}/rerun`                                                             |
+
+CircleCI documents `POST /project/{slug}/pipeline` as not supporting a project integrated through the GitHub App or GitLab. Such a project uses the newer trigger API, which this client does not cover. The API reference documents no endpoint for a job's step output, so the client reads job status only.

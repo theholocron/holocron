@@ -1,0 +1,161 @@
+import { ProviderApiError } from "@theholocron/http-client";
+import { stubFetch } from "@theholocron/http-client/testing";
+import { describe, expect, it } from "vitest";
+
+import { createCircleciClient } from "./index.js";
+
+const TOKEN = "circleci-test-token";
+
+describe("createCircleciClient", () => {
+	it("sends the token in the Circle-Token header, not as a bearer token", async () => {
+		const { fetch, calls } = stubFetch([{ body: { id: "u", login: "l" } }]);
+		await createCircleciClient({ token: TOKEN, fetch }).me.get();
+		expect(calls[0]?.headers["Circle-Token"]).toBe(TOKEN);
+		expect(calls[0]?.headers.authorization).toBeUndefined();
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/me");
+	});
+
+	it("respects the baseUrl override", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }]);
+		await createCircleciClient({ token: TOKEN, baseUrl: "https://circleci.test.invalid/api/v2", fetch }).me.get();
+		expect(calls[0]?.url).toBe("https://circleci.test.invalid/api/v2/me");
+	});
+
+	it("rejects with a ProviderApiError carrying the status", async () => {
+		const { fetch } = stubFetch([{ status: 401, body: { message: "You must log in first." } }]);
+		const err = await createCircleciClient({ token: TOKEN, fetch })
+			.me.get()
+			.catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ProviderApiError);
+		expect((err as ProviderApiError).status).toBe(401);
+	});
+});
+
+describe("pipelines", () => {
+	it("triggers a pipeline with a branch and parameters", async () => {
+		const { fetch, calls } = stubFetch([
+			{ status: 201, body: { id: "p1", state: "created", number: 7, created_at: "t" } },
+		]);
+		const made = await createCircleciClient({ token: TOKEN, fetch }).pipelines.trigger("gh/theholocron/holocron", {
+			branch: "main",
+			parameters: { holocron_cutover: true },
+		});
+		expect(made.number).toBe(7);
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/project/gh/theholocron/holocron/pipeline");
+		expect(calls[0]?.body).toEqual({ branch: "main", parameters: { holocron_cutover: true } });
+	});
+
+	it("triggers with an empty body when given no input", async () => {
+		const { fetch, calls } = stubFetch([
+			{ status: 201, body: { id: "p1", state: "created", number: 1, created_at: "t" } },
+		]);
+		await createCircleciClient({ token: TOKEN, fetch }).pipelines.trigger("gh/o/r");
+		expect(calls[0]?.body).toEqual({});
+	});
+
+	it("lists pipelines, narrowed to a branch", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { items: [{ id: "p1", number: 2, state: "created", created_at: "t" }] } },
+		]);
+		const list = await createCircleciClient({ token: TOKEN, fetch }).pipelines.list("gh/o/r", { branch: "feat/x" });
+		expect(list).toHaveLength(1);
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/project/gh/o/r/pipeline?branch=feat%2Fx");
+	});
+
+	it("reads one pipeline by number", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { id: "p1", number: 9, vcs: { branch: "main", revision: "abc" } } },
+		]);
+		const one = await createCircleciClient({ token: TOKEN, fetch }).pipelines.get("gh/o/r", 9);
+		expect(one.vcs?.revision).toBe("abc");
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/project/gh/o/r/pipeline/9");
+	});
+
+	it("reads one workflow", async () => {
+		const { fetch, calls } = stubFetch([{ body: { id: "w1", name: "ci", pipeline_id: "p", status: "success" } }]);
+		const one = await createCircleciClient({ token: TOKEN, fetch }).workflows.get("w1");
+		expect(one.name).toBe("ci");
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/workflow/w1");
+	});
+
+	it("lists pipelines with no branch and tolerates a missing items field", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }]);
+		expect(await createCircleciClient({ token: TOKEN, fetch }).pipelines.list("gh/o/r")).toEqual([]);
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/project/gh/o/r/pipeline");
+	});
+
+	it("lists a pipeline's workflows across pages", async () => {
+		const { fetch, calls } = stubFetch([
+			{
+				body: {
+					items: [{ id: "w1", name: "a", pipeline_id: "p", status: "success", created_at: "t" }],
+					next_page_token: "n1",
+				},
+			},
+			{
+				body: {
+					items: [{ id: "w2", name: "b", pipeline_id: "p", status: "running", created_at: "t" }],
+					next_page_token: null,
+				},
+			},
+		]);
+		const found = await createCircleciClient({ token: TOKEN, fetch }).pipelines.workflows("p");
+		expect(found.map((w) => w.id)).toEqual(["w1", "w2"]);
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/pipeline/p/workflow");
+		expect(calls[1]?.url).toBe("https://circleci.com/api/v2/pipeline/p/workflow?page-token=n1");
+	});
+
+	it("tolerates a workflow page with no items", async () => {
+		const { fetch } = stubFetch([{ body: {} }]);
+		expect(await createCircleciClient({ token: TOKEN, fetch }).pipelines.workflows("p")).toEqual([]);
+	});
+
+	it("stops after the page limit when the token never ends", async () => {
+		const { fetch, calls } = stubFetch(
+			Array.from({ length: 25 }, () => ({ body: { items: [], next_page_token: "again" } }))
+		);
+		await createCircleciClient({ token: TOKEN, fetch }).pipelines.workflows("p");
+		expect(calls).toHaveLength(20);
+	});
+});
+
+describe("workflows", () => {
+	it("lists a workflow's jobs across pages", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { items: [{ id: "j1", name: "build", status: "success", job_number: 4 }], next_page_token: "n" } },
+			{ body: { items: [{ id: "j2", name: "test", status: "failed", job_number: 5 }] } },
+		]);
+		const jobs = await createCircleciClient({ token: TOKEN, fetch }).workflows.jobs("w1");
+		expect(jobs.map((j) => j.name)).toEqual(["build", "test"]);
+		expect(calls[1]?.url).toBe("https://circleci.com/api/v2/workflow/w1/job?page-token=n");
+	});
+
+	it("tolerates a job page with no items", async () => {
+		const { fetch } = stubFetch([{ body: {} }]);
+		expect(await createCircleciClient({ token: TOKEN, fetch }).workflows.jobs("w1")).toEqual([]);
+	});
+
+	it("stops after the page limit when the token never ends", async () => {
+		const { fetch, calls } = stubFetch(
+			Array.from({ length: 25 }, () => ({ body: { items: [], next_page_token: "again" } }))
+		);
+		await createCircleciClient({ token: TOKEN, fetch }).workflows.jobs("w1");
+		expect(calls).toHaveLength(20);
+	});
+
+	it("reruns a workflow from the failed job", async () => {
+		const { fetch, calls } = stubFetch([{ status: 202, body: { workflow_id: "w9" } }]);
+		const out = await createCircleciClient({ token: TOKEN, fetch }).workflows.rerun("w1", { from_failed: true });
+		expect(out.workflow_id).toBe("w9");
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/workflow/w1/rerun");
+		expect(calls[0]?.body).toEqual({ from_failed: true });
+	});
+
+	it("reruns the whole workflow when given no input", async () => {
+		const { fetch, calls } = stubFetch([{ status: 202, body: { workflow_id: "w1" } }]);
+		await createCircleciClient({ token: TOKEN, fetch }).workflows.rerun("w1");
+		expect(calls[0]?.body).toEqual({});
+	});
+});

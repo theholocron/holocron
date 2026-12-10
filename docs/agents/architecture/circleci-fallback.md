@@ -18,7 +18,28 @@ place. Nothing is written, and no existing repo's generated files change, unless
   block in `resolveConfig()` (`validateCircleci()`, a `ConfigError` naming the setting).
 - **Cutover.** In `fallback` mode (the default) the one workflow has `when: << pipeline.parameters.holocron_cutover >>`
   and the parameter defaults to `false`, so a push runs nothing and costs nothing. A person runs a pipeline with the
-  parameter `true`. `side-by-side` and `primary` do not gate. The command that does the cutover is #3158.
+  parameter `true`. `side-by-side` and `primary` do not gate. `holocron cutover ci --to circleci` (#3158,
+  `commands/cutover-ci/`, a new `cutover` verb recorded in `tech-cli-verb-commands`) does it. The command names the
+  capability, not a vendor: `runCutoverCi()` loads the `--to` plugin by name with `loader.loadNamedCapability(to, {},
+"ci")` (`ci` is a single capability and GitHub keeps it), and a provider with no `startRun` is an error naming it.
+  `--from` (default: the configured `ci` provider) is only checked and turns nothing off; `--from` equal to `--to`, a
+  `--from` that is not configured, and `--to` the configured provider (cutting back, not implemented) are errors. What a
+  provider needs is one table, `cutoverTarget()` (`commands/cutover-ci/cutover-targets/`): `circleci` requires
+  `ci.circleci` and sets `holocron_cutover: true`; a second provider is a line there, not a change to the command. It
+  takes `--branch` or the checked-out branch and calls `startRun()`. `--dry-run` prints `describeStartRun()`, the method,
+  address, headers (the `Circle-Token` value is never filled in) and body, and reads no token. A live call needs `--yes`
+  or an answer to a question (a `NonInteractiveError` without a terminal). `--status` only reads the `--to` provider's
+  `listRuns()`. The handler returns at once when `process.exitCode` is already set: `cli.ts`'s `.fail()` reports a
+  rejected command line and yargs still runs the handler.
+- **The `ci` capability and the CircleCI plugin** (#3158). `Ci` gained the optional `startRun`, `rerun`, `listJobs` and
+  `describeStartRun` (`CiStartInput`, `CiStartedRun`, `CiRerunOptions`, `CiJob`, `CiRequestDescription`); the GitHub
+  plugin implements none of them. `@theholocron/circleci-client` (`clients/circleci-client`, groups `me`, `pipelines`,
+  `workflows`, the token in the `Circle-Token` header) and `@theholocron/holocron-plugin-circleci` (`CircleciCi`, a run
+  is a workflow) are the two packages; `HOLOCRON_CIRCLECI_TOKEN` (`CIRCLECI_TOKEN`, keyring `circleci`) is declared
+  optional for the `dev` layer. The project slug is `gh/<owner>/<repo>`, from `repo.name` and the org. CircleCI documents
+  the pipeline endpoint as not supporting a GitHub App or GitLab project, and an API v2 endpoint for a job's step output
+  is not documented, so `listJobs` is as far as logs go. Secrets to CircleCI contexts (#3160) add a `secrets` capability
+  to the same plugin and client.
 - **Reporting back.** With `report` (default on) the job runs its commands, keeps the exit code, posts a commit status
   whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
   code. It needs `HOLOCRON_STATUS_TOKEN` in the CircleCI project's context. With `ci.aggregate: none` the ruleset matches the

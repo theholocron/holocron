@@ -56,6 +56,7 @@
     "@theholocron/holocron-plugin-axiom": "link:./plugins/holocron-plugin-axiom",
     "@theholocron/holocron-plugin-bruno": "link:./plugins/holocron-plugin-bruno",
     "@theholocron/holocron-plugin-checkly": "link:./plugins/holocron-plugin-checkly",
+    "@theholocron/holocron-plugin-circleci": "link:./plugins/holocron-plugin-circleci",
     "@theholocron/holocron-plugin-clerk": "link:./plugins/holocron-plugin-clerk",
     "@theholocron/holocron-plugin-cloudflare": "link:./plugins/holocron-plugin-cloudflare",
     "@theholocron/holocron-plugin-codecov": "link:./plugins/holocron-plugin-codecov",

@@ -43,12 +43,17 @@ Repository, branch, workflow file, and security operations. Implemented by: [Git
 
 ### `ci`
 
-Read CI workflow run history and status. Implemented by: [GitHub](./plugins/github).
+Read CI workflow run history and status, and, for a provider that can, start a run, run one again and list its jobs. Implemented by: [GitHub](./plugins/github) (reads) and [CircleCI](./plugins/circleci) (reads and the optional methods).
 
-| Method              | Description                                           |
-| ------------------- | ----------------------------------------------------- |
-| `listRuns(filter?)` | List recent CI runs (filter by branch, status, limit) |
-| `getRun(id)`        | Get a single run by id                                |
+| Method                 | Description                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `listRuns(filter?)`    | List recent CI runs (filter by branch, status, limit)                                                                           |
+| `getRun(id)`           | Get a single run by id                                                                                                          |
+| `startRun?(input)`     | Optional. Start a run for a branch or tag with the provider's parameters; answers what was started. A write: callers ask first  |
+| `rerun?(id, options?)` | Optional. Run a run again, from the start or (`fromFailed`) from the job that did not pass; answers the id of what it started   |
+| `listJobs?(id)`        | Optional. The jobs of a run with their status. It is as far as logs go for CircleCI, whose API documents no job output endpoint |
+
+A caller checks that an optional method is there before it calls it: the GitHub provider has none of the three and behaves as before. `ci` takes one provider, so a repo keeps GitHub there and a command that needs CircleCI loads its plugin by name.
 
 ### `secrets`
 

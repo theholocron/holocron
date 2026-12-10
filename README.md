@@ -174,7 +174,7 @@ apps/                                — deployable applications (not published 
   sentinel/                          — @theholocron/sentinel                          (minimal GitHub App — scaffolding only)
 observability/                        — @theholocron/observability                     (logging, error tracking and analytics behind one interface)
 skills/                               — @theholocron/skills                     (shared agent skill registry)
-clients/                              — @theholocron/*-client                   (22 API clients: axiom, checkly, clerk, cloudflare, confluence, discord, doppler, github, google, http, infisical, jira, neon, netlify, npm, posthog, postman, sentry, slack, turbo, vercel and zendesk)
+clients/                              — @theholocron/*-client                   (23 API clients: axiom, checkly, circleci, clerk, cloudflare, confluence, discord, doppler, github, google, http, infisical, jira, neon, netlify, npm, posthog, postman, sentry, slack, turbo, vercel and zendesk)
 utils/                                — @theholocron/*-utils                    (13 small utility libraries: array, date-time, env, fs, git, json, location, misc, object, pkg, storage, string and uri)
 configs/                              — @theholocron/*-config                   (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...)
 templates/                            — @theholocron/templates                  (the repository templates; a tag-only release group)
@@ -202,6 +202,7 @@ plugins/                             — vendor capability providers            
   holocron-plugin-posthog/           — @theholocron/holocron-plugin-posthog           (analytics)
   holocron-plugin-sentry/            — @theholocron/holocron-plugin-sentry            (errors)
   holocron-plugin-checkly/           — @theholocron/holocron-plugin-checkly           (monitoring)
+  holocron-plugin-circleci/          — @theholocron/holocron-plugin-circleci          (ci — REST, API v2)
 holocron.config.ts                   — this repo's own holocron config                (self-hosted)
 .notes/                              — in-progress design specs                       (settled ones move to docs/wiki/specifications/)
 .claude/skills/holocron-plugin.md    — scaffolding skill for new plugins

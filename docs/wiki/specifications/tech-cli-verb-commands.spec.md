@@ -142,6 +142,12 @@ key starts with a verb from the test's `VERBS` list (plus the exceptions `doctor
 verb and an object (`run`, which takes a task and a job, is the one exception), and has no hyphenated verb. A new verb is
 a decision, so it goes in that list with a line here, in the change that adds the command.
 
+**`cutover`** (#3158, spec `tech-circleci-ci-provider`) is a verb: it switches a repo's checks over to another provider.
+The object is the capability and the provider is a flag, as in `migrate` and `sync issues` (`cutover ci --to circleci
+[--from github]`, context `workspace`); `ci` is the only capability, and any other word is an error that says so.
+`cutover` is the right word for it and no existing verb fits: `start` makes work, `sync` makes files match the config, and
+`deploy` ships an app.
+
 ### Interactive menu
 
 Every `COMMAND_REGISTRY` entry is renamed, and the `group` values follow the verbs. `setup` appears three times
