@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/github-client",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "A TypeScript client for the GitHub REST API",
   "keywords": [
     "github",

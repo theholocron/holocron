@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/zendesk-client",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "A TypeScript client for the Zendesk API",
   "keywords": [
     "zendesk",
