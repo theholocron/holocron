@@ -1,3 +1,9 @@
+## [5.25.3](https://github.com/theholocron/holocron/compare/v5.25.2...v5.25.3) (2026-12-10)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 fetch the parents so flagged coverage lands on the pull request's commit ([#3197](https://github.com/theholocron/holocron/issues/3197)) ([b9a0091](https://github.com/theholocron/holocron/commit/b9a009121fc15631ef50d82e6412a7442987329a))
+
 ## [5.25.2](https://github.com/theholocron/holocron/compare/v5.25.1...v5.25.2) (2026-12-10)
 
 ### Bug Fixes
