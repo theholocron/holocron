@@ -1,24 +1,32 @@
-import { describe, expect, it, vi } from "vitest";
-import type { Argv } from "yargs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+const launchGroupMenu = vi.hoisted(() => vi.fn());
+vi.mock("../group-menu/index.js", () => ({ launchGroupMenu }));
+
+import { runCommand } from "../run-command.testing.js";
 import { cutoverCommand } from "./cutover.command.js";
 
+afterEach(() => {
+	vi.clearAllMocks();
+	vi.restoreAllMocks();
+	process.exitCode = undefined;
+});
+
 describe("cutover", () => {
-	it("is the cutover verb, with circleci and the menu fallback under it", () => {
-		const command = vi.fn();
-		const y = { command } as unknown as Argv;
-		command.mockReturnValue(y);
-
-		(cutoverCommand.builder as (y: Argv) => unknown)(y);
-
-		expect(cutoverCommand.command).toBe("cutover");
-		expect(command.mock.calls.map(([module]) => (module as { command: string }).command)).toEqual([
-			"circleci",
-			expect.stringContaining("$0"),
-		]);
+	it("opens the menu at the group when typed bare", async () => {
+		await runCommand(cutoverCommand, ["cutover"]);
+		expect(launchGroupMenu).toHaveBeenCalledWith("cutover", expect.anything());
 	});
 
-	it("does nothing itself: a bare call opens the menu through its $0 child", () => {
+	it("names the supported capabilities for any other one, even with flags after it", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		await runCommand(cutoverCommand, ["cutover", "deployment", "--to", "x"]);
+		expect(error).toHaveBeenCalledWith("cannot cut over `deployment`; supported: ci");
+		expect(process.exitCode).toBe(1);
+		expect(launchGroupMenu).not.toHaveBeenCalled();
+	});
+
+	it("does nothing itself", () => {
 		expect((cutoverCommand.handler as () => unknown)()).toBeUndefined();
 	});
 });

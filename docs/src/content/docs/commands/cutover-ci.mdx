@@ -1,0 +1,79 @@
+---
+title: "cutover ci"
+description: Start a run on another ci provider so its fallback config runs the repo's checks while GitHub Actions is down.
+---
+
+```bash
+holocron cutover ci --to <provider> [--from <provider>] [--branch <name>] [--status] [--dry-run] [--yes]
+```
+
+`ci` is the capability being cut over, and the only one `cutover` knows (`holocron cutover <anything else>` is an error that says so). `--to` is the provider that takes over: its plugin is loaded by that name for the `ci` capability, so the repo keeps its configured `ci` provider and nothing under `providers` changes. Today [`circleci`](/holocron/plugins/circleci/) is the provider that can start a run; one that cannot is an error that names it.
+
+:::caution
+This does not turn anything off at the source. GitHub Actions is not disabled, and if it comes back it runs your workflows as usual.
+:::
+
+A person runs it, from a machine that is not GitHub Actions, when GitHub's status page shows Actions degraded. No workflow and no hook calls it.
+
+## Cutting over to CircleCI
+
+A repo that sets `ci.circleci` in `holocron.config.ts` gets a `.circleci/config.yml` generated from its `tasks`. In the default `fallback` mode every job waits for the pipeline parameter `holocron_cutover`, which is `false` unless a pipeline is started with it `true`, so an ordinary push runs nothing and costs nothing. `holocron cutover ci --to circleci` is the one call that starts such a pipeline: `POST /project/gh/<org>/<repo>/pipeline` with `{"branch": "<branch>", "parameters": {"holocron_cutover": true}}` (spec `tech-circleci-ci-provider`, SPEC-0122, #3158).
+
+## Preview first
+
+`--dry-run` prints the exact request and sends nothing. It reads no token, so it works on a machine that has none:
+
+```text
+Holocron cutover ci (dry-run)
+
+Would send:
+  POST https://circleci.com/api/v2/project/gh/theholocron/holocron/pipeline
+  accept: application/json
+  content-type: application/json
+  Circle-Token: <HOLOCRON_CIRCLECI_TOKEN: not shown>
+
+  {
+    "branch": "main",
+    "parameters": {
+      "holocron_cutover": true
+    }
+  }
+
+  ✓ from     github, the configured `ci` provider; it is not turned off by this
+  ✓ config   ci.circleci is set, mode fallback: every job waits for the holocron_cutover parameter
+  · cutover  dry run: would start a circleci run on main with holocron_cutover=true; nothing was sent
+
+2 ok, 0 fail, 1 skipped
+```
+
+After a clean dry run in a terminal, the CLI asks whether to run it for real. Answering yes runs the command again without `--dry-run`, which asks its own question before it sends anything.
+
+## Flags
+
+| Flag                | What it does                                                                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--to <provider>`   | required. The `ci` provider to cut over to, loaded by name (`circleci`)                                                                                   |
+| `--from <provider>` | the provider being left. Default: the configured `ci` provider. It is only checked: it must be the configured one and differ from `--to`. Nothing changes |
+| `--branch <name>`   | the branch to run on. Default: the checked-out branch; a detached head needs this flag                                                                    |
+| `--status`          | only reads: lists the newest runs of the `--to` provider (up to ten) with their status and a link, and starts nothing                                     |
+| `--dry-run`         | prints the request it would send and sends nothing                                                                                                        |
+| `--yes`             | starts the run without asking. Without a terminal it is required, unless `--dry-run` or `--status`                                                        |
+
+Without `--yes` it asks "Start a circleci run on `<branch>` with holocron_cutover=true?" (default no). Without a terminal and without `--yes` it stops with an error before any call.
+
+`--to` naming the configured provider, which would be cutting back, is not implemented and is an error.
+
+## What it needs for CircleCI
+
+- `ci.circleci` in `holocron.config.ts`. Without it the command fails and says how to opt in (`ci: { circleci: {} }`, then `holocron sync`). Only `--to circleci` asks for it.
+- A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token`, or the keyring entry `circleci`. A live call or `--status` without one fails with the message naming those. The token is held in the `dev` layer and is optional for `doctor tokens`. See [tokens](/holocron/tokens/).
+- The CircleCI project followed on the GitHub OAuth form (slug `gh/<org>/<repo>`). CircleCI documents this endpoint as not supporting a GitHub App or GitLab project.
+- `HOLOCRON_STATUS_TOKEN` in a CircleCI context, so each job can post its required check as a commit status. The command does not create it.
+
+In `side-by-side` and `primary` mode the generated workflows are not gated, so the command says so and starts an ordinary pipeline.
+
+## Limits
+
+- Nothing here was run against CircleCI: the tests stub the HTTP calls, and the request is built from CircleCI's API reference. That a pipeline with every workflow gated off is accepted, and that the project slug `gh/...` is right for a given project, are for a first live run to show.
+- The API reference documents no endpoint for a job's step output, so `--status` shows run status and a link, not logs.
+- It starts work on CircleCI and spends credits. It cannot release, merge or run when GitHub's git or API is down: CircleCI reads the config and clones the code from GitHub.

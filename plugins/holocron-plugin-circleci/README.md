@@ -4,7 +4,7 @@
 
 CircleCI plugin for [Holocron](../../cli/cli). Implements the `ci` capability against CircleCI's
 [API v2](https://circleci.com/docs/api/v2/index.html) over [`@theholocron/circleci-client`](../../clients/circleci-client).
-It is the provider behind `holocron cutover circleci` (spec `tech-circleci-ci-provider`, #3158).
+It is the provider behind `holocron cutover ci --to circleci` (spec `tech-circleci-ci-provider`, #3158).
 
 ## What it does
 

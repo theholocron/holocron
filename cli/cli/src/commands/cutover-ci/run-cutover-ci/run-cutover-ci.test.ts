@@ -5,13 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LoadedConfig } from "../../../config/index.js";
 import type { Ci, CiRun, PluginLoader } from "../../../plugin/index.js";
-import { runCutoverCircleci } from "./run-cutover-circleci.js";
-import type { RunCutoverCircleciInput } from "./run-cutover-circleci.type.js";
+import { runCutoverCi } from "./run-cutover-ci.js";
+import type { RunCutoverCiInput } from "./run-cutover-ci.type.js";
 
 vi.mock("node:child_process", () => ({ spawnSync: vi.fn() }));
 
-const loaded = (circleci?: object): LoadedConfig =>
-	({ resolved: { ci: circleci === undefined ? {} : { circleci } } }) as unknown as LoadedConfig;
+const loaded = (circleci: object | null = {}, ci: string | null = "github"): LoadedConfig =>
+	({
+		resolved: {
+			ci: circleci === null ? {} : { circleci },
+			providers: ci === null ? {} : { ci: { cardinality: "single", tuple: { provider: ci } } },
+		},
+	}) as unknown as LoadedConfig;
 
 const REQUEST = {
 	method: "POST",
@@ -28,26 +33,27 @@ function fakeCi(over: Partial<Ci> = {}) {
 	return { ci, startRun, describeStartRun, listRuns };
 }
 
-const loaderFor = (ci: Ci | Error) =>
-	({
-		load: vi.fn(async () => undefined),
-		loadNamedCapability: vi.fn(async () => {
-			if (ci instanceof Error) throw ci;
-			return ci;
-		}),
-	}) as unknown as PluginLoader;
+function loaderFor(ci: Ci | Error) {
+	const load = vi.fn(async () => undefined);
+	const loadNamedCapability = vi.fn(async () => {
+		if (ci instanceof Error) throw ci;
+		return ci;
+	});
+	return { loader: { load, loadNamedCapability } as unknown as PluginLoader, loadNamedCapability };
+}
 
-function run(over: Partial<RunCutoverCircleciInput> & { ci?: Ci | Error } = {}) {
+function run(over: Partial<RunCutoverCiInput> & { ci?: Ci | Error } = {}) {
 	const lines: string[] = [];
 	const { ci, ...rest } = over;
-	const loader = loaderFor(ci ?? fakeCi().ci);
+	const { loader, loadNamedCapability } = loaderFor(ci ?? fakeCi().ci);
 	return {
 		lines,
-		loader,
+		loadNamedCapability,
 		go: () =>
-			runCutoverCircleci({
-				loaded: loaded({}),
+			runCutoverCi({
+				loaded: loaded(),
 				context: { repoRoot: "/repo", dryRun: false },
+				to: "circleci",
 				loader,
 				print: (line) => void lines.push(line),
 				currentBranch: () => "main",
@@ -61,29 +67,86 @@ beforeEach(() => {
 	vi.clearAllMocks();
 });
 
-describe("runCutoverCircleci: config", () => {
-	it("fails when ci.circleci is not set, naming how to opt in", async () => {
-		const { go, lines } = run({ loaded: loaded() });
+describe("runCutoverCi: --from and --to", () => {
+	it("defaults --from to the configured provider and says it is not turned off", async () => {
+		const report = await run({ yes: true }).go();
+		expect(report.rows[0]).toMatchObject({ id: "from", status: "ok" });
+		expect(report.rows[0]?.detail).toMatch(/^github, .*not turned off/);
+	});
+
+	it("accepts a --from that is the configured provider", async () => {
+		expect((await run({ from: "github", yes: true }).go()).status).toBe("ok");
+	});
+
+	it("goes on with no configured ci provider and no --from", async () => {
+		const report = await run({ loaded: loaded({}, null), yes: true }).go();
+		expect(report.status).toBe("ok");
+		expect(report.rows[0]?.detail).toMatch(/no `ci` provider is configured/);
+	});
+
+	it.each([
+		["--from equals --to", { from: "circleci" }, /both circleci/],
+		[
+			"--from is not the configured provider",
+			{ from: "gitlab" },
+			/not the configured `ci` provider, which is github/,
+		],
+		["--from with nothing configured", { from: "github", loaded: loaded({}, null) }, /cannot be checked/],
+		["--to is the configured provider", { to: "github" }, /cutting back to it is not implemented/],
+	])("refuses when %s, loading nothing", async (_name, over, message) => {
+		const { go, loadNamedCapability } = run(over as Partial<RunCutoverCiInput>);
 		const report = await go();
 		expect(report.status).toBe("fail");
-		expect(lines.join("\n")).toMatch(/ci: \{ circleci: \{\} \}/);
-	});
-
-	it("says every job waits for the parameter in fallback mode, and that other modes are not gated", async () => {
-		const fallback = await run({ loaded: loaded({}), yes: true }).go();
-		expect(fallback.rows[0]?.detail).toMatch(/mode fallback/);
-		const side = await run({ loaded: loaded({ mode: "side-by-side" }), yes: true }).go();
-		expect(side.rows[0]?.detail).toMatch(/mode side-by-side.*not gated/);
-	});
-
-	it("fails with the loader's message when the plugin cannot be loaded", async () => {
-		const report = await run({ ci: new Error("cannot import the package") }).go();
-		expect(report.status).toBe("fail");
-		expect(report.rows.at(-1)?.detail).toMatch(/could not be loaded.*cannot import the package/);
+		expect(report.rows).toHaveLength(1);
+		expect(report.rows[0]).toMatchObject({ id: "from", detail: expect.stringMatching(message) });
+		expect(loadNamedCapability).not.toHaveBeenCalled();
 	});
 });
 
-describe("runCutoverCircleci: dry run", () => {
+describe("runCutoverCi: the target", () => {
+	it("loads the plugin named by --to", async () => {
+		const { go, loadNamedCapability } = run({ to: "buildkite", yes: true });
+		await go();
+		expect(loadNamedCapability).toHaveBeenCalledWith("buildkite", {}, "ci");
+	});
+
+	it("needs ci.circleci for circleci, before loading anything", async () => {
+		const { go, loadNamedCapability, lines } = run({ loaded: loaded(null) });
+		expect((await go()).status).toBe("fail");
+		expect(lines.join("\n")).toMatch(/ci: \{ circleci: \{\} \}/);
+		expect(loadNamedCapability).not.toHaveBeenCalled();
+	});
+
+	it("starts a provider with no rules on the branch alone, without ci.circleci", async () => {
+		const fake = fakeCi();
+		const confirm = vi.fn(async () => true);
+		const report = await run({ ci: fake.ci, to: "buildkite", loaded: loaded(null), confirm }).go();
+		expect(report.status).toBe("ok");
+		expect(confirm).toHaveBeenCalledWith("Start a buildkite run on main?");
+		expect(fake.startRun).toHaveBeenCalledWith({ branch: "main" });
+	});
+
+	it("fails naming the provider when it cannot be loaded", async () => {
+		const report = await run({ ci: new Error("cannot import the package") }).go();
+		expect(report.rows.at(-1)?.detail).toMatch(/the circleci plugin could not be loaded.*cannot import/);
+	});
+
+	it("fails naming a provider that cannot start a run, even on a dry run", async () => {
+		for (const dryRun of [false, true]) {
+			const report = await run({
+				ci: fakeCi({ startRun: undefined }).ci,
+				yes: true,
+				context: { repoRoot: "/repo", dryRun },
+			}).go();
+			expect(report.rows.at(-1)).toMatchObject({
+				status: "fail",
+				detail: expect.stringContaining("the circleci provider cannot start a run"),
+			});
+		}
+	});
+});
+
+describe("runCutoverCi: dry run", () => {
 	it("prints the exact request, sends nothing and calls no start", async () => {
 		const fake = fakeCi();
 		const { go, lines } = run({ ci: fake.ci, context: { repoRoot: "/repo", dryRun: true } });
@@ -97,6 +160,7 @@ describe("runCutoverCircleci: dry run", () => {
 		expect(fake.describeStartRun).toHaveBeenCalledWith({ branch: "main", parameters: { holocron_cutover: true } });
 		expect(fake.startRun).not.toHaveBeenCalled();
 		expect(report.rows.at(-1)).toMatchObject({ id: "cutover", status: "skip" });
+		expect(report.rows.at(-1)?.detail).toContain("circleci run on main with holocron_cutover=true");
 	});
 
 	it("needs no terminal and no --yes", async () => {
@@ -125,22 +189,22 @@ describe("runCutoverCircleci: dry run", () => {
 	});
 });
 
-describe("runCutoverCircleci: the live call", () => {
-	it("starts the pipeline on the branch with the parameter set, after --yes", async () => {
+describe("runCutoverCi: the live call", () => {
+	it("starts the run on the branch with the parameter set, after --yes", async () => {
 		const fake = fakeCi();
 		const report = await run({ ci: fake.ci, yes: true, interactive: false }).go();
 		expect(fake.startRun).toHaveBeenCalledWith({ branch: "main", parameters: { holocron_cutover: true } });
 		expect(report.status).toBe("ok");
 		expect(report.rows.find((r) => r.id === "cutover")?.detail).toMatch(
-			/started pipeline #7 \(p1\) on main, state created/
+			/started circleci run #7 \(p1\) on main, state created/
 		);
-		expect(report.rows.at(-1)?.detail).toMatch(/--status/);
+		expect(report.rows.at(-1)?.detail).toContain("cutover ci --to circleci --status");
 	});
 
-	it("names a pipeline with no number or state plainly", async () => {
+	it("names a run with no number or state plainly", async () => {
 		const fake = fakeCi({ startRun: async () => ({ id: "p2" }) });
 		const report = await run({ ci: fake.ci, yes: true }).go();
-		expect(report.rows.find((r) => r.id === "cutover")?.detail).toMatch(/pipeline \(p2\) on main, state unknown/);
+		expect(report.rows.find((r) => r.id === "cutover")?.detail).toMatch(/run \(p2\) on main, state unknown/);
 	});
 
 	it("refuses without a terminal and without --yes, before any call", async () => {
@@ -156,15 +220,9 @@ describe("runCutoverCircleci: the live call", () => {
 		const fake = fakeCi();
 		const confirm = vi.fn(async () => false);
 		const report = await run({ ci: fake.ci, confirm }).go();
-		expect(confirm).toHaveBeenCalledWith(expect.stringContaining("main"));
+		expect(confirm).toHaveBeenCalledWith("Start a circleci run on main with holocron_cutover=true?");
 		expect(fake.startRun).not.toHaveBeenCalled();
 		expect(report.rows.at(-1)).toMatchObject({ status: "skip" });
-	});
-
-	it("starts after a yes", async () => {
-		const fake = fakeCi();
-		await run({ ci: fake.ci, confirm: async () => true }).go();
-		expect(fake.startRun).toHaveBeenCalledTimes(1);
 	});
 
 	it("reports the provider's error, such as a missing token, as a failing row", async () => {
@@ -178,25 +236,17 @@ describe("runCutoverCircleci: the live call", () => {
 		expect(report.rows.at(-1)?.detail).toMatch(/HOLOCRON_CIRCLECI_TOKEN/);
 	});
 
-	it("fails when the provider cannot start a run", async () => {
-		const report = await run({ ci: fakeCi({ startRun: undefined }).ci, yes: true }).go();
-		expect(report.rows.at(-1)).toMatchObject({ status: "fail", detail: expect.stringContaining("cannot start") });
-	});
-
 	it("fails when no branch is checked out and none is named", async () => {
-		const fake = fakeCi();
-		const report = await run({ ci: fake.ci, yes: true, currentBranch: () => undefined }).go();
-		expect(report.rows.at(-1)).toMatchObject({ id: "branch", status: "fail" });
-		expect(fake.startRun).not.toHaveBeenCalled();
-	});
-
-	it("treats an empty branch name as no branch", async () => {
-		const report = await run({ yes: true, currentBranch: () => "" }).go();
-		expect(report.rows.at(-1)).toMatchObject({ id: "branch", status: "fail" });
+		for (const none of [undefined, ""]) {
+			const fake = fakeCi();
+			const report = await run({ ci: fake.ci, yes: true, currentBranch: () => none }).go();
+			expect(report.rows.at(-1)).toMatchObject({ id: "branch", status: "fail" });
+			expect(fake.startRun).not.toHaveBeenCalled();
+		}
 	});
 });
 
-describe("runCutoverCircleci: the checked-out branch", () => {
+describe("runCutoverCi: the checked-out branch", () => {
 	it("reads it from git when the caller injects nothing", async () => {
 		vi.mocked(spawnSync).mockReturnValue({ status: 0, stdout: "feat/y\n" } as never);
 		const fake = fakeCi();
@@ -217,7 +267,7 @@ describe("runCutoverCircleci: the checked-out branch", () => {
 	});
 });
 
-describe("runCutoverCircleci: --status", () => {
+describe("runCutoverCi: --status", () => {
 	const wf = (over: Partial<CiRun> = {}): CiRun => ({
 		id: "w1",
 		workflowName: "ci",
@@ -229,29 +279,31 @@ describe("runCutoverCircleci: --status", () => {
 		...over,
 	});
 
-	it("lists the workflows, reads only and starts nothing, even under --dry-run", async () => {
+	it("lists the --to provider's runs, reads only and starts nothing, even under --dry-run", async () => {
 		const fake = fakeCi();
 		fake.listRuns.mockResolvedValue([wf(), wf({ id: "w2", branch: "", sha: "", status: "in_progress" })]);
-		const { go, lines } = run({ ci: fake.ci, status: true, context: { repoRoot: "/repo", dryRun: true } });
+		const { go, lines, loadNamedCapability } = run({
+			ci: fake.ci,
+			status: true,
+			context: { repoRoot: "/repo", dryRun: true },
+		});
 		const report = await go();
 		const out = lines.join("\n");
 		expect(report.status).toBe("ok");
 		expect(out).not.toContain("(dry-run)");
 		expect(out).toContain("success on main@abcdef1");
 		expect(out).toMatch(/in_progress \(https/);
+		expect(loadNamedCapability).toHaveBeenCalledWith("circleci", {}, "ci");
 		expect(fake.listRuns).toHaveBeenCalledWith({ limit: 10 });
 		expect(fake.startRun).not.toHaveBeenCalled();
 	});
 
-	it("narrows to --branch", async () => {
-		const fake = fakeCi();
-		await run({ ci: fake.ci, status: true, branch: "feat/x" }).go();
+	it("needs no startRun, and narrows to --branch", async () => {
+		const fake = fakeCi({ startRun: undefined });
+		const report = await run({ ci: fake.ci, status: true, branch: "feat/x" }).go();
+		expect(report.status).toBe("ok");
 		expect(fake.listRuns).toHaveBeenCalledWith({ branch: "feat/x", limit: 10 });
-	});
-
-	it("says when there are no pipelines yet", async () => {
-		const report = await run({ status: true }).go();
-		expect(report.rows.at(-1)?.detail).toBe("no pipelines yet");
+		expect(report.rows.at(-1)?.detail).toBe("no runs yet");
 	});
 
 	it("fails with the error, such as a missing token", async () => {

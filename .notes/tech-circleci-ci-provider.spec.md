@@ -250,9 +250,11 @@ Default mode is `fallback`; `aggregateStatuses` was added by #3159.
 
 ## Second slice built (#3158)
 
-`holocron cutover circleci [--branch] [--status] [--dry-run] [--yes]` starts a pipeline with `holocron_cutover: true`
-through the `ci` capability of the new `@theholocron/holocron-plugin-circleci`, over `@theholocron/circleci-client`. The
-capability gained the optional `startRun`, `rerun`, `listJobs` and `describeStartRun`; the GitHub plugin is unchanged.
+`holocron cutover ci --to circleci [--from github] [--branch] [--status] [--dry-run] [--yes]` starts a pipeline with
+`holocron_cutover: true` through the `ci` capability of the new `@theholocron/holocron-plugin-circleci`, over
+`@theholocron/circleci-client`. The command names the capability and takes the provider as a flag, as `migrate` and
+`sync issues` do: the plugin is loaded by the `--to` name, `--from` is only checked (GitHub Actions is not turned off),
+and cutting back is not implemented. The capability gained the optional `startRun`, `rerun`, `listJobs` and `describeStartRun`; the GitHub plugin is unchanged.
 The plugin is loaded by name, because `ci` takes one provider and GitHub keeps it. The token is
 `HOLOCRON_CIRCLECI_TOKEN`, optional for the `dev` layer. Endpoints used, from the API v2 reference
 (<https://circleci.com/docs/api/v2/index.html>): `POST /project/{slug}/pipeline`, `GET /project/{slug}/pipeline`,

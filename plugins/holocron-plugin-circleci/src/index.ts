@@ -2,7 +2,7 @@
  * `@theholocron/holocron-plugin-circleci`: entrypoint.
  *
  * Implements the `ci` capability against CircleCI's API v2 (spec `tech-circleci-ci-provider`, #3158): it starts a
- * pipeline (the call `holocron cutover circleci` makes), lists and reads workflows, runs one again and lists its jobs.
+ * pipeline (the call `holocron cutover ci --to circleci` makes), lists and reads workflows, runs one again and lists its jobs.
  * It is loaded by name, so a repo keeps GitHub as its `ci` provider and still reaches CircleCI. See the README.
  */
 

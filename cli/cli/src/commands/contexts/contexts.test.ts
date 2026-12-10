@@ -89,7 +89,7 @@ const EVERY_COMMAND = [
 	"reconcile ci",
 	"reconcile project",
 	"redeliver webhooks",
-	"cutover circleci",
+	"cutover ci",
 	"rotate tokens",
 	"deploy",
 	"deploy cleanup-preview",

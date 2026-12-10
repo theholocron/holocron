@@ -12,7 +12,7 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <CapabilitiesTable rows={[{ capability: "ci", token: "HOLOCRON_CIRCLECI_TOKEN" }]} />
 
-The plugin is the provider behind [`holocron cutover circleci`](/holocron/commands/cutover-circleci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It is part of the CircleCI fallback (`ci.circleci`, spec `tech-circleci-ci-provider`).
+The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocron/commands/cutover-ci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It is part of the CircleCI fallback (`ci.circleci`, spec `tech-circleci-ci-provider`).
 
 ## What it does
 
