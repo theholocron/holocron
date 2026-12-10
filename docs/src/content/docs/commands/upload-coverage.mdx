@@ -9,6 +9,8 @@ holocron upload coverage --uploads '<json>' [--allow-empty] [--dry-run]
 
 Uploads the lcov reports a test run wrote, one flag per group, through the repo's `coverage` provider (`providers.coverage`, today Codecov). It does what the `codecov-upload` composite action did in shell, as tested TypeScript in the provider, so a swap to another coverage service is one provider entry and one plugin.
 
+The reusable `test-unit.yml` calls it when its `uploads` input is set, from the unit job and from the Storybook job, so a repo whose coverage comes from its stories gets the same flags. A `codecov.yml` status that filters by flag has nothing to judge, and passes, when the report carries none.
+
 ## Input
 
 `--uploads` is a JSON list of groups. `files` is a glob relative to the repo root, or a list of globs:

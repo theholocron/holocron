@@ -168,9 +168,21 @@ jobs:
       # (holocron#934).
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         name: Upload coverage to Codecov
+        if: ${{ inputs.uploads == '' }}
         with:
           use_oidc: true
           fail_ci_if_error: true
+
+      # The same per-group flags as the unit job, for a repository whose coverage comes from its stories: statuses in
+      # `codecov.yml` that filter by flag find nothing in one unflagged report, and pass without judging anything.
+      - name: Upload coverage to Codecov, one flag per group
+        if: ${{ inputs.uploads != '' }}
+        shell: bash
+        env:
+          UPLOADS: ${{ inputs.uploads }}
+        run: |
+          cli="$(dirname "$(node -e 'process.stdout.write(require.resolve("@theholocron/cli"))')")/cli.mjs"
+          node "$cli" upload coverage --uploads "$UPLOADS"
 
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         name: Upload test results to Codecov
