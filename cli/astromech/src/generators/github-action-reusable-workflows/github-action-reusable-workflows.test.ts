@@ -204,6 +204,8 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 
 		expect(storybook).toContain("if: ${{ inputs.uploads == '' }}");
 		expect(storybook).toContain('upload coverage --uploads "$UPLOADS"');
+		// Without the merge commit's parents, the upload is filed under the merge commit and no status sees it.
+		expect(storybook).toContain("fetch-depth: ${{ inputs.uploads != '' && '2' || '1' }}");
 	});
 
 	it("test-unit.yml carries no Chromatic job or inputs (holocron#394/#1062)", () => {
