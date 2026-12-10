@@ -72,7 +72,7 @@ Without `--yes` it asks "Start a circleci run on `<branch>` with holocron_cutove
 - The CircleCI project. With the GitHub OAuth form the slug is `gh/<org>/<repo>` and nothing needs setting. A GitHub App project's slug is read from `project.slug` in `.circleci/info.yml`, with `HOLOCRON_CIRCLECI_PROJECT` as the fallback.
 - `HOLOCRON_STATUS_TOKEN` in a CircleCI context, so each job can post its required check as a commit status. The command does not create it.
 
-In `side-by-side` mode the same call runs the cutover workflow, which ignores the [shadow switch](/holocron/commands/update-ci/) and posts the required checks. In `primary` mode the workflow is not gated, so the command says so and starts an ordinary pipeline.
+In `side-by-side` mode the same call starts a pipeline whose setup job continues it as `CircleCI is running as primary`, whatever the [backup switch](/holocron/commands/update-ci/) says, and the jobs post the required checks. That needs **Enable dynamic config using setup workflows** on the CircleCI project (Project Settings, Advanced). A setup workflow cannot be rerun; run `cutover ci` again for a new pipeline. In `primary` mode the workflow is not gated, so the command says so and starts an ordinary pipeline.
 
 ## Limits
 

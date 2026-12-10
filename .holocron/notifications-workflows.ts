@@ -31,7 +31,7 @@ export default [
 	"deploy-components",
 	"preview",
 	"deploy-sentinel",
-	"switch-shadow",
+	"switch-circleci",
 	"sync-specs",
 	"reconcile-projects",
 	"reconcile-ci",

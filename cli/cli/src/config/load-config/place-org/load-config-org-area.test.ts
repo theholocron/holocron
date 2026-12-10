@@ -167,8 +167,8 @@ describe("the org area in this repo (#1820)", () => {
 		const releaseDeploy = tasksBefore.findIndex((task) => task.name === "deploy");
 		expect(tasksBefore[releaseDeploy]?.with).toEqual({ on: "release", channel: "alpha" });
 		tasksBefore.splice(releaseDeploy, 1);
-		// And (#3176): the root `astromech.config.ts` adds the manual CircleCI shadow switch.
-		(tasksBefore as unknown as string[]).push("switch-shadow");
+		// And (#3176): the root `astromech.config.ts` adds the manual CircleCI backup switch.
+		(tasksBefore as unknown as string[]).push("switch-circleci");
 		// The tasks whose checks Sentinel posts carry `sentinel: true` (#2263); here, the two the root `astromech.config.ts` adds.
 		for (const task of (expected as unknown as { tasks: { name?: string; sentinel?: boolean }[] }).tasks) {
 			if (task.name === "validate:specs" || task.name === "validate:docs") task.sentinel = true;

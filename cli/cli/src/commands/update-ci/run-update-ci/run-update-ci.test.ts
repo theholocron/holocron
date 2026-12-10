@@ -13,7 +13,7 @@ const REQUEST = {
 	method: "POST",
 	url: "https://circleci.com/api/v2/project/circleci/o/p/envvar",
 	headers: { "Circle-Token": "<HOLOCRON_CIRCLECI_TOKEN: not shown>" },
-	body: { name: "HOLOCRON_SHADOW", value: "on" },
+	body: { name: "HOLOCRON_CIRCLECI_BACKUP", value: "on" },
 };
 
 function fakeCi(variable?: CiVariable, over: Partial<Ci> = {}) {
@@ -49,25 +49,25 @@ function run(over: Partial<RunUpdateCiInput> & { ci?: Ci | Error } = {}) {
 	};
 }
 
-const on = { name: "HOLOCRON_SHADOW", maskedValue: "xxxxon" };
+const on = { name: "HOLOCRON_CIRCLECI_BACKUP", maskedValue: "xxxxon" };
 
 describe("runUpdateCi: what it refuses", () => {
-	it.each([[{}], [{ shadow: "on" as const, status: true }]])("needs exactly one of the flags (%o)", async (flags) => {
+	it.each([[{}], [{ backup: "on" as const, status: true }]])("needs exactly one of the flags (%o)", async (flags) => {
 		const { go, loadNamedCapability } = run(flags);
 		const report = await go();
 		expect(report).toMatchObject({ status: "fail", rows: [expect.objectContaining({ id: "flags" })] });
 		expect(loadNamedCapability).not.toHaveBeenCalled();
 	});
 
-	it.each([undefined, "fallback", "primary"])("does not turn on a shadow the config has not (%s)", async (mode) => {
+	it.each([undefined, "fallback", "primary"])("does not turn on a backup the config has not (%s)", async (mode) => {
 		const fake = fakeCi();
-		const report = await run({ shadow: "on", yes: true, loaded: loaded(mode), ci: fake.ci }).go();
+		const report = await run({ backup: "on", yes: true, loaded: loaded(mode), ci: fake.ci }).go();
 		expect(report.rows[0]).toMatchObject({ id: "config", status: "fail" });
 		expect(fake.setVariable).not.toHaveBeenCalled();
 	});
 
 	it("turns it off and reads it whatever the config says", async () => {
-		expect((await run({ shadow: "off", yes: true, loaded: loaded() }).go()).status).toBe("ok");
+		expect((await run({ backup: "off", yes: true, loaded: loaded() }).go()).status).toBe("ok");
 		expect((await run({ status: true, loaded: loaded() }).go()).status).toBe("ok");
 	});
 
@@ -84,10 +84,10 @@ describe("runUpdateCi: what it refuses", () => {
 
 describe("runUpdateCi: --status", () => {
 	it.each([
-		[undefined, /^off: HOLOCRON_SHADOW is not set/],
+		[undefined, /^off: HOLOCRON_CIRCLECI_BACKUP is not set/],
 		[on, /^on: .*xxxxon/],
-		[{ name: "HOLOCRON_SHADOW", maskedValue: "xxxx" }, /^on: /],
-		[{ name: "HOLOCRON_SHADOW", maskedValue: "xxxxff" }, /^off: .*other than on/],
+		[{ name: "HOLOCRON_CIRCLECI_BACKUP", maskedValue: "xxxx" }, /^on: /],
+		[{ name: "HOLOCRON_CIRCLECI_BACKUP", maskedValue: "xxxxff" }, /^off: .*other than on/],
 	])("reads %o and writes nothing", async (variable, detail) => {
 		const fake = fakeCi(variable);
 		const { go, lines } = run({ status: true, ci: fake.ci, context: { repoRoot: "/repo", dryRun: true } });
@@ -110,13 +110,13 @@ describe("runUpdateCi: --status", () => {
 
 describe("runUpdateCi: changing the switch", () => {
 	it.each([
-		["on" as const, "set HOLOCRON_SHADOW to on", "on"],
-		["off" as const, "delete HOLOCRON_SHADOW", undefined],
-	])("--dry-run --shadow %s prints the request and calls nothing else", async (shadow, change, value) => {
+		["on" as const, "set HOLOCRON_CIRCLECI_BACKUP to on", "on"],
+		["off" as const, "delete HOLOCRON_CIRCLECI_BACKUP", undefined],
+	])("--dry-run --backup %s prints the request and calls nothing else", async (backup, change, value) => {
 		const fake = fakeCi();
-		const { go, lines } = run({ shadow, ci: fake.ci, context: { repoRoot: "/repo", dryRun: true } });
+		const { go, lines } = run({ backup, ci: fake.ci, context: { repoRoot: "/repo", dryRun: true } });
 		const report = await go();
-		expect(fake.describeVariableChange).toHaveBeenCalledWith("HOLOCRON_SHADOW", value);
+		expect(fake.describeVariableChange).toHaveBeenCalledWith("HOLOCRON_CIRCLECI_BACKUP", value);
 		expect(report.rows[0]).toMatchObject({ status: "skip", detail: expect.stringContaining(change) });
 		expect(lines).toContain("Would send:");
 		expect(fake.getVariable).not.toHaveBeenCalled();
@@ -126,36 +126,36 @@ describe("runUpdateCi: changing the switch", () => {
 
 	it("needs --yes without a terminal", async () => {
 		const fake = fakeCi();
-		await expect(run({ shadow: "on", interactive: false, ci: fake.ci }).go()).rejects.toThrow(NonInteractiveError);
+		await expect(run({ backup: "on", interactive: false, ci: fake.ci }).go()).rejects.toThrow(NonInteractiveError);
 		expect(fake.setVariable).not.toHaveBeenCalled();
 	});
 
 	it("changes nothing when the answer is no", async () => {
 		const fake = fakeCi();
 		const confirm = vi.fn(async () => false);
-		const report = await run({ shadow: "on", confirm, ci: fake.ci }).go();
-		expect(confirm).toHaveBeenCalledWith(expect.stringContaining("shadow runs on"));
+		const report = await run({ backup: "on", confirm, ci: fake.ci }).go();
+		expect(confirm).toHaveBeenCalledWith(expect.stringContaining("backup run on"));
 		expect(report.rows[0]).toMatchObject({ status: "skip" });
 		expect(fake.setVariable).not.toHaveBeenCalled();
 	});
 
 	it("sets the variable after a yes", async () => {
 		const fake = fakeCi();
-		const report = await run({ shadow: "on", confirm: async () => true, ci: fake.ci }).go();
-		expect(fake.setVariable).toHaveBeenCalledWith("HOLOCRON_SHADOW", "on");
+		const report = await run({ backup: "on", confirm: async () => true, ci: fake.ci }).go();
+		expect(fake.setVariable).toHaveBeenCalledWith("HOLOCRON_CIRCLECI_BACKUP", "on");
 		expect(report).toMatchObject({ status: "ok" });
 	});
 
 	it("deletes the variable to turn it off", async () => {
 		const fake = fakeCi(on);
-		const report = await run({ shadow: "off", yes: true, interactive: false, ci: fake.ci }).go();
-		expect(fake.deleteVariable).toHaveBeenCalledWith("HOLOCRON_SHADOW");
+		const report = await run({ backup: "off", yes: true, interactive: false, ci: fake.ci }).go();
+		expect(fake.deleteVariable).toHaveBeenCalledWith("HOLOCRON_CIRCLECI_BACKUP");
 		expect(report.rows[0]?.detail).toMatch(/^off: /);
 	});
 
 	it("deletes nothing when it is already off", async () => {
 		const fake = fakeCi();
-		const report = await run({ shadow: "off", yes: true, ci: fake.ci }).go();
+		const report = await run({ backup: "off", yes: true, ci: fake.ci }).go();
 		expect(report.rows[0]?.detail).toMatch(/^already off/);
 		expect(fake.deleteVariable).not.toHaveBeenCalled();
 	});
@@ -166,7 +166,7 @@ describe("runUpdateCi: changing the switch", () => {
 				throw new Error("403");
 			},
 		});
-		const report = await run({ shadow: "on", yes: true, ci: fake.ci }).go();
+		const report = await run({ backup: "on", yes: true, ci: fake.ci }).go();
 		expect(report).toMatchObject({ status: "fail" });
 		expect(report.rows[0]?.detail).toMatch(/403/);
 	});

@@ -54,10 +54,10 @@ export default {
 			preventSelfReview: false,
 		},
 		{ name: "sentinel-preview" },
-		// The CircleCI shadow switch (#3176): the `switch-shadow` job names this one, so it waits for a reviewer, and the
+		// The CircleCI backup switch (#3176): the `switch-circleci` job names this one, so it waits for a reviewer, and the
 		// CircleCI token and project slug are its secrets (the entry in `secrets.sync` below).
 		{
-			name: "ci-shadow",
+			name: "ci-circleci",
 			reviewers: [{ type: "User", id: 5769156 }],
 			preventSelfReview: false,
 		},
@@ -194,11 +194,11 @@ export default {
 			// 1Password Environment but `ci`'s, because these entries list their `keys`.
 			{ layer: "prod", scope: "env=sentinel-production", keys: ["HOLOCRON_VERCEL_TOKEN"] },
 			{ layer: "preview", scope: "env=sentinel-preview", keys: ["HOLOCRON_VERCEL_TOKEN"] },
-			// The CircleCI token and project slug of the `switch-shadow` job (#3176): secrets of its Environment, so only a
+			// The CircleCI token and project slug of the `switch-circleci` job (#3176): secrets of its Environment, so only a
 			// job a reviewer approved reads them. `holocron sync secrets --env ci` writes them.
-			{ layer: "ci", scope: "env=ci-shadow", keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"] },
+			{ layer: "ci", scope: "env=ci-circleci", keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"] },
 			// CircleCI project environment variables (#3160), not GitHub secrets: `holocron sync secrets --env ci` writes
-			// them, `--to circleci` writes only them. Every job of the CircleCI project reads them, shadow jobs of a branch
+			// them, `--to circleci` writes only them. Every job of the CircleCI project reads them, backup jobs of a branch
 			// included, so this token is fine-grained with "Commit statuses: read and write" on this repository and nothing else.
 			{ layer: "ci", scope: "circleci", keys: ["HOLOCRON_STATUS_TOKEN"] },
 		],

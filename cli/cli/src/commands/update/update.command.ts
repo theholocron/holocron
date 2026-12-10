@@ -11,7 +11,7 @@ import { updateWorkCommand } from "../update-work/index.js";
 export const updateCommand: CommandModule<GlobalArgs, GlobalArgs> = {
 	command: "update",
 	describe:
-		"Update installed agent skills, an issue in the tracker, a piece of work, a status page incident, or the CircleCI shadow switch",
+		"Update installed agent skills, an issue in the tracker, a piece of work, a status page incident, or the CircleCI backup switch",
 	builder: (y: Argv<GlobalArgs>) =>
 		y
 			.command(skillsUpdateCommand as never)

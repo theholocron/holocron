@@ -106,7 +106,7 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(after?.environments?.map((entry) => entry.name)).toEqual([
 			"sentinel-production",
 			"sentinel-preview",
-			"ci-shadow",
+			"ci-circleci",
 		]);
 		// And (#2733): the saved views of the Issues page are new, so the old inline text has none.
 		expect(Object.keys(after?.views ?? {})).toContain("blocked");
@@ -199,10 +199,10 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 				keys: ["HOLOCRON_VERCEL_TOKEN"],
 			}
 		);
-		// And (#3176): the CircleCI token and project slug of the `ci-shadow` Environment, from the `ci` layer, after those.
+		// And (#3176): the CircleCI token and project slug of the `ci-circleci` Environment, from the `ci` layer, after those.
 		sync.push({
 			environment: "theholocron/holocron - ci",
-			scope: "env=ci-shadow",
+			scope: "env=ci-circleci",
 			keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
 		});
 		// And (#3160): the CircleCI project variable of the generated config's status step.

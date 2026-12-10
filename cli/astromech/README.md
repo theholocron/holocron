@@ -203,14 +203,16 @@ to flat ids is what moves its keys, and the package scripts with them (`taskKey(
 
 ### CircleCI config
 
-`circleciConfig(config, { pnpmVersion? })` renders `.circleci/config.yml` for a manifest with `ci.circleci` set, and
-returns `undefined` without it (spec `tech-circleci-ci-provider`, SPEC-0122). `circleciTasks(config)` picks the tasks:
-the merge-gating ones (`CI_ORDER`) with `ci` not `false`, a built-in runner or linter group (a `local: null` task would
-pass doing nothing), and a check context in `WORKFLOW_CHECK_CONTEXTS`; one Sentinel posts is left out unless
-`ci.circleci.tasks` names it, and `format` joins the `lint:code` job. In `side-by-side` mode it writes a shadow
-workflow (`shadowTasks`, halted unless `SHADOW_VARIABLE`, `HOLOCRON_SHADOW`, is `on`) beside the cutover one. Each job runs `holocron run <task>` and, with
-`report`, posts the task's context as a commit status. `fallback` mode gates the workflow on `holocron_cutover`.
-Pure and deterministic, so `holocron probe generated check` can compare it.
+`circleciConfig(config, { pnpmVersion? })` returns `{ config, continuation? }`, the text of `.circleci/config.yml` and,
+in `side-by-side` mode, of `.circleci/continue.yml`, for a manifest with `ci.circleci` set, and `undefined` without it
+(spec `tech-circleci-ci-provider`, SPEC-0122). `circleciTasks(config)` picks the tasks: the merge-gating ones
+(`CI_ORDER`) with `ci` not `false`, a built-in runner or linter group (a `local: null` task would pass doing nothing),
+and a check context in `WORKFLOW_CHECK_CONTEXTS`; one Sentinel posts is left out unless `ci.circleci.tasks` names it, and
+`format` joins the `lint:code` job. Each job runs `holocron run <task>` and, with `report`, posts the task's context as a
+commit status. `fallback` mode gates the workflow on `holocron_cutover`. In `side-by-side` mode `config` is a setup
+configuration (`circleciSetup()`) that continues with `continuation`: one workflow for each of not running, backup
+(`backupTasks`, when `BACKUP_VARIABLE`, `HOLOCRON_CIRCLECI_BACKUP`, is `on`; no status) and primary (a cutover). Pure and
+deterministic, so `holocron probe generated check` can compare it.
 
 ### Required checks
 

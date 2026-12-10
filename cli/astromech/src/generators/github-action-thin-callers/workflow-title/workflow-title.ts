@@ -1,5 +1,5 @@
 /** Words of a task id that are written in capitals, not title case. */
-const ACRONYMS: Record<string, string> = { ci: "CI", dco: "DCO" };
+const ACRONYMS: Record<string, string> = { ci: "CI", circleci: "CircleCI", dco: "DCO" };
 
 /**
  * The title a task's runs carry in a run list: the id's words in title case (`deploy-sentinel` is `Deploy Sentinel`,

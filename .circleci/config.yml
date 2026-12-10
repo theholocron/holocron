@@ -4,195 +4,45 @@
 # Changes: edit source in theholocron/holocron
 version: 2.1
 
+# Dynamic configuration: the one job below decides what CircleCI runs and continues the pipeline with
+# .circleci/continue.yml.
+setup: true
+
 parameters:
-  # Set to true by a pipeline started for a cutover (spec tech-circleci-ci-provider): it picks the workflow.
+  # Set to true by a pipeline started for a cutover (spec tech-circleci-ci-provider).
   holocron_cutover:
     type: boolean
     default: false
 
-commands:
-  shadow-switch:
-    steps:
-      - run:
-          name: Shadow switch
-          command: |
-            if [ "<< pipeline.parameters.holocron_cutover >>" = "true" ] || [ "$HOLOCRON_SHADOW" = "on" ]; then
-              exit 0
-            fi
-            echo "Shadow runs are off. Turn them on with: holocron update ci --shadow on"
-            circleci-agent step halt
-  install:
+jobs:
+  decide:
+    docker:
+      - image: cimg/base:stable
+    resource_class: small
     steps:
       - checkout
       - run:
-          name: Install pnpm
-          command: if command -v sudo > /dev/null; then sudo npm install --global pnpm@10.34.4; else npm install --global pnpm@10.34.4; fi
-      - run:
-          name: Install dependencies
-          command: pnpm install --frozen-lockfile
-      - run:
-          name: Prepare 1
-          command: "pnpm build"
-      - run:
-          name: Prepare 2
-          command: "pnpm install --frozen-lockfile"
-  report-status:
-    parameters:
-      context:
-        type: string
-    steps:
-      - run:
-          name: Post the check status
+          name: Decide what CircleCI runs
           command: |
-            code=$(cat /tmp/holocron-exit 2>/dev/null || echo 1)
-            [ "<< pipeline.parameters.holocron_cutover >>" = "true" ] || exit "$code"
-            state=success
-            [ "$code" = "0" ] || state=failure
-            curl -fsS -X POST \
-              -H "Authorization: Bearer $HOLOCRON_STATUS_TOKEN" \
-              -H "Accept: application/vnd.github+json" \
-              "https://api.github.com/repos/$CIRCLE_PROJECT_USERNAME/$CIRCLE_PROJECT_REPONAME/statuses/$CIRCLE_SHA1" \
-              -d "{\"state\":\"$state\",\"context\":\"<< parameters.context >>\",\"target_url\":\"$CIRCLE_BUILD_URL\",\"description\":\"Run on CircleCI\"}" \
-              || echo "could not post the status for << parameters.context >>"
-            exit "$code"
-
-jobs:
-  typecheck:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run typecheck
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run typecheck || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "typecheck / Run tsc --noEmit"
-  lint-code:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run lint:code
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run lint:code || code=$?
-            node cli/cli/dist/cli.mjs run format --check || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "lint:code / Run eslint, actionlint and prettier"
-  validate-deps:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run validate:deps
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run validate:deps || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "validate:deps / Check dependency catalogs"
-  validate-generated:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run validate:generated
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run validate:generated || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "validate:generated / Check generated files"
-  test-unit:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run test:unit
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run test:unit || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "test:unit / Conclusion"
-  build:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run build
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run build || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "build / Build every workspace"
-  lint-unused:
-    docker:
-      - image: cimg/node:lts
-    resource_class: large
-    steps:
-      - shadow-switch
-      - install
-      - run:
-          name: Run lint:unused
-          command: |
-            set +e
-            code=0
-            node cli/cli/dist/cli.mjs run lint:unused || code=$?
-            echo "$code" > /tmp/holocron-exit
-            exit 0
-      - report-status:
-          context: "lint:unused / Run knip"
+            if [ -z "${CIRCLE_CONTINUATION_KEY:-}" ]; then
+              echo "No continuation key: turn on 'Enable dynamic config using setup workflows' in Project Settings, Advanced."
+              exit 1
+            fi
+            if [ "<< pipeline.parameters.holocron_cutover >>" = "true" ]; then
+              state=primary
+            elif [ "${HOLOCRON_CIRCLECI_BACKUP:-}" = "on" ]; then
+              state=backup
+            else
+              state=not_running
+              echo "The backup run is off. Turn it on with: holocron update ci --backup on"
+            fi
+            echo "CircleCI state: $state"
+            jq -n --arg state "$state" --rawfile config .circleci/continue.yml \
+              '{"continuation-key": env.CIRCLE_CONTINUATION_KEY, configuration: $config, parameters: {holocron_state: $state}}' |
+              curl --fail-with-body -sS --retry 3 -X POST -H "Content-Type: application/json" --data-binary @- \
+              https://circleci.com/api/v2/pipeline/continue
 
 workflows:
-  holocron-shadow:
-    when:
-      not: << pipeline.parameters.holocron_cutover >>
+  holocron-decide:
     jobs:
-      - typecheck
-      - test-unit
-      - build
-  holocron:
-    when: << pipeline.parameters.holocron_cutover >>
-    jobs:
-      - typecheck
-      - lint-code
-      - validate-deps
-      - validate-generated
-      - test-unit
-      - build
-      - lint-unused
+      - decide

@@ -142,8 +142,9 @@ export interface CiConfig {
 /**
  * How the generated CircleCI config runs. `fallback` (the default) gates every workflow on the pipeline parameter
  * `holocron_cutover`, so nothing runs, and nothing costs credits, until a person starts a pipeline with it set;
- * `side-by-side` has two workflows (a shadow one an ordinary push starts, which halts unless the CircleCI project
- * variable `HOLOCRON_SHADOW` is `on`, and the cutover one, as in `fallback`); `primary` runs on every push.
+ * `side-by-side` is a CircleCI setup configuration: one small job decides, and the pipeline continues with the job
+ * `CircleCI is not running`, `CircleCI is running as backup` (the project variable `HOLOCRON_CIRCLECI_BACKUP` is `on`)
+ * or `CircleCI is running as primary` (a cutover); `primary` runs on every push.
  */
 export type CircleciMode = "fallback" | "side-by-side" | "primary";
 
@@ -157,10 +158,10 @@ export interface CircleciConfig {
 	 */
 	tasks?: string[];
 	/**
-	 * `side-by-side` only: which of those tasks the shadow runs, by name. Default: all of them. It narrows the shadow
+	 * `side-by-side` only: which of those tasks the backup run runs, by name. Default: all of them. It narrows the backup
 	 * workflow and never the cutover one.
 	 */
-	shadowTasks?: string[];
+	backupTasks?: string[];
 	/** The Docker image of every job. Default `cimg/node:lts` (the Node version is not pinned to the repo's). */
 	image?: string;
 	/** The resource class of every job (credits per minute depend on it). Default `medium`. */
@@ -168,8 +169,7 @@ export interface CircleciConfig {
 	/**
 	 * Post each task's required check context as a commit status when the job ends, so the ruleset's required checks are
 	 * met by the CircleCI run. Needs the variable `HOLOCRON_STATUS_TOKEN` (statuses write) among the project's CircleCI
-	 * environment variables (`holocron sync secrets`, scope `circleci`). Default `true`. In `side-by-side` it is about shadow runs only: a cutover run (`holocron_cutover`) always
-	 * posts them.
+	 * environment variables (`holocron sync secrets`, scope `circleci`). Default `true`. `side-by-side` ignores it: the backup run never posts, and a cutover always does.
 	 */
 	report?: boolean;
 	/**

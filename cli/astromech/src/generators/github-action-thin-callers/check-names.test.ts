@@ -113,7 +113,7 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"sync-repo": ["sync-repo / Run holocron sync", "sync-repo / Notify of a failed sync"],
 	"deploy-sentinel": ["deploy-sentinel / Build, stage and deploy Sentinel"],
 	"sync-secrets": ["sync-secrets / Sync 1Password to Vercel"],
-	"switch-shadow": ["switch-shadow / Switch the CircleCI shadow runs"],
+	"switch-circleci": ["switch-circleci / Switch the CircleCI backup run"],
 	"sync-issues": ["sync-issues / Sync issues between trackers"],
 	"sync-incidents": ["sync-incidents / Sync status page incidents"],
 	"sync-prs": ["sync-prs / Sync pull request posts"],

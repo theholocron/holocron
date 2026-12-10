@@ -482,10 +482,10 @@ ci: {
   circleci: {
     mode: "fallback", // "fallback" (default) | "side-by-side" | "primary"
     tasks: ["typecheck", "lint:code", "test:unit"], // default: every runnable task of the manifest
-    shadowTasks: ["typecheck"], // side-by-side only: what the shadow runs; default: all of `tasks`
+    backupTasks: ["typecheck"], // side-by-side only: what the backup run runs; default: all of `tasks`
     image: "cimg/node:lts", // the Docker image of every job
     resourceClass: "medium", // 10 credits a minute on Docker
-    report: true, // post each task's required check as a commit status
+    report: true, // post each task's required check as a commit status (side-by-side ignores it)
     aggregateStatuses: false, // let the `ci` aggregate count those statuses (ci.aggregate: actions|sentinel)
     prepare: ["pnpm build"], // commands after `pnpm install`, before the tasks
   },
@@ -495,9 +495,14 @@ ci: {
 - `fallback` gates the one workflow on the pipeline parameter `holocron_cutover` (default `false`), so a push creates a
   pipeline that runs no job. A person starts a cutover by running a pipeline with the parameter set to `true`
   (CircleCI's "Trigger pipeline", or `holocron cutover ci --to circleci`). `primary` runs on every push.
-- `side-by-side` writes two workflows. `holocron-shadow` runs `shadowTasks` on every push, and each job ends before the
-  checkout unless the CircleCI project variable `HOLOCRON_SHADOW` is `on` (`holocron update ci --shadow on`); with
-  `report: false` it posts no status. `holocron` runs `tasks` on a cutover, ignores the switch and always posts.
+- `side-by-side` writes two files. `.circleci/config.yml` is a CircleCI
+  [setup configuration](https://circleci.com/docs/guides/orchestrate/dynamic-config/): one small job decides what the
+  pipeline is for and continues it with `.circleci/continue.yml`, which runs a job named for the state.
+  `CircleCI is not running` (the default) runs nothing else; `CircleCI is running as backup` (the project variable
+  `HOLOCRON_CIRCLECI_BACKUP` is `on`, `holocron update ci --backup on`) runs `backupTasks` beside Actions and posts no
+  status; `CircleCI is running as primary` (a cutover) runs `tasks` and always posts them, whatever `report` says. The
+  project needs **Enable dynamic config using setup workflows** (Project Settings, Advanced). The other modes have one
+  file and no setup job.
 - A task with no runner (`scan:code`, `release`, `validate:hold`, deploys) is left out: a job that does nothing would
   pass. A task Sentinel posts (`sentinel: true`) is left to Sentinel unless `tasks` names it. `format`, a step of
   `lint:code`, runs in the `lint:code` job.
