@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-slack",
-  "version": "5.24.1",
+  "version": "5.25.0",
   "description": "Holocron plugin for Slack. Implements the notifications capability via Slack's bot API.",
   "keywords": [
     "holocron",

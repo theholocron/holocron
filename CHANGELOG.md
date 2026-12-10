@@ -1,3 +1,9 @@
+## [5.25.0](https://github.com/theholocron/holocron/compare/v5.24.1...v5.25.0) (2026-12-10)
+
+### Features
+
+* **cli:** ✨ sync secrets writes CircleCI project variables ([#3191](https://github.com/theholocron/holocron/issues/3191)) ([906521f](https://github.com/theholocron/holocron/commit/906521f35f7fe2cf4769b884d9f4c782b925a150)), closes [#3160](https://github.com/theholocron/holocron/issues/3160), references [#3160](https://github.com/theholocron/holocron/issues/3160)
+
 ## [5.24.1](https://github.com/theholocron/holocron/compare/v5.24.0...v5.24.1) (2026-12-10)
 
 ### Bug Fixes
