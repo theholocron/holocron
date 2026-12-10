@@ -1,3 +1,13 @@
+## [5.21.0](https://github.com/theholocron/holocron/compare/v5.20.0...v5.21.0) (2026-12-10)
+
+### Features
+
+* **ci:** holocron cutover ci and a CircleCI ci provider ([#3175](https://github.com/theholocron/holocron/issues/3175)) ([6e11866](https://github.com/theholocron/holocron/commit/6e1186618eda54d35b7f31a98513f8fc6b31f6f2)), references [#3158](https://github.com/theholocron/holocron/issues/3158)
+
+### Bug Fixes
+
+* **cli:** a rejected command line no longer runs the command ([#3178](https://github.com/theholocron/holocron/issues/3178)) ([42b8232](https://github.com/theholocron/holocron/commit/42b82322a6587fce07f17268f8510255dba3818d)), closes [#3177](https://github.com/theholocron/holocron/issues/3177), references [#3177](https://github.com/theholocron/holocron/issues/3177)
+
 ## [5.20.0](https://github.com/theholocron/holocron/compare/v5.19.0...v5.20.0) (2026-12-10)
 
 ### Features
