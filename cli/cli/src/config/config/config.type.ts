@@ -235,6 +235,12 @@ export interface RepoSecrets {
 	 */
 	grant?: RepoSecretGrant[];
 	/**
+	 * The day each named token stops working (`YYYY-MM-DD`), for a provider that reports no expiry itself (CircleCI).
+	 * `holocron doctor secrets --verify` fails the name's row from 7 days before that day. No value is read, so the name
+	 * need not be one a configured provider lists. Change the date when the token is renewed.
+	 */
+	expires?: Record<string, string>;
+	/**
 	 * The names `holocron sync secrets` may send to a deployment (`--project-id`) or a Worker (`--worker`), per vault
 	 * environment. Required for such a sync: an environment with no entry sends nothing and the command stops with a
 	 * `ConfigError`. Names and prefixes only (spec `tech-deployment-key-allowlist`, #2061).
@@ -283,7 +289,11 @@ export interface RepoSecretsSync {
 	 * environment holds, which the doctor then asks the `vault` provider to list.
 	 */
 	keys?: string[];
-	/** Where the secrets land, as `--github-secret-scope` words it: `"repo"` (the default), `"env=<name>"` or `"org=<name>"`. */
+	/**
+	 * Where the secrets land, as `--github-secret-scope` words it: `"repo"` (the default), `"env=<name>"` or
+	 * `"org=<name>"`. `"circleci"` makes them CircleCI project environment variables instead (#3160): `keys` is then
+	 * required, and every job of the CircleCI project reads them.
+	 */
 	scope?: string;
 	/**
 	 * Organization scope only: who can read the secrets. Only `"selected"` is accepted for a secret (`"all"` and

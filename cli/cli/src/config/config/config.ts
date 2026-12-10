@@ -22,6 +22,7 @@ import { validateRepoProtectedBranches } from "../validate-repo-protected-branch
 import { validateRepoViews } from "../validate-repo-views/index.js";
 import { validateRequiredChecks } from "../validate-required-checks/index.js";
 import { validateSecretsDeploy } from "../validate-secrets-deploy/index.js";
+import { validateSecretsExpires } from "../validate-secrets-expires/index.js";
 import { validateSecretsGrant } from "../validate-secrets-grant/index.js";
 import { validateSecretsSync } from "../validate-secrets-sync/index.js";
 import { validateVariablesSync } from "../validate-variables-sync/index.js";
@@ -372,6 +373,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateRequiredChecks(raw.repo?.requiredChecks);
 	validateVariablesSync(raw.repo?.variables);
 	validateSecretsDeploy(raw.repo?.secrets);
+	validateSecretsExpires(raw.repo?.secrets?.expires);
 	validateSecretsGrant(raw.repo?.secrets?.grant);
 	validateSecretsSync(raw.repo?.secrets);
 	validateVaultLayer(providers.vault);

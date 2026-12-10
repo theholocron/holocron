@@ -205,6 +205,22 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			scope: "env=ci-shadow",
 			keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
 		});
+		// And (#3160): the CircleCI project variable of the generated config's status step.
+		sync.push({
+			environment: "theholocron/holocron - ci",
+			scope: "circleci",
+			keys: ["HOLOCRON_STATUS_TOKEN"],
+		});
+		// And (components#147): `components` reads the release token, so it is an entry of its own after the first.
+		const first = sync.find((entry) => entry.keys?.includes("HOLOCRON_RELEASE_TOKEN"))!;
+		first.keys = first.keys!.filter((key) => key !== "HOLOCRON_RELEASE_TOKEN");
+		sync.splice(sync.indexOf(first) + 1, 0, {
+			...first,
+			repos: [...first.repos!, "theholocron/components"],
+			keys: ["HOLOCRON_RELEASE_TOKEN"],
+		});
+		// And (#3185): the day a token with no reported expiry stops working.
+		beforeRest.secrets!.expires = { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09" };
 		expect(afterRest).toEqual(beforeRest);
 		// Guard against a vacuous pass: the moved keys are really there on both sides, and the kept ones too.
 		expect(before).toMatchObject({

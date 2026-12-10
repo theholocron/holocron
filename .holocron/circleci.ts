@@ -8,6 +8,8 @@ import type { CiConfig } from "@theholocron/astromech/config";
 // The import is type-only on purpose: Sentinel evaluates this file from the default branch.
 export default {
 	mode: "side-by-side",
+	// `medium` (4 GB) runs out of memory: `typecheck` was killed (137) and `build` stopped responding (#3187).
+	resourceClass: "large",
 	report: false,
 	shadowTasks: ["typecheck", "build", "test:unit"],
 	tasks: [

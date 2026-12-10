@@ -72,3 +72,17 @@ describe("secretRoutes", () => {
 		]);
 	});
 });
+
+describe("secretRoutes and a circleci entry", () => {
+	it("leaves it out: it is not a route into `secrets`", () => {
+		expect(
+			secretRoutes(
+				[
+					{ environment: "ci", scope: "circleci", keys: ["A"] },
+					{ environment: "ci", keys: ["B"] },
+				],
+				"ci"
+			)
+		).toEqual([{ scope: { kind: "repo" }, keys: ["B"] }]);
+	});
+});

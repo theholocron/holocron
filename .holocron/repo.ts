@@ -101,6 +101,9 @@ export default {
 	// only. A key that is blank in the Environment is skipped, so a placeholder never overwrites a working secret.
 	// `doctor secrets` expects every key listed here at its scope.
 	secrets: {
+		// CircleCI reports no expiry, so the day is declared here and `check-tokens` fails from 7 days before it (#3185).
+		// The `dev` and `ci` tokens were made together. Change the date when they are renewed.
+		expires: { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09" },
 		sync: [
 			// Organization secrets name who can read them (`repos`, visibility `selected`; never every repository, #2062).
 			// Read by `holocron` and by the frozen reusables and actions in `.github`, which read them by these names.
@@ -115,9 +118,15 @@ export default {
 					"HOLOCRON_ISSUES_TOKEN",
 					"HOLOCRON_ORG_TOKEN",
 					"HOLOCRON_READ_TOKEN",
-					"HOLOCRON_RELEASE_TOKEN",
 					"HOLOCRON_SYNC_TOKEN",
 				],
+			},
+			// `components` releases with this one too (theholocron/components#147).
+			{
+				layer: "ci",
+				scope: "org=theholocron",
+				repos: ["theholocron/holocron", "theholocron/.github", "theholocron/components"],
+				keys: ["HOLOCRON_RELEASE_TOKEN"],
 			},
 			// Read by repositories made from a template too, which `holocron setup` adds to the readers through
 			// `repo.secrets.grant` (#3093): `keepReaders` keeps them when this sync writes the secrets, and `doctor secrets`
@@ -188,6 +197,10 @@ export default {
 			// The CircleCI token and project slug of the `switch-shadow` job (#3176): secrets of its Environment, so only a
 			// job a reviewer approved reads them. `holocron sync secrets --env ci` writes them.
 			{ layer: "ci", scope: "env=ci-shadow", keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"] },
+			// CircleCI project environment variables (#3160), not GitHub secrets: `holocron sync secrets --env ci` writes
+			// them, `--to circleci` writes only them. Every job of the CircleCI project reads them, shadow jobs of a branch
+			// included, so this token is fine-grained with "Commit statuses: read and write" on this repository and nothing else.
+			{ layer: "ci", scope: "circleci", keys: ["HOLOCRON_STATUS_TOKEN"] },
 		],
 	},
 	// The `area:<name>` labels (#2430, spec `tech-github-area-labels`): `holocron setup` makes them, `doctor repo` checks

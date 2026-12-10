@@ -20,7 +20,8 @@ export interface CircleciTargetOptions {
 	org?: string;
 	/**
 	 * The project slug as Project Settings > Overview shows it, which wins over `vcs`, `owner` and `repo`. A GitHub App
-	 * project's is `circleci/<org-id>/<project-id>`. Default: `HOLOCRON_CIRCLECI_PROJECT` (`CIRCLECI_PROJECT`).
+	 * project's is `circleci/<org-id>/<project-id>`. Default: `project.slug` of `.circleci/info.yml`, else
+	 * `HOLOCRON_CIRCLECI_PROJECT` (`CIRCLECI_PROJECT`).
 	 */
 	projectSlug?: string;
 }
@@ -46,4 +47,14 @@ export function resolveTarget(options: CircleciTargetOptions): CircleciTarget | 
 /** CircleCI's project slug, `gh/<owner>/<repo>`: the path segment every project call takes. */
 export function projectSlug(target: CircleciTarget): string {
 	return `${target.vcs}/${target.owner}/${target.repo}`;
+}
+
+/** The project's slug, or an error that says what to set when the plugin was given no repository. */
+export function requireSlug(target: CircleciTarget | undefined): string {
+	if (!target) {
+		throw new Error(
+			"the CircleCI plugin does not know which project to use: set `repo` (owner/name) in its options, or `org` and a repo name"
+		);
+	}
+	return projectSlug(target);
 }

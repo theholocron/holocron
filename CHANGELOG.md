@@ -1,3 +1,35 @@
+## [5.24.1](https://github.com/theholocron/holocron/compare/v5.24.0...v5.24.1) (2026-12-10)
+
+### Bug Fixes
+
+* **ci:** Codecov ignores CircleCI, so a shadow run never blocks a merge ([#3190](https://github.com/theholocron/holocron/issues/3190)) ([6e9f6bc](https://github.com/theholocron/holocron/commit/6e9f6bc4b0fa6f56b1eb6eb6ed7836eea5b0463c)), closes [#3189](https://github.com/theholocron/holocron/issues/3189), references [#3189](https://github.com/theholocron/holocron/issues/3189)
+
+## [5.24.0](https://github.com/theholocron/holocron/compare/v5.23.0...v5.24.0) (2026-12-10)
+
+### Features
+
+* **cli:** declared token expiry dates, and components reads the release token ([#3186](https://github.com/theholocron/holocron/issues/3186)) ([88904da](https://github.com/theholocron/holocron/commit/88904da7bfdfe415c8b5360e765f9dcbdb64a743)), closes [#3185](https://github.com/theholocron/holocron/issues/3185), references [#3185](https://github.com/theholocron/holocron/issues/3185)
+
+## [5.23.0](https://github.com/theholocron/holocron/compare/v5.22.0...v5.23.0) (2026-12-10)
+
+### Features
+
+* **ci:** read the CircleCI project slug from .circleci/info.yml ([#3184](https://github.com/theholocron/holocron/issues/3184)) ([447a349](https://github.com/theholocron/holocron/commit/447a349a2490c3f34d196fb2e177b042a5d25173)), closes [#3183](https://github.com/theholocron/holocron/issues/3183), references [#3183](https://github.com/theholocron/holocron/issues/3183)
+
+### Bug Fixes
+
+* **ci:** run the CircleCI jobs on the large class ([#3188](https://github.com/theholocron/holocron/issues/3188)) ([2a38441](https://github.com/theholocron/holocron/commit/2a384417b7391d8b43ecd59edbe66b8896bfc993)), closes [#3187](https://github.com/theholocron/holocron/issues/3187), references [#3187](https://github.com/theholocron/holocron/issues/3187)
+
+## [5.22.0](https://github.com/theholocron/holocron/compare/v5.21.0...v5.22.0) (2026-12-10)
+
+### Features
+
+* **ci:** ✨ 👷 run CircleCI in shadow beside Actions, with an on/off switch ([#3180](https://github.com/theholocron/holocron/issues/3180)) ([9a6cad3](https://github.com/theholocron/holocron/commit/9a6cad3733a710dc238b23181490bc77d6a06c60)), references [#3176](https://github.com/theholocron/holocron/issues/3176)
+
+### Bug Fixes
+
+* **council:** 🐛 type-check trashNote on Obsidian 1.16 ([#3182](https://github.com/theholocron/holocron/issues/3182)) ([2407016](https://github.com/theholocron/holocron/commit/240701691c85efbf5ffa769cdd2583d9b1e182a7))
+
 ## [5.21.0](https://github.com/theholocron/holocron/compare/v5.20.0...v5.21.0) (2026-12-10)
 
 ### Features

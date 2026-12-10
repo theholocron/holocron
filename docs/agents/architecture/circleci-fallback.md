@@ -46,12 +46,17 @@ place. Nothing is written, and no existing repo's generated files change, unless
   plugin implements none of them. `@theholocron/circleci-client` (`clients/circleci-client`, groups `me`, `pipelines`,
   `workflows`, the token in the `Circle-Token` header) and `@theholocron/holocron-plugin-circleci` (`CircleciCi`, a run
   is a workflow) are the two packages; `HOLOCRON_CIRCLECI_TOKEN` (`CIRCLECI_TOKEN`, keyring `circleci`) is declared
-  optional for the `dev` layer. The project slug is `HOLOCRON_CIRCLECI_PROJECT`, else `gh/<owner>/<repo>` from `repo.name` and the org. An API v2 endpoint for a job's step output
-  is not documented, so `listJobs` is as far as logs go. Secrets to CircleCI contexts (#3160) add a `secrets` capability
-  to the same plugin and client.
+  optional for the `dev` layer. The project slug is `project.slug` in `.circleci/info.yml` (committed, #3183), else `HOLOCRON_CIRCLECI_PROJECT`, else `gh/<owner>/<repo>` from `repo.name` and the org. An API v2 endpoint for a job's step output
+  is not documented, so `listJobs` is as far as logs go.
+- **Secrets (#3160).** A `repo.secrets.sync` entry with `scope: "circleci"` (`keys` required, a `ConfigError` without) is
+  written by `sync secrets` as **project environment variables**, never contexts, through the plugin's `secrets`
+  capability loaded by name (`CircleciSecrets`; `--to circleci` writes only these). `secretRoutes()`, `syncedSecrets()`
+  and `matrixPlaces()` leave the scope out of GitHub's side, because `parseScope` does not take it. `doctor secrets`
+  looks only for the names the vault holds a value for (`circleciRows()`), so a token nobody has made is a skip. Every
+  job of the project reads a project variable, shadow jobs included.
 - **Reporting back.** With `report` (default on; in `side-by-side` it is about shadow runs, and a cutover always posts) the job runs its commands, keeps the exit code, posts a commit status
   whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
-  code. It needs `HOLOCRON_STATUS_TOKEN` in the CircleCI project's context. With `ci.aggregate: none` the ruleset matches the
+  code. It needs `HOLOCRON_STATUS_TOKEN` among the CircleCI project's variables. With `ci.aggregate: none` the ruleset matches the
   names itself. With `actions|sentinel`, `ci.circleci.aggregateStatuses: true` (#3159) makes the aggregate count a task's
   commit status as its check, and `ci.pin` must be off (a status cannot satisfy it; the config refuses both). Details:
   [the-ci-aggregate-check](the-ci-aggregate-check.md).

@@ -5,10 +5,18 @@ import { describe, expect, it } from "vitest";
 import { AUTH_HINT, createContext, createPlugin } from "./index.js";
 
 describe("createPlugin", () => {
-	it("is named for the package and offers the ci capability", () => {
+	it("is named for the package and offers the ci and secrets capabilities", () => {
 		const plugin = createPlugin({ cliToken: "t", repo: "o/r" });
 		expect(plugin.name).toBe("@theholocron/holocron-plugin-circleci");
 		expect(plugin.capabilities.ci()).toMatchObject({ key: "ci", providerName: "circleci" });
+		expect(plugin.capabilities.secrets()).toMatchObject({ key: "secrets", providerName: "circleci" });
+	});
+
+	it("writes a secret to the project the environment names", async () => {
+		const { fetch, calls } = stubFetch([{ body: { name: "A", value: "xxxx" } }]);
+		const plugin = createPlugin({ cliToken: "t", fetch, env: { HOLOCRON_CIRCLECI_PROJECT: "circleci/a/b" } });
+		await plugin.capabilities.secrets().setSecret({ kind: "repo" }, "A", "v");
+		expect(calls[0]?.url).toContain("/project/circleci/a/b/envvar");
 	});
 
 	it("resolves the token on first use, not at load, and builds one client", () => {

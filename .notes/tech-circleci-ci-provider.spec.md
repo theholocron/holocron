@@ -211,6 +211,12 @@ Secrets: the `secrets` capability writes GitHub Actions secrets and variables to
 (`HOLOCRON_STATUS_TOKEN`, and the task secrets). The first slice has the human create the context once (the
 runbook); a `secrets` provider for CircleCI (project variables or contexts through its API) is a follow-up.
 
+Built in #3160: **project environment variables**, not contexts, because the generated config attaches no context. A
+`repo.secrets.sync` entry with `scope: "circleci"` and a required `keys` list, written by `holocron sync secrets` (or
+only these with `--to circleci`) through the plugin's `secrets` capability, loaded by name. Nothing is deleted. Every job
+of the project reads them, shadow jobs of a branch included, so `HOLOCRON_STATUS_TOKEN` is a fine-grained token with
+"Commit statuses: read and write" on this repository only. `doctor secrets` checks that the names exist.
+
 ## Who would use it
 
 This org first (it is the repo that has had Actions outages). A repo made from a template gets it by adding
@@ -260,7 +266,7 @@ Endpoints, from the API v2 reference (<https://circleci.com/docs/api/v2/index.ht
 which the cutover used until now, is documented as not supporting it, so for a `circleci/` slug `startRun` now uses
 `POST /project/circleci/{org}/{project}/pipeline/run` (`triggerPipelineRun`) with a pipeline definition, read from
 `GET /project/{slug}` and `GET /projects/{id}/pipeline-definitions` unless `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` names
-it. The slug is `HOLOCRON_CIRCLECI_PROJECT`; with none it is `gh/<org>/<repo>`.
+it. The slug is `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT`; with neither it is `gh/<org>/<repo>`.
 
 **This repo.** `.holocron/circleci.ts`: shadow `typecheck`, `build`, `test:unit`; cutover those plus `lint:code`
 (with `format`), `validate:deps`, `validate:generated` and `lint:unused`. `lint:data` and `scan:secrets` are left out:

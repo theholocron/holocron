@@ -277,6 +277,14 @@ The backfill (`probe github issue-types`) reads the organization's issue types (
 
 Two tokens have a quiet fallback: when `HOLOCRON_USER_SYNC_TOKEN` is not set, the links files are read and written with `HOLOCRON_ORG_TOKEN`, then `HOLOCRON_ADMIN_TOKEN`; and `sync roles` reads a team with `HOLOCRON_ORG_TOKEN`, falling back to `HOLOCRON_ADMIN_TOKEN`. The separate tokens exist so that neither has to be that broad. A fallback token needs the same access the dedicated one would: **Contents: read/write** on `.github-private` for the links files, and the org or admin token as documented above will not have it unless you add it, so `link account` and `sync roles` fail with a 403 or 404 until you either set `HOLOCRON_USER_SYNC_TOKEN` or grant that permission.
 
+#### `HOLOCRON_STATUS_TOKEN`
+
+Only for the [CircleCI fallback](/holocron/commands/cutover-ci/): each CircleCI job posts its task's required check as a commit status with it. Holocron never reads it, so no plugin declares it and it has no row in the table above, `doctor tokens` and `--verify` do not judge it, and a repository that has not made it gets no failing row.
+
+- **Make it** as a fine-grained token: your organisation as the resource owner, **only this repository**, and one repository permission, **Commit statuses: read and write** (GitHub adds Metadata read). Nothing else. CircleCI gives it to every job of the project, shadow jobs of a branch's code included, so assume anyone who can push a branch can read it. Someone who has it can mark a commit's checks green. See [what CircleCI does with pull requests from forks](https://circleci.com/docs/guides/integration/pull-request-build-settings/).
+- **Keep it** in the `ci` layer's Environment as `HOLOCRON_STATUS_TOKEN`, then run `holocron sync secrets --env ci --to circleci`. It must not be a copy of another token.
+- **Its expiry** is not checked. Add the day to `repo.secrets.expires` once it exists and `doctor secrets --verify` fails from 7 days before it.
+
 ### Why a separate org token?
 
 Fine-grained PATs have two resource owner modes: **personal** (your repos) and **organization** (org repos). Team management and reading a team's members require a PAT whose resource owner is the org. `HOLOCRON_ORG_TOKEN` covers these; `HOLOCRON_ADMIN_TOKEN` covers the repo-scoped operations, including a repo's custom property values.

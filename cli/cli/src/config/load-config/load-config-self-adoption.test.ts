@@ -373,6 +373,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				environment: `${SLUG} - ci`,
 				scope: "env=ci-shadow",
 				keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
+			} as (typeof secretEntries)[number],
+			// And (#3160): the CircleCI project variable of the generated config's status step.
+			{
+				environment: `${SLUG} - ci`,
+				scope: "circleci",
+				keys: ["HOLOCRON_STATUS_TOKEN"],
 			} as (typeof secretEntries)[number]
 		);
 		// And (#1727): `SENTRY_ORG` is a synced variable too (the release workflow reads it); the Sentry `errors` entry
@@ -680,6 +686,21 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			expect.arrayContaining(["release", "deploy-sentinel", "test:unit"])
 		);
 		(expected as { notifications?: unknown }).notifications = resolved.notifications;
+		// And (components#147): `components` reads the release token, so it is an entry of its own after the first.
+		const first = secretEntries.find((entry) => entry.keys.includes("HOLOCRON_RELEASE_TOKEN"))! as {
+			keys: string[];
+			repos?: string[];
+		};
+		first.keys = first.keys.filter((key) => key !== "HOLOCRON_RELEASE_TOKEN");
+		secretEntries.splice(secretEntries.indexOf(first as never) + 1, 0, {
+			...first,
+			repos: [...first.repos!, "theholocron/components"],
+			keys: ["HOLOCRON_RELEASE_TOKEN"],
+		} as never);
+		// And (#3185): the day a token with no reported expiry stops working.
+		(expected as { repo: { secrets: { expires?: unknown } } }).repo.secrets.expires = {
+			HOLOCRON_CIRCLECI_TOKEN: "2027-12-09",
+		};
 		expect(normalise(resolved)).toEqual(expected);
 	});
 

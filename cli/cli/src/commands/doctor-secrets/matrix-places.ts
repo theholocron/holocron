@@ -1,5 +1,6 @@
 import { describeError } from "@theholocron/kyber/ui";
 
+import { CIRCLECI_SCOPE } from "../../config/circleci-scope/index.js";
 import { type RepoSecretsDeploy, resolvedEnvironment, type ResolvedHolocronConfig } from "../../config/index.js";
 import type { SecretScope, Vault } from "../../plugin/index.js";
 import { missingTokenReason } from "../missing-token/index.js";
@@ -114,6 +115,7 @@ export async function matrixPlaces(input: MatrixPlacesInput): Promise<MatrixPlac
 				reportedElsewhere: true,
 			};
 			for (const [index, entry] of syncEntries.entries()) {
+				if (entry.scope === CIRCLECI_SCOPE) continue;
 				if (JSON.stringify(parseScope(entry.scope ?? "repo")) !== JSON.stringify(scope)) continue;
 				const fed = entry.keys ?? ((await namesOf(resolvedEnvironment(entry))) as string[]);
 				for (const name of Array.isArray(fed) ? fed : [])
@@ -224,6 +226,18 @@ export async function matrixPlaces(input: MatrixPlacesInput): Promise<MatrixPlac
 		if (kind === "secret") {
 			for (const [index, entry] of syncEntries.entries()) {
 				if (resolvedEnvironment(entry) !== environment) continue;
+				if (entry.scope === CIRCLECI_SCOPE) {
+					// Needed once the vault holds it: a CircleCI token nobody has made yet is not `MISSING`.
+					for (const name of entry.keys!.filter((key) => present.includes(key))) {
+						needed.push(name);
+						addReason(
+							reasons,
+							name,
+							`read by ${ordinal(index + 1)} of repo.secrets.sync, which writes it to CircleCI project variables`
+						);
+					}
+					continue;
+				}
 				for (const name of entry.keys ?? present) {
 					needed.push(name);
 					addReason(

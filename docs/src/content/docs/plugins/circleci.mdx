@@ -1,6 +1,6 @@
 ---
 title: CircleCI Plugin
-description: Implements the ci capability against CircleCI's API v2, so a repo can start a pipeline, read its workflows and jobs and run one again.
+description: Implements the ci and secrets capabilities against CircleCI's API v2, so a repo can start a pipeline, read its workflows and write the project's variables.
 ---
 
 import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
@@ -10,7 +10,12 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <Installation package={getPlugins()["holocron-plugin-circleci"].package} dev />
 
-<CapabilitiesTable rows={[{ capability: "ci", token: "HOLOCRON_CIRCLECI_TOKEN" }]} />
+<CapabilitiesTable
+  rows={[
+    { capability: "ci", token: "HOLOCRON_CIRCLECI_TOKEN" },
+    { capability: "secrets", token: "HOLOCRON_CIRCLECI_TOKEN" },
+  ]}
+/>
 
 The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocron/commands/cutover-ci/), the call that starts a pipeline with the `holocron_cutover` parameter set. It also provides the switch of [`holocron update ci`](/holocron/commands/update-ci/). It is part of the CircleCI support (`ci.circleci`, spec `tech-circleci-ci-provider`).
 
@@ -30,6 +35,18 @@ The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocro
 
 A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are optional methods of the `ci` capability: the GitHub plugin does not have them and is unchanged. There is no way to read a job's output, because CircleCI's API v2 documents no endpoint for one.
 
+## Secrets
+
+[`holocron sync secrets`](/holocron/commands/sync-secrets/#circleci-project-variables) writes the names of a `scope: "circleci"` entry of `repo.secrets.sync` as project environment variables. [`doctor secrets`](/holocron/commands/doctor-secrets/) checks that they exist.
+
+| `secrets` method            | CircleCI call                 |
+| --------------------------- | ----------------------------- |
+| `setSecret(repo, n, v)`     | `POST /project/{slug}/envvar` |
+| `listSecrets(repo)`         | `GET /project/{slug}/envvar`  |
+| `deleteSecret(scope, name)` | none: it always refuses       |
+
+The only scope is `repo`, meaning the project. Every job of the project reads these variables, shadow jobs of a branch included. CircleCI documents [its defaults for pull requests from forks](https://circleci.com/docs/guides/integration/pull-request-build-settings/), and says those settings are not supported for a `circleci/<UUID>` organisation.
+
 ## Config
 
 `ci` takes one provider and GitHub keeps it, so there is nothing to put under `providers`. The CLI loads this plugin by name when a command needs it. The repo opts in to the fallback itself:
@@ -38,14 +55,14 @@ A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are
 ci: { circleci: {} },
 ```
 
-The project is `HOLOCRON_CIRCLECI_PROJECT` (the slug from Project Settings) when set, else `gh/<owner>/<repo>` from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
+The project is `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT` (the slug from Project Settings), else `gh/<owner>/<repo>` from the config's `repo.name` and the active org. The plugin takes `repo`, `owner` and `vcs` options when the checkout does not match CircleCI.
 
 | Option               | Default                                 | Description                                      |
 | -------------------- | --------------------------------------- | ------------------------------------------------ |
 | `vcs`                | `gh`                                    | The prefix of CircleCI's project slug.           |
 | `owner`              | the active repo's owner, or org         | The user or organization.                        |
 | `repo`               | the active repo                         | The repository name, or `owner/name`.            |
-| `projectSlug`        | `HOLOCRON_CIRCLECI_PROJECT`             | The whole slug, which wins over the three above. |
+| `projectSlug`        | `info.yml`, then the variable           | The whole slug, which wins over the three above. |
 | `pipelineDefinition` | `HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` | The definition `pipeline/run` starts.            |
 
 ## Authentication

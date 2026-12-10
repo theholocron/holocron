@@ -1,3 +1,9 @@
+## [2.7.0](https://github.com/theholocron/holocron/compare/clients-v2.6.0...clients-v2.7.0) (2026-12-10)
+
+### Features
+
+* **ci:** ✨ 👷 run CircleCI in shadow beside Actions, with an on/off switch ([#3180](https://github.com/theholocron/holocron/issues/3180)) ([9a6cad3](https://github.com/theholocron/holocron/commit/9a6cad3733a710dc238b23181490bc77d6a06c60)), references [#3176](https://github.com/theholocron/holocron/issues/3176)
+
 ## [2.6.0](https://github.com/theholocron/holocron/compare/clients-v2.5.0...clients-v2.6.0) (2026-12-10)
 
 ### Features

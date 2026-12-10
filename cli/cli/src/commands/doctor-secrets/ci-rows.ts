@@ -7,6 +7,7 @@ import { missingTokenReason } from "../missing-token/index.js";
 import { layoutSecretNames, whyMissing } from "../notifications-channel-add/index.js";
 import { repoName } from "../secrets-sync/repo-name/index.js";
 import { accessRow, type OrgReaders, shadowRow } from "./access-rows.js";
+import { circleciRows } from "./circleci-rows/index.js";
 import type { SecretObservation } from "./doctor-secrets.type.js";
 import { expectedSecrets } from "./expected-secrets.js";
 import { syncedSecrets } from "./synced-secrets.js";
@@ -23,7 +24,8 @@ interface ScopeCheck {
 /**
  * The `ci` side of `doctor secrets`: the GitHub secrets the config expects (`repo.secrets`, the notification layouts'
  * secrets and what `repo.secrets.sync` fills) against the ones the `secrets` provider holds, who can read the
- * organization ones, and a skipped row for each `repo.secrets.sync` entry that could not be resolved.
+ * organization ones, a skipped row for each `repo.secrets.sync` entry that could not be resolved, and one for the
+ * CircleCI project variables of its `scope: "circleci"` entries.
  *
  * @param loader - The loaded plugins.
  * @param config - The resolved config.
@@ -95,7 +97,10 @@ export async function ciRows(
 
 	const rows: CheckRow[] = [];
 	const observations: SecretObservation[] = [];
-	if (checks.length === 0 && synced.rows.length === 0) return { declared: false, rows, observations };
+	const circleci = await circleciRows(loader, config.repo?.secrets?.sync ?? [], vault);
+	if (checks.length === 0 && synced.rows.length === 0) {
+		return { declared: circleci.length > 0, rows: circleci, observations };
+	}
 	if (!loader.has("secrets")) {
 		const why = whyMissing(loader, "secrets", "no `secrets` provider to check them with");
 		for (const { id, title, scope, names } of checks) {
@@ -137,7 +142,7 @@ export async function ciRows(
 		for (const entry of readers.values()) rows.push(await accessRow(secrets, entry, entry.org === org));
 		if (expected.org.length > 0) rows.push(await shadowRow(secrets, expected.org));
 	}
-	rows.push(...synced.rows);
+	rows.push(...synced.rows, ...circleci);
 	return { declared: true, rows, observations };
 }
 
