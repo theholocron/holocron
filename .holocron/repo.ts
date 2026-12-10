@@ -103,7 +103,7 @@ export default {
 	secrets: {
 		// CircleCI reports no expiry, so the day is declared here and `check-tokens` fails from 7 days before it (#3185).
 		// The `dev` and `ci` tokens were made together. Change the date when they are renewed.
-		expires: { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09" },
+		expires: { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09", HOLOCRON_STATUS_TOKEN: "2027-12-10" },
 		sync: [
 			// Organization secrets name who can read them (`repos`, visibility `selected`; never every repository, #2062).
 			// Read by `holocron` and by the frozen reusables and actions in `.github`, which read them by these names.
