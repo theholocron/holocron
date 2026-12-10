@@ -1,6 +1,7 @@
 import { ConfigError } from "@theholocron/kyber/config";
 
 import { isUnsyncedLayer, unsyncedLayerMessage } from "../../credentials-environments/unsynced-layer/index.js";
+import { CIRCLECI_SCOPE } from "../circleci-scope/index.js";
 import type { RepoSecrets } from "../config/index.js";
 import { validateEnvironmentChoice } from "../validate-environment-choice/index.js";
 
@@ -13,6 +14,9 @@ import { validateEnvironmentChoice } from "../validate-environment-choice/index.
  * on another scope, so they are errors there. A repository name is `name` or `<org>/name` of the scope's own
  * organization, and one key may not be given two different reader lists at the same organization.
  *
+ * A `scope: "circleci"` entry (#3160) must list its keys: an entry with none would send every key of the Environment
+ * to CircleCI, where every job of the project reads it.
+ *
  * @param secrets - `repo.secrets`, if the config has it.
  * @throws {ConfigError} Naming the first problem found.
  */
@@ -23,6 +27,18 @@ export function validateSecretsSync(secrets: RepoSecrets | undefined): void {
 		const label = `\`repo.secrets.sync\` entry for ${JSON.stringify(named)}`;
 		if (isUnsyncedLayer(entry.layer)) throw new ConfigError(unsyncedLayerMessage(label, entry.layer));
 		const scope = entry.scope ?? "repo";
+		if (
+			scope === CIRCLECI_SCOPE &&
+			!(
+				Array.isArray(entry.keys) &&
+				entry.keys.length > 0 &&
+				entry.keys.every((key) => typeof key === "string" && key.trim() !== "")
+			)
+		) {
+			throw new ConfigError(
+				`${label} has scope "circleci" and needs \`keys\`, a non-empty list of names: only listed names are sent to CircleCI, never every key of the Environment`
+			);
+		}
 		if (!scope.startsWith("org=")) {
 			if (entry.visibility !== undefined || entry.repos !== undefined || entry.keepReaders !== undefined) {
 				throw new ConfigError(

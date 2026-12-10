@@ -48,3 +48,13 @@ export function resolveTarget(options: CircleciTargetOptions): CircleciTarget | 
 export function projectSlug(target: CircleciTarget): string {
 	return `${target.vcs}/${target.owner}/${target.repo}`;
 }
+
+/** The project's slug, or an error that says what to set when the plugin was given no repository. */
+export function requireSlug(target: CircleciTarget | undefined): string {
+	if (!target) {
+		throw new Error(
+			"the CircleCI plugin does not know which project to use: set `repo` (owner/name) in its options, or `org` and a repo name"
+		);
+	}
+	return projectSlug(target);
+}

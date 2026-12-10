@@ -69,6 +69,14 @@ export interface RunSecretsSyncInput {
 	 */
 	variableRoutes?: VariableRoute[];
 	/**
+	 * The names written as CircleCI project environment variables, from the `scope: "circleci"` entries of
+	 * `repo.secrets.sync` (`circleciKeys()`). Written by the CircleCI plugin's `secrets` capability, loaded by name, so
+	 * the configured `secrets` provider is not touched. Only these names are ever sent there.
+	 */
+	circleciKeys?: string[];
+	/** `--to circleci`: write the CircleCI destination and nothing else. */
+	to?: "circleci";
+	/**
 	 * The names a deployment (`projectId`) or a Worker (`workerScript`) may receive, from `repo.secrets.deploy`
 	 * (`deployFilter()`). Required when either destination is used: without it the run throws a `ConfigError` before
 	 * the vault is read, and never sends every key.

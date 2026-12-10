@@ -24,6 +24,12 @@ export const secretsSyncArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			describe: "A deployed Worker (script name) to set every vault key on as a secret, e.g. comlink.",
 		})
+		.option("to", {
+			type: "string",
+			choices: ["circleci"] as const,
+			describe:
+				'Write only this destination: "circleci", the project environment variables that `repo.secrets.sync` lists under scope "circleci"',
+		})
 		.option("github-secret", {
 			type: "array",
 			describe:

@@ -211,6 +211,12 @@ Secrets: the `secrets` capability writes GitHub Actions secrets and variables to
 (`HOLOCRON_STATUS_TOKEN`, and the task secrets). The first slice has the human create the context once (the
 runbook); a `secrets` provider for CircleCI (project variables or contexts through its API) is a follow-up.
 
+Built in #3160: **project environment variables**, not contexts, because the generated config attaches no context. A
+`repo.secrets.sync` entry with `scope: "circleci"` and a required `keys` list, written by `holocron sync secrets` (or
+only these with `--to circleci`) through the plugin's `secrets` capability, loaded by name. Nothing is deleted. Every job
+of the project reads them, shadow jobs of a branch included, so `HOLOCRON_STATUS_TOKEN` is a fine-grained token with
+"Commit statuses: read and write" on this repository only. `doctor secrets` checks that the names exist.
+
 ## Who would use it
 
 This org first (it is the repo that has had Actions outages). A repo made from a template gets it by adding

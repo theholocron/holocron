@@ -205,6 +205,12 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			scope: "env=ci-shadow",
 			keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
 		});
+		// And (#3160): the CircleCI project variable of the generated config's status step.
+		sync.push({
+			environment: "theholocron/holocron - ci",
+			scope: "circleci",
+			keys: ["HOLOCRON_STATUS_TOKEN"],
+		});
 		// And (components#147): `components` reads the release token, so it is an entry of its own after the first.
 		const first = sync.find((entry) => entry.keys?.includes("HOLOCRON_RELEASE_TOKEN"))!;
 		first.keys = first.keys!.filter((key) => key !== "HOLOCRON_RELEASE_TOKEN");

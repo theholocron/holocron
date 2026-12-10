@@ -6,7 +6,14 @@ import { applyResolvedConfig } from "../apply-resolved-config/index.js";
 import { type GlobalArgs } from "../global-args/index.js";
 import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
-import { deployFilter, resolveEnvironmentId, runSecretsSync, secretRoutes, variableRoutes } from "./index.js";
+import {
+	circleciKeys,
+	deployFilter,
+	resolveEnvironmentId,
+	runSecretsSync,
+	secretRoutes,
+	variableRoutes,
+} from "./index.js";
 import { parseScope } from "./parse-scope/index.js";
 import { type SecretsSyncArgs, secretsSyncArgs } from "./secrets-sync.args.js";
 
@@ -28,6 +35,10 @@ export const secretsSyncCommand: CommandModule<GlobalArgs, SecretsSyncArgs> = {
 		applyResolvedConfig(argv, loaded.resolved);
 		// `--github-secret` describes one route by hand; without it, `repo.secrets.sync` says where each key goes.
 		const routes = argv.githubSecret?.length ? [] : secretRoutes(loaded.resolved.repo?.secrets?.sync, environment);
+		// The `scope: "circleci"` entries; `--github-secret` describes one GitHub route by hand, so it writes only that.
+		const circleci = argv.githubSecret?.length
+			? []
+			: circleciKeys(loaded.resolved.repo?.secrets?.sync, environment);
 		// `repo.variables.sync` says which keys become Actions variables. An environment declared only that way must not
 		// fall back to "every key is a repository secret", so it gets an explicit empty list of secret routes.
 		const variables = variableRoutes(loaded.resolved.repo?.variables?.sync, environment);
@@ -50,6 +61,8 @@ export const secretsSyncCommand: CommandModule<GlobalArgs, SecretsSyncArgs> = {
 			...(githubSecretScope ? { githubSecretScope } : {}),
 			...(routes.length ? { secretRoutes: routes } : variablesOnly ? { secretRoutes: [] } : {}),
 			...(variables.length ? { variableRoutes: variables } : {}),
+			...(circleci.length ? { circleciKeys: circleci } : {}),
+			...(argv.to ? { to: argv.to } : {}),
 			targets: argv.target as Array<"development" | "preview" | "production">,
 		});
 		if (report.summary.fail > 0) {

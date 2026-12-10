@@ -18,7 +18,7 @@ import type {
 	RunPipelineInput,
 	TriggerPipelineInput,
 } from "../rest.js";
-import { type CircleciTarget, projectSlug } from "../target.js";
+import { type CircleciTarget, requireSlug } from "../target.js";
 
 /** The pipelines `listRuns` reads workflows for; each costs one more call. */
 const DEFAULT_PIPELINES = 5;
@@ -119,12 +119,7 @@ export class CircleciCi implements Ci {
 
 	/** The project's slug, or an error that says what to set when the plugin was given no repository. */
 	private slug(): string {
-		if (!this.target) {
-			throw new Error(
-				"the CircleCI plugin does not know which project to use: set `repo` (owner/name) in its options, or `org` and a repo name"
-			);
-		}
-		return projectSlug(this.target);
+		return requireSlug(this.target);
 	}
 
 	/**

@@ -373,6 +373,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				environment: `${SLUG} - ci`,
 				scope: "env=ci-shadow",
 				keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
+			} as (typeof secretEntries)[number],
+			// And (#3160): the CircleCI project variable of the generated config's status step.
+			{
+				environment: `${SLUG} - ci`,
+				scope: "circleci",
+				keys: ["HOLOCRON_STATUS_TOKEN"],
 			} as (typeof secretEntries)[number]
 		);
 		// And (#1727): `SENTRY_ORG` is a synced variable too (the release workflow reads it); the Sentry `errors` entry

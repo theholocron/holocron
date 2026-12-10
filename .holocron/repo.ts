@@ -197,6 +197,10 @@ export default {
 			// The CircleCI token and project slug of the `switch-shadow` job (#3176): secrets of its Environment, so only a
 			// job a reviewer approved reads them. `holocron sync secrets --env ci` writes them.
 			{ layer: "ci", scope: "env=ci-shadow", keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"] },
+			// CircleCI project environment variables (#3160), not GitHub secrets: `holocron sync secrets --env ci` writes
+			// them, `--to circleci` writes only them. Every job of the CircleCI project reads them, shadow jobs of a branch
+			// included, so this token is fine-grained with "Commit statuses: read and write" on this repository and nothing else.
+			{ layer: "ci", scope: "circleci", keys: ["HOLOCRON_STATUS_TOKEN"] },
 		],
 	},
 	// The `area:<name>` labels (#2430, spec `tech-github-area-labels`): `holocron setup` makes them, `doctor repo` checks

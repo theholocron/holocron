@@ -277,3 +277,36 @@ describe("list secrets", () => {
 		expect(runSecretsList).not.toHaveBeenCalled();
 	});
 });
+
+describe("sync secrets and a circleci entry", () => {
+	const repo = {
+		secrets: {
+			sync: [
+				{ environment: "org/repo - ci", scope: "circleci", keys: ["HOLOCRON_STATUS_TOKEN"] },
+				{ environment: "org/repo - ci", keys: ["OTHER"] },
+			],
+		},
+	};
+	beforeEach(() => loadConfig.mockResolvedValue({ resolved: { org: "acme", repo }, filepath: "/x" }));
+
+	it("passes the listed names beside the GitHub routes, and --to through", async () => {
+		await go(["secrets", "--env", "ci", "--to", "circleci"]);
+		expect(runSecretsSync.mock.calls[0]![0]).toMatchObject({
+			circleciKeys: ["HOLOCRON_STATUS_TOKEN"],
+			to: "circleci",
+			secretRoutes: [{ scope: { kind: "repo" }, keys: ["OTHER"] }],
+		});
+	});
+
+	it("leaves them out when --github-secret names one route by hand", async () => {
+		await go(["secrets", "--env", "ci", "--github-secret", "OTHER"]);
+		const input = runSecretsSync.mock.calls[0]![0];
+		expect("circleciKeys" in input).toBe(false);
+		expect("to" in input).toBe(false);
+	});
+
+	it("adds nothing for an environment with no circleci entry", async () => {
+		await go(["secrets", "--env", "prod"]);
+		expect("circleciKeys" in runSecretsSync.mock.calls[0]![0]).toBe(false);
+	});
+});
