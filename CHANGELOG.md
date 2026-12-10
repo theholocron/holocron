@@ -1,3 +1,13 @@
+## [5.25.2](https://github.com/theholocron/holocron/compare/v5.25.1...v5.25.2) (2026-12-10)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 upload one coverage flag per group from the Storybook job ([#3194](https://github.com/theholocron/holocron/issues/3194)) ([7c5ce6d](https://github.com/theholocron/holocron/commit/7c5ce6d2fe6dc1d5e1a59c2a9ef4af0973e7fdc0))
+
+### Chores
+
+* **ci:** 🔧 👷 warn before the CircleCI status token expires ([#3192](https://github.com/theholocron/holocron/issues/3192)) ([d57f93e](https://github.com/theholocron/holocron/commit/d57f93eb0d0b98f1b38c92ce6f4bb088d40f3c16)), references [#3160](https://github.com/theholocron/holocron/issues/3160)
+
 ## [5.25.1](https://github.com/theholocron/holocron/compare/v5.25.0...v5.25.1) (2026-12-10)
 
 ### Chores
