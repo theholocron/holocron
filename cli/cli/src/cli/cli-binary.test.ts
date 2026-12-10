@@ -49,6 +49,40 @@ describe.concurrent("holocron (the built CLI)", () => {
 			expect(option.stderr).toContain("Unknown argument: nope");
 		});
 
+		// A command line the CLI rejects must not reach the handler: a misspelled `--dry-run` would otherwise write (#3177).
+		it("runs nothing when it rejects the command line, so a misspelled --dry-run never writes", async () => {
+			const repo = mkdtempSync(join(tmpdir(), "holocron-rejected-"));
+			const readme = join(repo, "README.md");
+			const before = "# demo\n";
+			writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "demo", description: "Rejected lines." }));
+			writeFileSync(join(repo, "holocron.config.json"), JSON.stringify(demo));
+			writeFileSync(readme, before);
+
+			const rejected = await runCli(["sync", "readme", "--cwd", repo, "--dryrun"]);
+
+			expect(rejected.code).toBe(1);
+			expect(rejected.stderr).toContain("Unknown argument: dryrun");
+			expect(rejected.stdout).toBe("");
+			expect(readFileSync(readme, "utf8")).toBe(before);
+
+			// The control: the same line without the typo does write, so the assertion above can fail.
+			const accepted = await runCli(["sync", "readme", "--cwd", repo]);
+			expect(accepted.code).toBe(0);
+			expect(readFileSync(readme, "utf8")).not.toBe(before);
+		});
+
+		it("runs nothing for a missing positional or a value that is not a choice", async () => {
+			const missing = await runCli(["start", "work"], { config: demo });
+			expect(missing.code).toBe(1);
+			expect(missing.stderr).toContain("Not enough non-option arguments");
+			expect(missing.stdout).toBe("");
+
+			const choice = await runCli(["show", "config", "--log", "loud"], { config: demo });
+			expect(choice.code).toBe(1);
+			expect(choice.stderr).toContain("Invalid values");
+			expect(choice.stdout).toBe("");
+		});
+
 		it("refuses to open a menu without a terminal, and says how to see the commands", async () => {
 			const run = await runCli([], { config: demo });
 			expect(run.code).toBe(1);
