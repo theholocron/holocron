@@ -1,3 +1,9 @@
+## [5.24.0](https://github.com/theholocron/holocron/compare/v5.23.0...v5.24.0) (2026-12-10)
+
+### Features
+
+* **cli:** declared token expiry dates, and components reads the release token ([#3186](https://github.com/theholocron/holocron/issues/3186)) ([88904da](https://github.com/theholocron/holocron/commit/88904da7bfdfe415c8b5360e765f9dcbdb64a743)), closes [#3185](https://github.com/theholocron/holocron/issues/3185), references [#3185](https://github.com/theholocron/holocron/issues/3185)
+
 ## [5.23.0](https://github.com/theholocron/holocron/compare/v5.22.0...v5.23.0) (2026-12-10)
 
 ### Features
