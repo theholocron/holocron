@@ -98,6 +98,8 @@ export default defineConfig({
 		"deploy-sentinel",
 		// Sentinel: its secrets from 1Password to Vercel and the org, by hand when one rotates.
 		"sync-secrets",
+		// CircleCI shadow runs (#3176): the manual on/off switch, behind the `ci-shadow` approval.
+		"switch-shadow",
 	],
 	// `holocron` here IS the local build artifact (`node cli/cli/dist/cli.mjs`), not an installed bin, so the synced
 	// `holocron` script runs that. The other root scripts need no CLI: in a workspace `scriptsFor` writes them as

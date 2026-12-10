@@ -19,6 +19,8 @@ A person runs it, from a machine that is not GitHub Actions, when GitHub's statu
 
 A repo that sets `ci.circleci` in `holocron.config.ts` gets a `.circleci/config.yml` generated from its `tasks`. In the default `fallback` mode every job waits for the pipeline parameter `holocron_cutover`, which is `false` unless a pipeline is started with it `true`, so an ordinary push runs nothing and costs nothing. `holocron cutover ci --to circleci` is the one call that starts such a pipeline: `POST /project/gh/<org>/<repo>/pipeline` with `{"branch": "<branch>", "parameters": {"holocron_cutover": true}}` (spec `tech-circleci-ci-provider`, SPEC-0122, #3158).
 
+A GitHub App project (a slug that starts `circleci/`, set as `HOLOCRON_CIRCLECI_PROJECT`) is started through `POST /project/circleci/<org-id>/<project-id>/pipeline/run` instead, with the project's pipeline definition (`HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` when it has several for `.circleci/config.yml`).
+
 ## Preview first
 
 `--dry-run` prints the exact request and sends nothing. It reads no token, so it works on a machine that has none:
@@ -67,10 +69,10 @@ Without `--yes` it asks "Start a circleci run on `<branch>` with holocron_cutove
 
 - `ci.circleci` in `holocron.config.ts`. Without it the command fails and says how to opt in (`ci: { circleci: {} }`, then `holocron sync`). Only `--to circleci` asks for it.
 - A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token`, or the keyring entry `circleci`. A live call or `--status` without one fails with the message naming those. The token is held in the `dev` layer and is optional for `doctor tokens`. See [tokens](/holocron/tokens/).
-- The CircleCI project followed on the GitHub OAuth form (slug `gh/<org>/<repo>`). CircleCI documents this endpoint as not supporting a GitHub App or GitLab project.
+- The CircleCI project. With the GitHub OAuth form the slug is `gh/<org>/<repo>` and nothing needs setting. A GitHub App project needs its slug in `HOLOCRON_CIRCLECI_PROJECT`.
 - `HOLOCRON_STATUS_TOKEN` in a CircleCI context, so each job can post its required check as a commit status. The command does not create it.
 
-In `side-by-side` and `primary` mode the generated workflows are not gated, so the command says so and starts an ordinary pipeline.
+In `side-by-side` mode the same call runs the cutover workflow, which ignores the [shadow switch](/holocron/commands/update-ci/) and posts the required checks. In `primary` mode the workflow is not gated, so the command says so and starts an ordinary pipeline.
 
 ## Limits
 

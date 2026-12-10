@@ -54,6 +54,13 @@ export default {
 			preventSelfReview: false,
 		},
 		{ name: "sentinel-preview" },
+		// The CircleCI shadow switch (#3176): the `switch-shadow` job names this one, so it waits for a reviewer, and the
+		// CircleCI token and project slug are its secrets (the entry in `secrets.sync` below).
+		{
+			name: "ci-shadow",
+			reviewers: [{ type: "User", id: 5769156 }],
+			preventSelfReview: false,
+		},
 	],
 	// Organization Actions variables the reusable workflows read as `vars.NAME`. Their values are edited in the
 	// `ci` layer of the 1Password Environments (`theholocron/holocron - ci`) and written by `holocron sync secrets --env ci`. Names only; a key blank or
@@ -178,6 +185,9 @@ export default {
 			// 1Password Environment but `ci`'s, because these entries list their `keys`.
 			{ layer: "prod", scope: "env=sentinel-production", keys: ["HOLOCRON_VERCEL_TOKEN"] },
 			{ layer: "preview", scope: "env=sentinel-preview", keys: ["HOLOCRON_VERCEL_TOKEN"] },
+			// The CircleCI token and project slug of the `switch-shadow` job (#3176): secrets of its Environment, so only a
+			// job a reviewer approved reads them. `holocron sync secrets --env ci` writes them.
+			{ layer: "ci", scope: "env=ci-shadow", keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"] },
 		],
 	},
 	// The `area:<name>` labels (#2430, spec `tech-github-area-labels`): `holocron setup` makes them, `doctor repo` checks

@@ -5,6 +5,7 @@ import type { HolocronConfig } from "@theholocron/cli";
 import { defineConfig } from "@theholocron/cli";
 import { docsPreset } from "@theholocron/cli/presets";
 
+import circleci from "./.holocron/circleci.js";
 import monitoring from "./.holocron/monitoring.js";
 import notificationsWorkflows from "./.holocron/notifications-workflows.js";
 import orgArea from "./.holocron/org.js";
@@ -46,6 +47,7 @@ export default defineConfig({
 			"COMLINK_AXIOM_DATASET",
 			"HOLOCRON_AXIOM_ORG", // Sentinel's dev instance reads it; its other layers get it from the vault.
 			"HOLOCRON_CHECKLY_DASHBOARD_KEY",
+			"HOLOCRON_CIRCLECI_PROJECT", // The project slug, for `update ci` and `cutover ci`: not a token, so no plugin lists it.
 			"HOLOCRON_CODECOV_API_TOKEN", // Held in 1Password only, for `probe codecov repo` in `dev` and `ci`.
 			"HOLOCRON_ENVIRONMENT",
 			"HOLOCRON_LINEAR_TOKEN",
@@ -98,7 +100,8 @@ export default defineConfig({
 	// is a required check (`extraRequiredChecks` above); the value itself never touches the ruleset.
 	repoValidation: { docsCoverage: "required" },
 	// No `ci / Required checks` aggregate (#2636): it cost too much GitHub quota in a burst, so each check is required on its own.
-	ci: { aggregate: "none" },
+	// `circleci`: the shadow runs and the outage cutover, in .holocron/circleci.ts (#3176).
+	ci: { aggregate: "none", circleci },
 	// The runs the generated notifications workflow watches (#1579); a repo that sets none watches every task's.
 	notifications: { workflows: notificationsWorkflows },
 	// The decomposed intent vocabulary (epic #672, D3/#675) — what used to be

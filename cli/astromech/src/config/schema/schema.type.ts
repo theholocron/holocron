@@ -142,7 +142,8 @@ export interface CiConfig {
 /**
  * How the generated CircleCI config runs. `fallback` (the default) gates every workflow on the pipeline parameter
  * `holocron_cutover`, so nothing runs, and nothing costs credits, until a person starts a pipeline with it set;
- * `side-by-side` and `primary` run on every push.
+ * `side-by-side` has two workflows (a shadow one an ordinary push starts, which halts unless the CircleCI project
+ * variable `HOLOCRON_SHADOW` is `on`, and the cutover one, as in `fallback`); `primary` runs on every push.
  */
 export type CircleciMode = "fallback" | "side-by-side" | "primary";
 
@@ -155,6 +156,11 @@ export interface CircleciConfig {
 	 * that Sentinel does not post. Naming a `sentinel: true` task here runs it on CircleCI as well.
 	 */
 	tasks?: string[];
+	/**
+	 * `side-by-side` only: which of those tasks the shadow runs, by name. Default: all of them. It narrows the shadow
+	 * workflow and never the cutover one.
+	 */
+	shadowTasks?: string[];
 	/** The Docker image of every job. Default `cimg/node:lts` (the Node version is not pinned to the repo's). */
 	image?: string;
 	/** The resource class of every job (credits per minute depend on it). Default `medium`. */
@@ -162,7 +168,8 @@ export interface CircleciConfig {
 	/**
 	 * Post each task's required check context as a commit status when the job ends, so the ruleset's required checks are
 	 * met by the CircleCI run. Needs the variable `HOLOCRON_STATUS_TOKEN` (statuses write) in the project's CircleCI
-	 * context. Default `true`.
+	 * context. Default `true`. In `side-by-side` it is about shadow runs only: a cutover run (`holocron_cutover`) always
+	 * posts them.
 	 */
 	report?: boolean;
 	/**

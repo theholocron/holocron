@@ -367,6 +367,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				environment: `${SLUG} - preview`,
 				scope: "env=sentinel-preview",
 				keys: ["HOLOCRON_VERCEL_TOKEN"],
+			} as (typeof secretEntries)[number],
+			// And (#3176): the CircleCI token and project slug of the `ci-shadow` Environment, from the `ci` layer.
+			{
+				environment: `${SLUG} - ci`,
+				scope: "env=ci-shadow",
+				keys: ["HOLOCRON_CIRCLECI_TOKEN", "HOLOCRON_CIRCLECI_PROJECT"],
 			} as (typeof secretEntries)[number]
 		);
 		// And (#1727): `SENTRY_ORG` is a synced variable too (the release workflow reads it); the Sentry `errors` entry
@@ -573,6 +579,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			"COMLINK_AXIOM_DATASET",
 			"HOLOCRON_AXIOM_ORG", // And (#2059): Sentinel's dev instance reads it.
 			"HOLOCRON_CHECKLY_DASHBOARD_KEY", // And (#2302): the private dashboard's view key.
+			"HOLOCRON_CIRCLECI_PROJECT", // And (#3176): the CircleCI project slug.
 			"HOLOCRON_CODECOV_API_TOKEN", // And (#2059): held in 1Password only.
 			"HOLOCRON_ENVIRONMENT",
 			"HOLOCRON_LINEAR_TOKEN",
@@ -618,6 +625,9 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		// And (#2868): the `sync-prs` task follows `open-incident`.
 		expectedTasks.splice(expectedTasks.indexOf("open-incident") + 1, 0, "sync-prs");
 
+		// And (#3176): the root `astromech.config.ts` adds the manual CircleCI shadow switch, last.
+		expectedTasks.push("switch-shadow");
+
 		// And (#374): the agent carries the destructive command guard option, `["claude", { dcg: true }]`; its name is still
 		// "claude", and the option is kept beside it. So is `denyRead` (#2711): the folder of the agent's Service Account
 		// token, which Claude's read tool is refused.
@@ -636,7 +646,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		// And (#2636): the repo drops the `ci` aggregate and writes its required checks down (`repo.requiredChecks`, in
 		// `.holocron/repo.ts`); `root-required-checks.test.ts` pins the list.
 		expect((expected as { ci?: unknown }).ci).toBeUndefined();
-		expect(resolved.ci).toEqual({ aggregate: "none" });
+		// And (#3176): the CircleCI shadow and cutover config, from .holocron/circleci.ts.
+		expect(resolved.ci).toEqual({ aggregate: "none", circleci: expect.objectContaining({ mode: "side-by-side" }) });
 		(expected as { ci?: unknown }).ci = resolved.ci;
 		expect(resolved.repo?.requiredChecks).toContain("validate:dco / Run Developer Certificate of Origin");
 		(expected as { repo: { requiredChecks?: unknown } }).repo.requiredChecks = resolved.repo?.requiredChecks;
@@ -646,6 +657,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		expect(resolved.repo?.environments).toEqual([
 			{ name: "sentinel-production", reviewers: [{ type: "User", id: 5769156 }], preventSelfReview: false },
 			{ name: "sentinel-preview" },
+			// And (#3176): the CircleCI shadow switch waits for the same reviewer.
+			{ name: "ci-shadow", reviewers: [{ type: "User", id: 5769156 }], preventSelfReview: false },
 		]);
 		(expected as { repo: { environments?: unknown } }).repo.environments = resolved.repo?.environments;
 		// And (#2894): the default branch is `main` since 5.0.0, where the snapshot says `alpha`.

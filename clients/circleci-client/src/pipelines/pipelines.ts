@@ -25,6 +25,32 @@ export interface TriggeredPipeline {
 	created_at: string;
 }
 
+/** A branch or a tag, not both. */
+export interface PipelineRef {
+	/** The branch. */
+	branch?: string;
+	/** The tag. */
+	tag?: string;
+}
+
+/** What `POST /project/{provider}/{organization}/{project}/pipeline/run` takes. */
+export interface RunPipelineInput {
+	/** The id of the pipeline definition to run (Project Settings > Pipelines). */
+	definition_id?: string;
+	/** Where the config file is read from. */
+	config?: PipelineRef;
+	/** What the `checkout` step checks out. */
+	checkout?: PipelineRef;
+	/** Pipeline parameters (the same limits as {@link TriggerPipelineInput}'s). */
+	parameters?: Record<string, CircleciParameterValue>;
+}
+
+/** What `pipeline/run` answers: the pipeline it made (201), or only a `message` saying why it made none (200). */
+export type RunPipelineResult = Partial<TriggeredPipeline> & {
+	/** Why no pipeline was made, such as a CI skip in the commit. */
+	message?: string;
+};
+
 /** A pipeline as `GET /project/{slug}/pipeline` lists it. Only the fields Holocron reads are typed; CircleCI sends more. */
 export interface CircleciPipeline {
 	/** The pipeline's id. */
@@ -85,6 +111,13 @@ export function pipelines(rest: RestClient) {
 		 */
 		trigger: (slug: string, input: TriggerPipelineInput = {}): Promise<TriggeredPipeline> =>
 			rest.request<TriggeredPipeline>(`/project/${slug}/pipeline`, { method: "POST", body: input }),
+		/**
+		 * Start a pipeline of a pipeline definition: `POST /project/{provider}/{organization}/{project}/pipeline/run`.
+		 * `slug` is the three-part project slug, which for a GitHub App project is `circleci/<org-id>/<project-id>`.
+		 * This is the endpoint CircleCI recommends, and the only one that starts a GitHub App project's pipeline.
+		 */
+		run: (slug: string, input: RunPipelineInput = {}): Promise<RunPipelineResult> =>
+			rest.request<RunPipelineResult>(`/project/${slug}/pipeline/run`, { method: "POST", body: input }),
 		/**
 		 * List the newest page of a project's pipelines: `GET /project/{project-slug}/pipeline`, narrowed to a branch when
 		 * given. One page only (newest first); a list is for a status read, not for walking history.

@@ -30,6 +30,7 @@ import {
 
 import { getLogger } from "../../../observability/logger/index.js";
 import { type Ci, PluginLoader } from "../../../plugin/index.js";
+import { printCiRequest } from "../../print-ci-request/index.js";
 import { cutoverTarget } from "../cutover-targets/index.js";
 import type { CutoverCiReport, RunCutoverCiInput } from "./run-cutover-ci.type.js";
 
@@ -141,12 +142,7 @@ export async function runCutoverCi(input: RunCutoverCiInput): Promise<CutoverCiR
 		} catch (err) {
 			return fail("request", describeError(err));
 		}
-		print("Would send:");
-		print(`  ${request.method} ${request.url}`);
-		for (const [name, value] of Object.entries(request.headers)) print(`  ${name}: ${value}`);
-		print("");
-		for (const line of JSON.stringify(request.body, null, 2).split("\n")) print(`  ${line}`);
-		print("");
+		printCiRequest(request, print);
 		rows.push(
 			row("cutover", "skip", `dry run: would start a ${to} run on ${branch}${withParameters}; nothing was sent`)
 		);

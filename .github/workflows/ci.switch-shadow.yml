@@ -1,0 +1,31 @@
+# AUTO-GENERATED — do not edit directly.
+# Source:  theholocron/holocron · cli/astromech/src/generators/github-action-thin-callers/github-action-thin-callers.ts
+# Tool:    holocron sync
+# Changes: edit source in theholocron/holocron
+# Source package: .
+
+name: switch-shadow
+
+run-name: "${{ github.event_name == 'workflow_dispatch' && 'Switch Shadow (manual)' || 'Switch Shadow' }}"
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+    inputs:
+      shadow:
+        description: "Turn the CircleCI shadow runs on or off"
+        type: choice
+        required: true
+        options:
+          - "on"
+          - "off"
+
+permissions:
+  contents: read
+
+jobs:
+  switch-shadow:
+    name: switch-shadow
+    uses: ./.github/workflows/switch-shadow.yml
+    with:
+      shadow: ${{ inputs.shadow }}
+    secrets: inherit

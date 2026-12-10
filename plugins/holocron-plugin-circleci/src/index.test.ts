@@ -65,3 +65,39 @@ describe("AUTH_HINT", () => {
 		expect(AUTH_HINT).toMatch(/holocron new token circleci/);
 	});
 });
+
+describe("the project slug and pipeline definition", () => {
+	const started = { status: 201, body: { id: "p", state: "created", number: 1, created_at: "t" } };
+	const start = async (options: Parameters<typeof createPlugin>[0]) => {
+		const { fetch, calls } = stubFetch([started]);
+		await createPlugin({ cliToken: "t", fetch, ...options })
+			.capabilities.ci()
+			.startRun?.({ branch: "main" });
+		return calls[0]!;
+	};
+
+	it("reads both from the environment", async () => {
+		const call = await start({
+			repo: "o/r",
+			env: { HOLOCRON_CIRCLECI_PROJECT: "circleci/a/b", HOLOCRON_CIRCLECI_PIPELINE_DEFINITION: "d1" },
+		});
+		expect(call.url).toContain("/project/circleci/a/b/pipeline/run");
+		expect(call.body).toMatchObject({ definition_id: "d1" });
+	});
+
+	it("takes the options over the environment", async () => {
+		const call = await start({
+			projectSlug: "circleci/c/d",
+			pipelineDefinition: "d2",
+			env: { CIRCLECI_PROJECT: "circleci/a/b" },
+		});
+		expect(call.url).toContain("/project/circleci/c/d/pipeline/run");
+		expect(call.body).toMatchObject({ definition_id: "d2" });
+	});
+
+	it("refuses a slug without three parts", () => {
+		for (const projectSlug of ["circleci/a", "a", "circleci/a/b/c"]) {
+			expect(() => createPlugin({ projectSlug, env: {} }).capabilities.ci()).toThrow(/three parts/);
+		}
+	});
+});

@@ -98,6 +98,7 @@ import { syncRequestsEntry } from "../../commands/sync-requests/sync-requests.en
 import { syncTemplatesEntry } from "../../commands/sync-templates/sync-templates.entry.js";
 import { syncToolingEntry } from "../../commands/sync-tooling/sync-tooling.entry.js";
 import { tunnelUpEntry } from "../../commands/tunnel-up/tunnel-up.entry.js";
+import { updateCiEntry } from "../../commands/update-ci/update-ci.entry.js";
 import { updateIncidentEntry } from "../../commands/update-incident/update-incident.entry.js";
 import { updateWorkEntry } from "../../commands/update-work/update-work.entry.js";
 import { upgradeDepsEntry } from "../../commands/upgrade-deps/upgrade-deps.entry.js";
@@ -218,6 +219,7 @@ const registry = createCommandRegistry(
 		// project (SPEC-0020)
 		projectReconcileEntry,
 		cutoverCiEntry,
+		updateCiEntry,
 		reconcileCiEntry,
 		redeliverWebhooksEntry,
 		rotateTokensEntry,

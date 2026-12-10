@@ -159,3 +159,72 @@ describe("workflows", () => {
 		expect(calls[0]?.body).toEqual({});
 	});
 });
+
+describe("pipelines.run", () => {
+	it("posts to the pipeline/run endpoint of the three-part slug", async () => {
+		const { fetch, calls } = stubFetch([
+			{ status: 201, body: { id: "p", state: "created", number: 2, created_at: "t" } },
+			{ body: { message: "skipped" } },
+		]);
+		const client = createCircleciClient({ token: TOKEN, fetch });
+		await client.pipelines.run("circleci/org/proj", { definition_id: "d", config: { branch: "main" } });
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toBe("https://circleci.com/api/v2/project/circleci/org/proj/pipeline/run");
+		expect(calls[0]?.body).toEqual({ definition_id: "d", config: { branch: "main" } });
+		expect(await client.pipelines.run("circleci/org/proj")).toEqual({ message: "skipped" });
+		expect(calls[1]?.body).toEqual({});
+	});
+});
+
+describe("projects", () => {
+	const make = (responses: Parameters<typeof stubFetch>[0]) => {
+		const { fetch, calls } = stubFetch(responses);
+		return { calls, projects: createCircleciClient({ token: TOKEN, fetch }).projects };
+	};
+	const url = "https://circleci.com/api/v2/project/circleci/org/proj";
+
+	it("reads a project and its pipeline definitions", async () => {
+		const { calls, projects } = make([
+			{ body: { id: "uuid", slug: "circleci/org/proj", name: "p" } },
+			{ body: { items: [{ id: "d1" }] } },
+			{ body: {} },
+		]);
+		expect((await projects.get("circleci/org/proj")).id).toBe("uuid");
+		expect(await projects.pipelineDefinitions("uuid")).toEqual([{ id: "d1" }]);
+		expect(await projects.pipelineDefinitions("uuid")).toEqual([]);
+		expect(calls[0]?.url).toBe(url);
+		expect(calls[1]?.url).toBe("https://circleci.com/api/v2/projects/uuid/pipeline-definitions");
+	});
+
+	it("lists every page of environment variables", async () => {
+		const { calls, projects } = make([
+			{ body: { items: [{ name: "A", value: "xxxx" }], next_page_token: "n" } },
+			{ body: { next_page_token: null } },
+		]);
+		expect(await projects.envVars("circleci/org/proj")).toEqual([{ name: "A", value: "xxxx" }]);
+		expect(calls.map((call) => call.url)).toEqual([`${url}/envvar`, `${url}/envvar?page-token=n`]);
+	});
+
+	it("stops reading after twenty pages", async () => {
+		const { calls, projects } = make(
+			Array.from({ length: 21 }, () => ({ body: { items: [], next_page_token: "n" } }))
+		);
+		await projects.envVars("circleci/org/proj");
+		expect(calls).toHaveLength(20);
+	});
+
+	it("creates and deletes a variable", async () => {
+		const { calls, projects } = make([
+			{ status: 201, body: { name: "A", value: "xxxx" } },
+			{ body: { message: "ok" } },
+		]);
+		await projects.createEnvVar("circleci/org/proj", "A", "on");
+		await projects.deleteEnvVar("circleci/org/proj", "A");
+		expect([calls[0]?.method, calls[0]?.url, calls[0]?.body]).toEqual([
+			"POST",
+			`${url}/envvar`,
+			{ name: "A", value: "on" },
+		]);
+		expect([calls[1]?.method, calls[1]?.url]).toEqual(["DELETE", `${url}/envvar/A`]);
+	});
+});
