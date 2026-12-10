@@ -1,3 +1,9 @@
+## [2.6.0](https://github.com/theholocron/holocron/compare/clients-v2.5.0...clients-v2.6.0) (2026-12-10)
+
+### Features
+
+* **ci:** holocron cutover ci and a CircleCI ci provider ([#3175](https://github.com/theholocron/holocron/issues/3175)) ([6e11866](https://github.com/theholocron/holocron/commit/6e1186618eda54d35b7f31a98513f8fc6b31f6f2)), references [#3158](https://github.com/theholocron/holocron/issues/3158)
+
 ## [2.5.0](https://github.com/theholocron/holocron/compare/clients-v2.4.4...clients-v2.5.0) (2026-12-08)
 
 ### Features
