@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/theholocron/holocron/compare/ci-v1.4.0...ci-v1.5.0) (2026-12-10)
+
+### Features
+
+* **ci:** read the CircleCI project slug from .circleci/info.yml ([#3184](https://github.com/theholocron/holocron/issues/3184)) ([447a349](https://github.com/theholocron/holocron/commit/447a349a2490c3f34d196fb2e177b042a5d25173)), closes [#3183](https://github.com/theholocron/holocron/issues/3183), references [#3183](https://github.com/theholocron/holocron/issues/3183)
+
 ## [1.4.0](https://github.com/theholocron/holocron/compare/ci-v1.3.0...ci-v1.4.0) (2026-12-10)
 
 ### Features
