@@ -82,7 +82,10 @@ export default class HolocronIdeasPlugin extends Plugin {
 				system: readSystem,
 				readNote: () => this.app.vault.read(file),
 				setStatus: (state) => this.setStatus(file, state),
-				trashNote: () => this.app.fileManager.trashFile(file),
+				// Obsidian 1.16 answers with a boolean here and 1.14 with nothing, so the answer is not passed on.
+				trashNote: async () => {
+					await this.app.fileManager.trashFile(file);
+				},
 				run: runCommand,
 				notify: (message) => new Notice(message, 10_000),
 				announce: (message) => new Notice(message, 6000),
