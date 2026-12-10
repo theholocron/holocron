@@ -23,5 +23,6 @@ export default {
 		"lint:unused",
 	],
 	// What `ci/actions/setup` does for Actions: this repo's own CLI is built before anything can run it.
-	prepare: ["pnpm build", "pnpm install --frozen-lockfile"],
+	// TEMPORARY (#3189): fails every CircleCI job on purpose. Remove before the merge.
+	prepare: ["pnpm build", "pnpm install --frozen-lockfile", "false"],
 } satisfies CiConfig["circleci"];

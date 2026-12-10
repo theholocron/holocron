@@ -36,6 +36,9 @@ commands:
       - run:
           name: Prepare 2
           command: "pnpm install --frozen-lockfile"
+      - run:
+          name: Prepare 3
+          command: "false"
   report-status:
     parameters:
       context:
