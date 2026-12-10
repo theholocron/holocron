@@ -157,6 +157,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout repository
+        with:
+          # `holocron upload coverage` names a pull request's own commit, the merge commit's second parent, only when
+          # the parents were fetched. At depth 1 the flagged reports land on the temporary merge commit.
+          fetch-depth: ${{ inputs.uploads != '' && '2' || '1' }}
 
       - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
@@ -174,9 +178,21 @@ jobs:
       # (holocron#934).
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         name: Upload coverage to Codecov
+        if: ${{ inputs.uploads == '' }}
         with:
           use_oidc: true
           fail_ci_if_error: true
+
+      # The same per-group flags as the unit job, for a repository whose coverage comes from its stories: statuses in
+      # `codecov.yml` that filter by flag find nothing in one unflagged report, and pass without judging anything.
+      - name: Upload coverage to Codecov, one flag per group
+        if: ${{ inputs.uploads != '' }}
+        shell: bash
+        env:
+          UPLOADS: ${{ inputs.uploads }}
+        run: |
+          cli="$(dirname "$(node -e 'process.stdout.write(require.resolve("@theholocron/cli"))')")/cli.mjs"
+          node "$cli" upload coverage --uploads "$UPLOADS"
 
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         name: Upload test results to Codecov

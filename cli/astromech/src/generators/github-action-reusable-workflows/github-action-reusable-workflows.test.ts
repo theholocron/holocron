@@ -198,6 +198,16 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		expect(wf).not.toContain("run: pnpm test:coverage");
 	});
 
+	it("test-unit.yml's storybook job uploads one Codecov flag per group when uploads is set", () => {
+		const reusable = REUSABLE_WORKFLOWS["test:unit"]!;
+		const storybook = reusable.split("\n  storybook:\n")[1]!.split("\n  interaction-and-accessibility:\n")[0]!;
+
+		expect(storybook).toContain("if: ${{ inputs.uploads == '' }}");
+		expect(storybook).toContain('upload coverage --uploads "$UPLOADS"');
+		// Without the merge commit's parents, the upload is filed under the merge commit and no status sees it.
+		expect(storybook).toContain("fetch-depth: ${{ inputs.uploads != '' && '2' || '1' }}");
+	});
+
 	it("test-unit.yml carries no Chromatic job or inputs (holocron#394/#1062)", () => {
 		// GitHub evaluates a job's `if:` before expanding its `strategy.matrix`,
 		// so no `chromatic-projects` default (empty or otherwise) can make a

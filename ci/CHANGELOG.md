@@ -1,3 +1,9 @@
+## [1.5.1](https://github.com/theholocron/holocron/compare/ci-v1.5.0...ci-v1.5.1) (2026-12-10)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 upload one coverage flag per group from the Storybook job ([#3194](https://github.com/theholocron/holocron/issues/3194)) ([7c5ce6d](https://github.com/theholocron/holocron/commit/7c5ce6d2fe6dc1d5e1a59c2a9ef4af0973e7fdc0))
+
 ## [1.5.0](https://github.com/theholocron/holocron/compare/ci-v1.4.0...ci-v1.5.0) (2026-12-10)
 
 ### Features

@@ -700,6 +700,7 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		// And (#3185): the day a token with no reported expiry stops working.
 		(expected as { repo: { secrets: { expires?: unknown } } }).repo.secrets.expires = {
 			HOLOCRON_CIRCLECI_TOKEN: "2027-12-09",
+			HOLOCRON_STATUS_TOKEN: "2027-12-10",
 		};
 		expect(normalise(resolved)).toEqual(expected);
 	});

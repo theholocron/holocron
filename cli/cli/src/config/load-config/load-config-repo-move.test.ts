@@ -220,7 +220,7 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			keys: ["HOLOCRON_RELEASE_TOKEN"],
 		});
 		// And (#3185): the day a token with no reported expiry stops working.
-		beforeRest.secrets!.expires = { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09" };
+		beforeRest.secrets!.expires = { HOLOCRON_CIRCLECI_TOKEN: "2027-12-09", HOLOCRON_STATUS_TOKEN: "2027-12-10" };
 		expect(afterRest).toEqual(beforeRest);
 		// Guard against a vacuous pass: the moved keys are really there on both sides, and the kept ones too.
 		expect(before).toMatchObject({
