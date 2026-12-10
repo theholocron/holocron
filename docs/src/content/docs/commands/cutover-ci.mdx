@@ -10,7 +10,7 @@ holocron cutover ci --to <provider> [--from <provider>] [--branch <name>] [--sta
 `ci` is the capability being cut over, and the only one `cutover` knows (`holocron cutover <anything else>` is an error that says so). `--to` is the provider that takes over: its plugin is loaded by that name for the `ci` capability, so the repo keeps its configured `ci` provider and nothing under `providers` changes. Today [`circleci`](/holocron/plugins/circleci/) is the provider that can start a run; one that cannot is an error that names it.
 
 :::caution
-This does not turn anything off at the source. GitHub Actions is not disabled, and if it comes back it runs your workflows as usual.
+This does not turn anything off at the source. GitHub Actions stays on, and if it comes back it runs your workflows as usual.
 :::
 
 A person runs it, from a machine that is not GitHub Actions, when GitHub's status page shows Actions degraded. No workflow and no hook calls it.
