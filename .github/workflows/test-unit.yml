@@ -157,6 +157,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout repository
+        with:
+          # `holocron upload coverage` names a pull request's own commit, the merge commit's second parent, only when
+          # the parents were fetched. At depth 1 the flagged reports land on the temporary merge commit.
+          fetch-depth: ${{ inputs.uploads != '' && '2' || '1' }}
 
       - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
