@@ -1,3 +1,9 @@
+## [5.24.1](https://github.com/theholocron/holocron/compare/v5.24.0...v5.24.1) (2026-12-10)
+
+### Bug Fixes
+
+* **ci:** Codecov ignores CircleCI, so a shadow run never blocks a merge ([#3190](https://github.com/theholocron/holocron/issues/3190)) ([6e9f6bc](https://github.com/theholocron/holocron/commit/6e9f6bc4b0fa6f56b1eb6eb6ed7836eea5b0463c)), closes [#3189](https://github.com/theholocron/holocron/issues/3189), references [#3189](https://github.com/theholocron/holocron/issues/3189)
+
 ## [5.24.0](https://github.com/theholocron/holocron/compare/v5.23.0...v5.24.0) (2026-12-10)
 
 ### Features
