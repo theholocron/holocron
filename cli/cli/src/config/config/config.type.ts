@@ -235,6 +235,12 @@ export interface RepoSecrets {
 	 */
 	grant?: RepoSecretGrant[];
 	/**
+	 * The day each named token stops working (`YYYY-MM-DD`), for a provider that reports no expiry itself (CircleCI).
+	 * `holocron doctor secrets --verify` fails the name's row from 7 days before that day. No value is read, so the name
+	 * need not be one a configured provider lists. Change the date when the token is renewed.
+	 */
+	expires?: Record<string, string>;
+	/**
 	 * The names `holocron sync secrets` may send to a deployment (`--project-id`) or a Worker (`--worker`), per vault
 	 * environment. Required for such a sync: an environment with no entry sends nothing and the command stops with a
 	 * `ConfigError`. Names and prefixes only (spec `tech-deployment-key-allowlist`, #2061).
