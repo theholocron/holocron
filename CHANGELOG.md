@@ -1,3 +1,13 @@
+## [5.23.0](https://github.com/theholocron/holocron/compare/v5.22.0...v5.23.0) (2026-12-10)
+
+### Features
+
+* **ci:** read the CircleCI project slug from .circleci/info.yml ([#3184](https://github.com/theholocron/holocron/issues/3184)) ([447a349](https://github.com/theholocron/holocron/commit/447a349a2490c3f34d196fb2e177b042a5d25173)), closes [#3183](https://github.com/theholocron/holocron/issues/3183), references [#3183](https://github.com/theholocron/holocron/issues/3183)
+
+### Bug Fixes
+
+* **ci:** run the CircleCI jobs on the large class ([#3188](https://github.com/theholocron/holocron/issues/3188)) ([2a38441](https://github.com/theholocron/holocron/commit/2a384417b7391d8b43ecd59edbe66b8896bfc993)), closes [#3187](https://github.com/theholocron/holocron/issues/3187), references [#3187](https://github.com/theholocron/holocron/issues/3187)
+
 ## [5.22.0](https://github.com/theholocron/holocron/compare/v5.21.0...v5.22.0) (2026-12-10)
 
 ### Features
