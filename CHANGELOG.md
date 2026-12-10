@@ -1,3 +1,9 @@
+## [5.25.1](https://github.com/theholocron/holocron/compare/v5.25.0...v5.25.1) (2026-12-10)
+
+### Chores
+
+* **deps:** bump the all-dependencies group across 1 directory with 13 updates ([#3179](https://github.com/theholocron/holocron/issues/3179)) ([c1a526f](https://github.com/theholocron/holocron/commit/c1a526fac920b68a56b553c259b79ee1bda5d5d6))
+
 ## [5.25.0](https://github.com/theholocron/holocron/compare/v5.24.1...v5.25.0) (2026-12-10)
 
 ### Features

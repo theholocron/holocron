@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-obsidian",
-  "version": "5.25.0",
+  "version": "5.25.1",
   "description": "Holocron plugin for Obsidian. Implements the ideas capability over a vault of Markdown notes.",
   "keywords": [
     "holocron",
