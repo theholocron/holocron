@@ -37,6 +37,7 @@ await circleci.workflows.rerun(workflows[0].id, { from_failed: true });
 | `me`        | `GET /me`                                                                                                                               |
 | `pipelines` | `POST /project/{slug}/pipeline`, `GET /project/{slug}/pipeline`, `GET /project/{slug}/pipeline/{number}`, `GET /pipeline/{id}/workflow` |
 | `workflows` | `GET /workflow/{id}`, `GET /workflow/{id}/job`, `POST /workflow/{id}/rerun`                                                             |
+| `projects`  | `GET /project/{slug}`, `GET` and `PATCH /project/{slug}/settings`, pipeline definitions, `/envvar`                                      |
 
 ## Auth
 
@@ -50,3 +51,5 @@ There is no documented endpoint here for a job's step output, so the client read
 
 `pipelines.run` starts a pipeline definition (the call a GitHub App project needs), and `projects` reads a project, its
 pipeline definitions and its environment variables (`envVars`, `createEnvVar`, `deleteEnvVar`; values come back masked).
+`projects.settings` and `projects.updateSettings` read and change the dynamic-configuration setting
+(`advanced.setup_workflows`), the only advanced setting the client types.

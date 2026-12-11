@@ -501,7 +501,8 @@ ci: {
   `CircleCI is not running` (the default) runs nothing else; `CircleCI is running as backup` (the project variable
   `HOLOCRON_CIRCLECI_BACKUP` is `on`, `holocron update ci --backup on`) runs `backupTasks` beside Actions and posts no
   status; `CircleCI is running as primary` (a cutover) runs `tasks` and always posts them, whatever `report` says. The
-  project needs **Enable dynamic config using setup workflows** (Project Settings, Advanced). The other modes have one
+  project needs **Enable dynamic config using setup workflows** (Project Settings, Advanced): `holocron setup` turns
+  it on and `holocron doctor ci` fails when it is off. The other modes have one
   file and no setup job.
 - A task with no runner (`scan:code`, `release`, `validate:hold`, deploys) is left out: a job that does nothing would
   pass. A task Sentinel posts (`sentinel: true`) is left to Sentinel unless `tasks` names it. `format`, a step of

@@ -184,6 +184,22 @@ export class CircleciCi implements Ci {
 			: this.describe("POST", `/project/${this.slug()}/envvar`, { name, value });
 	}
 
+	/** Whether the project's "Enable dynamic config using setup workflows" setting is on. */
+	async getDynamicConfig(): Promise<boolean> {
+		return (await this.client().projects.settings(this.slug())).advanced.setup_workflows === true;
+	}
+
+	/**
+	 * Turns that setting on, sending that one field. CircleCI answers with the settings as they are now, so an answer
+	 * that still has it off is an error rather than a success.
+	 */
+	async enableDynamicConfig(): Promise<void> {
+		const now = await this.client().projects.updateSettings(this.slug(), { advanced: { setup_workflows: true } });
+		if (now.advanced.setup_workflows !== true) {
+			throw new Error("CircleCI accepted the change but the setting is still off");
+		}
+	}
+
 	private describe(method: string, path: string, body?: unknown): CiRequestDescription {
 		return {
 			method,

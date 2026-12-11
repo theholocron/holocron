@@ -33,6 +33,18 @@ export interface CircleciEnvVar {
 	value: string;
 }
 
+/**
+ * A project's advanced settings, as `GET` and `PATCH /project/{provider}/{organization}/{project}/settings` carry them.
+ * Only the field Holocron reads and writes is typed, so a `PATCH` through this client can change no other.
+ */
+export interface CircleciProjectSettings {
+	/** The advanced settings. */
+	advanced: {
+		/** Dynamic configuration: whether the project runs a config with `setup: true`. */
+		setup_workflows: boolean;
+	};
+}
+
 /** One page of `GET /project/{project-slug}/envvar`. */
 interface EnvVarPage {
 	/** The variables on this page. */
@@ -44,11 +56,20 @@ interface EnvVarPage {
 /** The most pages a list reads, so an answer that never ends its list cannot loop it forever. */
 const MAX_PAGES = 20;
 
-/** The `projects` group of the CircleCI client: a project, its pipeline definitions and its environment variables. */
+/** The `projects` group of the CircleCI client: a project, its settings, its pipeline definitions and its environment variables. */
 export function projects(rest: RestClient) {
 	return {
 		/** Read a project: `GET /project/{project-slug}`. */
 		get: (slug: string): Promise<CircleciProject> => rest.request<CircleciProject>(`/project/${slug}`),
+		/** Read a project's advanced settings: `GET /project/{project-slug}/settings`. */
+		settings: (slug: string): Promise<CircleciProjectSettings> =>
+			rest.request<CircleciProjectSettings>(`/project/${slug}/settings`),
+		/**
+		 * Change the settings given and no other: `PATCH /project/{project-slug}/settings`. CircleCI answers with all
+		 * the advanced settings.
+		 */
+		updateSettings: (slug: string, settings: CircleciProjectSettings): Promise<CircleciProjectSettings> =>
+			rest.request<CircleciProjectSettings>(`/project/${slug}/settings`, { method: "PATCH", body: settings }),
 		/** List a project's pipeline definitions: `GET /projects/{project_id}/pipeline-definitions`. */
 		pipelineDefinitions: async (projectId: string): Promise<CircleciPipelineDefinition[]> => {
 			const body = await rest.request<{ items?: CircleciPipelineDefinition[] }>(

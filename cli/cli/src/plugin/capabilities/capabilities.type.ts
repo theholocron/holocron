@@ -1041,6 +1041,13 @@ export interface Ci extends ProviderIdentity {
 	 * built without a token and without a call, for `--dry-run`.
 	 */
 	describeVariableChange?(name: string, value?: string): CiRequestDescription;
+	/**
+	 * Optional: whether the project runs a dynamic (setup) configuration, one that continues the pipeline with another.
+	 * With it off, a setup configuration runs nothing.
+	 */
+	getDynamicConfig?(): Promise<boolean>;
+	/** Optional: turn dynamic configuration on, and change no other setting. A write, as {@link Ci.startRun} is. */
+	enableDynamicConfig?(): Promise<void>;
 }
 
 // ───────────────────────────────────────────────────────────────────────

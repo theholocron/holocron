@@ -57,6 +57,15 @@ describe("doctor ci command", () => {
 		expect(tokenContext).not.toHaveBeenCalled();
 	});
 
+	it("takes the token and the org for a side-by-side CircleCI config", async () => {
+		loadConfig.mockResolvedValue({
+			resolved: { org: "acme", ci: { circleci: { mode: "side-by-side" } } },
+			filepath: "/x",
+		});
+		await run();
+		expect(runDoctorCi.mock.calls[0]![0]).toMatchObject({ context: { cliToken: "t", org: "acme" } });
+	});
+
 	it("does nothing when the token flags are unusable", async () => {
 		tokenContext.mockReturnValueOnce(undefined);
 		await run({ shadow: true });

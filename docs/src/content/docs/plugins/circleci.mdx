@@ -32,8 +32,14 @@ The plugin is the provider behind [`holocron cutover ci --to circleci`](/holocro
 | `getVariable(name)`        | `GET /project/{slug}/envvar` (values masked)                                                         |
 | `setVariable(name, value)` | `POST /project/{slug}/envvar`                                                                        |
 | `deleteVariable(name)`     | `DELETE /project/{slug}/envvar/{name}`                                                               |
+| `getDynamicConfig()`       | `GET /project/{slug}/settings`, `advanced.setup_workflows`                                           |
+| `enableDynamicConfig()`    | `PATCH /project/{slug}/settings` with `{"advanced":{"setup_workflows":true}}`                        |
 
 A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are optional methods of the `ci` capability: the GitHub plugin does not have them and is unchanged. There is no way to read a job's output, because CircleCI's API v2 documents no endpoint for one.
+
+## Dynamic configuration
+
+[`holocron setup`](/holocron/commands/setup/) turns the project's dynamic-configuration setting on for a `side-by-side` config and [`doctor ci`](/holocron/commands/doctor-ci/) fails when it is off. Only `advanced.setup_workflows` is ever sent, and an answer that still has it off is an error. The body is the one CircleCI's [API v2 specification](https://circleci.com/api/v2/openapi.json) documents for `patchProjectSettings`.
 
 ## Secrets
 

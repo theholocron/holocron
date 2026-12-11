@@ -16,6 +16,10 @@ It is the provider behind `holocron cutover ci --to circleci` (spec `tech-circle
 | `rerun`     | `POST /workflow/{id}/rerun` (`from_failed` for `fromFailed`)                                       |
 | `listJobs`  | `GET /workflow/{id}/job`                                                                           |
 
+`getDynamicConfig` and `enableDynamicConfig` are `GET` and `PATCH /project/{slug}/settings`, field
+`advanced.setup_workflows`, the one setting ever written. `holocron setup` and `doctor ci` use them for a
+`side-by-side` config, whose setup workflow runs nothing with the setting off.
+
 A "run" is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are optional methods of the capability:
 the GitHub plugin does not have them and is unchanged. There is no job log reader, because CircleCI's API v2 documents
 no endpoint for a job's step output.

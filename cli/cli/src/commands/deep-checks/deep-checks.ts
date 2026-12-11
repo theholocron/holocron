@@ -134,7 +134,8 @@ export const DEEP_CHECKS: readonly DeepCheck[] = [
 	},
 	{
 		name: "ci",
-		// It reads the config and the workflow files, no provider; `source` is the capability the repo's CI belongs to.
+		// It reads the config and the workflow files (and, for a side-by-side CircleCI config, one project setting);
+		// `source` is the capability the repo's CI belongs to.
 		capability: "source",
 		command: doctorCiCommand as never,
 		async run(input) {

@@ -398,7 +398,7 @@ posting the task's required check as a commit status. The default `fallback` mod
 started with the parameter `holocron_cutover` set to `true`; `side-by-side` and `primary` run on every push. A repo
 that leaves it out gets no file. With `ci.aggregate: actions|sentinel`, `aggregateStatuses: true` makes the `ci`
 aggregate count a task's commit status (`<id> / ...`) as that task's check; it refuses `ci.pin` and `report: false`. It survives a GitHub Actions outage but not a git or API one, and does not release.
-`holocron cutover ci --to circleci` starts that pipeline (see its row below). With `mode: "side-by-side"` the config is a CircleCI setup configuration: a small job continues the pipeline with `.circleci/continue.yml`, as `CircleCI is not running` (the default), `CircleCI is running as backup` (`holocron update ci --backup on`: `backupTasks` beside Actions, posting nothing) or `CircleCI is running as primary` (a cutover). It needs dynamic configuration enabled on the CircleCI project. See the config reference in the docs site and spec `tech-circleci-ci-provider`.
+`holocron cutover ci --to circleci` starts that pipeline (see its row below). With `mode: "side-by-side"` the config is a CircleCI setup configuration: a small job continues the pipeline with `.circleci/continue.yml`, as `CircleCI is not running` (the default), `CircleCI is running as backup` (`holocron update ci --backup on`: `backupTasks` beside Actions, posting nothing) or `CircleCI is running as primary` (a cutover). It needs dynamic configuration enabled on the CircleCI project: `holocron setup` turns it on and `holocron doctor ci` fails when it is off. See the config reference in the docs site and spec `tech-circleci-ci-provider`.
 
 ### Default branch (`repo.defaultBranch`)
 

@@ -15,7 +15,12 @@ export type {
 	TriggeredPipeline,
 	TriggerPipelineInput,
 } from "./pipelines/pipelines.js";
-export type { CircleciEnvVar, CircleciPipelineDefinition, CircleciProject } from "./projects/projects.js";
+export type {
+	CircleciEnvVar,
+	CircleciPipelineDefinition,
+	CircleciProject,
+	CircleciProjectSettings,
+} from "./projects/projects.js";
 export type { CircleciClientOptions } from "./utils.js";
 export type { CircleciJob, RerunWorkflowInput } from "./workflows/workflows.js";
 
