@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/http-client",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Shared HTTP primitives for theholocron — REST client factory, retry events, and error types",
   "keywords": [
     "typescript",
