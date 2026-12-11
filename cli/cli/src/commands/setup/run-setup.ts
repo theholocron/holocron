@@ -58,6 +58,7 @@ import {
 } from "./derived-properties/index.js";
 import { describeProviderError } from "./describe-provider-error/index.js";
 import { dnsRecordsStep } from "./dns-records-step/index.js";
+import { dynamicConfigStep } from "./dynamic-config-step/index.js";
 import { installEngineeringStructure } from "./engineering.js";
 import { ensureInstanceProject } from "./ensure-instance-project/index.js";
 import { ensureProjectDomain } from "./ensure-project-domain/index.js";
@@ -840,6 +841,16 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				});
 			}
 			print(formatStep(steps[steps.length - 1]));
+		}
+	}
+
+	// ── ci: a side-by-side CircleCI config runs only with dynamic configuration on (#3198) ──
+	const dynamicSteps = await dynamicConfigStep(config, loader, dryRun, input.context.cliTokens?.circleci);
+	if (dynamicSteps.length > 0) {
+		print(style.step("circleci"));
+		for (const step of dynamicSteps) {
+			steps.push(step);
+			print(formatStep(step));
 		}
 	}
 

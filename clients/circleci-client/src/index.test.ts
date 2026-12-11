@@ -31,6 +31,28 @@ describe("createCircleciClient", () => {
 	});
 });
 
+describe("project settings", () => {
+	const url = "https://circleci.com/api/v2/project/circleci/o/p/settings";
+
+	it("reads them", async () => {
+		const { fetch, calls } = stubFetch([{ body: { advanced: { setup_workflows: true, oss: true } } }]);
+		const settings = await createCircleciClient({ token: TOKEN, fetch }).projects.settings("circleci/o/p");
+		expect(settings.advanced.setup_workflows).toBe(true);
+		expect(calls[0]?.method).toBe("GET");
+		expect(calls[0]?.url).toBe(url);
+	});
+
+	it("changes only what it is given", async () => {
+		const { fetch, calls } = stubFetch([{ body: { advanced: { setup_workflows: true } } }]);
+		await createCircleciClient({ token: TOKEN, fetch }).projects.updateSettings("circleci/o/p", {
+			advanced: { setup_workflows: true },
+		});
+		expect(calls[0]?.method).toBe("PATCH");
+		expect(calls[0]?.url).toBe(url);
+		expect(calls[0]?.body).toEqual({ advanced: { setup_workflows: true } });
+	});
+});
+
 describe("pipelines", () => {
 	it("triggers a pipeline with a branch and parameters", async () => {
 		const { fetch, calls } = stubFetch([

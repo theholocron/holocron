@@ -48,6 +48,16 @@ place. Nothing is written, and no existing repo's generated files change, unless
   slug (GitHub App project, `HOLOCRON_CIRCLECI_PROJECT`) starts through `pipeline/run`. This repo's settings are in
   `.holocron/circleci.ts`; `lint:data` and `scan:secrets` are left out because a missing linter passes. Changing a repo
   from `side-by-side` to another mode leaves `.circleci/continue.yml` behind, unread; delete it. Spec, "Backup runs".
+- **The dynamic-configuration setting** (#3198). A setup configuration runs nothing with the project's
+  `advanced.setup_workflows` off. `readDynamicConfig()` (`commands/read-dynamic-config/`) answers `undefined`, loading
+  and calling nothing, unless `ci.circleci.mode` is `side-by-side`; else it loads the CircleCI plugin by name and reads
+  the setting through the optional `Ci.getDynamicConfig`. `setup` (`setup/dynamic-config-step/`) turns it on with
+  `enableDynamicConfig` only when it is off (`--dry-run` reads and does not write), and `doctor ci`
+  (`doctor-ci/dynamic-config-row.ts`) fails when it is off. No plugin, token or project, or a failed read, is a skip
+  with the reason. Only that one field is written (`PATCH /project/{slug}/settings`, body
+  `{"advanced":{"setup_workflows":true}}`, <https://circleci.com/api/v2/openapi.json>, `patchProjectSettings`). The
+  plugin gets only a `--token circleci=...`, never a bare `--token`, which `setup` is run with for GitHub. The `GET`
+  was read on this project; the `PATCH` has not been sent to CircleCI.
 - **The `ci` capability and the CircleCI plugin** (#3158). `Ci` gained the optional `startRun`, `rerun`, `listJobs` and
   `describeStartRun` (`CiStartInput`, `CiStartedRun`, `CiRerunOptions`, `CiJob`, `CiRequestDescription`); the GitHub
   plugin implements none of them. `@theholocron/circleci-client` (`clients/circleci-client`, groups `me`, `pipelines`,

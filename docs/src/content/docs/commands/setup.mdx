@@ -94,6 +94,17 @@ Run `pnpm install` once to activate it; bypass one push with `git push --no-veri
 | `ensureProject`     | Creates the project container in the vault if absent                   |
 | `ensureEnvironment` | Creates standard environments (`dev`, `stg`, `prd`) inside the project |
 
+### CircleCI dynamic configuration (only `ci.circleci.mode: "side-by-side"`)
+
+That mode's `.circleci/config.yml` is a [setup configuration](https://circleci.com/docs/guides/orchestrate/dynamic-config/): with the CircleCI project's **Enable dynamic config using setup workflows** setting off, it runs nothing, a cutover included. `setup` reads `advanced.setup_workflows` through the [CircleCI plugin](/holocron/plugins/circleci/) (loaded by name; GitHub stays the `ci` provider) and, only when it is off, turns it on. It writes that one field. Any other mode, or no `ci.circleci`, makes no call and prints nothing.
+
+```text
+→ circleci
+  ✓ ci.CircleCI dynamic configuration (advanced.setup_workflows) — already on
+```
+
+A dry run reads the setting and writes nothing. A missing token or project, a plugin that cannot be loaded, or a read CircleCI refuses is a skipped step with the reason; a refused write is a failed step and the run goes on. The token is `HOLOCRON_CIRCLECI_TOKEN` (or `--token circleci=<TOKEN>`): a bare `--token` is not passed to CircleCI.
+
 ### `environments` capability
 
 `setup` makes the Environments `repo.environments` declares and no others (`.holocron/repo.ts`, [config](/holocron/config/)): a name, required reviewers (GitHub's numeric `id`, a `User` or a `Team`, at most six), a wait timer in minutes and "prevent self-review". Only the settings written are sent, so one left out is never changed. It used to make `staging` and `production` in every repository whether or not a job used them; it no longer does, and it never deletes an Environment that exists. It is idempotent and nothing is written on `--dry-run`. [`doctor environments`](/holocron/commands/doctor-environments/) compares the result. The secret an Environment holds is set with [`new secret --scope env=<name>`](/holocron/commands/new-secret/).

@@ -35,17 +35,18 @@ export const doctorCiCommand: CommandModule<GlobalArgs, Args> = {
 				describe: "With --shadow: how many of the newest pull requests to read (default 40)",
 			}),
 	handler: async (argv) => {
-		// Only the shadow comparison reads through a provider, so only it needs a token.
-		const tokens = argv.shadow ? tokenContext(argv.token) : {};
-		if (!tokens) return;
 		const loaded = await loadConfig(argv.cwd);
 		applyResolvedConfig(argv, loaded.resolved);
+		// Only the shadow comparison and a side-by-side CircleCI config read through a provider, so only they need a token.
+		const provider = Boolean(argv.shadow) || loaded.resolved.ci?.circleci?.mode === "side-by-side";
+		const tokens = provider ? tokenContext(argv.token) : {};
+		if (!tokens) return;
 		const report = await runDoctorCi({
 			loaded,
 			context: {
 				repoRoot: argv.cwd,
 				...tokens,
-				...(argv.shadow || argv.scan ? { org: resolveOrg(argv, loaded.resolved) } : {}),
+				...(provider || argv.scan ? { org: resolveOrg(argv, loaded.resolved) } : {}),
 			},
 			...(argv.shadow ? { shadow: true } : {}),
 			...(argv.remote ? { remote: true } : {}),

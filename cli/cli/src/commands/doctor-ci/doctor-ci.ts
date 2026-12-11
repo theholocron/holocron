@@ -1,7 +1,8 @@
 /**
  * `holocron doctor ci` — has this repository moved to the flat task vocabulary (spec `ci-flat-task-vocabulary`)?
  *
- * Read-only, and it needs no provider: it reads the config and `.github/workflows`. One row each for the tasks (any
+ * Read-only. It reads the config and `.github/workflows`; only a `side-by-side` CircleCI config makes it ask CircleCI,
+ * for one more row (`dynamic-config`). One row each for the tasks (any
  * deprecated alias, with the id that replaces it), the generated callers (file, workflow and job names equal the task
  * id), the `ci` aggregate (its `expected` list is the configured tasks') and the callers' home (the frozen
  * `theholocron/.github` or holocron at `ci-v1`). The ruleset's required checks are `doctor repo`'s to compare, not this
@@ -16,6 +17,7 @@ import { getLogger } from "../../observability/logger/index.js";
 import { aggregateRow } from "./aggregate-row.js";
 import { callersRow } from "./callers-row.js";
 import type { DoctorCiReport, RunDoctorCiInput } from "./doctor-ci.type.js";
+import { dynamicConfigRow } from "./dynamic-config-row.js";
 import { fetchText } from "./fetch-text.js";
 import { homeRow } from "./home-row.js";
 import { parseCaller } from "./parse-caller.js";
@@ -43,6 +45,7 @@ export async function runDoctorCi(input: RunDoctorCiInput): Promise<DoctorCiRepo
 		callersRow(callers),
 		aggregateRow(callers, aggregateChecks(tasksConfig).expected, aggregatePoster(tasksConfig)),
 		homeRow(callers),
+		...(await dynamicConfigRow(input)),
 		...(input.remote ? await remoteRows(io.workflows(), input.fetchText ?? fetchText) : []),
 		...(input.scan ? [reposRow(input.context.org ?? config.org, input.scanRepos)] : []),
 		...(input.shadow ? await shadowRows(input) : []),
