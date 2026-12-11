@@ -1,3 +1,9 @@
+## [5.25.4](https://github.com/theholocron/holocron/compare/v5.25.3...v5.25.4) (2026-12-11)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 install Playwright before the release commit's coverage run ([#3195](https://github.com/theholocron/holocron/issues/3195)) ([8d18eeb](https://github.com/theholocron/holocron/commit/8d18eeb33f9ae7757b73d45c486a9c37bdff8a67)), closes [#3181](https://github.com/theholocron/holocron/issues/3181)
+
 ## [5.25.3](https://github.com/theholocron/holocron/compare/v5.25.2...v5.25.3) (2026-12-10)
 
 ### Bug Fixes
