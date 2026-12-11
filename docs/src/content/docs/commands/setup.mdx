@@ -100,7 +100,7 @@ That mode's `.circleci/config.yml` is a [setup configuration](https://circleci.c
 
 ```text
 → circleci
-  ✓ ci.CircleCI dynamic configuration (advanced.setup_workflows) — already on
+  ✓ CircleCI dynamic configuration (advanced.setup_workflows)  (already on)
 ```
 
 A dry run reads the setting and writes nothing. A missing token or project, a plugin that cannot be loaded, or a read CircleCI refuses is a skipped step with the reason; a refused write is a failed step and the run goes on. The token is `HOLOCRON_CIRCLECI_TOKEN` (or `--token circleci=<TOKEN>`): a bare `--token` is not passed to CircleCI.
