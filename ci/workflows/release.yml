@@ -308,9 +308,21 @@ jobs:
             node cli/cli/dist/cli.mjs sync templates --dry-run
           fi
 
+      # Browser-mode tests need Playwright's browser, which this job otherwise never installs (holocron#3181). A
+      # repository without Playwright skips it. Like the coverage step it prepares for, it must not fail the job: the
+      # packages are already published, and the announce and deploy jobs must still run.
+      - name: Install Playwright
+        if: ${{ steps.release.outputs.commit != '' }}
+        continue-on-error: true
+        run: |
+          if pnpm exec playwright --version >/dev/null 2>&1; then
+            pnpm exec playwright install chromium --with-deps
+          fi
+
       - uses: theholocron/holocron/ci/actions/holocron@ci-v1
         name: Coverage for the release commit
         if: ${{ steps.release.outputs.commit != '' }}
+        continue-on-error: true
         with:
           task: test:unit
 
