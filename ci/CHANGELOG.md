@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/theholocron/holocron/compare/ci-v1.5.3...ci-v1.6.0) (2026-12-11)
+
+### Features
+
+* **ci:** ✨ show one CircleCI state job, and call the switch backup instead of shadow ([#3196](https://github.com/theholocron/holocron/issues/3196)) ([cf7d2fa](https://github.com/theholocron/holocron/commit/cf7d2faf73c34e9924cac84fac43e6024c8d455d)), closes [#3193](https://github.com/theholocron/holocron/issues/3193), references [#3193](https://github.com/theholocron/holocron/issues/3193)
+
 ## [1.5.3](https://github.com/theholocron/holocron/compare/ci-v1.5.2...ci-v1.5.3) (2026-12-11)
 
 ### Bug Fixes
