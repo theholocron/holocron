@@ -24,6 +24,21 @@ describe("handleHealthRequest", () => {
 });
 
 describe("checkHealth", () => {
+	it("uses the global fetch and a real wait when none is given", async () => {
+		const fetch = vi
+			.fn()
+			.mockImplementationOnce(answer({}))
+			.mockImplementationOnce(() => Promise.reject("offline"));
+		vi.stubGlobal("fetch", fetch);
+
+		const result = await checkHealth({ url, commit: "abc", attempts: 2, delayMs: 0 });
+		vi.unstubAllGlobals();
+
+		expect(result.ok).toBe(false);
+		expect(result.message).toContain("offline");
+		expect(fetch).toHaveBeenCalledTimes(2);
+	});
+
 	it("passes once the deployed commit is served", async () => {
 		const fetch = vi
 			.fn()
