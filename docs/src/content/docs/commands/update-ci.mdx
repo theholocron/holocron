@@ -62,7 +62,7 @@ Environment's secrets, with `HOLOCRON_CIRCLECI_PROJECT` as a fallback for the sl
 
 ## What it needs
 
-- A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token` or the keyring entry `circleci`.
+- A CircleCI personal API token: `HOLOCRON_CIRCLECI_TOKEN`, `CIRCLECI_TOKEN`, `--token circleci=<TOKEN>` or the keyring entry `circleci`.
 - The project slug. It is read from `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT` (Project
   Settings in CircleCI shows it). A GitHub App project's has the form `circleci/(org-id)/(project-id)`. With neither it is
   `gh/(org)/(repo)`.

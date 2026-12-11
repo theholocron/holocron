@@ -166,6 +166,7 @@ const system = createPluginSystem<
 /** The Holocron plugin loader: `new PluginLoader(config, context, importer?, options?)`, then `load()`, `get(key)`. */
 export class PluginLoader extends system.PluginLoader {
 	private readonly extraProviders: readonly ResolvedTuple[];
+	private readonly runtime: RuntimeContext;
 
 	constructor(
 		config: ResolvedHolocronConfig,
@@ -175,6 +176,7 @@ export class PluginLoader extends system.PluginLoader {
 	) {
 		super(config, context, hintingImporter(importer), options);
 		this.extraProviders = options?.extraProviders ?? [];
+		this.runtime = context;
 	}
 
 	/**
@@ -292,13 +294,19 @@ export class PluginLoader extends system.PluginLoader {
 	 * Loads one provider by name with the given options, whether or not `holocron.config` names it under `key`, and
 	 * returns what it makes for that capability, leaving the capability registry alone (a relay source names the plugin
 	 * that makes its webhook). The token is read when the capability is first used, not here. Throws
+	 *
+	 * The only `--token` it gets is the one addressed to it (`--token <provider>=<value>`). A bare `--token` is meant
+	 * for the configured provider of the command, often GitHub, and must not be sent to a second vendor (#3204).
+	 *
 	 * {@link WorkspaceContextError} when the provider's package cannot be imported here, a {@link LoaderError} when it
 	 * does not implement `key`, and what `createPlugin` throws as it is.
 	 */
 	async loadNamedCapability(provider: string, options: ProviderOptions, key: CapabilityKey): Promise<unknown> {
 		const packageName = system.resolvePackage(provider);
 		try {
-			const plugin = await this.loadProvider({ provider, packageName, options });
+			// Set even when there is none, so it replaces the bare token the run's context carries.
+			const named = { cliToken: this.runtime.cliTokens?.[provider], ...options };
+			const plugin = await this.loadProvider({ provider, packageName, options: named });
 			const factory = plugin.capabilities[key];
 			if (typeof factory !== "function") {
 				throw new LoaderError(`\`${packageName}\` does not implement the \`${key}\` capability`);

@@ -47,7 +47,7 @@ The project is `gh/<owner>/<repo>`, from the config's `repo.name` and the active
 
 ## Auth
 
-A CircleCI personal API token, sent in the `Circle-Token` header: `--token`, `HOLOCRON_CIRCLECI_TOKEN`,
+A CircleCI personal API token, sent in the `Circle-Token` header: `--token circleci=<TOKEN>`, `HOLOCRON_CIRCLECI_TOKEN`,
 `CIRCLECI_TOKEN` or the keyring entry `circleci` (`holocron new token circleci <TOKEN>`). It is declared optional for the
 `dev` layer in `doctor tokens`: only a person who cuts a repo over needs it. CircleCI reports no scope or expiry for it,
 so `provider circleci whoami` proves only that `GET /me` answers.
