@@ -1,3 +1,9 @@
+## [5.27.0](https://github.com/theholocron/holocron/compare/v5.26.1...v5.27.0) (2026-12-11)
+
+### Features
+
+* **ci:** setup and doctor keep CircleCI's dynamic configuration setting on ([#3200](https://github.com/theholocron/holocron/issues/3200)) ([0b501e4](https://github.com/theholocron/holocron/commit/0b501e4ea36236c3cda5b104160d10fc52bb5143)), closes [#3198](https://github.com/theholocron/holocron/issues/3198), references [#3198](https://github.com/theholocron/holocron/issues/3198)
+
 ## [5.26.1](https://github.com/theholocron/holocron/compare/v5.26.0...v5.26.1) (2026-12-11)
 
 ### Bug Fixes
