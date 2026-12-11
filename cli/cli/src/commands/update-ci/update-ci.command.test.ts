@@ -27,11 +27,11 @@ beforeEach(() => {
 afterEach(() => void (process.exitCode = undefined));
 
 describe("update ci", () => {
-	it("passes --shadow with the context, circleci by default and nothing that was not given", async () => {
-		await go("--shadow", "on", "--dry-run");
+	it("passes --backup with the context, circleci by default and nothing that was not given", async () => {
+		await go("--backup", "on", "--dry-run");
 		const input = runUpdateCi.mock.calls[0]![0];
 		expect(input).toMatchObject({
-			shadow: "on",
+			backup: "on",
 			provider: "circleci",
 			context: expect.objectContaining({ repoRoot: "/repo", dryRun: true, cliToken: "t", org: "acme" }),
 		});
@@ -42,11 +42,11 @@ describe("update ci", () => {
 		await go("--status", "--provider", "other", "--yes");
 		const input = runUpdateCi.mock.calls[0]![0];
 		expect(input).toMatchObject({ status: true, provider: "other", yes: true });
-		expect(input).not.toHaveProperty("shadow");
+		expect(input).not.toHaveProperty("backup");
 	});
 
 	it("takes only on or off", async () => {
-		await expect(go("--shadow", "maybe")).rejects.toThrow();
+		await expect(go("--backup", "maybe")).rejects.toThrow();
 		expect(runUpdateCi).not.toHaveBeenCalled();
 	});
 
@@ -63,13 +63,13 @@ describe("update ci", () => {
 
 	it("does nothing when the command line was already rejected, since yargs still runs the handler", async () => {
 		process.exitCode = 1;
-		await go("--shadow", "on", "--yes");
+		await go("--backup", "on", "--yes");
 		expect(runUpdateCi).not.toHaveBeenCalled();
 		expect(loadConfig).not.toHaveBeenCalled();
 	});
 
 	it("is in the menu as a command that supports a dry run", () => {
 		expect(updateCiEntry).toMatchObject({ name: "update ci", supportsDryRun: true });
-		expect(updateCiEntry.options?.map((option) => option.key)).toEqual(["shadow", "status"]);
+		expect(updateCiEntry.options?.map((option) => option.key)).toEqual(["backup", "status"]);
 	});
 });

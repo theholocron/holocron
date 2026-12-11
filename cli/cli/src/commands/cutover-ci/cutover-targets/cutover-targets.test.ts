@@ -26,9 +26,9 @@ describe("cutoverTarget", () => {
 		});
 	});
 
-	it("says a side-by-side cutover ignores the shadow switch and posts the checks", () => {
+	it("says a side-by-side cutover ignores the backup switch and posts the checks", () => {
 		expect(cutoverTarget("circleci", loaded({ mode: "side-by-side", report: false }))).toMatchObject({
-			detail: expect.stringMatching(/mode side-by-side.*ignores the shadow switch and posts the required checks/),
+			detail: expect.stringMatching(/mode side-by-side.*ignores the backup switch and posts the required checks/),
 			parameters: { holocron_cutover: true },
 		});
 	});

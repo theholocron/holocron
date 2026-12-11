@@ -22,7 +22,7 @@ const circleci: CutoverRule = (loaded) => {
 	const mode = settings.mode ?? "fallback";
 	const details = {
 		fallback: `every job waits for the ${CUTOVER_PARAMETER} parameter`,
-		"side-by-side": `the cutover workflow waits for the ${CUTOVER_PARAMETER} parameter, ignores the shadow switch and posts the required checks`,
+		"side-by-side": `the primary run waits for the ${CUTOVER_PARAMETER} parameter, ignores the backup switch and posts the required checks`,
 		primary: "its workflow is not gated, so a pipeline of any kind runs it",
 	};
 	return {

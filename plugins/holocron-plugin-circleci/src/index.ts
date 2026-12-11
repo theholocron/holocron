@@ -3,7 +3,7 @@
  *
  * Implements the `ci` capability against CircleCI's API v2 (spec `tech-circleci-ci-provider`, #3158): it starts a
  * pipeline (the call `holocron cutover ci --to circleci` makes), lists and reads workflows, runs one again, lists its jobs,
- * and reads and changes the project's environment variables (the shadow switch of `holocron update ci`).
+ * and reads and changes the project's environment variables (the backup switch of `holocron update ci`).
  * It also implements `secrets` over the project's environment variables (`holocron sync secrets`, #3160). It is loaded
  * by name, so a repo keeps GitHub as its `ci` and `secrets` provider and still reaches CircleCI. See the README.
  */

@@ -45,7 +45,7 @@ A run is a workflow, as it is for GitHub. `startRun`, `rerun` and `listJobs` are
 | `listSecrets(repo)`         | `GET /project/{slug}/envvar`  |
 | `deleteSecret(scope, name)` | none: it always refuses       |
 
-The only scope is `repo`, meaning the project. Every job of the project reads these variables, shadow jobs of a branch included. CircleCI documents [its defaults for pull requests from forks](https://circleci.com/docs/guides/integration/pull-request-build-settings/), and says those settings are not supported for a `circleci/<UUID>` organisation.
+The only scope is `repo`, meaning the project. Every job of the project reads these variables, backup jobs of a branch included. CircleCI documents [its defaults for pull requests from forks](https://circleci.com/docs/guides/integration/pull-request-build-settings/), and says those settings are not supported for a `circleci/<UUID>` organisation.
 
 ## Config
 

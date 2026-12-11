@@ -1,28 +1,37 @@
 ---
 title: "update ci"
-description: Turn the CircleCI shadow runs beside GitHub Actions on or off, or read the switch.
+description: Turn the CircleCI backup run beside GitHub Actions on or off, or read the switch.
 ---
 
 ```bash
-holocron update ci --shadow on|off [--provider <name>] [--dry-run] [--yes]
+holocron update ci --backup on|off [--provider <name>] [--dry-run] [--yes]
 holocron update ci --status [--provider <name>]
 ```
 
-A repo with `ci.circleci.mode: "side-by-side"` has a shadow workflow that runs some tasks on CircleCI beside GitHub
-Actions, to see how it performs. It posts no required check, so it never changes what a pull request needs to merge. It
-is also off until this command turns it on: the first step of every shadow job reads the CircleCI project variable
-`HOLOCRON_SHADOW` and ends the job, before the checkout and the install, unless the value is `on`.
+A repo with `ci.circleci.mode: "side-by-side"` can run some tasks on CircleCI as a backup, beside GitHub Actions. The
+backup run posts no required check, so it never changes what a pull request needs to merge. It is off until this command
+turns it on. A small job that CircleCI starts on every push reads the CircleCI project variable
+`HOLOCRON_CIRCLECI_BACKUP` and continues the pipeline with one of these:
+
+| Job on the pull request          | When                                                                                          | Counts for merging |
+| -------------------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
+| `CircleCI is not running`        | the switch is off (the default). Nothing else runs                                            | no                 |
+| `CircleCI is running as backup`  | the switch is `on`: `backupTasks` run beside GitHub Actions                                   | no                 |
+| `CircleCI is running as primary` | an outage [cutover](/holocron/commands/cutover-ci/): `tasks` run and post the required checks | yes                |
+
+The deciding job (`decide`) is listed on the pull request too, so a switched-off repo shows two entries.
 
 | Flag                | What it does                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------------- |
-| `--shadow on`       | sets `HOLOCRON_SHADOW` to `on`. Needs `ci.circleci.mode: "side-by-side"` in the config          |
-| `--shadow off`      | deletes the variable. Does nothing when it is already gone                                      |
+| `--backup on`       | sets `HOLOCRON_CIRCLECI_BACKUP` to `on`. Needs `ci.circleci.mode: "side-by-side"` in the config |
+| `--backup off`      | deletes the variable. Does nothing when it is already gone                                      |
 | `--status`          | only reads the switch. CircleCI shows a value masked, so it reports whether the variable is set |
 | `--provider <name>` | the `ci` provider, loaded by name. Default: `circleci`                                          |
 | `--dry-run`         | prints the request it would send, sends nothing and reads no token                              |
 | `--yes`             | changes the switch without asking. Without a terminal it is required, unless `--dry-run`        |
 
-Give exactly one of `--shadow` and `--status`. A [cutover](/holocron/commands/cutover-ci/) does not read the switch.
+Give exactly one of `--backup` and `--status`. A [cutover](/holocron/commands/cutover-ci/) does not depend on the switch.
+The switch takes effect on the next pipeline.
 
 ## Preview
 
@@ -36,19 +45,19 @@ Would send:
   Circle-Token: <HOLOCRON_CIRCLECI_TOKEN: not shown>
 
   {
-    "name": "HOLOCRON_SHADOW",
+    "name": "HOLOCRON_CIRCLECI_BACKUP",
     "value": "on"
   }
 
-  · shadow  dry run: would set HOLOCRON_SHADOW to on on circleci; nothing was sent
+  · backup  dry run: would set HOLOCRON_CIRCLECI_BACKUP to on on circleci; nothing was sent
 
 0 ok, 0 fail, 1 skipped
 ```
 
 ## From GitHub Actions
 
-The `switch-shadow` workflow has an on/off input and runs the same command with `--yes`, then `--status`. Its job
-declares the `ci-shadow` Environment, so it waits for a reviewer, and reads `HOLOCRON_CIRCLECI_TOKEN` from that
+The `switch-circleci` workflow has an on/off input and runs the same command with `--yes`, then `--status`. Its job
+declares the `ci-circleci` Environment, so it waits for a reviewer, and reads `HOLOCRON_CIRCLECI_TOKEN` from that
 Environment's secrets, with `HOLOCRON_CIRCLECI_PROJECT` as a fallback for the slug. It runs only from the default branch.
 
 ## What it needs
@@ -57,6 +66,9 @@ Environment's secrets, with `HOLOCRON_CIRCLECI_PROJECT` as a fallback for the sl
 - The project slug. It is read from `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_PROJECT` (Project
   Settings in CircleCI shows it). A GitHub App project's has the form `circleci/(org-id)/(project-id)`. With neither it is
   `gh/(org)/(repo)`.
+- **Enable dynamic config using setup workflows**, in CircleCI's Project Settings, Advanced
+  ([CircleCI's guide](https://circleci.com/docs/guides/orchestrate/dynamic-config/): on by default for a project made
+  after 2023-12-01). Without it no CircleCI job runs, a cutover included.
 
-Nothing here was run against CircleCI: the tests stub the HTTP calls, and the requests follow
+The command's tests stub the HTTP calls, and the requests follow
 [CircleCI's API v2 reference](https://circleci.com/docs/api/v2/index.html).

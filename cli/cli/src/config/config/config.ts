@@ -226,7 +226,7 @@ function validateCircleci(circleci: unknown): void {
 	if (typeof circleci !== "object" || circleci === null || Array.isArray(circleci)) {
 		throw new ConfigError(`\`ci.circleci\` must be an object, got ${JSON.stringify(circleci)}`);
 	}
-	const { mode, tasks, shadowTasks, prepare, image, resourceClass, report, aggregateStatuses } = circleci as Record<
+	const { mode, tasks, backupTasks, prepare, image, resourceClass, report, aggregateStatuses } = circleci as Record<
 		string,
 		unknown
 	>;
@@ -242,16 +242,16 @@ function validateCircleci(circleci: unknown): void {
 	}
 	for (const [key, list] of [
 		["tasks", tasks],
-		["shadowTasks", shadowTasks],
+		["backupTasks", backupTasks],
 		["prepare", prepare],
 	] as const) {
 		if (list !== undefined && (!Array.isArray(list) || list.some((item) => typeof item !== "string"))) {
 			throw new ConfigError(`\`ci.circleci.${key}\` must be a list of strings, got ${JSON.stringify(list)}`);
 		}
 	}
-	if (shadowTasks !== undefined && mode !== "side-by-side") {
+	if (backupTasks !== undefined && mode !== "side-by-side") {
 		throw new ConfigError(
-			'`ci.circleci.shadowTasks` needs `ci.circleci.mode: "side-by-side"`: only it has a shadow run'
+			'`ci.circleci.backupTasks` needs `ci.circleci.mode: "side-by-side"`: only it has a backup run'
 		);
 	}
 	for (const [key, text] of [

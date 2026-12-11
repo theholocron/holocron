@@ -24,7 +24,7 @@ no endpoint for a job's step output.
 
 The `secrets` capability writes **project environment variables** (never contexts) for the names of a `scope: "circleci"`
 entry of `repo.secrets.sync`, through `holocron sync secrets`. It only creates or replaces, lists names, and refuses to
-delete. Every job of the project reads these variables, shadow jobs that run a branch's code included. CircleCI
+delete. Every job of the project reads these variables, backup jobs that run a branch's code included. CircleCI
 documents [its defaults for pull requests from forks](https://circleci.com/docs/guides/integration/pull-request-build-settings/) and says those settings are not supported for a
 `circleci/<UUID>` organisation.
 
@@ -51,9 +51,9 @@ so `provider circleci whoami` proves only that `GET /me` answers.
 `POST /project/{slug}/pipeline` is documented as not supporting a project integrated through the GitHub App or GitLab.
 Such a project needs CircleCI's newer trigger API; this plugin covers the GitHub OAuth form.
 
-## The shadow switch and GitHub App projects
+## The backup switch and GitHub App projects
 
 `getVariable`, `setVariable` and `deleteVariable` read and change a project environment variable, which
-`holocron update ci` uses for `HOLOCRON_SHADOW`. The slug is read from `.circleci/info.yml`; without that file, set `HOLOCRON_CIRCLECI_PROJECT` to the slug from Project Settings: a
+`holocron update ci` uses for `HOLOCRON_CIRCLECI_BACKUP`. The slug is read from `.circleci/info.yml`; without that file, set `HOLOCRON_CIRCLECI_PROJECT` to the slug from Project Settings: a
 GitHub App project's is `circleci/<org-id>/<project-id>`, and its pipelines start through `pipeline/run`
 (`HOLOCRON_CIRCLECI_PIPELINE_DEFINITION` picks the definition when there are several).

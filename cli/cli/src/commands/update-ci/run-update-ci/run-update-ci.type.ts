@@ -10,10 +10,10 @@ export interface RunUpdateCiInput {
 	loaded: LoadedConfig;
 	/** The runtime context (`--dry-run`, tokens, the working directory). */
 	context: RuntimeContext;
-	/** The `ci` provider whose shadow switch this is (`--provider`), loaded by this name. */
+	/** The `ci` provider whose backup switch this is (`--provider`), loaded by this name. */
 	provider: string;
-	/** Turn the shadow runs on or off (`--shadow`). */
-	shadow?: "on" | "off";
+	/** Turn the backup run on or off (`--backup`). */
+	backup?: "on" | "off";
 	/** Only read the switch (`--status`). */
 	status?: boolean;
 	/** Change it without asking; required without a terminal, unless `--dry-run` or `--status`. */

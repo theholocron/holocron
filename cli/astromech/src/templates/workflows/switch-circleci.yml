@@ -1,0 +1,23 @@
+name: switch-circleci
+
+on: # yamllint disable-line rule:truthy
+  workflow_dispatch:
+    inputs:
+      backup:
+        description: "Turn the CircleCI backup run on or off"
+        type: choice
+        required: true
+        options:
+          - "on"
+          - "off"
+
+permissions:
+  contents: read
+
+jobs:
+  switch-circleci:
+    name: switch-circleci
+    uses: theholocron/holocron/.github/workflows/switch-circleci.yml@ci-v1
+    with:
+      backup: ${{ inputs.backup }}
+    secrets: inherit

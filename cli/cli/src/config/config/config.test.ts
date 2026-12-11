@@ -289,8 +289,8 @@ describe("resolveConfig", () => {
 			[{ image: "" }, /ci\.circleci\.image/],
 			[{ resourceClass: 3 }, /ci\.circleci\.resourceClass/],
 			[{ report: "yes" }, /ci\.circleci\.report/],
-			[{ mode: "side-by-side", shadowTasks: "build" }, /ci\.circleci\.shadowTasks.*list/],
-			[{ shadowTasks: ["build"] }, /shadowTasks.*side-by-side/],
+			[{ mode: "side-by-side", backupTasks: "build" }, /ci\.circleci\.backupTasks.*list/],
+			[{ backupTasks: ["build"] }, /backupTasks.*side-by-side/],
 			[true, /ci\.circleci.*object/],
 			[[], /ci\.circleci.*object/],
 		];

@@ -14,7 +14,7 @@ place. Nothing is written, and no existing repo's generated files change, unless
   at the version of `packageManager` and `pnpm install --frozen-lockfile` (`prepare` adds commands for a repo whose
   `holocron` script needs a build). The same command runs locally and in `holocron run ci`.
 - **Wiring.** `generateCircleciFiles()` (`cli/cli/src/commands/repo-files/`) is called by `generateConfigFiles()`, so
-  `setup`, `sync` (its `config` step) and `probe generated check` take the file with no new step. The CLI validates the
+  `setup`, `sync` (its `config` step) and `probe generated check` take the files with no new step. The CLI validates the
   block in `resolveConfig()` (`validateCircleci()`, a `ConfigError` naming the setting).
 - **Cutover.** In `fallback` mode (the default) the one workflow has `when: << pipeline.parameters.holocron_cutover >>`
   and the parameter defaults to `false`, so a push runs nothing and costs nothing. A person runs a pipeline with the
@@ -31,16 +31,23 @@ place. Nothing is written, and no existing repo's generated files change, unless
   or an answer to a question (a `NonInteractiveError` without a terminal). `--status` only reads the `--to` provider's
   `listRuns()`. The handler returns at once when `process.exitCode` is already set: `cli.ts`'s `.fail()` reports a
   rejected command line and yargs still runs the handler.
-- **Shadow** (#3176). `side-by-side` writes two workflows over the same jobs: `holocron-shadow` (`holocron_cutover` false;
-  the `shadowTasks`) and `holocron` (true; the `tasks`), so one file serves the shadow and the cutover. Every job's first
-  step (`shadow-switch`, before the checkout) halts unless the run is a cutover or the CircleCI project variable
-  `HOLOCRON_SHADOW` (`SHADOW_VARIABLE`, from astromech) is `on`. With `report: false` the status step ends before its
-  call except in a cutover, which always posts. `holocron update ci` (`commands/update-ci/`) turns the switch on (set),
+- **Side by side** (#3176, #3193). `side-by-side` is CircleCI dynamic configuration, two files. `.circleci/config.yml`
+  (`circleciSetup()`, `generators/circleci-setup/`) has `setup: true` and one `small` `cimg/base` job, `decide`, with no
+  orb and no install: `holocron_cutover` first (so a cutover never depends on the switch), else the project variable
+  `HOLOCRON_CIRCLECI_BACKUP` (`BACKUP_VARIABLE`) is `on`, else not running. It continues the pipeline with
+  `.circleci/continue.yml` (`POST /api/v2/pipeline/continue`, `CIRCLE_CONTINUATION_KEY`), passing `holocron_state`.
+  Each state has its own workflow and a job named for it: `CircleCI is not running`, `CircleCI is running as backup`
+  (`backupTasks`, no status) and `CircleCI is running as primary` (`tasks`, statuses posted whatever `report` says).
+  The continuation declares `holocron_cutover` without reading it, because CircleCI hands the trigger's parameters to
+  the continued config and refuses an undeclared one, and the setup job never passes it, because passing a parameter the
+  trigger set is "Conflicting pipeline parameters"
+  (<https://circleci.com/docs/guides/orchestrate/dynamic-config/>). The project needs "Enable dynamic config using setup
+  workflows"; a setup workflow cannot be rerun. `holocron update ci` (`commands/update-ci/`) turns the switch on (set),
   off (delete) or reads it through the optional `getVariable`, `setVariable`, `deleteVariable` and
-  `describeVariableChange`; the `switch-shadow` workflow calls it behind the `ci-shadow` Environment. A `circleci/` slug
-  (GitHub App project, `HOLOCRON_CIRCLECI_PROJECT`) starts through `pipeline/run`. This repo's settings are in
-  `.holocron/circleci.ts`; `lint:data` and `scan:secrets` are left out because a missing linter passes. Spec, "Shadow
-  runs".
+  `describeVariableChange`; the `switch-circleci` workflow calls it behind the `ci-circleci` Environment. A `circleci/`
+  slug (GitHub App project, `HOLOCRON_CIRCLECI_PROJECT`) starts through `pipeline/run`. This repo's settings are in
+  `.holocron/circleci.ts`; `lint:data` and `scan:secrets` are left out because a missing linter passes. Changing a repo
+  from `side-by-side` to another mode leaves `.circleci/continue.yml` behind, unread; delete it. Spec, "Backup runs".
 - **The `ci` capability and the CircleCI plugin** (#3158). `Ci` gained the optional `startRun`, `rerun`, `listJobs` and
   `describeStartRun` (`CiStartInput`, `CiStartedRun`, `CiRerunOptions`, `CiJob`, `CiRequestDescription`); the GitHub
   plugin implements none of them. `@theholocron/circleci-client` (`clients/circleci-client`, groups `me`, `pipelines`,
@@ -53,16 +60,17 @@ place. Nothing is written, and no existing repo's generated files change, unless
   capability loaded by name (`CircleciSecrets`; `--to circleci` writes only these). `secretRoutes()`, `syncedSecrets()`
   and `matrixPlaces()` leave the scope out of GitHub's side, because `parseScope` does not take it. `doctor secrets`
   looks only for the names the vault holds a value for (`circleciRows()`), so a token nobody has made is a skip. Every
-  job of the project reads a project variable, shadow jobs included.
-- **Reporting back.** With `report` (default on; in `side-by-side` it is about shadow runs, and a cutover always posts) the job runs its commands, keeps the exit code, posts a commit status
+  job of the project reads a project variable, backup jobs included.
+- **Reporting back.** With `report` (default on; `side-by-side` ignores it: a backup run never posts, a cutover always does) the job runs its commands, keeps the exit code, posts a commit status
   whose context is the task's required check (so the ruleset's required context is met by name) and exits with the
-  code. It needs `HOLOCRON_STATUS_TOKEN` among the CircleCI project's variables. With `ci.aggregate: none` the ruleset matches the
+  code. The repository comes from the checkout's `origin` remote: in a GitHub App project `CIRCLE_PROJECT_USERNAME` is
+  CircleCI's organization name. It needs `HOLOCRON_STATUS_TOKEN` among the CircleCI project's variables. With `ci.aggregate: none` the ruleset matches the
   names itself. With `actions|sentinel`, `ci.circleci.aggregateStatuses: true` (#3159) makes the aggregate count a task's
   commit status as its check, and `ci.pin` must be off (a status cannot satisfy it; the config refuses both). Details:
   [the-ci-aggregate-check](the-ci-aggregate-check.md).
 - **Limits.** It survives an Actions outage, not a git or API one (CircleCI reads the config and clones from GitHub). It
   does not release, and has nothing for Dependabot or CodeQL.
 - **Not verified live** (no CircleCI account was used): that CircleCI accepts a pipeline whose only workflow is gated
-  off, that `CIRCLE_PROJECT_USERNAME` and `CIRCLE_PROJECT_REPONAME` are the org and repo in a GitHub App project, that the
+  off, that the
   `cimg/node:lts` image carries the Node version the repo needs, and that a commit status satisfies a ruleset's
   required check of the same name. `circleci config validate` was not available.

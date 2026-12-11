@@ -1,0 +1,208 @@
+# AUTO-GENERATED — do not edit directly.
+# Source:  theholocron/holocron · cli/astromech/src/generators/circleci-config/circleci-config.ts
+# Tool:    holocron sync
+# Changes: edit source in theholocron/holocron
+version: 2.1
+
+parameters:
+  # Not read here. CircleCI hands a trigger's parameters to the continued config, which has to declare them.
+  holocron_cutover:
+    type: boolean
+    default: false
+  # What the pipeline is for, set by the setup job of config.yml.
+  holocron_state:
+    type: enum
+    enum: [not_running, backup, primary]
+    default: not_running
+
+commands:
+  install:
+    steps:
+      - checkout
+      - run:
+          name: Install pnpm
+          command: if command -v sudo > /dev/null; then sudo npm install --global pnpm@10.34.4; else npm install --global pnpm@10.34.4; fi
+      - run:
+          name: Install dependencies
+          command: pnpm install --frozen-lockfile
+      - run:
+          name: Prepare 1
+          command: "pnpm build"
+      - run:
+          name: Prepare 2
+          command: "pnpm install --frozen-lockfile"
+  report-status:
+    parameters:
+      context:
+        type: string
+    steps:
+      - run:
+          name: Post the check status
+          command: |
+            code=$(cat /tmp/holocron-exit 2>/dev/null || echo 1)
+            [ "<< pipeline.parameters.holocron_state >>" = "primary" ] || exit "$code"
+            state=success
+            [ "$code" = "0" ] || state=failure
+            repo=$(git config --get remote.origin.url | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+            curl -fsS -X POST \
+              -H "Authorization: Bearer $HOLOCRON_STATUS_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$repo/statuses/$CIRCLE_SHA1" \
+              -d "{\"state\":\"$state\",\"context\":\"<< parameters.context >>\",\"target_url\":\"$CIRCLE_BUILD_URL\",\"description\":\"Run on CircleCI\"}" \
+              || echo "could not post the status for << parameters.context >>"
+            exit "$code"
+
+jobs:
+  typecheck:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run typecheck
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run typecheck || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "typecheck / Run tsc --noEmit"
+  lint-code:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run lint:code
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run lint:code || code=$?
+            node cli/cli/dist/cli.mjs run format --check || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "lint:code / Run eslint, actionlint and prettier"
+  validate-deps:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run validate:deps
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run validate:deps || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "validate:deps / Check dependency catalogs"
+  validate-generated:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run validate:generated
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run validate:generated || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "validate:generated / Check generated files"
+  test-unit:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run test:unit
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run test:unit || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "test:unit / Conclusion"
+  build:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run build
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run build || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "build / Build every workspace"
+  lint-unused:
+    docker:
+      - image: cimg/node:lts
+    resource_class: large
+    steps:
+      - install
+      - run:
+          name: Run lint:unused
+          command: |
+            set +e
+            code=0
+            node cli/cli/dist/cli.mjs run lint:unused || code=$?
+            echo "$code" > /tmp/holocron-exit
+            exit 0
+      - report-status:
+          context: "lint:unused / Run knip"
+
+  # Does nothing but carry the state in its name.
+  circleci-state:
+    docker:
+      - image: cimg/base:stable
+    resource_class: small
+    steps:
+      - run:
+          name: Say what CircleCI is doing
+          command: echo "$CIRCLE_JOB"
+
+workflows:
+  holocron-not-running:
+    when:
+      equal: [not_running, << pipeline.parameters.holocron_state >>]
+    jobs:
+      - circleci-state:
+          name: CircleCI is not running
+  holocron-backup:
+    when:
+      equal: [backup, << pipeline.parameters.holocron_state >>]
+    jobs:
+      - circleci-state:
+          name: CircleCI is running as backup
+      - typecheck
+      - test-unit
+      - build
+  holocron:
+    when:
+      equal: [primary, << pipeline.parameters.holocron_state >>]
+    jobs:
+      - circleci-state:
+          name: CircleCI is running as primary
+      - typecheck
+      - lint-code
+      - validate-deps
+      - validate-generated
+      - test-unit
+      - build
+      - lint-unused

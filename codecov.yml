@@ -1,6 +1,6 @@
 codecov:
   require_ci_to_pass: true
-  # CircleCI runs in shadow (#3176): its result never holds Codecov's, and so never a merge (#3189).
+  # CircleCI's backup run (#3176) is beside Actions: its result never holds Codecov's, and so never a merge (#3189).
   ci:
     - "!circleci"
 

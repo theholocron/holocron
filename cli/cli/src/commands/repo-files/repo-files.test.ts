@@ -120,6 +120,17 @@ describe("generateConfigFiles", () => {
 			expect(content).toContain("npm install --global pnpm@10.34.4");
 		});
 
+		it("writes the continuation beside the setup config for side-by-side, and nowhere else", () => {
+			const files = (mode: "fallback" | "side-by-side" | "primary") =>
+				generateConfigFiles({
+					loaded: loadedFrom({ name: "x", tasks: ["typecheck"], ci: { circleci: { mode } } }),
+					repoRoot: root,
+				}).flatMap((e) => (e.kind === "file" && e.path.startsWith(".circleci/") ? [e.path] : []));
+			expect(files("side-by-side")).toEqual([".circleci/config.yml", ".circleci/continue.yml"]);
+			expect(files("fallback")).toEqual([".circleci/config.yml"]);
+			expect(files("primary")).toEqual([".circleci/config.yml"]);
+		});
+
 		it("comes from generateRepoFiles too, so setup and the generated check see it", async () => {
 			const loaded = loadedFrom({ name: "x", tasks: ["typecheck"], ci: { circleci: { mode: "primary" } } });
 			const entries = await generateRepoFiles({ loaded, repoRoot: root, logger: getLogger() });

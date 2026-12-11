@@ -100,7 +100,7 @@ export default defineConfig({
 	// is a required check (`extraRequiredChecks` above); the value itself never touches the ruleset.
 	repoValidation: { docsCoverage: "required" },
 	// No `ci / Required checks` aggregate (#2636): it cost too much GitHub quota in a burst, so each check is required on its own.
-	// `circleci`: the shadow runs and the outage cutover, in .holocron/circleci.ts (#3176).
+	// `circleci`: the backup run and the outage cutover, in .holocron/circleci.ts (#3176).
 	ci: { aggregate: "none", circleci },
 	// The runs the generated notifications workflow watches (#1579); a repo that sets none watches every task's.
 	notifications: { workflows: notificationsWorkflows },

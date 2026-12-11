@@ -7,22 +7,22 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runUpdateCi } from "./run-update-ci/index.js";
 
-type Args = GlobalArgs & { shadow?: "on" | "off"; status?: boolean; provider: string; yes?: boolean };
+type Args = GlobalArgs & { backup?: "on" | "off"; status?: boolean; provider: string; yes?: boolean };
 
 export const updateCiCommand: CommandModule<GlobalArgs, Args> = {
 	command: "ci",
-	describe: "Turn the shadow runs beside GitHub Actions on or off (CircleCI), or read the switch",
+	describe: "Turn the backup run beside GitHub Actions on or off (CircleCI), or read the switch",
 	builder: (y: Argv<GlobalArgs>) =>
 		y
-			.option("shadow", {
+			.option("backup", {
 				choices: ["on", "off"] as const,
-				describe: "Turn the shadow runs on or off (a cutover run ignores this)",
+				describe: "Turn the backup run on or off (a cutover does not depend on it)",
 			})
 			.option("status", { type: "boolean", describe: "Only read the switch" })
 			.option("provider", {
 				type: "string",
 				default: "circleci",
-				describe: "The ci provider that runs the shadow, loaded by name",
+				describe: "The ci provider that runs the backup, loaded by name",
 			})
 			.option("yes", {
 				type: "boolean",
@@ -39,7 +39,7 @@ export const updateCiCommand: CommandModule<GlobalArgs, Args> = {
 			loaded,
 			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
 			provider: String(argv.provider),
-			...(argv.shadow !== undefined ? { shadow: argv.shadow } : {}),
+			...(argv.backup !== undefined ? { backup: argv.backup } : {}),
 			...(argv.status ? { status: true } : {}),
 			...(argv.yes ? { yes: true } : {}),
 		});

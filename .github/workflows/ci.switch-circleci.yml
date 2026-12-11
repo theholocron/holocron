@@ -4,15 +4,15 @@
 # Changes: edit source in theholocron/holocron
 # Source package: .
 
-name: switch-shadow
+name: switch-circleci
 
-run-name: "${{ github.event_name == 'workflow_dispatch' && 'Switch Shadow (manual)' || 'Switch Shadow' }}"
+run-name: "${{ github.event_name == 'workflow_dispatch' && 'Switch CircleCI (manual)' || 'Switch CircleCI' }}"
 
 on: # yamllint disable-line rule:truthy
   workflow_dispatch:
     inputs:
-      shadow:
-        description: "Turn the CircleCI shadow runs on or off"
+      backup:
+        description: "Turn the CircleCI backup run on or off"
         type: choice
         required: true
         options:
@@ -23,9 +23,9 @@ permissions:
   contents: read
 
 jobs:
-  switch-shadow:
-    name: switch-shadow
-    uses: ./.github/workflows/switch-shadow.yml
+  switch-circleci:
+    name: switch-circleci
+    uses: ./.github/workflows/switch-circleci.yml
     with:
-      shadow: ${{ inputs.shadow }}
+      backup: ${{ inputs.backup }}
     secrets: inherit
