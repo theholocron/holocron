@@ -1,3 +1,9 @@
+## [5.28.0](https://github.com/theholocron/holocron/compare/v5.27.1...v5.28.0) (2026-12-11)
+
+### Features
+
+* **sentinel:** fail a production deploy that is not serving the new build ([#3203](https://github.com/theholocron/holocron/issues/3203)) ([25fa68e](https://github.com/theholocron/holocron/commit/25fa68eb277e68ee0a6b76edb2e9ab23e56a87b6)), closes [#3202](https://github.com/theholocron/holocron/issues/3202)
+
 ## [5.27.1](https://github.com/theholocron/holocron/compare/v5.27.0...v5.27.1) (2026-12-11)
 
 ### Bug Fixes
