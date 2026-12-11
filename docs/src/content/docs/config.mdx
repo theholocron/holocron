@@ -379,6 +379,10 @@ any other repo's callers call the flat reusables at `ci-v1`.
 | `deploy-docs`                        | Astro build                                                       | the docs site itself; carries `preview` (defaults on)                                                            |
 | `deploy-components`                  | Storybook build                                                   | a browsable component catalog; carries `preview` (defaults on)                                                   |
 
+`deploy-preview` builds a preview for every pull request that touches its `paths`. With `with: { label: "preview" }` it
+builds one only for a pull request carrying that label: adding the label deploys at once, each later push deploys
+again, and `paths` is not consulted.
+
 `preview` is a cross-cutting feature, not a namespace — npm has staging
 dist-tags, Cloudflare/Vercel do per-PR preview deploys, Fern previews docs.
 None of these earn their own task; it's one capability any
