@@ -74,7 +74,7 @@ The project is `project.slug` in `.circleci/info.yml`, else `HOLOCRON_CIRCLECI_P
 ## Authentication
 
 ```text
---token flag
+--token circleci=TOKEN (a bare --token is not passed to this plugin)
 → HOLOCRON_CIRCLECI_TOKEN (env var)
 → CIRCLECI_TOKEN (vendor fallback)
 → keyring "circleci.<org>" (org-namespaced)
