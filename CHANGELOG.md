@@ -1,3 +1,9 @@
+## [5.27.1](https://github.com/theholocron/holocron/compare/v5.27.0...v5.27.1) (2026-12-11)
+
+### Bug Fixes
+
+* **cli:** a bare --token is not sent to a plugin loaded by name ([#3205](https://github.com/theholocron/holocron/issues/3205)) ([c05bc27](https://github.com/theholocron/holocron/commit/c05bc2760aa6a2320ba9b28cdd842555840eb591)), closes [#3204](https://github.com/theholocron/holocron/issues/3204), references [#3204](https://github.com/theholocron/holocron/issues/3204)
+
 ## [5.27.0](https://github.com/theholocron/holocron/compare/v5.26.1...v5.27.0) (2026-12-11)
 
 ### Features
