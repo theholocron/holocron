@@ -33,7 +33,7 @@
   ],
   "scripts": {
     "build": "tsdown",
-    "deploy": "holocron deploy sentinel --env production",
+    "deploy": "holocron deploy sentinel --env production && node scripts/check-health.mjs https://sentinel.theholocron.dev",
     "deploy:preview": "pnpm run build && holocron deploy stage && holocron deploy --files .vercel-deploy --project-id sentinel",
     "dev": "holocron dev",
     "lint:code": "eslint .",
