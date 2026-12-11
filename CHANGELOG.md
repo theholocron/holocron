@@ -1,3 +1,15 @@
+## [5.26.1](https://github.com/theholocron/holocron/compare/v5.26.0...v5.26.1) (2026-12-11)
+
+### Bug Fixes
+
+* **sentinel:** 🐛 pin editorconfig 4.0.2 so the deployed function starts ([#3201](https://github.com/theholocron/holocron/issues/3201)) ([fe9b546](https://github.com/theholocron/holocron/commit/fe9b5466fbbaac5284eb3c2ac51c950a96dd4168))
+
+## [5.26.0](https://github.com/theholocron/holocron/compare/v5.25.4...v5.26.0) (2026-12-11)
+
+### Features
+
+* **ci:** ✨ show one CircleCI state job, and call the switch backup instead of shadow ([#3196](https://github.com/theholocron/holocron/issues/3196)) ([cf7d2fa](https://github.com/theholocron/holocron/commit/cf7d2faf73c34e9924cac84fac43e6024c8d455d)), closes [#3193](https://github.com/theholocron/holocron/issues/3193), references [#3193](https://github.com/theholocron/holocron/issues/3193)
+
 ## [5.25.4](https://github.com/theholocron/holocron/compare/v5.25.3...v5.25.4) (2026-12-11)
 
 ### Bug Fixes

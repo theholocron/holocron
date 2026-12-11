@@ -68,7 +68,8 @@ catalogs:
   apps:
     "@theholocron/holocron-config": ^8.8.2
     alex: ^11.0.1
-    editorconfig: ^4.0.3
+    # Exact on purpose: 4.0.3 requires an ES module (verkit), which crashes Sentinel in production.
+    editorconfig: 4.0.2
     markdownlint: ^0.42.2
     obsidian: ^1.16.0
 
