@@ -163,8 +163,8 @@ const config: KnipConfig = {
 		},
 		"apps/sentinel": {
 			// src/index.ts auto-detected from package.json exports
-			entry: ["src/**/*.test.ts"],
-			project: ["src/**/*.ts"],
+			entry: ["src/**/*.test.ts", "scripts/*.mjs"],
+			project: ["src/**/*.ts", "scripts/*.mjs"],
 			// Imported only by inlined workspace code in dist/ (@theholocron/cli:
 			// @napi-rs/keyring, @theholocron/git-utils, @theholocron/pkg-utils;
 			// @theholocron/astromech/lint: @commitlint/lint;

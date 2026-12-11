@@ -52,6 +52,8 @@ export { createContainerServer, shutDownContainerServer } from "./container-serv
 export type { Env } from "./handler/index.js";
 export { handleWebhookRequest } from "./handler/index.js";
 export { SENTINEL_APP_NAME } from "./utils/constants/index.js";
+export type { CheckHealthInput, CheckHealthResult } from "./utils/health/index.js";
+export { BUILD_COMMIT, checkHealth, handleHealthRequest } from "./utils/health/index.js";
 export type { ValidateConfigInput, ValidateConfigResult } from "./utils/validate-config/index.js";
 export { validateConfig } from "./utils/validate-config/index.js";
 export type {

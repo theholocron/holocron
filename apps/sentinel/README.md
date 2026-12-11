@@ -375,6 +375,13 @@ touching Vercel, and the 73+ tests exercise `handleWebhookRequest`
 directly — that's this package's actual "dev environment," not a
 deployed URL.
 
+### The health check
+
+`GET /api/health` (`api/health.mjs`) loads the same bundle as the webhook and names the commit it was built from.
+`pnpm run deploy` asks `sentinel.theholocron.dev` for it after the upload (`scripts/check-health.mjs`) and fails unless
+the commit just deployed is the one being served: a build that crashes answers `500`, and a build the domain has not
+moved to (as after a rollback, until it is promoted) names the old commit.
+
 ### `api/webhook.mjs` and `holocron deploy stage`
 
 `handleWebhookRequest` itself is deliberately deploy-target-agnostic

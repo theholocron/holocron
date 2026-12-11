@@ -6,6 +6,10 @@
       "includeFiles": "node_modules/**",
       "maxDuration": 300
     },
+    "api/health.mjs": {
+      "includeFiles": "node_modules/**",
+      "maxDuration": 10
+    },
     "api/scheduled.mjs": {
       "includeFiles": "node_modules/**",
       "maxDuration": 60

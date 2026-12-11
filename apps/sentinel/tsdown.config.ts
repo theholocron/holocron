@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+
 import { library } from "@theholocron/tsdown-config/presets/library";
 
 /**
@@ -37,8 +39,18 @@ const INLINED = /^@theholocron\/(?:astromech|datapad|cli)(?:\/|$)/;
  */
 const MAX_BUNDLE_BYTES = 800_000;
 
+/** The commit being built, which `GET /api/health` reports so a deploy can tell its own build is the one served. */
+function commit(): string {
+	try {
+		return execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+	} catch {
+		return "unknown";
+	}
+}
+
 export default library(
 	{
+		define: { __SENTINEL_COMMIT__: JSON.stringify(commit()) },
 		deps: {
 			// Bare specifiers (including `node:` builtins) other than the inlined
 			// packages; relative and already-resolved absolute paths are bundled.
