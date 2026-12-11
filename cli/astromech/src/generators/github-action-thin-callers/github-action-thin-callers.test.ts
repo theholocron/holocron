@@ -17,7 +17,7 @@ describe("the deploy-preview caller", () => {
 	const yaml = WORKFLOW_TEMPLATES["deploy-preview"]!;
 
 	it("also runs when the PR closes, for the reusable's cleanup job (holocron#1021)", () => {
-		expect(yaml).toContain("types: [opened, synchronize, reopened, closed]");
+		expect(yaml).toContain("types: [opened, synchronize, reopened, labeled, closed]");
 	});
 
 	it("queues a run behind one in flight instead of cancelling it, so a close waits for a deploy to finish", () => {

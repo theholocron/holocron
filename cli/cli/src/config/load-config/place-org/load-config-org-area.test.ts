@@ -179,6 +179,9 @@ describe("the org area in this repo (#1820)", () => {
 		// And (#2512): Sentinel's own org file declares no `issueTypes`, so it inherits the root's five (the key is the
 		// organization's, not the app's); the list is checked in `load-config-issue-types.test.ts`.
 		expect(resolved.issueTypes?.map((type) => type.name)).toEqual(["Bug", "Feature", "Task", "Epic", "Spike"]);
+		// And (#3208): a preview is built only for a pull request labelled `preview`.
+		const previewDeploy = tasksBefore.find((task) => task.name === "deploy-preview")!;
+		previewDeploy.with = { ...previewDeploy.with, label: "preview" };
 		expect(JSON.parse(JSON.stringify({ ...resolved, domain: undefined, issueTypes: undefined }))).toEqual(expected);
 	});
 

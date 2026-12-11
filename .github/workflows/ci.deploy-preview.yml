@@ -11,7 +11,8 @@ run-name: "${{ (github.event_name == 'pull_request' || github.event_name == 'pul
 on: # yamllint disable-line rule:truthy
   pull_request:
     # `closed` runs the reusable's cleanup job, which deletes the PR's previews; its deploy and report jobs skip it.
-    types: [opened, synchronize, reopened, closed]
+    # `labeled` is for a `label` input: adding the label deploys at once. Without that input it deploys nothing.
+    types: [opened, synchronize, reopened, labeled, closed]
 
 concurrency:
   group: preview-deploy-${{ github.event.pull_request.number }}
@@ -36,5 +37,6 @@ jobs:
     with:
       cwd: apps/sentinel
       project: sentinel
+      label: preview
       paths: '["apps/sentinel/","cli/astromech/","cli/cli/","cli/datapad/","cli/kyber/","clients/github-client/","clients/http-client/","plugins/holocron-plugin-discord/","plugins/holocron-plugin-github/","observability/","utils/env-utils/","utils/fs-utils/","utils/git-utils/","utils/json-utils/","utils/misc-utils/","utils/object-utils/","utils/pkg-utils/","configs/commitlint-config/","configs/eslint-config/","configs/markdownlint-config/","configs/prettier-config/","configs/tsconfig/","configs/tsdown-config/","configs/vitest-config/","ci/","configs/rollup-plugin-transform-template/","cli/dagobah/","clients/discord-client/"]'
     secrets: inherit

@@ -25,6 +25,14 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: "[]"
+      label:
+        description: >
+          A pull request label that asks for a preview (#3208). With one, a pull request gets a preview only while it
+          carries the label: adding it deploys at once, each later push deploys again, and the path filter is not
+          consulted. Empty (the default): every pull request that touches a watched path gets one.
+        required: false
+        type: string
+        default: ""
       project:
         description: >
           The Vercel project the previews are deployed to (the `--project-id` of the package's deploy script). The
@@ -67,7 +75,14 @@ jobs:
   deploy:
     name: Deploy preview
     # The caller also runs on `closed`, for the cleanup job below; a closed PR is never deployed.
-    if: ${{ github.event.action != 'closed' }}
+    # With a `label` input only a pull request carrying it deploys, and a `labeled` event only for that label (an
+    # area label being added must not deploy again). Without one, `labeled` never deploys.
+    if: >-
+      ${{ github.event.action != 'closed' && (
+        (inputs.label == '' && github.event.action != 'labeled') ||
+        (inputs.label != '' && contains(github.event.pull_request.labels.*.name, inputs.label) &&
+          (github.event.action != 'labeled' || github.event.label.name == inputs.label))
+      ) }}
     runs-on: ubuntu-latest
     # Setup/build/stage, plus the deploy capability's own
     # wait-for-ready polling (up to 10 minutes by itself) — 10 would kill
@@ -89,7 +104,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PATHS: ${{ inputs.paths }}
+          LABEL: ${{ inputs.label }}
         run: |
+          # The label asked for this preview, whatever the pull request touches.
+          if [ -n "$LABEL" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # No checkout needed — the PR's changed-file list comes from the
           # API, not local git history (which this job's later shallow
           # checkout, below, doesn't have enough of to diff against the

@@ -615,7 +615,7 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		};
 
 		it("never deploys or reports a closed PR", () => {
-			expect(job("deploy")).toContain("if: ${{ github.event.action != 'closed' }}");
+			expect(job("deploy")).toContain("${{ github.event.action != 'closed' && (");
 			expect(job("report")).toContain("github.event.action != 'closed'");
 		});
 
