@@ -112,7 +112,42 @@
       "required": true,
       "with": {
         "affected": true,
-        "uploads": "<workspace-derived: one codecov upload per package>"
+        "uploads": "<workspace-derived: one codecov upload per package>",
+        "run-storybook": true,
+        "run-user-flow": true,
+        "user-flow-start": "pnpm --filter \"./components/*\" --parallel --if-present run dev",
+        "wait-on-url": "http://localhost:3000,http://localhost:5174,http://localhost:5175,http://localhost:5176",
+        "cypress-project": "components",
+        "paths": ["components/", "icons/", "adapters/", "themes/design-tokens/"]
+      }
+    },
+    {
+      "name": "test:visual",
+      "with": {
+        "chromatic-projects": [
+          {
+            "tokenName": "BOOTSTRAP",
+            "workingDir": "components/bootstrap"
+          },
+          {
+            "tokenName": "DISPLAY",
+            "workingDir": "components/display"
+          },
+          {
+            "tokenName": "FORMS",
+            "workingDir": "components/forms"
+          },
+          {
+            "tokenName": "INTERACTION",
+            "workingDir": "components/interaction"
+          },
+          {
+            "tokenName": "PAGE",
+            "workingDir": "components/page"
+          }
+        ],
+        "paths": ["components/", "icons/", "adapters/", "themes/design-tokens/"],
+        "skip-without-token": true
       }
     },
     {

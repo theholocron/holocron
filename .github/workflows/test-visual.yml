@@ -26,13 +26,80 @@ on: # yamllint disable-line rule:truthy
           simply omits `test:visual` from its `tasks:`.
         type: string
         required: true
+      paths:
+        description: >
+          JSON array of repo-relative path prefixes. With some, a pull request is built on Chromatic only when it changes a
+          file under one of them. Empty (the default): every change is built.
+        type: string
+        required: false
+        default: "[]"
+      skip-without-token:
+        description: >
+          Skip a project whose Chromatic token secret is not set (with a notice) instead of failing it. Off by default,
+          so a repository that wants Chromatic keeps failing loudly when a token goes missing.
+        type: boolean
+        required: false
+        default: false
     secrets:
       CHROMATIC_PROJECT_TOKEN:
         required: false
 
 jobs:
+  # Decides whether the pull request reaches the folders `paths` names, so a repository that holds a UI library next to
+  # other code runs the browser jobs below only for a change to it. A push, an empty `paths` and anything unclear count as
+  # relevant. It reads the diff from a checkout, so the caller grants nothing beyond `contents: read`.
+  relevance:
+    name: Check whether the change reaches the watched folders
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        if: ${{ github.event_name == 'pull_request' && inputs.paths != '[]' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: filter
+        name: Compare the changed files with the watched folders
+        env:
+          PATHS: ${{ inputs.paths }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          paths=$(echo "$PATHS" | jq -e 'if type != "array" then error("paths input is not a JSON array") else . end') || {
+            echo "::error::the paths input is not a valid JSON array: $PATHS"
+            exit 1
+          }
+          if [ "$EVENT" != "pull_request" ] || [ "$(echo "$paths" | jq 'length')" = "0" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The merge commit against the base: the files the pull request changes, renames from a watched folder included.
+          if ! files=$(git diff --name-only --no-renames "$BASE" HEAD); then
+            echo "::warning::could not list the changed files, treating the change as relevant"
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          relevant=false
+          while IFS= read -r prefix; do
+            [ -z "$prefix" ] && continue
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              case "$file" in
+                "$prefix"*) relevant=true; break 2 ;;
+              esac
+            done <<< "$files"
+          done < <(echo "$paths" | jq -r '.[]')
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   visual-and-composition:
     name: Run visual and composition tests
+    needs: relevance
+    if: ${{ needs.relevance.outputs.relevant == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -42,16 +109,34 @@ jobs:
       statuses: write
     runs-on: ubuntu-latest
     steps:
+      # Only says whether the token secret is set (never its value), so `skip-without-token` can skip the project.
+      - id: token
+        name: Look for the Chromatic project token
+        env:
+          HAS_TOKEN: ${{ ( (matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)]) != '' }}
+          SKIP: ${{ inputs.skip-without-token }}
+          PROJECT: ${{ matrix.project.tokenName || 'default' }}
+        run: |
+          if [ "$HAS_TOKEN" = "false" ] && [ "$SKIP" = "true" ]; then
+            echo "::notice::No Chromatic token secret for project $PROJECT, so it is skipped. A maintainer sets CHROMATIC_PROJECT_TOKEN_$PROJECT to turn it on."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout repository
+        if: ${{ steps.token.outputs.run == 'true' }}
         with:
           fetch-depth: 0
 
       - uses: theholocron/holocron/ci/actions/setup@ci-v1
         name: Setup
+        if: ${{ steps.token.outputs.run == 'true' }}
 
       - uses: chromaui/action@2bf39c5491a49e013e1be4f110a28999b2057601 # v18
         name: Publish to Chromatic
+        if: ${{ steps.token.outputs.run == 'true' }}
         with:
           projectToken: ${{ (matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)] }}
           token: ${{ github.token }}

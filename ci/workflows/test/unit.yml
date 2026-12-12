@@ -38,6 +38,24 @@ on: # yamllint disable-line rule:truthy
         type: string
         required: false
         default: "http://localhost:5173"
+      user-flow-start:
+        description: The command that starts the apps the Cypress specs visit (default is `pnpm dev`; a monorepo starts only the packages that have an app).
+        type: string
+        required: false
+        default: "pnpm dev"
+      cypress-project:
+        description: The folder that holds the Cypress config, as Cypress's `--project` (default is the repository root).
+        type: string
+        required: false
+        default: "."
+      paths:
+        description: >
+          JSON array of repo-relative path prefixes. With some, the Storybook, interaction and user-flow jobs run for a
+          pull request only when it changes a file under one of them, so a UI library in a repository of other code costs
+          the other changes nothing. Empty (the default): the jobs run for every change. The unit job is not filtered.
+        type: string
+        required: false
+        default: "[]"
     secrets:
       CYPRESS_RECORD_KEY:
         required: false
@@ -48,6 +66,57 @@ on: # yamllint disable-line rule:truthy
         required: false
 
 jobs:
+  # Decides whether the pull request reaches the folders `paths` names, so a repository that holds a UI library next to
+  # other code runs the browser jobs below only for a change to it. A push, an empty `paths` and anything unclear count as
+  # relevant. It reads the diff from a checkout, so the caller grants nothing beyond `contents: read`.
+  relevance:
+    name: Check whether the change reaches the watched folders
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        if: ${{ github.event_name == 'pull_request' && inputs.paths != '[]' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: filter
+        name: Compare the changed files with the watched folders
+        env:
+          PATHS: ${{ inputs.paths }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          paths=$(echo "$PATHS" | jq -e 'if type != "array" then error("paths input is not a JSON array") else . end') || {
+            echo "::error::the paths input is not a valid JSON array: $PATHS"
+            exit 1
+          }
+          if [ "$EVENT" != "pull_request" ] || [ "$(echo "$paths" | jq 'length')" = "0" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The merge commit against the base: the files the pull request changes, renames from a watched folder included.
+          if ! files=$(git diff --name-only --no-renames "$BASE" HEAD); then
+            echo "::warning::could not list the changed files, treating the change as relevant"
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          relevant=false
+          while IFS= read -r prefix; do
+            [ -z "$prefix" ] && continue
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              case "$file" in
+                "$prefix"*) relevant=true; break 2 ;;
+              esac
+            done <<< "$files"
+          done < <(echo "$paths" | jq -r '.[]')
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
   unit:
     name: Run unit tests and collect coverage
     if: ${{ inputs.run-unit }}
@@ -139,7 +208,8 @@ jobs:
 
   storybook:
     name: Run Storybook interaction tests
-    if: ${{ inputs.run-storybook }}
+    needs: relevance
+    if: ${{ inputs.run-storybook && needs.relevance.outputs.relevant == 'true' }}
     permissions:
       contents: read
       id-token: write
@@ -200,7 +270,8 @@ jobs:
 
   interaction-and-accessibility:
     name: Run interactions and accessibility tests
-    if: ${{ inputs.run-interaction }}
+    needs: relevance
+    if: ${{ inputs.run-interaction && needs.relevance.outputs.relevant == 'true' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -223,7 +294,8 @@ jobs:
 
   user-flow:
     name: Run user flow tests
-    if: ${{ inputs.run-user-flow }}
+    needs: relevance
+    if: ${{ inputs.run-user-flow && needs.relevance.outputs.relevant == 'true' }}
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -248,10 +320,12 @@ jobs:
       - uses: cypress-io/github-action@0ed14f5d30c4ad6e5e8ffb6f57dbb69150137a3f # v7.4.10
         name: Cypress run
         with:
-          start: pnpm dev
+          start: ${{ inputs.user-flow-start }}
           wait-on: ${{ inputs.wait-on-url }}
-          record: true
-          parallel: true
+          project: ${{ inputs.cypress-project }}
+          # Recording and parallel runs need the Cypress Cloud key; without it the specs still run, unrecorded.
+          record: ${{ secrets.CYPRESS_RECORD_KEY != '' }}
+          parallel: ${{ secrets.CYPRESS_RECORD_KEY != '' }}
         env:
           CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

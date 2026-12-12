@@ -33,6 +33,7 @@
     "scan": "turbo run scan",
     "scan:secrets": "gitleaks dir --no-banner",
     "test": "turbo run test",
+    "test:storybook": "turbo run build --filter=\"./components/*^...\" --filter=\"./icons/*\" && pnpm --filter \"./components/*\" --filter \"./icons/*\" --if-present run test:storybook",
     "test:unit": "turbo run test:unit",
     "typecheck": "turbo run typecheck"
   },

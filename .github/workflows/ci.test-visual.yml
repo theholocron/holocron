@@ -1,0 +1,28 @@
+# AUTO-GENERATED — do not edit directly.
+# Source:  theholocron/holocron · cli/astromech/src/generators/github-action-thin-callers/github-action-thin-callers.ts
+# Tool:    holocron sync
+# Changes: edit source in theholocron/holocron
+# Source package: .
+
+name: test:visual
+
+run-name: "${{ (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && format('Test Visual: {0}', github.event.pull_request.title) || 'Test Visual' }}"
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches: [main, alpha]
+  pull_request:
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  test-visual:
+    name: test:visual
+    uses: ./.github/workflows/test-visual.yml
+    with:
+      chromatic-projects: '[{"tokenName":"BOOTSTRAP","workingDir":"components/bootstrap"},{"tokenName":"DISPLAY","workingDir":"components/display"},{"tokenName":"FORMS","workingDir":"components/forms"},{"tokenName":"INTERACTION","workingDir":"components/interaction"},{"tokenName":"PAGE","workingDir":"components/page"}]'
+      paths: '["components/","icons/","adapters/","themes/design-tokens/"]'
+      skip-without-token: true
+    secrets: inherit
