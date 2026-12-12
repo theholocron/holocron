@@ -40,7 +40,7 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"OP_SERVICE_ACCOUNT_TOKEN",
 	"PATH",
 	"PATHEXT",
-	// Where the icons generator (`icons/icon-component`) finds the licensed Symbolset download; a name of that package, not Holocron's.
+	// Where the icons generator (`icons/symbolset-icons`) finds the licensed Symbolset download; a name of that package, not Holocron's.
 	"SYMBOLSET_SOURCE",
 	// The user's login shell, set by the system; the Council plugin reads it as a fallback (apps/council).
 	"SHELL",

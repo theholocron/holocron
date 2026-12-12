@@ -1,9 +1,9 @@
 ---
-title: icon-component
+title: symbolset-icons
 description: The licensed Symbolset icon sets as SVG sprites and React components, with no UI library.
 ---
 
-export const pkg = "@theholocron/icon-component";
+export const pkg = "@theholocron/symbolset-icons";
 
 `{pkg}` holds the icons of the licensed [Symbolset](https://symbolset.com) sets as SVG sprites and React components. It uses no UI library, so it works under any other package of this repository, and it is not affiliated with Oak Studios. Each set's licence ships in the package (`LICENSES/<set>.txt`); read it before you use or pass on the icons.
 
@@ -12,7 +12,7 @@ Each set is its own entry, so an application that uses `standard` never loads `p
 ## Install
 
 ```bash
-pnpm add @theholocron/icon-component
+pnpm add @theholocron/symbolset-icons
 ```
 
 It expects `react` as a peer dependency.
@@ -22,7 +22,7 @@ It expects `react` as a peer dependency.
 Import the icons you use by name. They are tree-shaken, so only those icons reach your bundle, and each draws itself:
 
 ```tsx
-import { Check, Heart } from "@theholocron/icon-component/standard";
+import { Check, Heart } from "@theholocron/symbolset-icons/standard";
 
 export function Saved() {
   return (
@@ -36,8 +36,8 @@ export function Saved() {
 When the name is data, use `<Icon set name>` with the set's sprite:
 
 ```tsx
-import { Icon, SpriteSheet } from "@theholocron/icon-component";
-import { sprite } from "@theholocron/icon-component/standard";
+import { Icon, SpriteSheet } from "@theholocron/symbolset-icons";
+import { sprite } from "@theholocron/symbolset-icons/standard";
 
 export function Root() {
   return (
@@ -51,4 +51,4 @@ export function Root() {
 
 ## The generated sets
 
-The sets in `src/generated` are written by `pnpm --filter @theholocron/icon-component run generate`, which reads the licensed Symbolset download, and are committed so that a checkout builds and tests without it. Do not edit a generated file by hand: change the generator and regenerate. See the package README for the props, accessibility notes and the licence summary.
+The sets in `src/generated` are written by `pnpm --filter @theholocron/symbolset-icons run generate`, which reads the licensed Symbolset download, and are committed so that a checkout builds and tests without it. Do not edit a generated file by hand: change the generator and regenerate. See the package README for the props, accessibility notes and the licence summary.

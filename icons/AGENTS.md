@@ -3,7 +3,7 @@
 # icons — agent operating contract
 
 `CLAUDE.md` is a symlink to this file. These rules apply to the icon packages in this folder (today
-`@theholocron/icon-component`, formerly in the `theholocron/components` repo). Repo-wide rules are in the root
+`@theholocron/symbolset-icons`, formerly in the `theholocron/components` repo). Repo-wide rules are in the root
 `AGENTS.md`. The group releases on its own version line, tags `icons-v*`.
 
 - **No UI library.** The icons are SVG sprites and React components generated from the licensed Symbolset fonts, and the

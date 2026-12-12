@@ -1,5 +1,5 @@
 {
-  "name": "@theholocron/icon-component",
+  "name": "@theholocron/symbolset-icons",
   "version": "2.0.0",
   "description": "Icon sets as SVG sprites and React components, built from the Symbolset fonts.",
   "keywords": [
@@ -10,12 +10,12 @@
     "symbolset",
     "theholocron"
   ],
-  "homepage": "https://docs.theholocron.dev/holocron/icons/icon-component/",
+  "homepage": "https://docs.theholocron.dev/holocron/icons/symbolset-icons/",
   "bugs": "https://github.com/theholocron/holocron/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/theholocron/holocron.git",
-    "directory": "icons/icon-component"
+    "directory": "icons/symbolset-icons"
   },
   "license": "MIT",
   "author": "Newton Koumantzelis",

@@ -6,13 +6,13 @@ Icon sets as SVG sprites and React components.
 
 | Package                                           | Version | Published | What it is for                                                                |
 | ------------------------------------------------- | ------- | --------- | ----------------------------------------------------------------------------- |
-| [`@theholocron/icon-component`](./icon-component) | 2.0.0   | public    | Icon sets as SVG sprites and React components, built from the Symbolset fonts |
+| [`@theholocron/symbolset-icons`](./symbolset-icons) | 2.0.0   | public    | Icon sets as SVG sprites and React components, built from the Symbolset fonts |
 
-It has fifteen sets, one entry each, plus the sprites. Docs: [https://docs.theholocron.dev/holocron/icons/icon-component/](https://docs.theholocron.dev/holocron/icons/icon-component/).
+It has fifteen sets, one entry each, plus the sprites. Docs: [https://docs.theholocron.dev/holocron/icons/symbolset-icons/](https://docs.theholocron.dev/holocron/icons/symbolset-icons/).
 
 ## Licence
 
-The icons are generated from the commercial [Symbolset](https://symbolset.com) fonts (Oak Studios LLC). The maintainer holds the licence and has confirmed that it allows these sets in this repository, and the package is published. Each set's licence ships unchanged in [`icon-component/LICENSES/`](./icon-component/LICENSES) and is what applies, not a summary; read the package's [README](./icon-component/README.md#licence) before you use or pass the icons on. This package is not affiliated with Oak Studios.
+The icons are generated from the commercial [Symbolset](https://symbolset.com) fonts (Oak Studios LLC). The maintainer holds the licence and has confirmed that it allows these sets in this repository, and the package is published. Each set's licence ships unchanged in [`symbolset-icons/LICENSES/`](./symbolset-icons/LICENSES) and is what applies, not a summary; read the package's [README](./symbolset-icons/README.md#licence) before you use or pass the icons on. This package is not affiliated with Oak Studios.
 
 ## What goes here
 
@@ -25,9 +25,9 @@ Icon packages that use no UI library. The generated sets are committed and are n
 ## Development
 
 ```bash
-pnpm --filter @theholocron/icon-component run test:storybook
-pnpm --filter @theholocron/icon-component run typecheck
-pnpm --filter @theholocron/icon-component run build
+pnpm --filter @theholocron/symbolset-icons run test:storybook
+pnpm --filter @theholocron/symbolset-icons run typecheck
+pnpm --filter @theholocron/symbolset-icons run build
 ```
 
 There is no `test:unit` script: the repository's generic unit job installs no browser. The package README lists the generator and benchmark commands.

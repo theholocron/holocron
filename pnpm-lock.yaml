@@ -3739,7 +3739,7 @@ importers:
         specifier: workspace:^
         version: link:../themes/docs-theme
 
-  icons/icon-component:
+  icons/symbolset-icons:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: 'catalog:'
