@@ -178,7 +178,7 @@ clients/                              — @theholocron/*-client                 
 utils/                                — @theholocron/*-utils                    (13 small utility libraries: array, date-time, env, fs, git, json, location, misc, object, pkg, storage, string and uri)
 configs/                              — @theholocron/*-config                   (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...)
 adapters/                             — @theholocron/holocron-adapter-*         (adapters from the design tokens to a UI library)
-icons/                                — @theholocron/symbolset-icons, @theholocron/icon-component  (the licensed Symbolset icon sets as plain data, and the React `Icon` component that draws them, no UI library; own version line, tags `icons-v*`)
+icons/                                — @theholocron/symbolset-icons                   (the licensed Symbolset icon sets as plain data, no UI library and no React; own version line, tags `icons-v*`)
 components/                           — @theholocron/*-component                (the React component packages)
 templates/                            — @theholocron/templates                  (the repository templates; a tag-only release group)
 themes/                               — @theholocron/docs-theme                 (the Starlight docs theme and the design tokens)

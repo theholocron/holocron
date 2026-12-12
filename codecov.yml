@@ -662,7 +662,7 @@ component_management:
     - component_id: icon-component
       name: "icon-component"
       paths:
-        - icons/icon-component/**
+        - components/icon-component/**
 
     - component_id: symbolset-icons
       name: "symbolset-icons"

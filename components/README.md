@@ -8,6 +8,7 @@ The Holocron React components, one package per concern, each with its own Storyb
 | ----------------------------------------------------- | ------- | --------- | ----------------------------------------------- |
 | [`@theholocron/bootstrap-component`](./bootstrap)     | 2.0.0   | public    | A set of components to bootstrap an application |
 | [`@theholocron/display-component`](./display)         | 2.0.0   | public    | A set of components to display data             |
+| [`@theholocron/icon-component`](./icon-component)     | 2.0.0   | public    | The `Icon` component for the Symbolset icons    |
 | [`@theholocron/form-component`](./forms)              | 2.0.0   | public    | A component to handle forms                     |
 | [`@theholocron/interaction-component`](./interaction) | 2.0.0   | public    | A component to handle interactions              |
 | [`@theholocron/page-component`](./page)               | 2.0.0   | public    | A component to display pages                    |
@@ -16,7 +17,7 @@ Docs: [https://docs.theholocron.dev/holocron/components/overview/](https://docs.
 
 ## What goes here
 
-Presentational React components that render from props, with logic in a utils file or a hook beside them (the architecture rules are in [`AGENTS.md`](./AGENTS.md)). Not here: theme code for a UI library (an [adapter](../adapters)), colour values (the [tokens](../themes/design-tokens)) or icons ([`icons/`](../icons)). The org-wide placement rules are "Where code lives" in the root [`AGENTS.md`](../AGENTS.md); this folder's own rules are in [`AGENTS.md`](./AGENTS.md).
+Presentational React components that render from props, with logic in a utils file or a hook beside them (the architecture rules are in [`AGENTS.md`](./AGENTS.md)). Not here: theme code for a UI library (an [adapter](../adapters)), colour values (the [tokens](../themes/design-tokens)) or the icon data ([`icons/`](../icons), which `icon-component` draws). The org-wide placement rules are "Where code lives" in the root [`AGENTS.md`](../AGENTS.md); this folder's own rules are in [`AGENTS.md`](./AGENTS.md).
 
 ## Releases
 
@@ -36,4 +37,4 @@ pnpm --filter @theholocron/display-component run typecheck
 
 ## Dependencies
 
-The direction is one way: components depend on [`adapters/`](../adapters), which depend on [`themes/design-tokens`](../themes/design-tokens). Whether each package declares the adapter in its manifest was not verified for this README. They use `@theholocron/*-utils` for logic (`bootstrap`, `display` and `page` list some).
+The direction is one way: components depend on [`adapters/`](../adapters), which depend on [`themes/design-tokens`](../themes/design-tokens). Whether each package declares the adapter in its manifest was not verified for this README. `icon-component` depends on [`icons/symbolset-icons`](../icons/symbolset-icons) for the icon data. They use `@theholocron/*-utils` for logic (`bootstrap`, `display` and `page` list some).

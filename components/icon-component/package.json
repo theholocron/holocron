@@ -10,12 +10,12 @@
     "symbolset",
     "theholocron"
   ],
-  "homepage": "https://docs.theholocron.dev/holocron/icons/icon-component/",
+  "homepage": "https://docs.theholocron.dev/holocron/components/icon-component/",
   "bugs": "https://github.com/theholocron/holocron/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/theholocron/holocron.git",
-    "directory": "icons/icon-component"
+    "directory": "components/icon-component"
   },
   "license": "MIT",
   "author": "Newton Koumantzelis",

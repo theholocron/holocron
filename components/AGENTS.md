@@ -3,7 +3,7 @@
 # components — agent operating contract
 
 `CLAUDE.md` is a symlink to this file. These rules apply to the `@theholocron/*-component` React packages in this folder
-(`bootstrap`, `display`, `forms`, `interaction` and `page`; formerly the `theholocron/components` repo). Repo-wide rules
+(`bootstrap`, `display`, `forms`, `icon-component`, `interaction` and `page`; formerly the `theholocron/components` repo). Repo-wide rules
 are in the root `AGENTS.md`. The group releases on its own version line, tags `components-v*`.
 
 Dependencies go one way: `components` depends on `adapters` (the Tamagui adapter), which depends on the tokens in
