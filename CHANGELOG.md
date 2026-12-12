@@ -1,3 +1,17 @@
+## [6.0.1](https://github.com/theholocron/holocron/compare/v6.0.0...v6.0.1) (2026-12-12)
+
+### Bug Fixes
+
+* **templates:** drop the Chromatic projectId and release 1.3.13 ([#3259](https://github.com/theholocron/holocron/issues/3259)) ([b39a065](https://github.com/theholocron/holocron/commit/b39a065083217537225b7ed1335f2a28025e3b27)), closes [#3220](https://github.com/theholocron/holocron/issues/3220) [#3254](https://github.com/theholocron/holocron/issues/3254) [#3256](https://github.com/theholocron/holocron/issues/3256), references [#3255](https://github.com/theholocron/holocron/issues/3255)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### Chores
+
+* **secrets:** 🔧 stop sharing the release token with the components repo ([#3252](https://github.com/theholocron/holocron/issues/3252)) ([5167919](https://github.com/theholocron/holocron/commit/5167919db7f7c0e78568da0ce21dd7c1c7a3d2cb)), references [#3214](https://github.com/theholocron/holocron/issues/3214) [#147](https://github.com/theholocron/holocron/issues/147) [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [6.0.0](https://github.com/theholocron/holocron/compare/v5.28.1...v6.0.0) (2026-12-12)
 
 ### ⚠ BREAKING CHANGES
