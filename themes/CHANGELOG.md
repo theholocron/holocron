@@ -1,3 +1,17 @@
+## [2.1.0](https://github.com/theholocron/holocron/compare/themes-v2.0.2...themes-v2.1.0) (2026-12-12)
+
+### Features
+
+* **design-tokens:** type each scale step as its literal value ([#3261](https://github.com/theholocron/holocron/issues/3261)) ([3b48728](https://github.com/theholocron/holocron/commit/3b48728898b00ccb8853eba2b4bff24fac318f41)), closes [#3258](https://github.com/theholocron/holocron/issues/3258)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### Chores
+
+* **themes:** 🔧 move the design tokens in from theholocron/components ([#3216](https://github.com/theholocron/holocron/issues/3216)) ([a626128](https://github.com/theholocron/holocron/commit/a626128fe3a54b91fbc6082465753e339abaf23b)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [2.0.2](https://github.com/theholocron/holocron/compare/themes-v2.0.1...themes-v2.0.2) (2026-12-08)
 
 ### Bug Fixes
