@@ -1,3 +1,43 @@
+## [6.0.0](https://github.com/theholocron/holocron/compare/v5.28.1...v6.0.0) (2026-12-12)
+
+### ⚠ BREAKING CHANGES
+
+* **components:** adapters and icons. Nothing in them is breaking: the major
+  aligns their version line with the components. The adapter publishes the
+  same export layout as 1.7.0 and the icons the same entries as 1.8.0, each set
+  with its licence in LICENSES.
+* **components:** components. The move from Mantine to Tamagui, which shipped
+  across the minor releases 1.3.0 to 1.7.0, is declared a major. Coming from
+  1.2.x or earlier: @mantine/core and @mantine/hooks are no longer peer
+  dependencies of display, forms, interaction and page, which need tamagui ^3
+  (and @tabler/icons-react ^3); MantineProvider is replaced by a
+  TamaguiProvider whose configuration has the themes primary, success, danger,
+  primaryText, dangerText and brand and the space tokens sm, md and xl; the
+  exported prop types extend Tamagui's instead of Mantine's (AddRow and
+  AddButton take variant "outlined" or "quiet", icon in place of leftSection
+  and width in place of fullWidth, and lose loading; DeleteRow and
+  AddAdditional take stack props, alignItems in place of align); Rando's
+  component prop is a tag name or a component; Select in forms is rebuilt on
+  the ARIA combobox pattern and its props no longer extend Mantine's
+  ComboboxProps (position, transitionProps, store and onOptionSubmit are gone,
+  the list always opens below the input). Nothing changes for 1.7.0.
+
+### Features
+
+* **components:** 💥 ✨ declare the Mantine to Tamagui move a major and align the UI groups at 2.0.0 ([#3223](https://github.com/theholocron/holocron/issues/3223)) ([d4366f7](https://github.com/theholocron/holocron/commit/d4366f7491f05ae10da3a8ca15890504cbf37839)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### Chores
+
+* **adapters:** 🔧 move the Tamagui adapter in from theholocron/components ([#3217](https://github.com/theholocron/holocron/issues/3217)) ([f7b6f0d](https://github.com/theholocron/holocron/commit/f7b6f0dcc4fb68742e44582f4f4cd341b6a07ac7)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **components:** move the component packages in from theholocron/components ([#3219](https://github.com/theholocron/holocron/issues/3219)) ([a6ffed8](https://github.com/theholocron/holocron/commit/a6ffed8fab7e89ba821250018724569a5c50698e)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **icons:** move the icon sets in from theholocron/components ([#3218](https://github.com/theholocron/holocron/issues/3218)) ([79782d4](https://github.com/theholocron/holocron/commit/79782d41bacc42ea6bc6e278feb5d0d28f4fc8bb)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **themes:** 🔧 move the design tokens in from theholocron/components ([#3216](https://github.com/theholocron/holocron/issues/3216)) ([a626128](https://github.com/theholocron/holocron/commit/a626128fe3a54b91fbc6082465753e339abaf23b)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **tooling:** 🔧 prepare the repo for the components, icons and adapters groups ([#3215](https://github.com/theholocron/holocron/issues/3215)) ([5a7343f](https://github.com/theholocron/holocron/commit/5a7343f115a07a7ca2b07f7016a85e604b681cca)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### CI
+
+* **tooling:** run the UI folders' browser checks only when they change ([#3220](https://github.com/theholocron/holocron/issues/3220)) ([d4db977](https://github.com/theholocron/holocron/commit/d4db977643fbdca7f3a5513eb6c9fa7ebc5c618f)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [5.28.1](https://github.com/theholocron/holocron/compare/v5.28.0...v5.28.1) (2026-12-12)
 
 ### Bug Fixes
