@@ -1,0 +1,107 @@
+{
+  "name": "@theholocron/page-component",
+  "version": "1.9.0",
+  "description": "A component to display pages.",
+  "keywords": [
+    "react",
+    "page",
+    "components",
+    "listing"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/components/page/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "components/page"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    "./listing": {
+      "types": "./dist/listing/index.d.ts",
+      "import": "./dist/listing/index.es.js",
+      "require": "./dist/listing/index.cjs.js",
+      "default": "./dist/listing/index.es.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/page-component.es.js",
+      "require": "./dist/page-component.cjs.js",
+      "default": "./dist/page-component.es.js"
+    }
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "build:storybook": "pnpm --filter \"@theholocron/page-component^...\" run build && storybook build",
+    "dev": "pnpm --filter \"@theholocron/page-component^...\" run build && vite",
+    "lint:code": "eslint .",
+    "preview": "vite preview",
+    "start:storybook": "storybook dev",
+    "test:storybook": "pnpm --filter \"@theholocron/page-component^...\" run build && vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@theholocron/display-component": "workspace:^",
+    "@theholocron/interaction-component": "workspace:^",
+    "@theholocron/misc-utils": "workspace:^",
+    "@theholocron/string-utils": "workspace:^"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-coverage": "catalog:",
+    "@storybook/addon-designs": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-links": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/react-vite": "catalog:",
+    "@tabler/icons-react": "catalog:components",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/holocron-adapter-tamagui": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@theholocron/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "cypress": "catalog:components",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-storybook": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:",
+    "tamagui": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-plugin-dts": "catalog:components",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "@tabler/icons-react": "^3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tamagui": "^3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

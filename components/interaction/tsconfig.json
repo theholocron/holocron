@@ -1,0 +1,19 @@
+{
+  "display": "Interaction Components",
+  "extends": "@theholocron/tsconfig/react",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "paths": {
+      "@/package": ["./package.json"],
+      "@/*": ["./src/*"]
+    },
+    "types": ["cypress", "vite/client"]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "dist", "public", "**/*.test.ts"]
+}

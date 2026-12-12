@@ -1,0 +1,8 @@
+.next
+.turbo
+coverage
+docs
+out
+cypress/screenshots
+cypress/videos
+tsconfig.tsbuildinfo

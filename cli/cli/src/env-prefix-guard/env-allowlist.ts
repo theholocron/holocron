@@ -16,6 +16,8 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	// What Vercel sends as `Authorization: Bearer <value>` on a cron call when the project has the variable; Sentinel's `/api/scheduled` checks it.
 	"CRON_SECRET",
 	"DEBUG",
+	// Read bare by `components/bootstrap`, a published library that does not depend on the CLI (see `NEXT_PUBLIC_ENVIRONMENT`).
+	"ENVIRONMENT",
 	// A convention many tools set for their own reasons; `environment.get()` reads it only after the Holocron names.
 	"ENV",
 	"GH_TOKEN",
@@ -29,6 +31,8 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"GITHUB_STEP_SUMMARY",
 	"GITHUB_TOKEN",
 	"NO_UPDATE_NOTIFIER",
+	// Next inlines `NEXT_PUBLIC_*` itself; the bootstrap demo (`components/bootstrap`) reads its environment from it, then `NODE_ENV`, then `ENVIRONMENT`.
+	"NEXT_PUBLIC_ENVIRONMENT",
 	"NODE_ENV",
 	"NPM_TOKEN",
 	// What the 1Password CLI reads to sign in as a Service Account. `start agent` sets it in its own process for one read

@@ -111,6 +111,11 @@ coverage:
           - design-tokens
           - holocron-adapter-tamagui
           - icon-component
+          - bootstrap
+          - display
+          - forms
+          - interaction
+          - page
         target: auto
         if_not_found: success
         threshold: 2%
@@ -219,6 +224,11 @@ coverage:
           - design-tokens
           - holocron-adapter-tamagui
           - icon-component
+          - bootstrap
+          - display
+          - forms
+          - interaction
+          - page
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -333,6 +343,11 @@ flag_management:
     - name: design-tokens
     - name: holocron-adapter-tamagui
     - name: icon-component
+    - name: bootstrap
+    - name: display
+    - name: forms
+    - name: interaction
+    - name: page
 
 component_management:
   default_rules:
@@ -521,6 +536,32 @@ component_management:
       name: "zendesk-client"
       paths:
         - clients/zendesk-client/**
+
+    # components
+    - component_id: bootstrap
+      name: "bootstrap"
+      paths:
+        - components/bootstrap/**
+
+    - component_id: display
+      name: "display"
+      paths:
+        - components/display/**
+
+    - component_id: forms
+      name: "forms"
+      paths:
+        - components/forms/**
+
+    - component_id: interaction
+      name: "interaction"
+      paths:
+        - components/interaction/**
+
+    - component_id: page
+      name: "page"
+      paths:
+        - components/page/**
 
     # configs
     - component_id: astro-config

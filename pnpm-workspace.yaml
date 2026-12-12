@@ -25,20 +25,35 @@ catalog:
   "@astrojs/react": ^7.1.9
   "@astrojs/starlight": ^0.43.2
   "@axiomhq/pino": ^2.0.0
+  "@chromatic-com/storybook": ^5.6.1
   "@commitlint/cli": ^21.3.0
   "@commitlint/config-conventional": ^21.3.0
   "@commitlint/lint": ^21.3.0
   "@commitlint/load": ^21.3.0
   "@commitlint/types": ^21.3.0
   "@napi-rs/keyring": ^2.1.2
+  "@react-native/metro-config": ^0.89.0
   "@semantic-release/changelog": ^7.0.0
   "@semantic-release/exec": ^7.1.0
   "@semantic-release/git": ^11.0.1
   "@sentry/node": ^11.23.0
+  "@storybook/addon-a11y": ^10.6.10
+  "@storybook/addon-coverage": ^3.0.2
+  "@storybook/addon-designs": ^11.1.4
+  "@storybook/addon-docs": ^10.6.10
+  "@storybook/addon-links": ^10.6.10
+  "@storybook/addon-themes": ^10.6.10
+  "@storybook/addon-vitest": ^10.6.10
+  "@storybook/react-vite": ^10.6.10
+  "@testing-library/jest-dom": ^6.10.0
+  "@testing-library/react": ^16.3.3
   "@tsconfig/node-lts": ^26.0.1
   "@types/node": ^26
   "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
   "@vitejs/plugin-react": ^6.3.1
+  "@vitest/browser": ^5.1.2
+  "@vitest/browser-playwright": ^5.1.2
   "@vitest/coverage-v8": ^5.1.2
   "@vitest/eslint-plugin": ^1.6.28
   astro: ^7.4.14
@@ -46,15 +61,18 @@ catalog:
   conventional-changelog-conventionalcommits: 10.4.1
   dotenv: ^18.0.10
   eslint: ^10.16.0
+  eslint-plugin-cypress: ^6.4.4
   eslint-plugin-n: ^18.6.0
   eslint-plugin-react: ^7.37.5
   eslint-plugin-simple-import-sort: ^14.0.0
+  eslint-plugin-storybook: ^10.6.10
   globals: ^17.15.0
   husky: ^9.1.7
   knip: ^6.53.0
   lint-staged: ^17.7.0
   pino: ^10.4.0
   pino-pretty: ^13.2.0
+  playwright: ^1.65.2
   posthog-node: ^6.7.0
   prettier: ^3.10.2
   react: ^19.3.1
@@ -62,6 +80,8 @@ catalog:
   semantic-release: ^26.0.1
   sort-package-json: ^4.1.0
   starlight-typedoc: ^0.23.3
+  storybook: ^10.6.10
+  tamagui: ^3.3.3
   tsdown: ^0.23.8
   tsx: 4.23.15
   turbo: ^2.11.14
@@ -77,7 +97,6 @@ catalogs:
   adapters:
     "@tamagui/config": ^3.3.3
     "@tamagui/web": ^3.3.3
-    tamagui: ^3.3.3
 
   # apps: dependencies only apps/ uses
   apps:
@@ -105,6 +124,22 @@ catalogs:
     open: ^11.0.0
     server-destroy: ^1.0.1
 
+  # components: dependencies only components/ uses
+  components:
+    "@next/bundle-analyzer": ^16.5.1
+    "@next/eslint-plugin-next": ^16.5.1
+    "@storybook/nextjs-vite": ^10.6.10
+    "@tabler/icons-react": ^3.56.0
+    "@testing-library/user-event": ^14.6.14
+    cypress: ^16.5.1
+    cypress-vite: ^1.10.2
+    jsdom: ^26.1.0
+    mockdate: ^3.0.5
+    msw: ^2.15.0
+    msw-storybook-addon: ^2.0.7
+    next: ^16.5.1
+    vite-plugin-dts: ^5.1.2
+
   # configs: dependencies only configs/ uses
   configs:
     "@codecov/vite-plugin": ^2.0.0
@@ -113,27 +148,6 @@ catalogs:
     "@semantic-release/commit-analyzer": ^13.0.1
     "@semantic-release/release-notes-generator": ^15.0.0-beta.4
     eslint-package-json: ^3.0.0
-
-  # icons: dependencies only icons/ uses
-  icons:
-    "@chromatic-com/storybook": ^5.6.1
-    "@storybook/addon-a11y": ^10.6.10
-    "@storybook/addon-coverage": ^3.0.2
-    "@storybook/addon-designs": ^11.1.4
-    "@storybook/addon-docs": ^10.6.10
-    "@storybook/addon-links": ^10.6.10
-    "@storybook/addon-themes": ^10.6.10
-    "@storybook/addon-vitest": ^10.6.10
-    "@storybook/react-vite": ^10.6.10
-    "@testing-library/jest-dom": ^6.10.0
-    "@testing-library/react": ^16.3.3
-    "@types/react-dom": ^19.3.0
-    "@vitest/browser": ^5.1.2
-    "@vitest/browser-playwright": ^5.1.2
-    eslint-plugin-cypress: ^6.4.4
-    eslint-plugin-storybook: ^10.6.10
-    playwright: ^1.65.2
-    storybook: ^10.6.10
 
   # observability: dependencies only observability/ uses (the browser and edge adapters' SDKs)
   observability:

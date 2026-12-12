@@ -29,7 +29,10 @@ const config: KnipConfig = {
 			// plugin reads as package names and crashes on, so it is an entry here instead.
 			"semantic-release": false,
 			// `holocron probe docs coverage` runs the repo's own TypeDoc, found by resolving it at run time
-			ignoreDependencies: ["typedoc"],
+			// `@react-native/metro-config`: no file imports it. pnpm reads a package's optional peers from the root, and the
+			// adapter's own dependencies bring this one, so declaring it here keeps every component package on the
+			// adapter's single copy of Tamagui (two copies fail with "Missing theme").
+			ignoreDependencies: ["typedoc", "@react-native/metro-config"],
 		},
 		docs: {
 			project: ["src/**/*.ts"],
@@ -113,6 +116,18 @@ const config: KnipConfig = {
 			// the public entry (package.json exports point at dist/, which knip cannot map back for every package)
 			entry: ["src/index.ts", "src/**/*.test.ts"],
 			project: ["src/**/*.ts"],
+		},
+		"components/*": {
+			// the Cypress specs have no importer; the package's own entry points come from `exports`, which point at dist/
+			entry: ["src/**/*.cy.ts", "src/**/*.test.{ts,tsx}"],
+			project: ["src/**/*.{ts,tsx}", "*.{ts,cjs,mjs}"],
+		},
+		"components/bootstrap": {
+			// the Storybook decorators, the msw worker start-up and the Cypress specs have no importer
+			entry: [".storybook/decorators.tsx", "app/msw/node.ts", "page/**/*.cy.ts", "src/**/*.test.{ts,tsx}"],
+			project: ["src/**/*.{ts,tsx}", "page/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "*.{ts,cjs,mjs}"],
+			// read by components/cypress.config.ts, which sits in the group folder and so belongs to no workspace
+			ignoreDependencies: ["cypress-vite"],
 		},
 		"themes/*": {
 			// the Starlight plugin's three entry points (package.json exports point at dist/); astro and starlight are peers

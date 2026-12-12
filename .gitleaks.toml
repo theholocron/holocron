@@ -24,3 +24,7 @@ regexes = ['''^phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyf([A-Za-z0-9]{0,12})?$''']
 [[allowlists]]
 description = "Sentry build plugin env file — gitignored, not committed"
 paths = ['''.env.sentry-build-plugin''']
+
+[[allowlists]]
+description = "Next.js build output of the bootstrap demo, gitignored and never committed; its bundled chunks hold random ids that look like keys"
+paths = ['''components/[^/]+/(\.next|out)/.*''']

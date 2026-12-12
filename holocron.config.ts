@@ -128,7 +128,7 @@ export default defineConfig({
 		{ name: "scan:secrets", required: true },
 		{ name: "lint:commits", required: true, sentinel: true },
 		{ name: "test:unit", required: true, with: { affected: true, uploads: codecovUploads } },
-		"scan:code",
+		{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } },
 		"mark-stale",
 		"greet",
 		"update-deps",
