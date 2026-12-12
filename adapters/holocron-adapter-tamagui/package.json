@@ -1,0 +1,82 @@
+{
+  "name": "@theholocron/holocron-adapter-tamagui",
+  "version": "1.9.0",
+  "description": "Turns the Holocron design tokens into a Tamagui configuration: createTamagui, the themes, a provider and the Vite define Tamagui needs.",
+  "keywords": [
+    "tamagui",
+    "adapter",
+    "design-tokens",
+    "themes",
+    "holocron",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/adapters/holocron-adapter-tamagui/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "adapters/holocron-adapter-tamagui"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./src/vite.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "lint:code": "eslint .",
+    "test:unit": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tamagui/config": "catalog:adapters",
+    "@tamagui/web": "catalog:adapters",
+    "@theholocron/design-tokens": "workspace:^"
+  },
+  "devDependencies": {
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@types/react": "catalog:adapters",
+    "@vitejs/plugin-react": "catalog:adapters",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-react": "catalog:adapters",
+    "react": "catalog:",
+    "tamagui": "catalog:adapters",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "tamagui": "^3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.es.js",
+        "require": "./dist/index.cjs",
+        "default": "./dist/index.es.js"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "import": "./dist/vite.es.js",
+        "require": "./dist/vite.cjs",
+        "default": "./dist/vite.es.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

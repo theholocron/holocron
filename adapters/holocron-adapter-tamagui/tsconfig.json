@@ -1,0 +1,9 @@
+{
+  "display": "Holocron Tamagui Adapter",
+  "extends": "@theholocron/tsconfig/react",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "*.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}
