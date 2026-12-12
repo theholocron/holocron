@@ -125,6 +125,8 @@ export default [
 			"configs/*/coverage/**",
 			"themes/*/dist/**",
 			"themes/*/coverage/**",
+			"adapters/*/dist/**",
+			"adapters/*/coverage/**",
 			// A template is copied into a new repo, which lints it with its own config and installed dependencies; here
 			// its files have no tsconfig the type-aware rules can use and no dependencies to resolve.
 			"templates/*/**",

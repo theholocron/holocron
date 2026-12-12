@@ -276,6 +276,10 @@ export default defineConfig({
 				],
 			},
 			{
+				label: "Adapters",
+				items: [{ label: "holocron-adapter-tamagui", slug: "adapters/holocron-adapter-tamagui" }],
+			},
+			{
 				label: "Legal",
 				items: [
 					{ label: "Terms of Service", slug: "legal/terms" },

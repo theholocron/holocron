@@ -109,6 +109,7 @@ coverage:
           - circleci-client
           - holocron-plugin-circleci
           - design-tokens
+          - holocron-adapter-tamagui
         target: auto
         if_not_found: success
         threshold: 2%
@@ -215,6 +216,7 @@ coverage:
           - circleci-client
           - holocron-plugin-circleci
           - design-tokens
+          - holocron-adapter-tamagui
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -327,6 +329,7 @@ flag_management:
     - name: circleci-client
     - name: holocron-plugin-circleci
     - name: design-tokens
+    - name: holocron-adapter-tamagui
 
 component_management:
   default_rules:
@@ -336,6 +339,12 @@ component_management:
         if_not_found: success
         informational: true
   individual_components:
+    # adapters
+    - component_id: holocron-adapter-tamagui
+      name: "holocron-adapter-tamagui"
+      paths:
+        - adapters/holocron-adapter-tamagui/**
+
     # apps
     - component_id: comlink
       name: "comlink"
