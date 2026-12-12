@@ -1,0 +1,154 @@
+{
+  "name": "@theholocron/bootstrap-component",
+  "version": "1.9.0",
+  "description": "A set of components to bootstrap an application.",
+  "keywords": [
+    "react",
+    "bootstrap",
+    "providers",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/components/bootstrap/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "components/bootstrap"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    "./bootstrap": {
+      "types": "./dist/bootstrap/index.d.ts",
+      "import": "./dist/bootstrap/index.es.js",
+      "require": "./dist/bootstrap/index.cjs.js",
+      "default": "./dist/bootstrap/index.es.js"
+    },
+    "./configuration": {
+      "types": "./dist/configuration/index.d.ts",
+      "import": "./dist/configuration/index.es.js",
+      "require": "./dist/configuration/index.cjs.js",
+      "default": "./dist/configuration/index.es.js"
+    },
+    "./environment": {
+      "types": "./dist/environment/index.d.ts",
+      "import": "./dist/environment/index.es.js",
+      "require": "./dist/environment/index.cjs.js",
+      "default": "./dist/environment/index.es.js"
+    },
+    "./konami": {
+      "types": "./dist/konami/index.d.ts",
+      "import": "./dist/konami/index.es.js",
+      "require": "./dist/konami/index.cjs.js",
+      "default": "./dist/konami/index.es.js"
+    },
+    "./loading": {
+      "types": "./dist/loading/index.d.ts",
+      "import": "./dist/loading/index.es.js",
+      "require": "./dist/loading/index.cjs.js",
+      "default": "./dist/loading/index.es.js"
+    },
+    "./location": {
+      "types": "./dist/location/index.d.ts",
+      "import": "./dist/location/index.es.js",
+      "require": "./dist/location/index.cjs.js",
+      "default": "./dist/location/index.es.js"
+    },
+    "./storage": {
+      "types": "./dist/storage/index.d.ts",
+      "import": "./dist/storage/index.es.js",
+      "require": "./dist/storage/index.cjs.js",
+      "default": "./dist/storage/index.es.js"
+    },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/bootstrap.es.js",
+      "require": "./dist/bootstrap.cjs.js",
+      "default": "./dist/bootstrap.es.js"
+    }
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "next build",
+    "build:lib": "vite build && tsc --project tsconfig.build.json",
+    "build:storybook": "NEXT_PUBLIC_ENVIRONMENT=development storybook build --output-dir docs",
+    "dev": "next dev",
+    "lint:code": "eslint .",
+    "start": "next start",
+    "start:storybook": "storybook dev",
+    "test:cypress": "cypress run --e2e",
+    "test:storybook": "NEXT_PUBLIC_ENVIRONMENT=development vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@theholocron/location-utils": "workspace:^",
+    "@theholocron/misc-utils": "workspace:^",
+    "@theholocron/storage-utils": "workspace:^",
+    "@theholocron/string-utils": "workspace:^"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:",
+    "@next/bundle-analyzer": "catalog:components",
+    "@next/eslint-plugin-next": "catalog:components",
+    "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-coverage": "catalog:",
+    "@storybook/addon-designs": "catalog:",
+    "@storybook/addon-docs": "catalog:",
+    "@storybook/addon-links": "catalog:",
+    "@storybook/addon-themes": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
+    "@storybook/nextjs-vite": "catalog:components",
+    "@tabler/icons-react": "catalog:components",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/holocron-adapter-tamagui": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@theholocron/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:",
+    "@vitest/browser-playwright": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "cypress": "catalog:components",
+    "cypress-vite": "catalog:components",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-storybook": "catalog:",
+    "jsdom": "catalog:components",
+    "msw": "catalog:components",
+    "msw-storybook-addon": "catalog:components",
+    "next": "catalog:components",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:",
+    "tamagui": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
+}

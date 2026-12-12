@@ -1,0 +1,6 @@
+name: Holocron CodeQL configuration
+
+# The worker `msw init` writes into `components/bootstrap/public/`. The repo never edits it, and CodeQL reports its own
+# message handling (`js/missing-origin-check`), not anything of ours.
+paths-ignore:
+  - "**/mockServiceWorker.js"

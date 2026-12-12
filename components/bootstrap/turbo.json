@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": ["$TURBO_EXTENDS$", "app/**", "page/**", "public/**", "next.config.mjs", ".env", ".env.production"],
+      "outputs": ["$TURBO_EXTENDS$", ".next/**", "!.next/cache/**", "out/**"]
+    }
+  }
+}

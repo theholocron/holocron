@@ -27,4 +27,6 @@ jobs:
   scan-code:
     name: scan:code
     uses: ./.github/workflows/scan-code.yml
+    with:
+      config-file: .github/codeql/codeql-config.yml
     secrets: inherit

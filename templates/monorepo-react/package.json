@@ -62,7 +62,7 @@
     "@types/node": "catalog:",
     "astro": "catalog:",
     "conventional-changelog-conventionalcommits": "catalog:",
-    "cypress": "catalog:",
+    "cypress": "catalog:components",
     "eslint": "catalog:",
     "eslint-plugin-n": "catalog:",
     "eslint-plugin-simple-import-sort": "catalog:",

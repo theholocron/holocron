@@ -1,0 +1,24 @@
+{
+  "display": "Bootstrap Component",
+  "extends": "@theholocron/tsconfig/nextjs",
+  "compilerOptions": {
+    "types": ["cypress", "node", "vitest"],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist", "public"]
+}

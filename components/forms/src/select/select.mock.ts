@@ -1,0 +1,22 @@
+/** A list of pets, with an emoji each, used as the options of the stories and tests. */
+export const pets: string[] = [
+	"🐶 Dog",
+	"🐱 Cat",
+	"🐰 Rabbit",
+	"🐹 Hamster",
+	"🐦 Bird",
+	"🐠 Fish",
+	"🐍 Snake",
+	"🐢 Turtle",
+	"🐴 Horse",
+	"🐷 Pig",
+	"🐸 Frog",
+	"🦎 Lizard",
+	"🦜 Parrot",
+	"🦔 Hedgehog",
+	"🐇 Bunny",
+	"🦨 Skunk",
+	"🕷️ Spider",
+	"🐿️ Squirrel",
+	"🦘 Kangaroo",
+];
