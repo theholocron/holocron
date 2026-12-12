@@ -1,10 +1,9 @@
-import { HOLOCRON_REPO } from "@theholocron/astromech";
-
 import { getLogger } from "../../../observability/logger/index.js";
 import { defaultExec } from "../default-exec.js";
 import { discoverPublicPackages } from "../discover-public-packages.js";
 import { isEotp } from "../is-eotp.js";
 import { parseJson } from "../parse-json.js";
+import { resolveSyncTrustRepo } from "../resolve-sync-trust-repo/index.js";
 import { scopeOf } from "../scope-of.js";
 import type {
 	NpmTrustEntry,
@@ -45,10 +44,18 @@ export async function runSyncTrust(input: RunSyncTrustInput): Promise<SyncTrustR
 	const print = input.print ?? ((line: string) => console.log(line));
 	const logger = input.logger ?? getLogger();
 	const cwd = input.cwd ?? process.cwd();
-	const repo = input.repo ?? HOLOCRON_REPO;
 	const dryRun = input.dryRun ?? false;
 	const force = input.force ?? false;
 	const exec = input.exec ?? defaultExec;
+	// The repository that runs the command, unless `--repo` names another: a default of the Holocron repository would bind
+	// every package of another repo (`components`, `clients`) to the wrong one and fail its next release with `ENEEDAUTH`.
+	const repo = input.repo ?? (await resolveSyncTrustRepo(cwd, exec));
+	if (!repo) {
+		const message = `cannot read owner/repo from the git remote of ${cwd}; pass --repo <owner/repo>`;
+		print(`  ✗ ${message}`);
+		logger.warn({ cwd, reason: message }, "sync-trust: no repository");
+		return { status: "fail", message, packages: [] };
+	}
 	const packageNames = input.packages ?? discoverPublicPackages(cwd, scopeOf(input));
 	const npm = "npx";
 	const npmArgs = ["-y", "npm@latest"];

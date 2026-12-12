@@ -30,6 +30,10 @@ describe("releaseWorkflowFile", () => {
 		expect(releaseWorkflowFile(repoWith("delivery.publish.yml"))).toBe("delivery.publish.yml");
 	});
 
+	it("is release.yml in a repo whose release caller has that name", () => {
+		expect(releaseWorkflowFile(repoWith("ci.build.yml", "release.yml"))).toBe("release.yml");
+	});
+
 	it("prefers the current name when both exist", () => {
 		expect(releaseWorkflowFile(repoWith("delivery.publish.yml", "ci.release.yml"))).toBe("ci.release.yml");
 	});

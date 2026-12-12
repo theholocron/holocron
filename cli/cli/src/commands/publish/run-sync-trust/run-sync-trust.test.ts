@@ -6,6 +6,9 @@ vi.mock("node:child_process", () => ({ spawnSync: vi.fn(() => ({ status: 0, stdo
 import { eotp, makeQueueExec, makeTempMonorepo, ok } from "../publish.fixtures.js";
 import { runSyncTrust } from "./run-sync-trust.js";
 
+/** `runSyncTrust` bound to the Holocron repository, so a test that is not about the default names no remote. */
+const run = (input: Parameters<typeof runSyncTrust>[0]) => runSyncTrust({ repo: HOLOCRON_REPO, ...input });
+
 describe("runSyncTrust", () => {
 	it("revokes the old trust config and creates a new one for a package with an existing config", async () => {
 		const { exec, calls } = makeQueueExec([
@@ -13,7 +16,7 @@ describe("runSyncTrust", () => {
 			ok(), // revoke
 			ok(), // create
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -32,7 +35,7 @@ describe("runSyncTrust", () => {
 		const { exec, calls } = makeQueueExec([
 			ok(JSON.stringify({ id: "x", file: "delivery.publish.yml", repository: "theholocron/holocron" })),
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -50,7 +53,7 @@ describe("runSyncTrust", () => {
 			ok(), // revoke
 			ok(), // create
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "delivery.publish.yml",
 			newFile: "ci.release.yml",
@@ -67,7 +70,7 @@ describe("runSyncTrust", () => {
 		const { exec, calls } = makeQueueExec([
 			ok(JSON.stringify({ id: "expired-id", file: "ci.release.yml", repository: "theholocron/holocron" })),
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "delivery.publish.yml",
 			newFile: "ci.release.yml",
@@ -85,7 +88,7 @@ describe("runSyncTrust", () => {
 			ok("{}"), // list — no id, no file
 			ok(), // create
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -99,7 +102,7 @@ describe("runSyncTrust", () => {
 
 	it("treats a successful read with empty output as no trust config and creates", async () => {
 		const { exec, calls } = makeQueueExec([ok(""), ok()]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -112,7 +115,7 @@ describe("runSyncTrust", () => {
 
 	it("stops immediately and reports needs-auth when EOTP is hit on the list call", async () => {
 		const { exec, calls } = makeQueueExec([eotp("https://www.npmjs.com/auth/cli/abc")]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -131,7 +134,7 @@ describe("runSyncTrust", () => {
 			ok(JSON.stringify({ id: "old-id", file: "release.yml" })), // list — existing config
 			eotp("https://www.npmjs.com/auth/cli/revoke-eotp"), // revoke hits EOTP
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -148,7 +151,7 @@ describe("runSyncTrust", () => {
 			ok("{}"), // list — nothing existing
 			eotp("https://www.npmjs.com/auth/cli/xyz"), // create hits EOTP
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -166,7 +169,7 @@ describe("runSyncTrust", () => {
 			ok("{}"),
 			ok(),
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -187,7 +190,7 @@ describe("runSyncTrust", () => {
 			ok(), // create
 		]);
 		const lines: string[] = [];
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "delivery.publish.yml",
 			newFile: "delivery.publish.yml",
@@ -205,7 +208,7 @@ describe("runSyncTrust", () => {
 		const { exec, calls } = makeQueueExec([
 			ok(JSON.stringify({ id: "x", file: "delivery.publish.yml", repository: "TheHolocron/Holocron" })),
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -218,7 +221,7 @@ describe("runSyncTrust", () => {
 
 	it("re-registers when the entry names no repository, since a match cannot be proven", async () => {
 		const { exec } = makeQueueExec([ok(JSON.stringify({ id: "x", file: "delivery.publish.yml" })), ok(), ok()]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -232,7 +235,7 @@ describe("runSyncTrust", () => {
 		const { exec, calls } = makeQueueExec([
 			ok(JSON.stringify({ id: "x", file: "delivery.publish.yml", repository: "theholocron/utils" })),
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -249,7 +252,7 @@ describe("runSyncTrust", () => {
 			{ exitCode: 1, stdout: JSON.stringify({ error: { code: "E401" } }), stderr: "401 Unauthorized" },
 			{ exitCode: 1, stdout: "", stderr: "" },
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -266,7 +269,7 @@ describe("runSyncTrust", () => {
 
 	it("falls back to stdout for the message of a failed read with no stderr", async () => {
 		const { exec } = makeQueueExec([{ exitCode: 1, stdout: "boom", stderr: "" }]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -285,7 +288,7 @@ describe("runSyncTrust", () => {
 				ok("{}"),
 			]);
 			const lines: string[] = [];
-			const report = await runSyncTrust({
+			const report = await run({
 				cwd: "/tmp",
 				oldFile: "release.yml",
 				newFile: "delivery.publish.yml",
@@ -316,7 +319,7 @@ describe("runSyncTrust", () => {
 		it("stops at the first EOTP on a read and prints the authUrl", async () => {
 			const { exec, calls } = makeQueueExec([eotp("https://www.npmjs.com/auth/cli/dry")]);
 			const lines: string[] = [];
-			const report = await runSyncTrust({
+			const report = await run({
 				cwd: "/tmp",
 				oldFile: "release.yml",
 				newFile: "delivery.publish.yml",
@@ -337,7 +340,7 @@ describe("runSyncTrust", () => {
 
 		it("reports fail when a read fails", async () => {
 			const { exec } = makeQueueExec([{ exitCode: 1, stdout: "", stderr: "nope" }]);
-			const report = await runSyncTrust({
+			const report = await run({
 				cwd: "/tmp",
 				oldFile: "release.yml",
 				newFile: "delivery.publish.yml",
@@ -352,7 +355,7 @@ describe("runSyncTrust", () => {
 
 	it("fails with a clear message when there are no packages to sync", async () => {
 		const { exec } = makeQueueExec([]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -366,7 +369,7 @@ describe("runSyncTrust", () => {
 	it("defaults cwd to process.cwd() when omitted", async () => {
 		// packages: [] short-circuits before any filesystem work, so the
 		// `input.cwd ?? process.cwd()` default is exercised harmlessly.
-		const report = await runSyncTrust({
+		const report = await run({
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
 			packages: [],
@@ -384,7 +387,7 @@ describe("runSyncTrust", () => {
 			stderr: "",
 		});
 
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -402,7 +405,7 @@ describe("runSyncTrust", () => {
 			ok(JSON.stringify({ id: "x", file: "delivery.publish.yml", repository: "theholocron/holocron" })),
 		]);
 
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: root,
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -420,7 +423,7 @@ describe("runSyncTrust", () => {
 			ok(), // create
 		]);
 		const lines: string[] = [];
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -437,7 +440,7 @@ describe("runSyncTrust", () => {
 		const { exec } = makeQueueExec([
 			{ exitCode: 1, stdout: JSON.stringify({ error: { code: "EOTP" } }), stderr: "" },
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -452,7 +455,7 @@ describe("runSyncTrust", () => {
 			ok(JSON.stringify({ id: "old-id", file: "release.yml" })),
 			{ exitCode: 1, stdout: JSON.stringify({ error: { code: "EOTP" } }), stderr: "" },
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -467,7 +470,7 @@ describe("runSyncTrust", () => {
 			ok("{}"),
 			{ exitCode: 1, stdout: JSON.stringify({ error: { code: "EOTP" } }), stderr: "" },
 		]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -479,7 +482,7 @@ describe("runSyncTrust", () => {
 
 	it("falls back to the exit-code message when a failed create has no stderr or stdout", async () => {
 		const { exec } = makeQueueExec([ok("{}"), { exitCode: 7, stdout: "", stderr: "" }]);
-		const report = await runSyncTrust({
+		const report = await run({
 			cwd: "/tmp",
 			oldFile: "release.yml",
 			newFile: "delivery.publish.yml",
@@ -489,18 +492,78 @@ describe("runSyncTrust", () => {
 		expect(report.packages).toEqual([{ name: "@theholocron/foo", status: "fail", message: "exit 7" }]);
 	});
 
-	it("binds to the monorepo by default and to --repo when given", async () => {
+	it("binds to the repository that runs the command by default", async () => {
 		const lines: string[] = [];
-		const base = {
+		const { exec, calls } = makeQueueExec([ok("git@github.com:theholocron/components.git\n")]);
+
+		const report = await runSyncTrust({
+			cwd: "/work/components",
+			oldFile: "release.yml",
+			newFile: "release.yml",
+			packages: [],
+			print: (l: string) => lines.push(l),
+			exec,
+		});
+
+		expect(calls[0]?.cmd).toBe("git");
+		expect(report.status).toBe("fail"); // no packages: nothing to sync, after the repository was read
+		expect(lines.some((l) => l.includes("(repo: theholocron/components)"))).toBe(true);
+	});
+
+	it("registers the packages of another repo under that repo, not under the Holocron one", async () => {
+		const { exec, calls } = makeQueueExec([
+			ok("https://github.com/theholocron/components.git\n"), // git remote
+			ok(JSON.stringify({ id: "old-id", file: "release.yml", repository: "theholocron/holocron" })), // list
+			ok(), // revoke
+			ok(), // create
+		]);
+
+		const report = await runSyncTrust({
+			cwd: "/work/components",
+			oldFile: "release.yml",
+			newFile: "release.yml",
+			packages: ["@theholocron/icon-component"],
+			exec,
+		});
+
+		expect(report.packages).toEqual([{ name: "@theholocron/icon-component", status: "ok" }]);
+		expect(calls[3]?.args).toEqual(expect.arrayContaining(["trust", "github", "--repo", "theholocron/components"]));
+	});
+
+	it("uses --repo when given, without reading the git remote", async () => {
+		const lines: string[] = [];
+		const { exec, calls } = makeQueueExec([]);
+
+		await runSyncTrust({
 			cwd: "/tmp",
 			oldFile: "a.yml",
 			newFile: "b.yml",
+			repo: "acme/tools",
 			packages: [],
 			print: (l: string) => lines.push(l),
-		};
-		await runSyncTrust({ ...base, exec: makeQueueExec([]).exec });
-		await runSyncTrust({ ...base, repo: "acme/tools", exec: makeQueueExec([]).exec });
-		expect(lines.some((l) => l.includes(`(repo: ${HOLOCRON_REPO})`))).toBe(true);
+			exec,
+		});
+
+		expect(calls).toEqual([]);
 		expect(lines.some((l) => l.includes("(repo: acme/tools)"))).toBe(true);
+	});
+
+	it("stops before any npm call when the repository cannot be read and --repo is not given", async () => {
+		const lines: string[] = [];
+		const { exec, calls } = makeQueueExec([{ exitCode: 128, stdout: "", stderr: "fatal: not a git repository" }]);
+
+		const report = await runSyncTrust({
+			cwd: "/tmp/not-a-repo",
+			oldFile: "a.yml",
+			newFile: "b.yml",
+			packages: ["@theholocron/foo"],
+			print: (l: string) => lines.push(l),
+			exec,
+		});
+
+		expect(report.status).toBe("fail");
+		expect(report.message).toMatch(/pass --repo/);
+		expect(calls.every((c) => c.cmd === "git")).toBe(true);
+		expect(lines.some((l) => l.includes("--repo <owner/repo>"))).toBe(true);
 	});
 });

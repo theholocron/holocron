@@ -56,13 +56,15 @@ The generated caller has the input when the release task sets `republish: true` 
 
 ## Migrating Trusted Publisher config (`--sync-trust`)
 
+The repository is `--repo <owner/repo>` when given, and otherwise the repository that runs the command: the `owner/repo` of the working directory's `origin` remote. Run it from the repo whose packages you are registering (`theholocron/components` registers them under `theholocron/components`, not under this repo). When git cannot say which repository that is (no remote, not a checkout), the command stops before any npm call and asks for `--repo` instead of binding every package to another repository.
+
 npm's Trusted Publisher config is tied to a specific workflow **filename** per package, and npm checks the **calling** workflow's filename. When a workflow calls a reusable one (`workflow_call`), register the caller, not the reusable: in this repo that is `ci.release.yml`, which calls the reusable `release.yml`. Registering the reusable's name makes the publish fail with `ENEEDAUTH`. Renaming the release workflow (e.g. `release.yml` → `delivery.publish.yml`) breaks OIDC publish (`ENEEDAUTH`) for every package still registered under the old filename until each one is updated to match.
 
 ```bash
 holocron publish package --sync-trust release.yml delivery.publish.yml
 ```
 
-For every public package (auto-discovered the same way as `--initial`), the command reads the current binding with `npm trust list <pkg> --json`, which reports the bound `file` and `repository`. A package is skipped only when **both** match the target: the new filename and `--repo` (default `theholocron/holocron`, compared case-insensitively). Otherwise the existing binding is revoked and a new one is created:
+For every public package (auto-discovered the same way as `--initial`), the command reads the current binding with `npm trust list <pkg> --json`, which reports the bound `file` and `repository`. A package is skipped only when **both** match the target: the new filename and the repository (compared case-insensitively). Otherwise the existing binding is revoked and a new one is created:
 
 | Current binding                     | Action                |
 | ----------------------------------- | --------------------- |
