@@ -1,13 +1,11 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { writeDemoSource } from "./fixtures/demo-font.ts";
-import { generate, generateDemo } from "./generate.ts";
-
-const COMMITTED = join(import.meta.dirname, "..", "src", "fixtures");
+import { generate } from "./generate.ts";
 
 let root: string;
 let source: string;
@@ -60,23 +58,5 @@ describe("generate", () => {
 
 		await mkdir(join(broken, "ss-broken", "webfonts"), { recursive: true });
 		await expect(generate({ out, source: broken })).rejects.toThrow();
-	});
-});
-
-describe("generateDemo", () => {
-	it("generates the synthetic demo set", async () => {
-		const reports = await generateDemo(out);
-
-		expect(reports.map((report) => report.id)).toEqual(["demo"]);
-	});
-
-	it("keeps the committed demo set (src/fixtures) in step with the generator", async () => {
-		await generateDemo(out);
-
-		for (const file of await readdir(join(out, "demo"))) {
-			expect(await readFile(join(COMMITTED, "demo", file), "utf8"), `${file}: run pnpm generate:fixture`).toBe(
-				await readFile(join(out, "demo", file), "utf8")
-			);
-		}
 	});
 });

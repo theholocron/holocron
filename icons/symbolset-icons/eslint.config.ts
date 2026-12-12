@@ -8,7 +8,7 @@ const config: Linter.Config[] = [
 	...library(),
 	// The generator runs on a maintainer's machine, not in a consumer's: it may use what the repo's Node (`.node-version`) has.
 	{ files: ["scripts/**"], rules: { "n/no-unsupported-features/node-builtins": "off" } },
-	{ ignores: ["src/generated/**", "src/fixtures/**", "dist/**", "coverage/**"] },
+	{ ignores: ["src/generated/**", "dist/**", "coverage/**"] },
 ];
 
 export default config;

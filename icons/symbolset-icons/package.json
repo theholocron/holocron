@@ -127,7 +127,6 @@
   "scripts": {
     "build": "vite build && tsc --project tsconfig.build.json",
     "generate": "node scripts/cli.ts",
-    "generate:fixture": "node scripts/cli.ts --fixture --out src/fixtures",
     "lint:code": "eslint .",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

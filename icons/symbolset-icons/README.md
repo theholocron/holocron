@@ -94,10 +94,9 @@ uses them is bound by the Symbolset licence for the set they use.
 
 Run these from the repository root, after `./.humans/setup.sh`.
 
-| Command                                                           | What it does                                        |
-| ----------------------------------------------------------------- | --------------------------------------------------- |
-| `pnpm --filter @theholocron/symbolset-icons run generate`         | Regenerate the sets from the Symbolset download     |
-| `pnpm --filter @theholocron/symbolset-icons run generate:fixture` | Rewrite the committed `demo` set from the test font |
-| `pnpm --filter @theholocron/symbolset-icons run test:unit`        | Run the generator's tests, with coverage            |
-| `pnpm --filter @theholocron/symbolset-icons run build`            | Build                                               |
-| `pnpm --filter @theholocron/symbolset-icons run typecheck`        | Check the types                                     |
+| Command                                                    | What it does                                    |
+| ---------------------------------------------------------- | ----------------------------------------------- |
+| `pnpm --filter @theholocron/symbolset-icons run generate`  | Regenerate the sets from the Symbolset download |
+| `pnpm --filter @theholocron/symbolset-icons run test:unit` | Run the generator's tests, with coverage        |
+| `pnpm --filter @theholocron/symbolset-icons run build`     | Build                                           |
+| `pnpm --filter @theholocron/symbolset-icons run typecheck` | Check the types                                 |

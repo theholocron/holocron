@@ -1,12 +1,10 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { format, type Options, resolveConfig } from "prettier";
 
 import { emitSet } from "./emit.ts";
 import { type ExtractedSet, extractSet } from "./extract.ts";
-import { writeDemoSource } from "./fixtures/demo-font.ts";
 
 /** The options of {@link generate}. */
 export interface GenerateOptions {
@@ -98,20 +96,4 @@ export async function generate(options: GenerateOptions): Promise<SetReport[]> {
 	}
 
 	return reports;
-}
-
-/**
- * Generates the synthetic `demo` set (see `fixtures/demo-font.ts`) into `out`. It is what `src/fixtures` holds, so the
- * components, the stories and CI need none of the licensed fonts.
- */
-export async function generateDemo(out: string): Promise<SetReport[]> {
-	const source = await mkdtemp(join(tmpdir(), "icons-demo-"));
-
-	try {
-		await writeDemoSource(source);
-
-		return await generate({ out, source });
-	} finally {
-		await rm(source, { force: true, recursive: true });
-	}
 }

@@ -110,11 +110,11 @@ coverage:
           - holocron-plugin-circleci
           - design-tokens
           - holocron-adapter-tamagui
-          - icon-component
           - symbolset-icons
           - bootstrap
           - display
           - forms
+          - icon-component
           - interaction
           - page
         target: auto
@@ -224,11 +224,11 @@ coverage:
           - holocron-plugin-circleci
           - design-tokens
           - holocron-adapter-tamagui
-          - icon-component
           - symbolset-icons
           - bootstrap
           - display
           - forms
+          - icon-component
           - interaction
           - page
         target: 80%
@@ -344,11 +344,11 @@ flag_management:
     - name: holocron-plugin-circleci
     - name: design-tokens
     - name: holocron-adapter-tamagui
-    - name: icon-component
     - name: symbolset-icons
     - name: bootstrap
     - name: display
     - name: forms
+    - name: icon-component
     - name: interaction
     - name: page
 
@@ -556,6 +556,11 @@ component_management:
       paths:
         - components/forms/**
 
+    - component_id: icon-component
+      name: "icon-component"
+      paths:
+        - components/icon-component/**
+
     - component_id: interaction
       name: "interaction"
       paths:
@@ -659,11 +664,6 @@ component_management:
         - docs/**
 
     # icons
-    - component_id: icon-component
-      name: "icon-component"
-      paths:
-        - components/icon-component/**
-
     - component_id: symbolset-icons
       name: "symbolset-icons"
       paths:
