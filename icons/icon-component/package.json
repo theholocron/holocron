@@ -134,7 +134,6 @@
     "lint:code": "eslint .",
     "start:storybook": "storybook dev",
     "test:storybook": "vitest run --coverage",
-    "test:unit": "vitest run --project unit --project generator",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },

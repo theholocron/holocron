@@ -199,7 +199,6 @@ Run these from the repository root, after `./.humans/setup.sh`.
 | `pnpm --filter @theholocron/icon-component run bench`            | Measure size and render cost                          |
 | `pnpm --filter @theholocron/icon-component run start:storybook`  | Run Storybook on <http://localhost:6006>              |
 | `pnpm --filter @theholocron/icon-component run test:storybook`   | Run the stories and tests in a browser, with coverage |
-| `pnpm --filter @theholocron/icon-component run test:unit`        | Run the unit tests and the generator's tests          |
 | `pnpm --filter @theholocron/icon-component run build`            | Build                                                 |
 | `pnpm --filter @theholocron/icon-component run typecheck`        | Check the types                                       |
 
