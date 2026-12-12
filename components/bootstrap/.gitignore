@@ -5,3 +5,4 @@ docs
 out
 cypress/screenshots
 cypress/videos
+tsconfig.tsbuildinfo
