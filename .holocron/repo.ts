@@ -118,15 +118,9 @@ export default {
 					"HOLOCRON_ISSUES_TOKEN",
 					"HOLOCRON_ORG_TOKEN",
 					"HOLOCRON_READ_TOKEN",
+					"HOLOCRON_RELEASE_TOKEN",
 					"HOLOCRON_SYNC_TOKEN",
 				],
-			},
-			// `components` releases with this one too (theholocron/components#147).
-			{
-				layer: "ci",
-				scope: "org=theholocron",
-				repos: ["theholocron/holocron", "theholocron/.github", "theholocron/components"],
-				keys: ["HOLOCRON_RELEASE_TOKEN"],
 			},
 			// Read by repositories made from a template too, which `holocron setup` adds to the readers through
 			// `repo.secrets.grant` (#3093): `keepReaders` keeps them when this sync writes the secrets, and `doctor secrets`
