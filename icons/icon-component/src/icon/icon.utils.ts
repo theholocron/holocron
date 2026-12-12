@@ -1,4 +1,4 @@
-import { symbolId } from "./symbol-id";
+import { symbolId } from "@theholocron/symbolset-icons";
 
 /** What decides how an icon is exposed to assistive technology. */
 export interface IconNameSources {

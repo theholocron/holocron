@@ -3739,7 +3739,11 @@ importers:
         specifier: workspace:^
         version: link:../themes/docs-theme
 
-  icons/symbolset-icons:
+  icons/icon-component:
+    dependencies:
+      '@theholocron/symbolset-icons':
+        specifier: workspace:^
+        version: link:../symbolset-icons
     devDependencies:
       '@chromatic-com/storybook':
         specifier: 'catalog:'
@@ -3831,6 +3835,39 @@ importers:
       storybook:
         specifier: 'catalog:'
         version: 10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(happy-dom@21.0.4)(jsdom@26.1.0)(msw@3.0.3(@types/node@26.6.11)(graphql@16.15.0)(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
+
+  icons/symbolset-icons:
+    devDependencies:
+      '@theholocron/eslint-config':
+        specifier: workspace:^
+        version: link:../../configs/eslint-config
+      '@theholocron/tsconfig':
+        specifier: workspace:^
+        version: link:../../configs/tsconfig
+      '@theholocron/vitest-config':
+        specifier: workspace:^
+        version: link:../../configs/vitest-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+      '@vitest/coverage-v8':
+        specifier: 'catalog:'
+        version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      eslint:
+        specifier: 'catalog:'
+        version: 10.16.0(jiti@2.7.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.2
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

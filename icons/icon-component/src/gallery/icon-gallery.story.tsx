@@ -1,22 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as pika from "@theholocron/symbolset-icons/pika";
+import * as standard from "@theholocron/symbolset-icons/standard";
 import { expect, userEvent, within } from "storybook/test";
 
-import * as demo from "../fixtures/demo";
 import { IconGallery } from "./icon-gallery";
-import type { GallerySet } from "./use-icon-gallery";
 
-// Every set committed under `src/generated/`, found when Storybook starts, whichever of them are present, then the
-// synthetic `demo` set.
-const generated = import.meta.glob<GallerySet>("../generated/*/index.ts", { eager: true });
-const sets: Record<string, GallerySet> = { demo };
-
-for (const [file, set] of Object.entries(generated)) {
-	const id = /generated\/([^/]+)\//.exec(file)?.[1];
-
-	if (id) {
-		sets[id] = set;
-	}
-}
+// Two of the sets, enough to show the gallery's search across sets.
+const sets = { pika, standard };
 
 const meta = {
 	args: { sets },
@@ -27,7 +17,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Every icon of every generated set, then the demo set. Type in the box to filter by name. */
+/** Every icon of the two sets. Type in the box to filter by name. */
 export const Gallery = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -44,10 +34,10 @@ export const Search = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await userEvent.type(canvas.getByRole("searchbox", { name: /search icons/i }), "arro");
+		await userEvent.type(canvas.getByRole("searchbox", { name: /search icons/i }), "cross");
 
-		await expect(canvas.getAllByText("arrow").length).toBeGreaterThan(0);
-		await expect(canvas.queryByText("box")).not.toBeInTheDocument();
+		await expect(canvas.getAllByText("crosshair").length).toBeGreaterThan(0);
+		await expect(canvas.queryByText("cursor")).not.toBeInTheDocument();
 	},
 } satisfies Story;
 

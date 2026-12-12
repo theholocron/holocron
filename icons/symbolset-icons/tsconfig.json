@@ -1,21 +1,14 @@
 {
-  "display": "Icons Component",
-  "extends": "@theholocron/tsconfig/react",
+  "display": "Symbolset Icons",
+  "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
     "allowImportingTsExtensions": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "noEmit": true,
     "outDir": "./dist",
-    "paths": {
-      "@/package": ["./package.json"],
-      "@/*": ["./src/*"]
-    },
-    "types": ["node", "vite/client"]
+    "types": ["node"]
   },
-  "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    ".storybook/**/*.ts",
-    ".storybook/**/*.tsx"
-  ],
-  "exclude": ["node_modules", "dist", "public", "coverage", "storybook-static"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "*.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
 }

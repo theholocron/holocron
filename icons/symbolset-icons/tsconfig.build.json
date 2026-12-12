@@ -8,14 +8,6 @@
     "rootDir": "./src",
     "types": []
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "src/**/*.story.tsx",
-    "src/gallery/**",
-    "src/fixtures/**",
-    "src/**/*.test.ts",
-    "src/**/*.test.tsx"
-  ]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "src/fixtures/**", "src/**/*.test.ts"]
 }

@@ -1,15 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Crosshair, Cursor, sprite } from "@theholocron/symbolset-icons/standard";
 import { expect } from "storybook/test";
 
-import { Arrow, Box, sprite } from "../fixtures/demo";
 import { Icon } from "./icon";
+import { makeIcon } from "./make-icon";
 import { SpriteSheet } from "./sprite-sheet";
 
-// The `demo` set is a synthetic one drawn for the tests. A real set loads the same way:
-// `import { sprite } from "@theholocron/symbolset-icons/standard"`.
+// The stories draw the `standard` set, loaded the way an application loads one.
+const Arrow = makeIcon("cursor", Cursor);
+const Box = makeIcon("crosshair", Crosshair);
+
 const meta = {
-	args: { name: "arrow", set: "demo", size: 48 },
-	component: Icon<"demo">,
+	args: { name: "cursor", set: "standard", size: 48 },
+	component: Icon<"standard">,
 	decorators: [
 		(Story) => (
 			<>
@@ -19,7 +22,7 @@ const meta = {
 		),
 	],
 	title: "Icons/Icon",
-} satisfies Meta<typeof Icon<"demo">>;
+} satisfies Meta<typeof Icon<"standard">>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -31,7 +34,7 @@ export const Decorative = {
 
 		await expect(svg).toHaveAttribute("aria-hidden", "true");
 		await expect(svg).toHaveAttribute("height", "1em");
-		await expect(svg?.querySelector("use")).toHaveAttribute("href", "#ss-demo-arrow");
+		await expect(svg?.querySelector("use")).toHaveAttribute("href", "#ss-standard-cursor");
 	},
 } satisfies Story;
 
@@ -90,9 +93,12 @@ export const Sizes = {
 
 /** `spriteUrl` points at a sprite file served from the same origin, instead of one inlined in the page. */
 export const ExternalSprite = {
-	args: { spriteUrl: "/sprites/demo.svg" },
+	args: { spriteUrl: "/sprites/standard.svg" },
 	play: async ({ canvasElement }) => {
-		await expect(canvasElement.querySelector("use")).toHaveAttribute("href", "/sprites/demo.svg#ss-demo-arrow");
+		await expect(canvasElement.querySelector("use")).toHaveAttribute(
+			"href",
+			"/sprites/standard.svg#ss-standard-cursor"
+		);
 	},
 } satisfies Story;
 

@@ -7,7 +7,7 @@ import { generate, generateDemo } from "./generate.ts";
 const USAGE = [
 	"Usage: pnpm generate [--source <dir>] [--out <dir>] [--set <id>...]",
 	"",
-	"Reads the Symbolset icon fonts and writes a sprite, the names and one component per icon for each set.",
+	"Reads the Symbolset icon fonts and writes a sprite, the names and one outline per icon for each set.",
 	"",
 	"--source  the folder that holds the ss-* sets. Default: $SYMBOLSET_SOURCE, then ~/Downloads/symbolset",
 	"--out     the folder to write to. Default: src/generated (committed; see the README)",

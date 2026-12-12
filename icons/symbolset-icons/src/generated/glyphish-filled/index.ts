@@ -6,7 +6,7 @@ export * from "./icons";
 export * from "./names";
 export { sprite } from "./sprite";
 
-declare module "../../icon/icon.type" {
+declare module "../../icon-sets" {
 	interface IconSets {
 		/** The names of the icons in the glyphish-filled set. */
 		"glyphish-filled": GlyphishFilledName;

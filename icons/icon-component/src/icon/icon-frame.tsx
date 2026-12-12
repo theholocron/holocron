@@ -1,7 +1,7 @@
+import { CANVAS } from "@theholocron/symbolset-icons";
 import type { ReactNode } from "react";
 
 import type { IconBaseProps } from "./icon.type";
-import { CANVAS } from "./symbol-id";
 import { useIconAccessibility } from "./use-icon-accessibility";
 
 /** The props of {@link IconFrame}. */

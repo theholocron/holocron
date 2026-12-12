@@ -16,8 +16,8 @@ export interface GenerateOptions {
 	out: string;
 	/** Only these set ids (`standard`). Every set found when omitted. */
 	only?: string[];
-	/** The import path of the `icon` folder from a generated set's folder. Defaults to `../../icon`. */
-	iconModule?: string;
+	/** The import path of the `icon-sets` module from a generated set's folder. Defaults to `../../icon-sets`. */
+	setsModule?: string;
 }
 
 /** What {@link generate} did to one set. */
@@ -55,14 +55,14 @@ async function prettierOptions(): Promise<Options> {
 }
 
 /**
- * Reads every Symbolset font under `source` and writes its sprite, names and components under `out`.
+ * Reads every Symbolset font under `source` and writes its sprite, names and outlines under `out`.
  *
  * The source is read, never copied: nothing under `source` reaches `out` except the outlines of the named glyphs.
  *
  * @throws when `source` holds no set, or a set lacks its `.svg` or `.css`.
  */
 export async function generate(options: GenerateOptions): Promise<SetReport[]> {
-	const { source, out, only, iconModule = "../../icon" } = options;
+	const { source, out, only, setsModule = "../../icon-sets" } = options;
 	const entries = await readdir(source, { withFileTypes: true });
 	const folders = entries
 		.filter((entry) => entry.isDirectory() && entry.name.startsWith("ss-"))
@@ -87,7 +87,7 @@ export async function generate(options: GenerateOptions): Promise<SetReport[]> {
 		await rm(target, { force: true, recursive: true });
 		await mkdir(target, { recursive: true });
 
-		for (const [file, text] of Object.entries(emitSet(set, { iconModule }))) {
+		for (const [file, text] of Object.entries(emitSet(set, { setsModule }))) {
 			await writeFile(
 				join(target, file),
 				file.endsWith(".ts") ? await format(text, { ...formatting, filepath: join(target, file) }) : text

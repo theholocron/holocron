@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
+import { sprite } from "@theholocron/symbolset-icons/standard";
 import { describe, expect, it } from "vitest";
 
-import { sprite } from "../fixtures/demo";
 import { Icon } from "./icon";
 import { makeIcon } from "./make-icon";
 import { SpriteSheet } from "./sprite-sheet";
@@ -35,33 +35,33 @@ describe("makeIcon", () => {
 
 describe("Icon", () => {
 	it("points at the symbol of the sprite", () => {
-		const { container } = render(<Icon name="box" set="demo" />);
+		const { container } = render(<Icon name="cursor" set="standard" />);
 
-		expect(container.querySelector("use")).toHaveAttribute("href", "#ss-demo-box");
+		expect(container.querySelector("use")).toHaveAttribute("href", "#ss-standard-cursor");
 	});
 
 	it("resolves against the sprite SpriteSheet renders", () => {
 		const { container } = render(
 			<>
 				<SpriteSheet sprite={sprite} />
-				<Icon name="box" set="demo" />
+				<Icon name="cursor" set="standard" />
 			</>
 		);
 
-		expect(container.querySelector("symbol#ss-demo-box")).toBeInTheDocument();
+		expect(container.querySelector("symbol#ss-standard-cursor")).toBeInTheDocument();
 		expect(container.querySelector("svg[aria-hidden='true'][width='0']")).toBeInTheDocument();
 	});
 
 	it("checks the name against the set at type check time", () => {
-		// @ts-expect-error "nope" is no icon of the demo set
-		const { container } = render(<Icon name="nope" set="demo" />);
+		// @ts-expect-error "nope" is no icon of the standard set
+		const { container } = render(<Icon name="nope" set="standard" />);
 
-		expect(container.querySelector("use")).toHaveAttribute("href", "#ss-demo-nope");
+		expect(container.querySelector("use")).toHaveAttribute("href", "#ss-standard-nope");
 	});
 
 	it("checks the set at type check time", () => {
 		// @ts-expect-error "missing" is no loaded set
-		const { container } = render(<Icon name="box" set="missing" />);
+		const { container } = render(<Icon name="cursor" set="missing" />);
 
 		expect(container.querySelector("use")).toBeInTheDocument();
 	});

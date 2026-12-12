@@ -1,4 +1,4 @@
-import { CANVAS } from "../src/icon/symbol-id.ts";
+import { CANVAS } from "../src/symbol-id.ts";
 import { parseCssNames } from "./css-names.ts";
 import { transformPath } from "./path.ts";
 import { type FontGlyph, parseSvgFont } from "./svg-font.ts";

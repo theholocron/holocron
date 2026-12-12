@@ -1,7 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 
-import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const GENERATED = path.resolve(__dirname, "src/generated");
@@ -51,12 +50,8 @@ export default defineConfig({
 			fileName: (format, name) => (format === "es" ? `${name}.es.js` : `${name}.cjs`),
 			formats: ["es", "cjs"],
 		},
-		rollupOptions: {
-			// Externalize peer dependencies, the JSX runtime included (bundled, its CommonJS `require("react")` fails in a browser)
-			external: [/^react(\/.*)?$/, /^react-dom(\/.*)?$/],
-		},
 	},
-	plugins: [react(), emitSprites(Object.keys(sets))],
+	plugins: [emitSprites(Object.keys(sets))],
 	publicDir: false,
 	resolve: {
 		alias: {

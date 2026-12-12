@@ -1,9 +1,8 @@
 {
   "name": "@theholocron/symbolset-icons",
   "version": "2.0.0",
-  "description": "Icon sets as SVG sprites and React components, built from the Symbolset fonts.",
+  "description": "The licensed Symbolset icon sets as plain data: each icon's outline, the names and an SVG sprite, with no UI library.",
   "keywords": [
-    "react",
     "icons",
     "svg",
     "sprite",
@@ -126,54 +125,25 @@
     "LICENSES"
   ],
   "scripts": {
-    "bench": "node scripts/bench/run.ts",
     "build": "vite build && tsc --project tsconfig.build.json",
-    "build:storybook": "storybook build",
     "generate": "node scripts/cli.ts",
     "generate:fixture": "node scripts/cli.ts --fixture --out src/fixtures",
     "lint:code": "eslint .",
-    "start:storybook": "storybook dev",
-    "test:storybook": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --coverage"
   },
   "devDependencies": {
-    "@chromatic-com/storybook": "catalog:",
-    "@storybook/addon-a11y": "catalog:",
-    "@storybook/addon-coverage": "catalog:",
-    "@storybook/addon-designs": "catalog:",
-    "@storybook/addon-docs": "catalog:",
-    "@storybook/addon-links": "catalog:",
-    "@storybook/addon-themes": "catalog:",
-    "@storybook/addon-vitest": "catalog:",
-    "@storybook/react-vite": "catalog:",
-    "@testing-library/jest-dom": "catalog:",
-    "@testing-library/react": "catalog:",
     "@theholocron/eslint-config": "workspace:^",
     "@theholocron/tsconfig": "workspace:^",
     "@theholocron/vitest-config": "workspace:^",
     "@types/node": "catalog:",
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "catalog:",
-    "@vitest/browser": "catalog:",
-    "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
-    "eslint-plugin-cypress": "catalog:",
-    "eslint-plugin-react": "catalog:",
-    "eslint-plugin-storybook": "catalog:",
-    "playwright": "catalog:",
     "prettier": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "storybook": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "react": "^19.2.0"
   },
   "engines": {
     "node": ">=22.0.0"

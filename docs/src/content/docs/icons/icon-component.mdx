@@ -1,0 +1,47 @@
+---
+title: icon-component
+description: The Icon component for the Symbolset icon sets, in React, with no UI library.
+---
+
+export const pkg = "@theholocron/icon-component";
+
+`{pkg}` draws the icons of [symbolset-icons](/holocron/icons/symbolset-icons/) in React, from a sprite or from one outline. It uses no UI library and takes the text colour, so it works under Tamagui or any other.
+
+## Install
+
+```bash
+pnpm add @theholocron/icon-component @theholocron/symbolset-icons
+```
+
+It expects `react` as a peer dependency.
+
+## Usage
+
+One component per icon, tree-shaken, drawing itself:
+
+```tsx
+import { makeIcon } from "@theholocron/icon-component";
+import { Check } from "@theholocron/symbolset-icons/standard";
+
+const CheckIcon = makeIcon("check", Check);
+
+export const Saved = () => <CheckIcon title="Saved" size={24} />;
+```
+
+When the name is data, use `<Icon set name>` with the set's sprite:
+
+```tsx
+import { Icon, SpriteSheet } from "@theholocron/icon-component";
+import { sprite } from "@theholocron/symbolset-icons/standard";
+
+export function Root() {
+  return (
+    <>
+      <SpriteSheet sprite={sprite} />
+      <Icon set="standard" name="check" size={24} title="Saved" />
+    </>
+  );
+}
+```
+
+See the package README for the props, accessibility notes and the size and render measurements.

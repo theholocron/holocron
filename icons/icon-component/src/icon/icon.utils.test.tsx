@@ -1,7 +1,7 @@
+import { CANVAS, ID_PREFIX, symbolId } from "@theholocron/symbolset-icons";
 import { describe, expect, it } from "vitest";
 
 import { iconAccessibility, iconHref } from "./icon.utils";
-import { CANVAS, ID_PREFIX, symbolId } from "./symbol-id";
 
 describe("symbolId", () => {
 	it("joins the prefix, the set and the name", () => {

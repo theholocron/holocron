@@ -1,10 +1,10 @@
-import { CANVAS, symbolId } from "../src/icon/symbol-id.ts";
+import { CANVAS, symbolId } from "../src/symbol-id.ts";
 import type { ExtractedSet } from "./extract.ts";
 
 /** The options of {@link emitSet}. */
 export interface EmitOptions {
-	/** The import path of the `icon` folder from a generated file (`../../icon` from `src/generated/<set>/`). */
-	iconModule: string;
+	/** The import path of the `icon-sets` module from a generated file (`../../icon-sets` from `src/generated/<set>/`). */
+	setsModule: string;
 	/** The banner that opens every generated TypeScript file. */
 	banner?: string;
 }
@@ -50,8 +50,8 @@ function symbolMarkup(set: string, name: string, d: string): string {
 }
 
 /**
- * Writes the files of one generated set: the names, the sprite as a string, one component per icon, the barrel that
- * ties them to the `Icon` component's types, and the sprite as a standalone `.svg` for a consumer who serves it.
+ * Writes the files of one generated set: the names, the sprite as a string, one outline per icon, the barrel that
+ * ties them to the `IconSets` type, and the sprite as a standalone `.svg` for a consumer who serves it.
  *
  * @returns file name to file text, relative to the set's folder.
  */
@@ -84,11 +84,9 @@ export function emitSet(set: ExtractedSet, options: EmitOptions): Record<string,
 
 	const iconsFile = [
 		banner,
-		`import { makeIcon } from "${options.iconModule}/make-icon";`,
-		"",
 		...set.icons.map(
 			(icon) =>
-				`/** The ${icon.name} icon of the ${set.id} set. */\nexport const ${identifiers.get(icon.name)} = /* @__PURE__ */ makeIcon(${JSON.stringify(icon.name)}, ${JSON.stringify(icon.d)});\n`
+				`/** The outline of the ${icon.name} icon of the ${set.id} set, in the ${CANVAS} square. */\nexport const ${identifiers.get(icon.name)} = ${JSON.stringify(icon.d)};\n`
 		),
 	].join("\n");
 
@@ -100,7 +98,7 @@ export function emitSet(set: ExtractedSet, options: EmitOptions): Record<string,
 		'export * from "./names";',
 		'export { sprite } from "./sprite";',
 		"",
-		`declare module "${options.iconModule}/icon.type" {`,
+		`declare module "${options.setsModule}" {`,
 		"\tinterface IconSets {",
 		`\t\t/** The names of the icons in the ${set.id} set. */`,
 		`\t\t${JSON.stringify(set.id)}: ${typeName};`,

@@ -1,11 +1,11 @@
 ---
 title: symbolset-icons
-description: The licensed Symbolset icon sets as SVG sprites and React components, with no UI library.
+description: The licensed Symbolset icon sets as plain data, with no UI library.
 ---
 
 export const pkg = "@theholocron/symbolset-icons";
 
-`{pkg}` holds the icons of the licensed [Symbolset](https://symbolset.com) sets as SVG sprites and React components. It uses no UI library, so it works under any other package of this repository, and it is not affiliated with Oak Studios. Each set's licence ships in the package (`LICENSES/<set>.txt`); read it before you use or pass on the icons.
+`{pkg}` holds the icons of the licensed [Symbolset](https://symbolset.com) sets as plain data: each icon's outline, the names and an SVG sprite. It has no UI library and no dependency, so any renderer can draw them, and it is not affiliated with Oak Studios. Each set's licence ships in the package (`LICENSES/<set>.txt`); read it before you use or pass on the icons. For a React component, use [icon-component](/holocron/icons/icon-component/).
 
 Each set is its own entry, so an application that uses `standard` never loads `pika`.
 
@@ -15,40 +15,16 @@ Each set is its own entry, so an application that uses `standard` never loads `p
 pnpm add @theholocron/symbolset-icons
 ```
 
-It expects `react` as a peer dependency.
-
 ## Usage
 
-Import the icons you use by name. They are tree-shaken, so only those icons reach your bundle, and each draws itself:
+A set exports one outline string per icon, the `names` and its `sprite`:
 
-```tsx
-import { Check, Heart } from "@theholocron/symbolset-icons/standard";
+```ts
+import { Check, names, sprite } from "@theholocron/symbolset-icons/standard";
 
-export function Saved() {
-  return (
-    <p>
-      <Check title="Saved" /> <Heart size={24} />
-    </p>
-  );
-}
-```
-
-When the name is data, use `<Icon set name>` with the set's sprite:
-
-```tsx
-import { Icon, SpriteSheet } from "@theholocron/symbolset-icons";
-import { sprite } from "@theholocron/symbolset-icons/standard";
-
-export function Root() {
-  return (
-    <>
-      <SpriteSheet sprite={sprite} />
-      <Icon set="standard" name="check" size={24} title="Saved" />
-    </>
-  );
-}
+// <svg viewBox="0 0 2048 2048"><path d={Check} /></svg>
 ```
 
 ## The generated sets
 
-The sets in `src/generated` are written by `pnpm --filter @theholocron/symbolset-icons run generate`, which reads the licensed Symbolset download, and are committed so that a checkout builds and tests without it. Do not edit a generated file by hand: change the generator and regenerate. See the package README for the props, accessibility notes and the licence summary.
+The sets in `src/generated` are written by `pnpm --filter @theholocron/symbolset-icons run generate`, which reads the licensed Symbolset download, and are committed so that a checkout builds and tests without it. Do not edit a generated file by hand: change the generator and regenerate. See the package README for the licence summary.
