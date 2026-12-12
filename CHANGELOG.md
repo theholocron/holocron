@@ -1,3 +1,13 @@
+## [5.28.1](https://github.com/theholocron/holocron/compare/v5.28.0...v5.28.1) (2026-12-12)
+
+### Bug Fixes
+
+* **cli:** 🐛 sync-trust binds to the repository that runs it ([#3213](https://github.com/theholocron/holocron/issues/3213)) ([ca0ff21](https://github.com/theholocron/holocron/commit/ca0ff21beb253788dc954300c1af17847894481f)), closes [#3212](https://github.com/theholocron/holocron/issues/3212)
+
+### Chores
+
+* **ci:** build a pull request preview only when it has the preview label ([#3209](https://github.com/theholocron/holocron/issues/3209)) ([5f1f1d8](https://github.com/theholocron/holocron/commit/5f1f1d83fd11e02c55dd0841bdf671c002efc4d4)), closes [#3208](https://github.com/theholocron/holocron/issues/3208), references [#3208](https://github.com/theholocron/holocron/issues/3208)
+
 ## [5.28.0](https://github.com/theholocron/holocron/compare/v5.27.1...v5.28.0) (2026-12-11)
 
 ### Features
