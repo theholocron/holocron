@@ -422,7 +422,7 @@ utils/                            — @theholocron/*-utils                   (13
 configs/                          — @theholocron/*-config                  (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...; release on their own version line, tags `configs-v*`)
 templates/                        — @theholocron/templates                 (the repository templates `new repo` copies; a private, tag-only release group, tags `templates-v*`)
 adapters/                         — @theholocron/holocron-adapter-*         (adapters from the design tokens to one UI library each; Tamagui first; releases on its own version line, tags `adapters-v*`)
-icons/                            — @theholocron/icon-component             (the licensed Symbolset icon sets as SVG sprites and React components, no UI library; own version line, tags `icons-v*`)
+icons/                            — @theholocron/symbolset-icons             (the licensed Symbolset icon sets as SVG sprites and React components, no UI library; own version line, tags `icons-v*`)
 components/                       — @theholocron/*-component                (the React component packages, each with its own Storybook; own version line, tags `components-v*`)
 themes/                           — @theholocron/docs-theme, @theholocron/design-tokens (the Starlight docs theme the templates and `astro-config` use, and the design tokens, plain data with no UI library; releases on its own version line, tags `themes-v*`)
 plugins/                          — vendor capability providers, one package per provider (split from cli/ as the count grew)

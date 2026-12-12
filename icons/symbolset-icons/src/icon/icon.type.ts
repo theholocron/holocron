@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 /**
  * The icon sets that are loaded, by id, each with the union of its icon names.
  *
- * It starts empty. Importing a set's entry (`@theholocron/icon-component/standard`) adds that set here through a
+ * It starts empty. Importing a set's entry (`@theholocron/symbolset-icons/standard`) adds that set here through a
  * module augmentation, so `<Icon set name>` accepts only the names of sets the application loads and the types of the
  * other sets never reach it.
  */

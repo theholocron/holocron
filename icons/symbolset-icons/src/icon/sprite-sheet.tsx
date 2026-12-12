@@ -1,6 +1,6 @@
 /** The props of {@link SpriteSheet}. */
 export interface SpriteSheetProps {
-	/** A set's sprite: the `sprite` export of the set's entry (`@theholocron/icon-component/standard`). */
+	/** A set's sprite: the `sprite` export of the set's entry (`@theholocron/symbolset-icons/standard`). */
 	sprite: string;
 }
 
@@ -12,7 +12,7 @@ export interface SpriteSheetProps {
  *
  * @example
  * ```tsx
- * import { sprite } from "@theholocron/icon-component/standard";
+ * import { sprite } from "@theholocron/symbolset-icons/standard";
  *
  * <SpriteSheet sprite={sprite} />;
  * ```

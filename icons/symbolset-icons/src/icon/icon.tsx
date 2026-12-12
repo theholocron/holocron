@@ -7,7 +7,7 @@ import { IconFrame } from "./icon-frame";
  * once, with `<SpriteSheet>` (inline, the default) or the `spriteUrl` prop (a cached file on the same origin).
  *
  * `set` and `name` are checked against the sets the application loads: import the set's entry
- * (`@theholocron/icon-component/standard`) and its names type check.
+ * (`@theholocron/symbolset-icons/standard`) and its names type check.
  *
  * Accessibility: the icon is `aria-hidden` unless `title`, `aria-label` or `aria-labelledby` names it.
  *

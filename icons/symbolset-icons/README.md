@@ -9,7 +9,7 @@ Icon sets as SVG sprites and React components, built from the [Symbolset](https:
 ## Installation
 
 ```bash
-pnpm add @theholocron/icon-component
+pnpm add @theholocron/symbolset-icons
 ```
 
 It expects `react` as a peer dependency. It uses no UI library, so it works under any of the other packages here.
@@ -23,7 +23,7 @@ Import the icons you use by name. They are tree-shaken, so only those icons reac
 (no sprite on the page):
 
 ```tsx
-import { Check, Heart } from "@theholocron/icon-component/standard";
+import { Check, Heart } from "@theholocron/symbolset-icons/standard";
 
 export function Saved() {
   return (
@@ -38,8 +38,8 @@ When the name is data (read from a CMS, a config or a prop), use `<Icon set name
 are typed with the real names of every set you import:
 
 ```tsx
-import { Icon, SpriteSheet } from "@theholocron/icon-component";
-import { sprite } from "@theholocron/icon-component/standard";
+import { Icon, SpriteSheet } from "@theholocron/symbolset-icons";
+import { sprite } from "@theholocron/symbolset-icons/standard";
 
 export function Root() {
   return (
@@ -57,7 +57,7 @@ Or serve the sprite as a cached file instead of putting it in the JavaScript (it
 <Icon set="standard" name="check" spriteUrl="/sprites/standard.svg" />
 ```
 
-The file is `dist/sprites/<set>.svg` in the package (exported as `@theholocron/icon-component/sprites/<set>.svg`); copy it
+The file is `dist/sprites/<set>.svg` in the package (exported as `@theholocron/symbolset-icons/sprites/<set>.svg`); copy it
 to your `public/` folder or import it with your bundler's asset URL.
 
 ### Props
@@ -85,8 +85,8 @@ The generated sets are committed in `src/generated/<set>/`: use them as they are
 an SVG font, with its `.css` that names the glyphs):
 
 ```bash
-pnpm --filter @theholocron/icon-component run generate                       # reads $SYMBOLSET_SOURCE, then ~/Downloads/symbolset
-pnpm --filter @theholocron/icon-component run generate -- --source <dir> --set standard
+pnpm --filter @theholocron/symbolset-icons run generate                       # reads $SYMBOLSET_SOURCE, then ~/Downloads/symbolset
+pnpm --filter @theholocron/symbolset-icons run generate -- --source <dir> --set standard
 ```
 
 When a set is added or updated, copy its `license.txt` to `LICENSES/<set>.txt` too. It writes `src/generated/<set>/`, already formatted by Prettier so nothing rewrites it afterwards: `names.ts`, `sprite.ts`, `icons.ts`, `index.ts` and `<set>.svg`. For each glyph
@@ -198,12 +198,12 @@ Run these from the repository root, after `./.humans/setup.sh`.
 
 | Command                                                          | What it does                                          |
 | ---------------------------------------------------------------- | ----------------------------------------------------- |
-| `pnpm --filter @theholocron/icon-component run generate`         | Regenerate the sets from the Symbolset download       |
-| `pnpm --filter @theholocron/icon-component run generate:fixture` | Rewrite the committed `demo` set from the test font   |
-| `pnpm --filter @theholocron/icon-component run bench`            | Measure size and render cost                          |
-| `pnpm --filter @theholocron/icon-component run start:storybook`  | Run Storybook on <http://localhost:6006>              |
-| `pnpm --filter @theholocron/icon-component run test:storybook`   | Run the stories and tests in a browser, with coverage |
-| `pnpm --filter @theholocron/icon-component run build`            | Build                                                 |
-| `pnpm --filter @theholocron/icon-component run typecheck`        | Check the types                                       |
+| `pnpm --filter @theholocron/symbolset-icons run generate`         | Regenerate the sets from the Symbolset download       |
+| `pnpm --filter @theholocron/symbolset-icons run generate:fixture` | Rewrite the committed `demo` set from the test font   |
+| `pnpm --filter @theholocron/symbolset-icons run bench`            | Measure size and render cost                          |
+| `pnpm --filter @theholocron/symbolset-icons run start:storybook`  | Run Storybook on <http://localhost:6006>              |
+| `pnpm --filter @theholocron/symbolset-icons run test:storybook`   | Run the stories and tests in a browser, with coverage |
+| `pnpm --filter @theholocron/symbolset-icons run build`            | Build                                                 |
+| `pnpm --filter @theholocron/symbolset-icons run typecheck`        | Check the types                                       |
 
 The Storybook gallery (Icons / Gallery) lists every icon of every set in `src/generated`, with a search box, and the `demo` set.

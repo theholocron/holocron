@@ -288,7 +288,7 @@ export default defineConfig({
 			},
 			{
 				label: "Icons",
-				items: [{ label: "icon-component", slug: "icons/icon-component" }],
+				items: [{ label: "symbolset-icons", slug: "icons/symbolset-icons" }],
 			},
 			{
 				label: "Legal",

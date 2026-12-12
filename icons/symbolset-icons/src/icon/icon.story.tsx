@@ -6,7 +6,7 @@ import { Icon } from "./icon";
 import { SpriteSheet } from "./sprite-sheet";
 
 // The `demo` set is a synthetic one drawn for the tests. A real set loads the same way:
-// `import { sprite } from "@theholocron/icon-component/standard"`.
+// `import { sprite } from "@theholocron/symbolset-icons/standard"`.
 const meta = {
 	args: { name: "arrow", set: "demo", size: 48 },
 	component: Icon<"demo">,
