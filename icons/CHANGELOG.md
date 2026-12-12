@@ -1,3 +1,13 @@
+## [2.1.0](https://github.com/theholocron/holocron/compare/icons-v2.0.0...icons-v2.1.0) (2026-12-12)
+
+### Features
+
+* **icons:** split the icon data from the React component and move the component to components/ ([#3260](https://github.com/theholocron/holocron/issues/3260)) ([2654f90](https://github.com/theholocron/holocron/commit/2654f90af1775936235d5b269b596a95c63e423a)), closes [#3257](https://github.com/theholocron/holocron/issues/3257), references [#3257](https://github.com/theholocron/holocron/issues/3257)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [2.0.0](https://github.com/theholocron/holocron/compare/icons-v1.8.0...icons-v2.0.0) (2026-12-12)
 
 ### ⚠ BREAKING CHANGES
