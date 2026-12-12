@@ -10,11 +10,12 @@ const uiPaths = ["components/", "icons/", "adapters/", "themes/design-tokens/"];
 
 /**
  * One Chromatic project per component package. Each `tokenName` is read from the Actions secret
- * `CHROMATIC_PROJECT_TOKEN_<tokenName>`, which a maintainer sets (never written here); a project with no secret is
+ * `HOLOCRON_CHROMATIC_PROJECT_TOKEN_<tokenName>` (`secret`), which a maintainer sets (never written here); a project with no secret is
  * skipped. Each package's own `chromatic.config.json` holds its `projectId`.
  */
 const chromaticProjects = ["bootstrap", "display", "forms", "interaction", "page"].map((name) => ({
 	tokenName: name.toUpperCase(),
+	secret: `HOLOCRON_CHROMATIC_PROJECT_TOKEN_${name.toUpperCase()}`,
 	workingDir: `components/${name}`,
 }));
 

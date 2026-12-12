@@ -325,12 +325,12 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			environment: `${SLUG} - ci`,
 			scope: "repo",
 			keys: [
-				"CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
-				"CHROMATIC_PROJECT_TOKEN_DISPLAY",
-				"CHROMATIC_PROJECT_TOKEN_FORMS",
-				"CHROMATIC_PROJECT_TOKEN_INTERACTION",
-				"CHROMATIC_PROJECT_TOKEN_PAGE",
-				"CYPRESS_RECORD_KEY",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE",
+				"HOLOCRON_CYPRESS_RECORD_KEY",
 			],
 		} as (typeof secretEntries)[number]);
 		// And (#2062): the organization entry is two, each with its readers. The first is read by `holocron` and the

@@ -63,6 +63,9 @@ on: # yamllint disable-line rule:truthy
         required: false
         default: "[]"
     secrets:
+      HOLOCRON_CYPRESS_RECORD_KEY:
+        description: The Cypress Cloud record key. Read first; the CYPRESS_RECORD_KEY secret is the fallback.
+        required: false
       CYPRESS_RECORD_KEY:
         required: false
       HOLOCRON_TURBO_TOKEN:
@@ -330,10 +333,11 @@ jobs:
           wait-on: ${{ inputs.wait-on-url }}
           project: ${{ inputs.cypress-project }}
           # Recording and parallel runs need the Cypress Cloud key; without it the specs still run, unrecorded.
-          record: ${{ secrets.CYPRESS_RECORD_KEY != '' }}
-          parallel: ${{ secrets.CYPRESS_RECORD_KEY != '' }}
+          record: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}
+          parallel: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}
         env:
-          CYPRESS_RECORD_KEY: ${{ secrets.CYPRESS_RECORD_KEY }}
+          # The name Cypress reads, mapped from the Holocron secret here and nowhere else.
+          CYPRESS_RECORD_KEY: ${{ secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   conclusion:

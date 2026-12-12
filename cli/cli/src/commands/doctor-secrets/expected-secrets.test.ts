@@ -85,6 +85,30 @@ describe("expectedSecrets", () => {
 		expect(expectedSecrets(config, []).repo).toEqual(["CHROMATIC_PROJECT_TOKEN_WEB", "CHROMATIC_PROJECT_TOKEN"]);
 	});
 
+	it("expects a project's own `secret` in full, over the name its tokenName makes", () => {
+		const config = configOf({
+			tasks: [
+				{
+					name: "test:visual",
+					with: {
+						"chromatic-projects": [
+							{
+								tokenName: "DISPLAY",
+								secret: "HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+								workingDir: "d",
+							},
+							{ tokenName: "PAGE", workingDir: "p" },
+						],
+					},
+				},
+			],
+		});
+		expect(expectedSecrets(config, []).repo).toEqual([
+			"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+			"CHROMATIC_PROJECT_TOKEN_PAGE",
+		]);
+	});
+
 	it("counts names that differ only in case once, keeping the first spelling", () => {
 		const config = configOf({
 			repo: { secrets: { repo: ["Turbo_Token", "TURBO_TOKEN"], environments: { qa: ["a", "A"] } } },

@@ -8,12 +8,13 @@ import { uniqueNames } from "./unique-names.js";
 
 /**
  * The secret a Chromatic project reads: `CHROMATIC_PROJECT_TOKEN` for `default` (or no name), otherwise
- * `CHROMATIC_PROJECT_TOKEN_<NAME>`.
+ * `CHROMATIC_PROJECT_TOKEN_<NAME>`; a project's own `secret` names it in full and wins.
  */
-const chromaticSecret = (tokenName: string | undefined): string =>
-	!tokenName || tokenName === "default"
+const chromaticSecret = (project: { tokenName?: string; secret?: string }): string =>
+	project.secret ||
+	(!project.tokenName || project.tokenName === "default"
 		? "CHROMATIC_PROJECT_TOKEN"
-		: `CHROMATIC_PROJECT_TOKEN_${tokenName.toUpperCase()}`;
+		: `CHROMATIC_PROJECT_TOKEN_${project.tokenName.toUpperCase()}`);
 
 /**
  * The secrets the config says must exist: the names listed in `repo.secrets`, plus the ones it implies. A
@@ -24,7 +25,7 @@ export function expectedSecrets(config: ResolvedHolocronConfig, layouts: Notific
 	const declared = config.repo?.secrets;
 	const chromatic = (config.tasks ?? []).flatMap((task) =>
 		typeof task === "object" && isTask(task.name, "test:visual")
-			? (task.with?.["chromatic-projects"] ?? []).map((project) => chromaticSecret(project.tokenName))
+			? (task.with?.["chromatic-projects"] ?? []).map((project) => chromaticSecret(project))
 			: []
 	);
 	return {

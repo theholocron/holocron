@@ -43,8 +43,16 @@ describe("test:unit's path-filtered browser jobs (#3214)", () => {
 		const text = job(source, "user-flow");
 		expect(text).toContain("start: ${{ inputs.user-flow-start }}");
 		expect(text).toContain("project: ${{ inputs.cypress-project }}");
-		expect(text).toContain("record: ${{ secrets.CYPRESS_RECORD_KEY != '' }}");
-		expect(text).toContain("parallel: ${{ secrets.CYPRESS_RECORD_KEY != '' }}");
+		expect(text).toContain(
+			"record: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}"
+		);
+		expect(text).toContain(
+			"parallel: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}"
+		);
+		// Cypress reads its own name: the Holocron secret is mapped onto it in this step's env only.
+		expect(text).toContain(
+			"CYPRESS_RECORD_KEY: ${{ secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY }}"
+		);
 		expect(source).toMatch(/user-flow-start:[\s\S]*?default: "pnpm dev"/);
 	});
 });
@@ -66,6 +74,7 @@ describe("test:visual's path filter and missing tokens (#3214)", () => {
 	it("only says whether a token is set, never its value, and skips every later step when it is not", () => {
 		const text = job(source, "visual-and-composition");
 		expect(text).toMatch(/HAS_TOKEN: \$\{\{ \(.*\) != '' \}\}/);
+		expect(text).toContain("secrets[matrix.project.secret]");
 		expect(text).not.toMatch(/echo .*TOKEN"? >> "\$GITHUB_OUTPUT"/);
 		expect(text.match(/if: \$\{\{ steps\.token\.outputs\.run == 'true' \}\}/g)).toHaveLength(3);
 	});

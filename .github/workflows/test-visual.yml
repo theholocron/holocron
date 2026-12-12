@@ -13,7 +13,8 @@ on: # yamllint disable-line rule:truthy
         description: >
           JSON array of Chromatic projects to build, one matrix job per entry.
           Each entry: { "tokenName": "WEB", "workingDir": "apps/web", "buildScript": "build:storybook" }.
-          tokenName maps to secret CHROMATIC_PROJECT_TOKEN_<TOKENNAME>; use "default"
+          `secret` names the secret in full (HOLOCRON_CHROMATIC_PROJECT_TOKEN_<TOKENNAME> in a repository that
+          owns its names) and wins when set. Otherwise tokenName maps to secret CHROMATIC_PROJECT_TOKEN_<TOKENNAME>; use "default"
           (or omit for the legacy empty-string form) to use the bare CHROMATIC_PROJECT_TOKEN
           secret for single-project repos.
           buildScript defaults to "build:storybook" when omitted.
@@ -113,12 +114,13 @@ jobs:
       - id: token
         name: Look for the Chromatic project token
         env:
-          HAS_TOKEN: ${{ ( (matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)]) != '' }}
+          HAS_TOKEN: ${{ ( (matrix.project.secret != '' && secrets[matrix.project.secret]) || ((matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)])) != '' }}
           SKIP: ${{ inputs.skip-without-token }}
           PROJECT: ${{ matrix.project.tokenName || 'default' }}
+          SECRET: ${{ matrix.project.secret || format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName || 'default') }}
         run: |
           if [ "$HAS_TOKEN" = "false" ] && [ "$SKIP" = "true" ]; then
-            echo "::notice::No Chromatic token secret for project $PROJECT, so it is skipped. A maintainer sets CHROMATIC_PROJECT_TOKEN_$PROJECT to turn it on."
+            echo "::notice::No Chromatic token secret for project $PROJECT, so it is skipped. A maintainer sets the project's token secret ($SECRET) to turn it on."
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
@@ -138,7 +140,7 @@ jobs:
         name: Publish to Chromatic
         if: ${{ steps.token.outputs.run == 'true' }}
         with:
-          projectToken: ${{ (matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)] }}
+          projectToken: ${{ (matrix.project.secret != '' && secrets[matrix.project.secret]) || ((matrix.project.tokenName == 'default' || matrix.project.tokenName == '') && secrets.CHROMATIC_PROJECT_TOKEN || secrets[format('CHROMATIC_PROJECT_TOKEN_{0}', matrix.project.tokenName)]) }}
           token: ${{ github.token }}
           buildScriptName: ${{ matrix.project.buildScript || 'build:storybook' }}
           workingDir: ${{ matrix.project.workingDir || '.' }}

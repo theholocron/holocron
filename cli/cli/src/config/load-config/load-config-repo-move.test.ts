@@ -191,12 +191,12 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			environment: "theholocron/holocron - ci",
 			scope: "repo",
 			keys: [
-				"CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
-				"CHROMATIC_PROJECT_TOKEN_DISPLAY",
-				"CHROMATIC_PROJECT_TOKEN_FORMS",
-				"CHROMATIC_PROJECT_TOKEN_INTERACTION",
-				"CHROMATIC_PROJECT_TOKEN_PAGE",
-				"CYPRESS_RECORD_KEY",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE",
+				"HOLOCRON_CYPRESS_RECORD_KEY",
 			],
 		});
 		// And (#2745): the two Sentinel Environments' Vercel tokens are synced from the `prod` and `preview` layers, last.
