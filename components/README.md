@@ -12,6 +12,7 @@ The Holocron React components, one package per concern, each with its own Storyb
 | [`@theholocron/form-component`](./forms)              | 2.0.0   | public    | A component to handle forms                     |
 | [`@theholocron/interaction-component`](./interaction) | 2.0.0   | public    | A component to handle interactions              |
 | [`@theholocron/page-component`](./page)               | 2.0.0   | public    | A component to display pages                    |
+| [`@theholocron/sounds-component`](./sounds)           | 2.1.0   | public    | Click and toggle sounds, off by default         |
 
 Docs: [https://docs.theholocron.dev/holocron/components/overview/](https://docs.theholocron.dev/holocron/components/overview/).
 
@@ -37,4 +38,4 @@ pnpm --filter @theholocron/display-component run typecheck
 
 ## Dependencies
 
-The direction is one way: components depend on [`adapters/`](../adapters), which depend on [`themes/design-tokens`](../themes/design-tokens). Whether each package declares the adapter in its manifest was not verified for this README. `icon-component` depends on [`icons/symbolset-icons`](../icons/symbolset-icons) for the icon data. They use `@theholocron/*-utils` for logic (`bootstrap`, `display` and `page` list some).
+The direction is one way: components depend on [`adapters/`](../adapters), which depend on [`themes/design-tokens`](../themes/design-tokens). Whether each package declares the adapter in its manifest was not verified for this README. `icon-component` depends on [`icons/symbolset-icons`](../icons/symbolset-icons) for the icon data. `sounds-component` uses no UI library, and `interaction` depends on it for the `sound` prop. They use `@theholocron/*-utils` for logic (`bootstrap`, `display` and `page` list some).

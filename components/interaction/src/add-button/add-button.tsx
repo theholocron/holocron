@@ -1,4 +1,5 @@
 import { IconCheck, IconPlus } from "@tabler/icons-react";
+import { type SoundName, useSound } from "@theholocron/sounds-component";
 import * as React from "react";
 import { Button, type ButtonProps, Spinner, Theme } from "tamagui";
 
@@ -19,6 +20,11 @@ export interface AddButtonProps extends Omit<ButtonProps, "children" | "icon" | 
 	onClick: () => void | Promise<void>;
 	/** Called with the error when `onClick` rejects. A value that is not an `Error` is wrapped in one. */
 	onError?: (error: Error) => void;
+	/**
+	 * The sound to play when the button is clicked, a `button-sounds` name such as `"ps5-snappy"`. It plays only under a
+	 * `SoundProvider` that is enabled; with none set, the button is silent.
+	 */
+	sound?: SoundName;
 	/** How long in milliseconds the success state (a check mark) stays before the label returns. Defaults to `5000`. */
 	timeout?: number;
 }
@@ -40,7 +46,8 @@ export interface AddButtonProps extends Omit<ButtonProps, "children" | "icon" | 
  * ```
  */
 export function AddButton(props: AddButtonProps) {
-	const { children, icon, onClick, onError, timeout = 5000, ...rest } = props;
+	const { children, icon, onClick, onError, sound, timeout = 5000, ...rest } = props;
+	const play = useSound(sound);
 	const { isLoading, isSuccess, run } = useAsyncAction(onClick, onError, timeout);
 
 	// A caller's icon is always shown; with none, the spinner while loading, then the plus icon until the action succeeds.
@@ -59,7 +66,10 @@ export function AddButton(props: AddButtonProps) {
 			<Button
 				data-loading={isLoading ? "true" : undefined}
 				icon={leading}
-				onClick={() => void run()}
+				onClick={() => {
+					play();
+					void run();
+				}}
 				{...rest}
 				disabled={isLoading || rest.disabled}
 			>

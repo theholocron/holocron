@@ -117,6 +117,7 @@ coverage:
           - icon-component
           - interaction
           - page
+          - sounds
         target: auto
         if_not_found: success
         threshold: 2%
@@ -231,6 +232,7 @@ coverage:
           - icon-component
           - interaction
           - page
+          - sounds
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -351,6 +353,7 @@ flag_management:
     - name: icon-component
     - name: interaction
     - name: page
+    - name: sounds
 
 component_management:
   default_rules:
@@ -570,6 +573,11 @@ component_management:
       name: "page"
       paths:
         - components/page/**
+
+    - component_id: sounds
+      name: "sounds"
+      paths:
+        - components/sounds/**
 
     # configs
     - component_id: astro-config

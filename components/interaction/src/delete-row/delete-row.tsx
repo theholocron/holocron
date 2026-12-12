@@ -1,4 +1,5 @@
 import { IconTrash } from "@tabler/icons-react";
+import { type SoundName, useSound } from "@theholocron/sounds-component";
 import * as React from "react";
 import { Button, XStack, type XStackProps } from "tamagui";
 
@@ -15,6 +16,11 @@ export interface DeleteRowProps extends Omit<XStackProps, "children" | "id"> {
 	id: number;
 	/** The accessible name of the remove button, read by assistive technology. Defaults to `"Remove"`. */
 	label?: string;
+	/**
+	 * The sound to play when the remove button is clicked, a `button-sounds` name such as `"sd-clicky"`. It plays only
+	 * under a `SoundProvider` that is enabled; with none set, the button is silent.
+	 */
+	sound?: SoundName;
 	/** Called with {@link DeleteRowProps.id} when the remove button is clicked or activated with the keyboard. */
 	onRemove: (id: number) => void;
 }
@@ -36,7 +42,8 @@ export interface DeleteRowProps extends Omit<XStackProps, "children" | "id"> {
  * ```
  */
 export function DeleteRow(props: DeleteRowProps) {
-	const { children, iconSize, id, label = "Remove", onRemove, ...rest } = props;
+	const { children, iconSize, id, label = "Remove", onRemove, sound, ...rest } = props;
+	const play = useSound(sound);
 
 	return (
 		<XStack {...rest}>
@@ -45,7 +52,10 @@ export function DeleteRow(props: DeleteRowProps) {
 				aria-label={label}
 				circular
 				icon={<IconTrash aria-hidden size={iconSize} />}
-				onClick={() => onRemove(id)}
+				onClick={() => {
+					play();
+					onRemove(id);
+				}}
 				theme="dangerText"
 				variant="quiet"
 			/>
