@@ -21,7 +21,7 @@ export interface RunSyncTrustInput {
 	oldFile: string;
 	/** The workflow filename to migrate every package's Trusted Publisher config to. */
 	newFile: string;
-	/** `owner/repo` for the GitHub Trusted Publisher config. Defaults to `theholocron/holocron`. */
+	/** `owner/repo` for the GitHub Trusted Publisher config. Defaults to the repository of `cwd`'s git remote. */
 	repo?: string;
 	/** Skip the actual npm calls; print what would happen. */
 	dryRun?: boolean;

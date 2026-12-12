@@ -1,4 +1,3 @@
-import { HOLOCRON_REPO } from "@theholocron/astromech";
 import type { InferArgs } from "@theholocron/kyber/flags";
 import type { Argv } from "yargs";
 
@@ -39,7 +38,8 @@ export const publishArgs = (y: Argv<GlobalArgs>) =>
 		})
 		.option("repo", {
 			type: "string",
-			describe: `owner/repo for Trusted Publisher config (--sync-trust). Defaults to ${HOLOCRON_REPO}.`,
+			describe:
+				"owner/repo for Trusted Publisher config (--sync-trust). Defaults to the repository of the working directory's git remote.",
 		})
 		.option("group", {
 			type: "string",
