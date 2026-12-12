@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-adapter-tamagui",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "description": "Turns the Holocron design tokens into a Tamagui configuration: createTamagui, the themes, a provider and the Vite define Tamagui needs.",
   "keywords": [
     "tamagui",
