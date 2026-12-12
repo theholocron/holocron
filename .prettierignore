@@ -16,3 +16,10 @@ CHANGELOG.md
 # The workspace docs: the same text as the `docs` of `.bruno/workspace.yml`, which Bruno writes, so it must stay byte for
 # byte what the sync copies (holocron#2276). Prettier would pad the table and the sync would see a change.
 .bruno/README.md
+
+# Build output of the component packages: `pnpm build` writes it into the working tree (the packages own .gitignore keeps
+# it out of the repository, which prettier does not read for a nested folder).
+components/*/.next/
+components/*/out/
+components/*/docs/
+components/*/storybook-static/
