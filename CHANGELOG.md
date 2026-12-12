@@ -1,3 +1,9 @@
+## [6.1.0](https://github.com/theholocron/holocron/compare/v6.0.1...v6.1.0) (2026-12-12)
+
+### Features
+
+* **icons:** split the icon data from the React component and move the component to components/ ([#3260](https://github.com/theholocron/holocron/issues/3260)) ([2654f90](https://github.com/theholocron/holocron/commit/2654f90af1775936235d5b269b596a95c63e423a)), closes [#3257](https://github.com/theholocron/holocron/issues/3257), references [#3257](https://github.com/theholocron/holocron/issues/3257)
+
 ## [6.0.1](https://github.com/theholocron/holocron/compare/v6.0.0...v6.0.1) (2026-12-12)
 
 ### Bug Fixes
