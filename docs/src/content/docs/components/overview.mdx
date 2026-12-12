@@ -15,7 +15,7 @@ The React components live in `components/`, one package each, on their own versi
 
 ## Where they sit
 
-Dependencies go one way. The components depend on an adapter (`@theholocron/holocron-adapter-tamagui`, see [the adapters](/holocron/adapters/holocron-adapter-tamagui/)), and an adapter depends on the [design tokens](/holocron/themes/design-tokens/). The icons ([icon-component](/holocron/icons/icon-component/)) depend on no UI library, so they work under any of these.
+Dependencies go one way. The components depend on an adapter (`@theholocron/holocron-adapter-tamagui`, see [the adapters](/holocron/adapters/holocron-adapter-tamagui/)), and an adapter depends on the [design tokens](/holocron/themes/design-tokens/). The icons ([symbolset-icons](/holocron/icons/symbolset-icons/)) depend on no UI library, so they work under any of these.
 
 Components are pure and presentational: they render from props and decide nothing themselves. Logic that is not specific to React goes in a `<name>.utils.ts` beside the component, and state, effects and derived behaviour go in a `use-<name>.ts` hook.
 

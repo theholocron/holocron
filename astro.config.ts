@@ -279,6 +279,7 @@ export default defineConfig({
 				label: "Components",
 				items: [
 					{ label: "Overview", slug: "components/overview" },
+					{ label: "icon-component", slug: "components/icon-component" },
 					{ label: "Migrating to 2.0", slug: "components/migrating-to-2" },
 				],
 			},
@@ -288,7 +289,7 @@ export default defineConfig({
 			},
 			{
 				label: "Icons",
-				items: [{ label: "icon-component", slug: "icons/icon-component" }],
+				items: [{ label: "symbolset-icons", slug: "icons/symbolset-icons" }],
 			},
 			{
 				label: "Legal",

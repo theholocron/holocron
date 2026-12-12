@@ -1,0 +1,91 @@
+{
+  "name": "@theholocron/icon-component",
+  "version": "2.0.0",
+  "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library.",
+  "keywords": [
+    "react",
+    "icons",
+    "svg",
+    "sprite",
+    "symbolset",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/components/icon-component/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "components/icon-component"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.es.js"
+    }
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "build:storybook": "storybook build",
+    "lint:code": "eslint .",
+    "start:storybook": "storybook dev",
+    "test:storybook": "vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@theholocron/symbolset-icons": "workspace:^"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:components",
+    "@storybook/addon-a11y": "catalog:components",
+    "@storybook/addon-coverage": "catalog:components",
+    "@storybook/addon-designs": "catalog:components",
+    "@storybook/addon-docs": "catalog:components",
+    "@storybook/addon-links": "catalog:components",
+    "@storybook/addon-themes": "catalog:components",
+    "@storybook/addon-vitest": "catalog:components",
+    "@storybook/react-vite": "catalog:components",
+    "@testing-library/jest-dom": "catalog:components",
+    "@testing-library/react": "catalog:components",
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@theholocron/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:components",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:components",
+    "@vitest/browser-playwright": "catalog:components",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:components",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-storybook": "catalog:components",
+    "playwright": "catalog:",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:components",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
