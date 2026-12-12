@@ -32,7 +32,10 @@ const config: KnipConfig = {
 			// `@react-native/metro-config`: no file imports it. pnpm reads a package's optional peers from the root, and the
 			// adapter's own dependencies bring this one, so declaring it here keeps every component package on the
 			// adapter's single copy of Tamagui (two copies fail with "Missing theme").
-			ignoreDependencies: ["typedoc", "@react-native/metro-config"],
+			// `cypress-vite`: `components/cypress.config.ts`, a file no workspace owns, imports it. (`playwright` and `cypress` are
+			// the root's too, because the reusable `test:unit` workflow runs `pnpm exec playwright install` and
+			// `pnpm exec cypress install` there.)
+			ignoreDependencies: ["typedoc", "@react-native/metro-config", "cypress-vite"],
 		},
 		docs: {
 			project: ["src/**/*.ts"],
@@ -126,8 +129,6 @@ const config: KnipConfig = {
 			// the Storybook decorators, the msw worker start-up and the Cypress specs have no importer
 			entry: [".storybook/decorators.tsx", "app/msw/node.ts", "page/**/*.cy.ts", "src/**/*.test.{ts,tsx}"],
 			project: ["src/**/*.{ts,tsx}", "page/**/*.{ts,tsx}", "app/**/*.{ts,tsx}", "*.{ts,cjs,mjs}"],
-			// read by components/cypress.config.ts, which sits in the group folder and so belongs to no workspace
-			ignoreDependencies: ["cypress-vite"],
 		},
 		"themes/*": {
 			// the Starlight plugin's three entry points (package.json exports point at dist/); astro and starlight are peers

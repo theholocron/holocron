@@ -13,6 +13,18 @@ import {
 	WORKFLOW_TEMPLATES,
 } from "./github-action-thin-callers.js";
 
+describe("the callers that spend a vendor's quota on a pull request (#3214)", () => {
+	it.each(["test:visual", "test:unit"])("%s runs again when a draft pull request is marked ready", (id) => {
+		expect(WORKFLOW_TEMPLATES[id]).toMatch(
+			/\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n/
+		);
+	});
+
+	it("keeps the default pull request triggers elsewhere", () => {
+		expect(WORKFLOW_TEMPLATES["typecheck"]).toMatch(/\n {2}pull_request:\n(?! {4}types)/);
+	});
+});
+
 describe("the deploy-preview caller", () => {
 	const yaml = WORKFLOW_TEMPLATES["deploy-preview"]!;
 

@@ -320,6 +320,19 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 			],
 		} as (typeof secretEntries)[number]);
+		// And (#3214): the UI folders' Chromatic project tokens and the Cypress Cloud key, repository secrets, before the unscoped entry.
+		secretEntries.splice(secretEntries.indexOf(repoEntry), 0, {
+			environment: `${SLUG} - ci`,
+			scope: "repo",
+			keys: [
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION",
+				"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE",
+				"HOLOCRON_CYPRESS_RECORD_KEY",
+			],
+		} as (typeof secretEntries)[number]);
 		// And (#2062): the organization entry is two, each with its readers. The first is read by `holocron` and the
 		// frozen reusables in `.github`; the second only by holocron's own workflows.
 		const onlyHolocron = [

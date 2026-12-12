@@ -60,6 +60,8 @@ catalog:
   chalk: ^6.0.1
   conventional-changelog-conventionalcommits: 10.4.1
   dotenv: ^18.0.10
+  cypress: ^16.5.1
+  cypress-vite: ^1.10.2
   eslint: ^10.16.0
   eslint-plugin-cypress: ^6.4.4
   eslint-plugin-n: ^18.6.0
@@ -131,8 +133,6 @@ catalogs:
     "@storybook/nextjs-vite": ^10.6.10
     "@tabler/icons-react": ^3.56.0
     "@testing-library/user-event": ^14.6.14
-    cypress: ^16.5.1
-    cypress-vite: ^1.10.2
     jsdom: ^26.1.0
     mockdate: ^3.0.5
     msw: ^2.15.0
@@ -238,6 +238,12 @@ catalogs:
 # including the single-instance pins above, was silently never
 # applied (holocron#908).
 overrides:
+  # One Playwright for every package, so the browsers `playwright install` fetches are the ones every Vitest browser run
+  # looks for. @theholocron/vitest-config peers on all three and imports them from its own folder; left alone, pnpm kept
+  # an older copy for it (Chromium 1248 against the 1259 or later the root installs) and its Storybook runs failed.
+  "@vitest/browser": ^5.1.2
+  "@vitest/browser-playwright": ^5.1.2
+  playwright: ^1.65.2
   "@astrojs/starlight>@astrojs/markdown-satteri": 0.4.5
   "@astrojs/starlight>satteri": 0.10.5
   "@sentry/node": 10.75.2

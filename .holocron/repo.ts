@@ -174,6 +174,21 @@ export default {
 					"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 				],
 			},
+			// The UI folders' browser checks (#3214): one Chromatic project token per component package, read by `test:visual`,
+			// and the Cypress Cloud key, read by `test:unit`'s user-flow job. Repository secrets, because only this
+			// repository's own workflows read them. Both jobs skip or run unrecorded while a key is blank.
+			{
+				layer: "ci",
+				scope: "repo",
+				keys: [
+					"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
+					"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
+					"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS",
+					"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION",
+					"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE",
+					"HOLOCRON_CYPRESS_RECORD_KEY",
+				],
+			},
 			{
 				layer: "ci",
 				keys: [

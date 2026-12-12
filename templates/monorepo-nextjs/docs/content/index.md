@@ -81,3 +81,5 @@ pnpm --filter ui start:storybook
 - [Getting started](./getting-started) — scaffold a new project with the Holocron CLI
 - [Web app](./web) — the Next.js application workspace
 - [UI library](./ui) — the React component library workspace
+
+Chromatic and Cypress Cloud are configured but publish and record nothing from a template repository or for a draft pull request (a repository made from the template is not marked as one, so it does both once it has the secrets): add the Chromatic project token (`CHROMATIC_PROJECT_TOKEN`, or `CHROMATIC_PROJECT_TOKEN_<NAME>` per project, as the config names it) and `HOLOCRON_CYPRESS_RECORD_KEY` to turn them on.

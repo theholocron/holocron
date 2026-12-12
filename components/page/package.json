@@ -77,7 +77,7 @@
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "cypress": "catalog:components",
+    "cypress": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-cypress": "catalog:",
     "eslint-plugin-react": "catalog:",

@@ -9,6 +9,7 @@ import circleci from "./.holocron/circleci.js";
 import monitoring from "./.holocron/monitoring.js";
 import notificationsWorkflows from "./.holocron/notifications-workflows.js";
 import orgArea from "./.holocron/org.js";
+import testTasks from "./.holocron/tests.js";
 
 // docsPreset() provides: org, docs, strict repo protection, the base
 // providers (source, ci, issues, deployment, dns, workers). Its `tasks` speak the flat ids (`lint:code`, `test:unit`),
@@ -127,7 +128,7 @@ export default defineConfig({
 		{ name: "lint:data", required: true },
 		{ name: "scan:secrets", required: true },
 		{ name: "lint:commits", required: true, sentinel: true },
-		{ name: "test:unit", required: true, with: { affected: true, uploads: codecovUploads } },
+		...testTasks(codecovUploads),
 		{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } },
 		"mark-stale",
 		"greet",

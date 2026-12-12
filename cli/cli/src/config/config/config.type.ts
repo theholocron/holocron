@@ -759,6 +759,12 @@ export interface ChromaticProjectConfig {
 	 */
 	tokenName: string;
 	/**
+	 * The repository secret that holds the project token, by its full name (for example
+	 * `HOLOCRON_CHROMATIC_PROJECT_TOKEN_WEB`). Wins over `tokenName`'s `CHROMATIC_PROJECT_TOKEN_<tokenName>`, and is
+	 * what `doctor secrets` expects. Omit it to keep that name.
+	 */
+	secret?: string;
+	/**
 	 * Path to run the Chromatic build from, relative to the repo root.
 	 * Typically the package directory (e.g. `"apps/web"`, `"packages/ui"`).
 	 */

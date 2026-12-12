@@ -123,13 +123,17 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"sync-templates": ["sync-templates / Discover consumer repos", "sync-templates / Sync templates"],
 	"test:perf": ["test:perf / Run Lighthouse CI"],
 	"test:unit": [
+		"test:unit / Check whether the change reaches the watched folders",
 		"test:unit / Run unit tests and collect coverage",
 		"test:unit / Run Storybook interaction tests",
 		"test:unit / Run interactions and accessibility tests",
 		"test:unit / Run user flow tests",
 		"test:unit / Conclusion",
 	],
-	"test:visual": ["test:visual / Run visual and composition tests"],
+	"test:visual": [
+		"test:visual / Check whether the change reaches the watched folders",
+		"test:visual / Run visual and composition tests",
+	],
 	typecheck: ["typecheck / Run tsc --noEmit"],
 	"update-deps": ["update-deps / Update the dependencies"],
 	"validate:deps": ["validate:deps / Check dependency catalogs"],
