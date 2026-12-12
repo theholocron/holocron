@@ -112,6 +112,8 @@ Moving to a new major (`ci-v2`) is a breaking change to the workflows' inputs or
 
 `templates` (`@theholocron/templates`, private, tags `templates-v1.x.y` and the moving `templates-v1`) is the second tag-only group, set up the same way (`{ name: "templates", "run-build": false, "tag-only": true }`). Only a change under `templates/` releases it; unlike `ci`, no generated copies count.
 
+The UI folders `adapters`, `icons` and `components` (and the tokens in `themes`) are plain groups, listed in the `release` task's `groups` after `clients`. A group with no tag to start from computes `1.0.0`, so before the first release of one that continues an older line, plant a tag on `main` for it by hand (for example `components-v1.9.0`). A `chore` commit that only moves code releases nothing: the analyzer counts `feat`, `fix`, `perf`, `refactor` and `chore(deps)`.
+
 To repair or move a major tag by hand: `git fetch --tags && holocron publish tag ci` (`--dry-run` first).
 
 #### Releasing every group in CI

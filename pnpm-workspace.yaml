@@ -11,6 +11,9 @@ packages:
   - "utils/*"
   - "configs/*"
   - "themes/*"
+  - "adapters/*"
+  - "icons/*"
+  - "components/*"
 
 # Every dependency version lives in a catalog below, so this one file shows what the repo uses.
 # The rule, checked by `holocron probe deps check` (and `holocron probe deps report` /

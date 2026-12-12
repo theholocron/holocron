@@ -57,6 +57,11 @@ export default defineConfig({
 					"configs",
 					"themes",
 					"clients",
+					// The UI groups, in the direction their packages depend: `adapters` on the tokens in `themes`, `components` on
+					// `adapters` and `utils`; `icons` on nothing UI-related.
+					"adapters",
+					"icons",
+					"components",
 					{ name: "ci", "run-build": false, "tag-only": true },
 					{ name: "templates", "run-build": false, "tag-only": true },
 				],

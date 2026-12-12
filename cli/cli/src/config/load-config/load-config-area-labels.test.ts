@@ -14,18 +14,21 @@ const gitExec = async () => "https://github.com/theholocron/holocron.git";
 const MAY_BE_ABSENT = [".claude/skills"];
 
 describe("holocron's own area labels (#2430)", () => {
-	it("declares the spec's fifteen areas and the templates one (#2925), each scope naming one", async () => {
+	it("declares the spec's fifteen areas and the templates (#2925), adapters, icons and components (#3214) ones, each scope naming one", async () => {
 		const { resolved } = await loadConfig(REPO_ROOT, { gitExec });
 		const labels = resolved.repo?.labels;
 		expect(Object.keys(labels?.areas ?? {}).sort()).toEqual(
 			[
+				"adapters",
 				"ci",
 				"cli",
 				"clients",
+				"components",
 				"comlink",
 				"configs",
 				"council",
 				"docs",
+				"icons",
 				"observability",
 				"plugins",
 				"sentinel",

@@ -39,6 +39,9 @@ on: # yamllint disable-line rule:truthy
           - configs
           - themes
           - clients
+          - adapters
+          - icons
+          - components
           - ci
           - templates
       republish_tag:
@@ -75,7 +78,7 @@ jobs:
         env:
           GROUP: ${{ inputs.group }}
           REPUBLISH_TAG: ${{ inputs.republish_tag }}
-          ALL_GROUPS: '[{"group":"utils","run-build":true},{"group":"observability","run-build":true},{"group":"skills","run-build":true},{"group":"configs","run-build":true},{"group":"themes","run-build":true},{"group":"clients","run-build":true}]'
+          ALL_GROUPS: '[{"group":"utils","run-build":true},{"group":"observability","run-build":true},{"group":"skills","run-build":true},{"group":"configs","run-build":true},{"group":"themes","run-build":true},{"group":"clients","run-build":true},{"group":"adapters","run-build":true},{"group":"icons","run-build":true},{"group":"components","run-build":true}]'
           ALL_TAG_ONLY_GROUPS: '[{"group":"ci","run-build":false},{"group":"templates","run-build":false}]'
         run: |
           if [ -n "$REPUBLISH_TAG" ] && { [ -z "$GROUP" ] || [ "$GROUP" = "all" ]; }; then
@@ -121,7 +124,7 @@ jobs:
     with:
       dry-run: ${{ inputs.dry_run == true }}
       republish-tag: ${{ github.event_name == 'workflow_dispatch' && inputs.republish_tag || '' }}
-      exclude-groups: utils observability skills configs themes clients ci templates
+      exclude-groups: utils observability skills configs themes clients adapters icons components ci templates
       from-branch-tip: true
       sentry-project: holocron-cli
       sentry-sourcemaps: cli/cli/dist
