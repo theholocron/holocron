@@ -58,6 +58,9 @@
           "configs",
           "themes",
           "clients",
+          "adapters",
+          "icons",
+          "components",
           {
             "name": "ci",
             "run-build": false,
