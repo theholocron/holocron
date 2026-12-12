@@ -128,7 +128,6 @@ export default defineConfig({
 		{ name: "scan:secrets", required: true },
 		{ name: "lint:commits", required: true, sentinel: true },
 		{ name: "test:unit", required: true, with: { affected: true, uploads: codecovUploads } },
-		// CodeQL skips the worker `msw init` writes into `components/bootstrap/public/`, which the repo never edits.
 		{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } },
 		"mark-stale",
 		"greet",

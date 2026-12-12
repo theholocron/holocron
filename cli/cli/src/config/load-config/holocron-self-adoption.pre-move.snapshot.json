@@ -115,7 +115,12 @@
         "uploads": "<workspace-derived: one codecov upload per package>"
       }
     },
-    "scan:code",
+    {
+      "name": "scan:code",
+      "with": {
+        "config-file": ".github/codeql/codeql-config.yml"
+      }
+    },
     "annotate",
     "mark-stale",
     "greet",
