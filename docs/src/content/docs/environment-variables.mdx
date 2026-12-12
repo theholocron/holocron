@@ -145,6 +145,15 @@ The other provider tokens (`DOPPLER_TOKEN`, `NETLIFY_AUTH_TOKEN`, …) are vendo
 
 `HOLOCRON_TURBO_TOKEN` is a Vercel token for the Holocron project's remote cache. Another organization sets up its own token and team; nothing in the workflows assumes this one. The team is the `HOLOCRON_TURBO_TEAM` variable, read as before.
 
+## Synced repository secrets of the UI folders
+
+The `ci` layer also writes six repository secrets for the browser checks of `components/`, `icons/` and `adapters/` (#3214). A key that is blank in the Environment is skipped, and each job copes without it.
+
+| Secret                                                                             | Used as                                                                | When it is missing                            |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- |
+| `CHROMATIC_PROJECT_TOKEN_BOOTSTRAP`, `_DISPLAY`, `_FORMS`, `_INTERACTION`, `_PAGE` | the project token of that package's Chromatic project in `test:visual` | the project is skipped with a notice          |
+| `CYPRESS_RECORD_KEY`                                                               | the Cypress Cloud key of the user-flow job in `test:unit`              | the specs run, unrecorded and not in parallel |
+
 ## Synced organization variables
 
 `repo.variables.sync` keeps these names in 1Password and GitHub. Workflows read `vars.HOLOCRON_<NAME> || vars.<NAME>` (the bare name is the fallback until the variable is renamed) and map the value onto the name a tool reads.

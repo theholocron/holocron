@@ -186,6 +186,19 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 				"HOLOCRON_HEARTBEAT_SYNC_SPECS",
 			],
 		});
+		// And (#3214): the UI folders' Chromatic project tokens and the Cypress Cloud key, repository secrets, before the last entry.
+		sync.splice(sync.length - 1, 0, {
+			environment: "theholocron/holocron - ci",
+			scope: "repo",
+			keys: [
+				"CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
+				"CHROMATIC_PROJECT_TOKEN_DISPLAY",
+				"CHROMATIC_PROJECT_TOKEN_FORMS",
+				"CHROMATIC_PROJECT_TOKEN_INTERACTION",
+				"CHROMATIC_PROJECT_TOKEN_PAGE",
+				"CYPRESS_RECORD_KEY",
+			],
+		});
 		// And (#2745): the two Sentinel Environments' Vercel tokens are synced from the `prod` and `preview` layers, last.
 		sync.push(
 			{
