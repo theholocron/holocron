@@ -110,6 +110,7 @@ coverage:
           - holocron-plugin-circleci
           - design-tokens
           - holocron-adapter-tamagui
+          - icon-component
         target: auto
         if_not_found: success
         threshold: 2%
@@ -217,6 +218,7 @@ coverage:
           - holocron-plugin-circleci
           - design-tokens
           - holocron-adapter-tamagui
+          - icon-component
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -330,6 +332,7 @@ flag_management:
     - name: holocron-plugin-circleci
     - name: design-tokens
     - name: holocron-adapter-tamagui
+    - name: icon-component
 
 component_management:
   default_rules:
@@ -610,6 +613,12 @@ component_management:
       name: "docs"
       paths:
         - docs/**
+
+    # icons
+    - component_id: icon-component
+      name: "icon-component"
+      paths:
+        - icons/icon-component/**
 
     # observability
     - component_id: observability
