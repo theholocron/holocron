@@ -277,7 +277,10 @@ export default defineConfig({
 			},
 			{
 				label: "Components",
-				items: [{ label: "Overview", slug: "components/overview" }],
+				items: [
+					{ label: "Overview", slug: "components/overview" },
+					{ label: "Migrating to 2.0", slug: "components/migrating-to-2" },
+				],
 			},
 			{
 				label: "Adapters",

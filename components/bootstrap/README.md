@@ -42,6 +42,10 @@ export function Root({ children }: { children: ReactNode }) {
 
 Each module is also a subpath import, for example `@theholocron/bootstrap-component/loading`.
 
+## Migrating to 2.0
+
+2.0.0 declares the move from Mantine to Tamagui (released across 1.3.0 to 1.7.0) a major. The published library never depended on a UI library, so its peers are unchanged; only the demo app (`app/`, `page/`) changed, and its login form now uses Tamagui's `Label` and `Input`, without Mantine's show or hide button on the password. From 1.7.0 there is nothing to change. The full guide is at <https://docs.theholocron.dev/holocron/components/migrating-to-2/>.
+
 ## Development
 
 Run these from the repository root, after `./.humans/setup.sh`.

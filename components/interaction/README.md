@@ -62,6 +62,10 @@ The props of each component are Tamagui's: `AddRow` and `AddButton` take a `Butt
 | `AddRow`        | A button that asks the parent to add a row                |
 | `DeleteRow`     | A row of content with a button that removes it            |
 
+## Migrating to 2.0
+
+2.0.0 declares the move from Mantine to Tamagui (released across 1.3.0 to 1.7.0) a major. From 1.2.x or earlier: `@mantine/core` and `@mantine/hooks` are no longer peers, `tamagui` `^3` and `@tabler/icons-react` `^3` are peers, and you provide a Tamagui configuration (see `@theholocron/holocron-adapter-tamagui`) in place of `MantineProvider`. `AddRow` and `AddButton` take Tamagui's `ButtonProps` (`variant` is `"outlined"` or `"quiet"`, `leftSection` is `icon`, `fullWidth` is `width="100%"`, `loading` is gone), and `DeleteRow` and `AddAdditional` take Tamagui's stack props. From 1.7.0 there is nothing to change. The full guide is at <https://docs.theholocron.dev/holocron/components/migrating-to-2/>.
+
 ## Development
 
 Run these from the repository root, after `./.humans/setup.sh`.

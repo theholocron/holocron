@@ -67,6 +67,10 @@ Any configuration the Holocron components run under needs:
   ones are the colour as text on the page background, and `brand` is what Tamagui's checked checkbox switches to);
 - the space tokens `sm`, `md` and `xl` and the radius tokens `sm` and `md`.
 
+## Version 2.0
+
+2.0.0 changes nothing in this package: it publishes the same export layout as 1.7.0 (`.` and `./vite`, built to `dist/`). The major aligns the version line of the adapters with the components, which declare the move from Mantine to Tamagui a major. See <https://docs.theholocron.dev/holocron/components/migrating-to-2/>.
+
 ## Development
 
 Run these from the repository root, after `./.humans/setup.sh`.
