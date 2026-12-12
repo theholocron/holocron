@@ -188,6 +188,10 @@ that set, unchanged). That licence, not this summary, is what applies. The maint
 "may not redistribute or transfer the Product" clause, and decided to publish the generated icons in this package. Anyone who
 uses them is bound by the Symbolset licence for the set they use.
 
+## Version 2.0
+
+2.0.0 changes nothing in this package: it publishes the same entries as 1.8.0 (one per icon set, and the sprites), each set with its licence in `LICENSES/`. The major aligns the version line of the icons with the components and the adapters. See <https://docs.theholocron.dev/holocron/components/migrating-to-2/>.
+
 ## Development
 
 Run these from the repository root, after `./.humans/setup.sh`.
