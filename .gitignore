@@ -152,3 +152,6 @@ lcov.info
 .holocron/.private/*
 !.holocron/.private/.gitkeep
 # end managed by holocron setup — private directory
+
+# Next.js build output (any package)
+.next
