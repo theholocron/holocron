@@ -1,0 +1,61 @@
+{
+  "name": "@theholocron/design-tokens",
+  "version": "1.9.0",
+  "description": "The colour schemes and the spacing, radius and type scales of the components, as plain data with no UI library.",
+  "keywords": [
+    "design-tokens",
+    "themes",
+    "colors",
+    "tokens",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/themes/design-tokens/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "themes/design-tokens"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "lint:code": "eslint .",
+    "test:unit": "vitest run --coverage",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/design-tokens.es.js",
+        "require": "./dist/design-tokens.cjs",
+        "default": "./dist/design-tokens.es.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

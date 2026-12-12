@@ -424,7 +424,7 @@ templates/                        — @theholocron/templates                 (th
 adapters/                         — @theholocron/holocron-adapter-*         (adapters from the design tokens to one UI library each; Tamagui first; releases on its own version line, tags `adapters-v*`)
 icons/                            — @theholocron/icon-component             (the licensed Symbolset icon sets as SVG sprites and React components, no UI library; own version line, tags `icons-v*`)
 components/                       — @theholocron/*-component                (the React component packages, each with its own Storybook; own version line, tags `components-v*`)
-themes/                           — @theholocron/docs-theme                (the Starlight docs theme the templates and `astro-config` use; releases on its own version line, tags `themes-v*`)
+themes/                           — @theholocron/docs-theme, @theholocron/design-tokens (the Starlight docs theme the templates and `astro-config` use, and the design tokens, plain data with no UI library; releases on its own version line, tags `themes-v*`)
 plugins/                          — vendor capability providers, one package per provider (split from cli/ as the count grew)
   holocron-plugin-github/         — source / ci / secrets / environments / issues
   holocron-plugin-linear/         — issues / projects (+ export and import for `holocron migrate`)

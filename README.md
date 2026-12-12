@@ -181,7 +181,7 @@ adapters/                             — @theholocron/holocron-adapter-*       
 icons/                                — @theholocron/icon-component             (the licensed Symbolset icon sets, no UI library)
 components/                           — @theholocron/*-component                (the React component packages)
 templates/                            — @theholocron/templates                  (the repository templates; a tag-only release group)
-themes/                               — @theholocron/docs-theme                 (the Starlight docs theme)
+themes/                               — @theholocron/docs-theme                 (the Starlight docs theme and the design tokens)
 plugins/                             — vendor capability providers                    (one package per provider)
   holocron-plugin-github/            — @theholocron/holocron-plugin-github            (source, ci, secrets, environments, issues)
   holocron-plugin-turbo/             — @theholocron/holocron-plugin-turbo             (cache)

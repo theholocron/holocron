@@ -268,6 +268,7 @@ export default defineConfig({
 			{
 				label: "Themes",
 				items: [
+					{ label: "design-tokens", slug: "themes/design-tokens" },
 					{
 						label: "docs-theme",
 						items: [{ label: "Overview", slug: "themes/docs-theme" }, docsThemeApi.group],

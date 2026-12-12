@@ -108,6 +108,7 @@ coverage:
           - templates
           - circleci-client
           - holocron-plugin-circleci
+          - design-tokens
         target: auto
         if_not_found: success
         threshold: 2%
@@ -213,6 +214,7 @@ coverage:
           - templates
           - circleci-client
           - holocron-plugin-circleci
+          - design-tokens
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -324,6 +326,7 @@ flag_management:
     - name: templates
     - name: circleci-client
     - name: holocron-plugin-circleci
+    - name: design-tokens
 
 component_management:
   default_rules:
@@ -739,6 +742,11 @@ component_management:
         - templates/**
 
     # themes
+    - component_id: design-tokens
+      name: "design-tokens"
+      paths:
+        - themes/design-tokens/**
+
     - component_id: docs-theme
       name: "docs-theme"
       paths:
