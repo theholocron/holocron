@@ -22,7 +22,7 @@ packages/
 - **Storybook** in `packages/package-b`, built to `_site/sandbox/package-b/` on deploy for live component previews
 - **Vitest** with browser mode (Playwright + Chromium) for Storybook interaction tests and component unit tests
 - **Cypress** for end-to-end user-flow tests
-- **Chromatic** for visual regression testing (`CHROMATIC_PROJECT_TOKEN` secret)
+- **Chromatic** for visual regression testing (`CHROMATIC_PROJECT_TOKEN` secret). Chromatic and Cypress Cloud are configured but publish and record nothing from a template repository or for a draft pull request (a repository made from the template is not marked as one, so it does both once it has the secrets): add the Chromatic project token (`CHROMATIC_PROJECT_TOKEN`, or `CHROMATIC_PROJECT_TOKEN_<NAME>` per project, as the config names it) and `HOLOCRON_CYPRESS_RECORD_KEY` to turn them on.
 - **ESLint + Prettier** via shared `@theholocron/eslint-config` and `@theholocron/prettier-config`
 - **Turborepo** for task orchestration across packages (`turbo.json` is written by `holocron sync`)
 - **pnpm workspaces** with catalog pinning for consistent dependency versions

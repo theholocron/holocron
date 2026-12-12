@@ -1,3 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { WORKFLOWS } from "./index.js";
@@ -39,21 +44,70 @@ describe("test:unit's path-filtered browser jobs (#3214)", () => {
 		expect(text).toContain("git diff --name-only --no-renames");
 	});
 
-	it("starts the apps with the command the caller names, and records to Cypress Cloud only with its key", () => {
+	it("starts the apps with the command the caller names, and maps the Holocron key onto Cypress's own name", () => {
 		const text = job(source, "user-flow");
 		expect(text).toContain("start: ${{ inputs.user-flow-start }}");
 		expect(text).toContain("project: ${{ inputs.cypress-project }}");
+		expect(text).toContain("record: ${{ steps.record.outputs.record }}");
+		expect(text).toContain("parallel: ${{ steps.record.outputs.record }}");
+		// Cypress reads its own name: the Holocron secret is mapped onto it in this step's env only, and only when recording.
 		expect(text).toContain(
-			"record: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}"
-		);
-		expect(text).toContain(
-			"parallel: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}"
-		);
-		// Cypress reads its own name: the Holocron secret is mapped onto it in this step's env only.
-		expect(text).toContain(
-			"CYPRESS_RECORD_KEY: ${{ secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY }}"
+			"CYPRESS_RECORD_KEY: ${{ steps.record.outputs.record == 'true' && (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) || '' }}"
 		);
 		expect(source).toMatch(/user-flow-start:[\s\S]*?default: "pnpm dev"/);
+		// The second container has nothing to split when the run is not recorded, so it skips the specs.
+		expect(text).toContain("if: ${{ matrix.containers == 1 || steps.record.outputs.record == 'true' }}");
+	});
+
+	describe("the decision to record to Cypress Cloud (#3214)", () => {
+		const script = /id: record\n[\s\S]*?run: \|\n([\s\S]*?)\n\n/
+			.exec(job(source, "user-flow"))![1]!
+			.split("\n")
+			.map((line) => line.replace(/^ {10}/, ""))
+			.join("\n");
+
+		/** Runs the step's script with the workflow's context as variables and returns what it wrote as `record`. */
+		function decide(env: Record<string, string>): string {
+			const dir = mkdtempSync(join(tmpdir(), "record-"));
+			const output = join(dir, "out");
+			writeFileSync(output, "");
+			const result = spawnSync("bash", ["-e", "-c", script], {
+				env: {
+					PATH: process.env["PATH"] ?? "",
+					HAS_KEY: "true",
+					IS_TEMPLATE: "false",
+					DRAFT: "",
+					EVENT: "pull_request",
+					REF_NAME: "123/merge",
+					DEFAULT_BRANCH: "main",
+					...env,
+					GITHUB_OUTPUT: output,
+				},
+				encoding: "utf8",
+			});
+			expect(result.status).toBe(0);
+			return /record=(\w+)/.exec(readFileSync(output, "utf8"))![1]!;
+		}
+
+		it("records a ready pull request, a merge group and a push to the default branch, when the key exists", () => {
+			expect(decide({})).toBe("true");
+			expect(decide({ DRAFT: "false" })).toBe("true");
+			expect(decide({ EVENT: "merge_group" })).toBe("true");
+			expect(decide({ EVENT: "push", REF_NAME: "main" })).toBe("true");
+		});
+
+		it("does not record without the key, in a template repository, for a draft, or for another push", () => {
+			expect(decide({ HAS_KEY: "false" })).toBe("false");
+			expect(decide({ IS_TEMPLATE: "true" })).toBe("false");
+			expect(decide({ DRAFT: "true" })).toBe("false");
+			expect(decide({ EVENT: "push", REF_NAME: "feature" })).toBe("false");
+			expect(decide({ EVENT: "workflow_dispatch" })).toBe("false");
+		});
+
+		it("never compares the repository name, which `new repo` rewrites in a template", () => {
+			expect(script).not.toContain("GITHUB_REPOSITORY");
+			expect(job(source, "user-flow")).not.toContain("github.repository ");
+		});
 	});
 });
 
@@ -77,5 +131,12 @@ describe("test:visual's path filter and missing tokens (#3214)", () => {
 		expect(text).toContain("secrets[matrix.project.secret]");
 		expect(text).not.toMatch(/echo .*TOKEN"? >> "\$GITHUB_OUTPUT"/);
 		expect(text.match(/if: \$\{\{ steps\.token\.outputs\.run == 'true' \}\}/g)).toHaveLength(3);
+	});
+
+	it("publishes nothing from a template repository or for a draft pull request, and names neither by repository", () => {
+		const text = job(source, "visual-and-composition");
+		expect(text).toContain("github.event.repository.is_template != true");
+		expect(text).toContain("github.event.pull_request.draft != true");
+		expect(text).not.toContain("github.repository ");
 	});
 });

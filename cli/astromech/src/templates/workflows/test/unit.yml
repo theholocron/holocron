@@ -4,6 +4,7 @@ on: # yamllint disable-line rule:truthy
   push:
     branches: [main, alpha]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 concurrency:
   group: test-${{ github.ref }}

@@ -52,3 +52,7 @@ Every template's README opens (right after the description) with a `Use this tem
 used GitHub's "Use this template" button, which copies the files and runs nothing. `new repo` strips the section from the
 repository it creates; the by-hand steps end with deleting it. A unit test over `templates/*/README.md`
 (`cli/cli/src/commands/templates/template-readme/`) checks every type, so a new template needs the same section.
+
+## Chromatic and Cypress Cloud
+
+Chromatic and Cypress Cloud are configured but publish and record nothing from a template repository or for a draft pull request (a repository made from the template is not marked as one, so it does both once it has the secrets): add the Chromatic project token (`CHROMATIC_PROJECT_TOKEN`, or `CHROMATIC_PROJECT_TOKEN_<NAME>` per project, as the config names it) and `HOLOCRON_CYPRESS_RECORD_KEY` to turn them on. Each template's `chromatic.config.json` keeps `onlyChanged: true`.

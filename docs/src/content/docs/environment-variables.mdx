@@ -147,7 +147,7 @@ The other provider tokens (`DOPPLER_TOKEN`, `NETLIFY_AUTH_TOKEN`, …) are vendo
 
 ## Synced repository secrets of the UI folders
 
-The `ci` layer also writes six repository secrets for the browser checks of `components/`, `icons/` and `adapters/` (#3214). A key that is blank in the Environment is skipped, and each job copes without it.
+The `ci` layer also writes six repository secrets for the browser checks of `components/`, `icons/` and `adapters/` (#3214). A key that is blank in the Environment is skipped, and each job copes without it. Neither tool is billed for a template repository or a draft pull request: `test:visual` publishes nothing there, and the Cypress job still runs the specs but records to Cypress Cloud only for a ready pull request, a merge group or a push to the default branch.
 
 | Secret                                                                                      | Used as                                                                                                                     | When it is missing                            |
 | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |

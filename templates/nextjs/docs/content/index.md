@@ -40,3 +40,5 @@ See [Getting Started](./getting-started) for the full walkthrough including manu
 ## Quick links
 
 - [Getting started](./getting-started) — scaffold a new project with the Holocron CLI
+
+Chromatic and Cypress Cloud are configured but publish and record nothing from a template repository or for a draft pull request (a repository made from the template is not marked as one, so it does both once it has the secrets): add the Chromatic project token (`CHROMATIC_PROJECT_TOKEN`, or `CHROMATIC_PROJECT_TOKEN_<NAME>` per project, as the config names it) and `HOLOCRON_CYPRESS_RECORD_KEY` to turn them on.

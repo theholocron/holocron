@@ -69,8 +69,7 @@ on: # yamllint disable-line rule:truthy
         required: false
 
 jobs:
-  # Decides whether the pull request reaches the folders `paths` names, so a repository that holds a UI library next to
-  # other code runs the browser jobs below only for a change to it. A push, an empty `paths` and anything unclear count as
+  # Whether the pull request reaches the folders `paths` names. A push, an empty `paths` and anything unclear count as
   # relevant. It reads the diff from a checkout, so the caller grants nothing beyond `contents: read`.
   relevance:
     name: Check whether the change reaches the watched folders
@@ -320,18 +319,44 @@ jobs:
       - run: pnpm exec cypress install
         name: Install Cypress binary
 
+      # Cloud bills each recorded result, so the specs always run and are recorded only with a key, outside a template
+      # repository (never by name: `new repo` rewrites it), and for a ready pull request, a merge group or a default-branch push.
+      - id: record
+        name: Decide whether to record to Cypress Cloud
+        env:
+          HAS_KEY: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}
+          IS_TEMPLATE: ${{ github.event.repository.is_template }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          record=false
+          if [ "$HAS_KEY" = "true" ] && [ "$IS_TEMPLATE" != "true" ] && [ "$DRAFT" != "true" ]; then
+            case "$EVENT" in
+              pull_request | merge_group) record=true ;;
+              push) if [ "$REF_NAME" = "$DEFAULT_BRANCH" ]; then record=true; fi ;;
+            esac
+          fi
+          if [ "$record" = "false" ]; then
+            echo "::notice::Cypress runs unrecorded here (no key, a template repository, a draft, or not worth a Cloud result)."
+          fi
+          echo "record=$record" >> "$GITHUB_OUTPUT"
+
       - uses: cypress-io/github-action@0ed14f5d30c4ad6e5e8ffb6f57dbb69150137a3f # v7.4.10
         name: Cypress run
+        # Unrecorded runs are not split, so the second container has no work.
+        if: ${{ matrix.containers == 1 || steps.record.outputs.record == 'true' }}
         with:
           start: ${{ inputs.user-flow-start }}
           wait-on: ${{ inputs.wait-on-url }}
           project: ${{ inputs.cypress-project }}
-          # Recording and parallel runs need the Cypress Cloud key; without it the specs still run, unrecorded.
-          record: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}
-          parallel: ${{ (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) != '' }}
+          # Recording and parallel runs need the Cypress Cloud key; see the step above for when they happen.
+          record: ${{ steps.record.outputs.record }}
+          parallel: ${{ steps.record.outputs.record }}
         env:
           # The name Cypress reads, mapped from the Holocron secret here and nowhere else.
-          CYPRESS_RECORD_KEY: ${{ secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY }}
+          CYPRESS_RECORD_KEY: ${{ steps.record.outputs.record == 'true' && (secrets.HOLOCRON_CYPRESS_RECORD_KEY || secrets.CYPRESS_RECORD_KEY) || '' }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   conclusion:

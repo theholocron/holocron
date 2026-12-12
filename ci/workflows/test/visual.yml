@@ -40,8 +40,7 @@ on: # yamllint disable-line rule:truthy
         required: false
 
 jobs:
-  # Decides whether the pull request reaches the folders `paths` names, so a repository that holds a UI library next to
-  # other code runs the browser jobs below only for a change to it. A push, an empty `paths` and anything unclear count as
+  # Whether the pull request reaches the folders `paths` names. A push, an empty `paths` and anything unclear count as
   # relevant. It reads the diff from a checkout, so the caller grants nothing beyond `contents: read`.
   relevance:
     name: Check whether the change reaches the watched folders
@@ -94,7 +93,9 @@ jobs:
   visual-and-composition:
     name: Run visual and composition tests
     needs: relevance
-    if: ${{ needs.relevance.outputs.relevant == 'true' }}
+    # Chromatic bills each snapshot: none from a template repository (one made from it is not marked, so it publishes)
+    # and none for a draft pull request (marking it ready runs the caller again).
+    if: ${{ needs.relevance.outputs.relevant == 'true' && github.event.repository.is_template != true && github.event.pull_request.draft != true }}
     strategy:
       fail-fast: false
       matrix:
