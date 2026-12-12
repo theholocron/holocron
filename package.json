@@ -21,6 +21,7 @@
     "build": "turbo run build",
     "deps": "node cli/cli/dist/cli.mjs probe deps report",
     "deps:check": "node cli/cli/dist/cli.mjs probe deps check",
+    "dev:components": "pnpm --filter \"./components/*\" --parallel --if-present run dev",
     "format": "prettier --write .",
     "holocron": "node cli/cli/dist/cli.mjs",
     "lint": "turbo run lint",

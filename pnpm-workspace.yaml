@@ -238,6 +238,12 @@ catalogs:
 # including the single-instance pins above, was silently never
 # applied (holocron#908).
 overrides:
+  # One Playwright for every package, so the browsers `playwright install` fetches are the ones every Vitest browser run
+  # looks for. @theholocron/vitest-config peers on all three and imports them from its own folder; left alone, pnpm kept
+  # an older copy for it (Chromium 1248 against the 1259 or later the root installs) and its Storybook runs failed.
+  "@vitest/browser": ^5.1.2
+  "@vitest/browser-playwright": ^5.1.2
+  playwright: ^1.65.2
   "@astrojs/starlight>@astrojs/markdown-satteri": 0.4.5
   "@astrojs/starlight>satteri": 0.10.5
   "@sentry/node": 10.75.2

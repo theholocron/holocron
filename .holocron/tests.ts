@@ -36,7 +36,7 @@ export default function testTasks(uploads: unknown) {
 				// Cypress specs run against the dev apps they start (`components/cypress.config.ts`). Both are path-filtered.
 				"run-storybook": true,
 				"run-user-flow": true,
-				"user-flow-start": 'pnpm --filter "./components/*" --parallel --if-present run dev',
+				"user-flow-start": "pnpm dev:components",
 				"wait-on-url":
 					"http://localhost:3000,http://localhost:5174,http://localhost:5175,http://localhost:5176",
 				"cypress-project": "components",
