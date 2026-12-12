@@ -63,7 +63,7 @@ const play = useSound("ps5-snappy");
 
 - No `SoundProvider` above the component, or `enabled={false}`.
 - The system asks for reduced motion (`prefers-reduced-motion: reduce`).
-- The button is disabled: a disabled button gets no click.
+- The button has its `disabled` prop set, so it gets no click.
 - `button-sounds` is not installed, or the browser blocks audio before a user gesture. Either is a quiet no-op, never an error.
 
 ## Accessibility
