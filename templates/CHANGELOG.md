@@ -1,3 +1,13 @@
+## [1.3.13](https://github.com/theholocron/holocron/compare/templates-v1.3.12...templates-v1.3.13) (2026-12-12)
+
+### Bug Fixes
+
+* **templates:** drop the Chromatic projectId and release 1.3.13 ([#3259](https://github.com/theholocron/holocron/issues/3259)) ([b39a065](https://github.com/theholocron/holocron/commit/b39a065083217537225b7ed1335f2a28025e3b27)), closes [#3220](https://github.com/theholocron/holocron/issues/3220) [#3254](https://github.com/theholocron/holocron/issues/3254) [#3256](https://github.com/theholocron/holocron/issues/3256), references [#3255](https://github.com/theholocron/holocron/issues/3255)
+
+### CI
+
+* **tooling:** run the UI folders' browser checks only when they change ([#3220](https://github.com/theholocron/holocron/issues/3220)) ([d4db977](https://github.com/theholocron/holocron/commit/d4db977643fbdca7f3a5513eb6c9fa7ebc5c618f)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [1.3.12](https://github.com/theholocron/holocron/compare/templates-v1.3.11...templates-v1.3.12) (2026-12-08)
 
 ### Bug Fixes
