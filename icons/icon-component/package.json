@@ -1,0 +1,185 @@
+{
+  "name": "@theholocron/icon-component",
+  "version": "1.9.0",
+  "description": "Icon sets as SVG sprites and React components, built from the Symbolset fonts.",
+  "keywords": [
+    "react",
+    "icons",
+    "svg",
+    "sprite",
+    "symbolset",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/icons/icon-component/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "icons/icon-component"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.es.js"
+    },
+    "./social-regular": {
+      "types": "./dist/generated/social-regular/index.d.ts",
+      "import": "./dist/social-regular.es.js",
+      "require": "./dist/social-regular.cjs",
+      "default": "./dist/social-regular.es.js"
+    },
+    "./social-circle": {
+      "types": "./dist/generated/social-circle/index.d.ts",
+      "import": "./dist/social-circle.es.js",
+      "require": "./dist/social-circle.cjs",
+      "default": "./dist/social-circle.es.js"
+    },
+    "./standard": {
+      "types": "./dist/generated/standard/index.d.ts",
+      "import": "./dist/standard.es.js",
+      "require": "./dist/standard.cjs",
+      "default": "./dist/standard.es.js"
+    },
+    "./forecast": {
+      "types": "./dist/generated/forecast/index.d.ts",
+      "import": "./dist/forecast.es.js",
+      "require": "./dist/forecast.cjs",
+      "default": "./dist/forecast.es.js"
+    },
+    "./geomicons-squared": {
+      "types": "./dist/generated/geomicons-squared/index.d.ts",
+      "import": "./dist/geomicons-squared.es.js",
+      "require": "./dist/geomicons-squared.cjs",
+      "default": "./dist/geomicons-squared.es.js"
+    },
+    "./elements": {
+      "types": "./dist/generated/elements/index.d.ts",
+      "import": "./dist/elements.es.js",
+      "require": "./dist/elements.cjs",
+      "default": "./dist/elements.es.js"
+    },
+    "./junior": {
+      "types": "./dist/generated/junior/index.d.ts",
+      "import": "./dist/junior.es.js",
+      "require": "./dist/junior.cjs",
+      "default": "./dist/junior.es.js"
+    },
+    "./community": {
+      "types": "./dist/generated/community/index.d.ts",
+      "import": "./dist/community.es.js",
+      "require": "./dist/community.cjs",
+      "default": "./dist/community.es.js"
+    },
+    "./air": {
+      "types": "./dist/generated/air/index.d.ts",
+      "import": "./dist/air.es.js",
+      "require": "./dist/air.cjs",
+      "default": "./dist/air.es.js"
+    },
+    "./glyphish-filled": {
+      "types": "./dist/generated/glyphish-filled/index.d.ts",
+      "import": "./dist/glyphish-filled.es.js",
+      "require": "./dist/glyphish-filled.cjs",
+      "default": "./dist/glyphish-filled.es.js"
+    },
+    "./steedicons": {
+      "types": "./dist/generated/steedicons/index.d.ts",
+      "import": "./dist/steedicons.es.js",
+      "require": "./dist/steedicons.cjs",
+      "default": "./dist/steedicons.es.js"
+    },
+    "./glyphish-outlined": {
+      "types": "./dist/generated/glyphish-outlined/index.d.ts",
+      "import": "./dist/glyphish-outlined.es.js",
+      "require": "./dist/glyphish-outlined.cjs",
+      "default": "./dist/glyphish-outlined.es.js"
+    },
+    "./symbolicons-block": {
+      "types": "./dist/generated/symbolicons-block/index.d.ts",
+      "import": "./dist/symbolicons-block.es.js",
+      "require": "./dist/symbolicons-block.cjs",
+      "default": "./dist/symbolicons-block.es.js"
+    },
+    "./pika": {
+      "types": "./dist/generated/pika/index.d.ts",
+      "import": "./dist/pika.es.js",
+      "require": "./dist/pika.cjs",
+      "default": "./dist/pika.es.js"
+    },
+    "./symbolicons-line": {
+      "types": "./dist/generated/symbolicons-line/index.d.ts",
+      "import": "./dist/symbolicons-line.es.js",
+      "require": "./dist/symbolicons-line.cjs",
+      "default": "./dist/symbolicons-line.es.js"
+    },
+    "./sprites/*.svg": "./dist/sprites/*.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/*",
+    "LICENSES"
+  ],
+  "scripts": {
+    "bench": "node scripts/bench/run.ts",
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "build:storybook": "storybook build",
+    "generate": "node scripts/cli.ts",
+    "generate:fixture": "node scripts/cli.ts --fixture --out src/fixtures",
+    "lint:code": "eslint .",
+    "start:storybook": "storybook dev",
+    "test:storybook": "vitest run --coverage",
+    "test:unit": "vitest run --project unit --project generator",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:icons",
+    "@storybook/addon-a11y": "catalog:icons",
+    "@storybook/addon-coverage": "catalog:icons",
+    "@storybook/addon-designs": "catalog:icons",
+    "@storybook/addon-docs": "catalog:icons",
+    "@storybook/addon-links": "catalog:icons",
+    "@storybook/addon-themes": "catalog:icons",
+    "@storybook/addon-vitest": "catalog:icons",
+    "@storybook/react-vite": "catalog:icons",
+    "@testing-library/jest-dom": "catalog:icons",
+    "@testing-library/react": "catalog:icons",
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@theholocron/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:icons",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:icons",
+    "@vitest/browser-playwright": "catalog:icons",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:icons",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-storybook": "catalog:icons",
+    "playwright": "catalog:icons",
+    "prettier": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:icons",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

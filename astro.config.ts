@@ -280,6 +280,10 @@ export default defineConfig({
 				items: [{ label: "holocron-adapter-tamagui", slug: "adapters/holocron-adapter-tamagui" }],
 			},
 			{
+				label: "Icons",
+				items: [{ label: "icon-component", slug: "icons/icon-component" }],
+			},
+			{
 				label: "Legal",
 				items: [
 					{ label: "Terms of Service", slug: "legal/terms" },

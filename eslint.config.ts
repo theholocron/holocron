@@ -127,6 +127,12 @@ export default [
 			"themes/*/coverage/**",
 			"adapters/*/dist/**",
 			"adapters/*/coverage/**",
+			"icons/*/dist/**",
+			"icons/*/coverage/**",
+			"icons/*/storybook-static/**",
+			// The committed icon sets are written by the generator and are not edited by hand.
+			"icons/*/src/generated/**",
+			"icons/*/src/fixtures/**",
 			// A template is copied into a new repo, which lints it with its own config and installed dependencies; here
 			// its files have no tsconfig the type-aware rules can use and no dependencies to resolve.
 			"templates/*/**",
