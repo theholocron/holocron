@@ -1,0 +1,35 @@
+---
+title: design-tokens
+description: The colour schemes and the spacing, radius and font-size scales of the Holocron components, as plain data with no UI library.
+---
+
+export const pkg = "@theholocron/design-tokens";
+
+`{pkg}` holds the colour schemes and the spacing, radius and font-size scales of the Holocron components as plain TypeScript data. It imports no UI library (a test checks both `package.json` and the source), so changing the library means rewriting one adapter, not the palettes.
+
+It sits at the bottom of a one-way chain: the components depend on an adapter (`@theholocron/holocron-adapter-tamagui` is the first), and an adapter depends on these tokens.
+
+## Install
+
+```bash
+pnpm add @theholocron/design-tokens
+```
+
+## Usage
+
+```ts
+import { DEFAULT_THEME, getThemePack, RADIUS, SPACE, THEME_PACKS } from "@theholocron/design-tokens";
+
+DEFAULT_THEME.light.primary; // "#228be6"
+getThemePack("default")?.dark.background; // "#242424"
+SPACE.md; // 16
+```
+
+| Export                         | What it is                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| `ThemePack`, `ThemePalette`    | A named colour scheme: a `light` and a `dark` palette with the same ten colours each |
+| `DEFAULT_THEME`, `THEME_PACKS` | The default scheme, and the list of every scheme (add one as `<name>.theme.ts`)      |
+| `getThemePack(id, packs?)`     | Finds a scheme by its identifier                                                     |
+| `SPACE`, `RADIUS`, `FONT_SIZE` | The `xs` to `xl` steps of the spacing, corner radius and font size scales, in pixels |
+
+A palette has `background`, `foreground`, `primary`, `secondary`, `accent`, `muted`, `border`, `contrast`, `success` and `danger`, as CSS hex colours.

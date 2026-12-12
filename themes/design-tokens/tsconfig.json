@@ -1,0 +1,10 @@
+{
+  "display": "Design Tokens",
+  "extends": "@theholocron/tsconfig/react",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "*.ts"],
+  "exclude": ["node_modules"]
+}
