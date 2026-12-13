@@ -8,7 +8,9 @@ let loading: Promise<SoundEngine | undefined> | undefined;
  * optional peer dependency and ships its samples, so nothing of it is fetched until a sound is asked for. It resolves
  * to `undefined` when the library is not installed, and the sound is skipped.
  */
-export function loadEngine(): Promise<SoundEngine | undefined> {
-	loading ??= import("button-sounds").catch(() => undefined);
+export const loadEngine = (): Promise<SoundEngine | undefined> => {
+	if (loading === undefined) {
+		loading = import("button-sounds").catch(() => undefined);
+	}
 	return loading;
-}
+};

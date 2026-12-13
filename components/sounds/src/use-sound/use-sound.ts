@@ -7,13 +7,7 @@ import { SoundContext } from "../sound-provider";
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /** Whether the user's system asks for reduced motion, read when a sound is about to play. */
-function prefersReducedMotion(): boolean {
-	return (
-		typeof window !== "undefined" &&
-		typeof window.matchMedia === "function" &&
-		window.matchMedia(REDUCED_MOTION).matches
-	);
-}
+const prefersReducedMotion = (): boolean => window.matchMedia?.(REDUCED_MOTION).matches === true;
 
 /**
  * Returns a function that plays one sound, for a component to call from an event handler. The function does nothing
