@@ -437,6 +437,7 @@ plugins/                          — vendor capability providers, one package p
   holocron-plugin-codecov/        — coverage (REST)
   holocron-plugin-1password/      — vault (CLI shell-out — only non-REST plugin)
   holocron-plugin-doppler/        — vault (REST)
+  holocron-plugin-fullstory/      — analytics (REST)
   holocron-plugin-infisical/      — vault (REST)
   holocron-plugin-discord/        — notifications
   holocron-plugin-slack/          — notifications

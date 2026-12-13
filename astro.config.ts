@@ -78,6 +78,7 @@ const PLUGINS = [
 	["cloudflare", "Cloudflare"],
 	["discord", "Discord"],
 	["doppler", "Doppler"],
+	["fullstory", "FullStory"],
 	["github", "GitHub"],
 	["infisical", "Infisical"],
 	["linear", "Linear"],
