@@ -107,19 +107,24 @@ A plain `pnpm build` leaves the mocks off, so set `NEXT_PUBLIC_API_MOCKING=enabl
 
 ## What's Included
 
-| Tool                                                    | Purpose                                       |
-| ------------------------------------------------------- | --------------------------------------------- |
-| [Next.js 16](https://nextjs.org)                        | React framework with App Router               |
-| [React 19](https://react.dev)                           | UI framework                                  |
-| [TypeScript](https://www.typescriptlang.org)            | Type safety                                   |
-| [Storybook](https://storybook.js.org)                   | Component development and interaction testing |
-| [Vitest](https://vitest.dev)                            | Test runner with browser mode                 |
-| [Playwright](https://playwright.dev)                    | Browser automation for play tests             |
-| [MSW](https://mswjs.io)                                 | API mocking                                   |
-| [ESLint](https://eslint.org)                            | Linting                                       |
-| [Stylelint](https://stylelint.io)                       | CSS linting                                   |
-| [Prettier](https://prettier.io)                         | Formatting                                    |
-| [semantic-release](https://semantic-release.gitbook.io) | Automated releases                            |
+| Tool                                                                  | Purpose                                       |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| [Next.js 16](https://nextjs.org)                                      | React framework with App Router               |
+| [React 19](https://react.dev)                                         | UI framework                                  |
+| [TypeScript](https://www.typescriptlang.org)                          | Type safety                                   |
+| [Storybook](https://storybook.js.org)                                 | Component development and interaction testing |
+| [Vitest](https://vitest.dev)                                          | Test runner with browser mode                 |
+| [Playwright](https://playwright.dev)                                  | Browser automation for play tests             |
+| [MSW](https://mswjs.io)                                               | API mocking                                   |
+| [FullStory](https://developer.fullstory.com/browser/getting-started/) | Session recording, off until consent          |
+| [ESLint](https://eslint.org)                                          | Linting                                       |
+| [Stylelint](https://stylelint.io)                                     | CSS linting                                   |
+| [Prettier](https://prettier.io)                                       | Formatting                                    |
+| [semantic-release](https://semantic-release.gitbook.io)               | Automated releases                            |
+
+## FullStory
+
+`src/fullstory/` records sessions with FullStory and is off by default. Recording starts only when `NEXT_PUBLIC_FULLSTORY_ORG_ID` is set (see `.env.example`) and the person has agreed. Your own consent banner or settings page makes that call: `setConsent(true)` starts recording, `setConsent(false)` stops it. The SDK, `@fullstory/browser`, is loaded only after consent, and outside `production` (`NEXT_PUBLIC_ENVIRONMENT`) it runs in FullStory's `devMode`, which does not record. The component sends no user identity; to identify a signed-in user, send the opaque id only, and never secrets or health or financial data. The org id is public. The API key never belongs in this app. A region is part of the org id (`o-ABC123-eu1`); `NEXT_PUBLIC_FULLSTORY_HOST` is for a proxy of your own.
 
 ## Wiki
 

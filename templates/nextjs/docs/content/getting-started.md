@@ -33,6 +33,10 @@ pnpm install
 pnpm exec playwright install chromium  # the browser the Storybook tests run in
 ```
 
+## FullStory
+
+Session recording is off until `NEXT_PUBLIC_FULLSTORY_ORG_ID` is set (see `.env.example`) and the person agrees. Call `setConsent(true)` from `src/fullstory` in your consent banner to start recording and `setConsent(false)` to stop it. The SDK loads only after consent, runs in FullStory's `devMode` (no recording) outside `production`, and sends no user identity. The org id is public; the API key never belongs in the app.
+
 ## Development
 
 ```bash

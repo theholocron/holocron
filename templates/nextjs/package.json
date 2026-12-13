@@ -35,6 +35,7 @@
   },
   "prettier": "@theholocron/prettier-config",
   "dependencies": {
+    "@fullstory/browser": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

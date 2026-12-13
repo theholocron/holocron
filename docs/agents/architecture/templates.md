@@ -28,6 +28,10 @@ The live proof of `new repo` found these, and they are fixed at their root:
 - **`lint:unused`** (knip): each template's `knip.config.ts` lists the system-path tools `holocron run` calls (`ignoreBinaries`) and no ignore that knip reports as no longer needed; `lint-staged` is in each template's `ignoreDependencies` (#3103): only the pre-commit hook `sync` generates runs it and the template keeps no `.husky/`, so knip saw no use and failed the first pull request; `describeTemplate()` fails a template that declares it without the ignore. It does not run knip itself (that needs the dependencies installed, so the network), so re-check with `pnpm exec knip` in a copy after `holocron sync` when a template's dependencies change.
 - Not a template issue: GitHub code scanning's "Advanced Security must be enabled" is a setting of a private repository.
 
+## FullStory in `nextjs` (#3225)
+
+`templates/nextjs/src/fullstory/` is self-contained (the template depends on no workspace package): `<FullStory />` is mounted in `app/layout.tsx`, imports `@fullstory/browser` (a plain `catalog:` entry) lazily and records only with `NEXT_PUBLIC_FULLSTORY_ORG_ID` set and consent given through `setConsent()` (kept in `localStorage`); `devMode` unless `NEXT_PUBLIC_ENVIRONMENT` is `production`; revoking calls `setIdentity` consent `false`, anonymous and `shutdown`. It sends no identity. The API key (`HOLOCRON_FULLSTORY_TOKEN`) never appears in a template.
+
 ## Versions
 
 No `@theholocron/*` version of its own: the CLI and plugins are `catalog:holocron` entries, the shareable configs `catalog:configs`, and the versions sit in the template's `pnpm-workspace.yaml` (a template is a standalone repo, so it carries its own catalog; dependabot, generated, keeps it moving).

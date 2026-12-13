@@ -3,6 +3,7 @@ import "./app.css";
 import type { Metadata } from "next";
 import * as React from "react";
 
+import { FullStory } from "../src/fullstory";
 import MSW from "./msw";
 
 /*
@@ -34,6 +35,7 @@ export default function RootLayout(props: WithChildren) {
 	return (
 		<html lang="en">
 			<body>
+				<FullStory />
 				<MSW.Provider>{props.children}</MSW.Provider>
 			</body>
 		</html>
