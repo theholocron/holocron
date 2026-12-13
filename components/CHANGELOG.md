@@ -1,3 +1,14 @@
+## [2.3.0](https://github.com/theholocron/holocron/compare/components-v2.2.0...components-v2.3.0) (2026-12-13)
+
+### Features
+
+* **components:** ✨ add a sound toggle that follows the system ([#3265](https://github.com/theholocron/holocron/issues/3265)) ([809391e](https://github.com/theholocron/holocron/commit/809391e7f2e082728cff18156051fd53a9534923)), closes [#3263](https://github.com/theholocron/holocron/issues/3263)
+* **components:** ✨ add Tamagui token props to the icon component ([#3268](https://github.com/theholocron/holocron/issues/3268)) ([3be6f01](https://github.com/theholocron/holocron/commit/3be6f016fae828fbf85eea03c6f279abe15874ba)), closes [#3264](https://github.com/theholocron/holocron/issues/3264)
+
+### Bug Fixes
+
+* **release:** 🐛 🚀 keep the release commit from adding .next build output ([#3267](https://github.com/theholocron/holocron/issues/3267)) ([148fd62](https://github.com/theholocron/holocron/commit/148fd6297911d3ae99e46aae98ad997b79685aeb)), closes [#3266](https://github.com/theholocron/holocron/issues/3266), references [#3254](https://github.com/theholocron/holocron/issues/3254)
+
 ## [2.2.0](https://github.com/theholocron/holocron/compare/components-v2.1.0...components-v2.2.0) (2026-12-13)
 
 ### Features

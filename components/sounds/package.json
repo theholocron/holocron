@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/sounds-component",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Click and toggle sounds for the components: a provider that turns them on, and a hook that plays one. Off by default, quiet, and silent when the user asks for reduced motion.",
   "keywords": [
     "react",
