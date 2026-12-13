@@ -12,12 +12,12 @@ import type { RunUpdateGitHubAppInput } from "./run-update-github-app.type.js";
 // Put together from parts so the source holds no PEM block for a secret scanner to take for a real key.
 const KEY = ["-----BEGIN", "RSA PRIVATE KEY-----\nSECRETKEYBODY\n-----END", "RSA PRIVATE KEY-----\n"].join(" ");
 const INSTANCES = [
-	{ name: "Sentinel - dev", manifest: "m.json", environment: "dev env", layer: "dev" },
-	{ name: "Sentinel", manifest: "m.json", environment: "prod env", layer: "prod" },
-	{ name: "Sentinel - preview", manifest: "m.json", environment: "preview env", layer: "preview" },
+	{ name: "Sentinel - dev", manifest: "m.json", environment: "acme/demo - dev" },
+	{ name: "Sentinel", manifest: "m.json", environment: "acme/demo - prod" },
+	{ name: "Sentinel - preview", manifest: "m.json", environment: "acme/demo - preview" },
 ];
 
-/** A loaded config: `loadConfig()` has derived each `layer`'s `environment`, which raw validation would refuse together. */
+/** A loaded config as `loadConfig()` leaves it: each `layer` is its `environment` and the `layer` is gone. */
 function configWith(githubApps?: unknown[]) {
 	const resolved = resolveConfig({ name: "demo", org: "acme", providers: {} } as never);
 	return { resolved: { ...resolved, ...(githubApps ? { githubApps } : {}) } as never, filepath: "/tmp/x" };
@@ -25,7 +25,8 @@ function configWith(githubApps?: unknown[]) {
 
 function setup(
 	installations: Record<string, { id: number; suspended: boolean }[] | Error>,
-	extra: Partial<RunUpdateGitHubAppInput> = {}
+	extra: Partial<RunUpdateGitHubAppInput> = {},
+	broken = false
 ) {
 	const lines: string[] = [];
 	const suspend = vi.fn(async (_creds: unknown, _id: number) => undefined);
@@ -39,11 +40,15 @@ function setup(
 		suspend: suspend as InstallationApi["suspend"],
 		unsuspend: unsuspend as InstallationApi["unsuspend"],
 	};
-	const ids: Record<string, string> = { "dev env": "dev", "prod env": "prod", "preview env": "preview" };
+	const ids: Record<string, string> = {
+		"acme/demo - dev": "dev",
+		"acme/demo - prod": "prod",
+		"acme/demo - preview": "preview",
+	};
 	const vault = {
 		providerName: "1password",
 		readEnvironment: async (environment: string) =>
-			environment === "broken env"
+			environment === "acme/demo - preview" && broken
 				? {}
 				: { SENTINEL_GITHUB_APP_ID: ids[environment] ?? "x", SENTINEL_GITHUB_APP_PRIVATE_KEY: KEY },
 	};
@@ -129,7 +134,7 @@ describe("runUpdateGitHubApp", () => {
 		expect(api.list).not.toHaveBeenCalled();
 	});
 
-	it("fails and names the entries when none matches, with a layer where an entry has one", async () => {
+	it("fails and names the entries when none matches, with each one's Environment", async () => {
 		const { input } = setup({});
 		const report = await runUpdateGitHubApp({
 			...input,
@@ -137,7 +142,7 @@ describe("runUpdateGitHubApp", () => {
 			layer: "staging",
 		});
 		expect(report.status).toBe("fail");
-		expect(report.rows[0]?.detail).toContain("Sentinel - preview (preview), Other");
+		expect(report.rows[0]?.detail).toContain("Sentinel - preview (acme/demo - preview), Other (other env)");
 	});
 
 	it("says an App is already active when it is resumed and nothing is suspended", async () => {
@@ -177,11 +182,11 @@ describe("runUpdateGitHubApp", () => {
 	});
 
 	it("skips an App whose credentials cannot be read, with the reason, and never prints the key", async () => {
-		const { input, text } = setup({}, {});
+		const { input, text } = setup({}, {}, true);
 		const broken = {
 			...input,
 			loaded: configWith([
-				{ name: "Sentinel - preview", manifest: "m.json", environment: "broken env", layer: "preview" },
+				{ name: "Sentinel - preview", manifest: "m.json", environment: "acme/demo - preview" },
 			]),
 			layer: "preview",
 		};
