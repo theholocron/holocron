@@ -1,3 +1,13 @@
+## [2.9.0](https://github.com/theholocron/holocron/compare/clients-v2.8.0...clients-v2.9.0) (2026-12-13)
+
+### Features
+
+* **fullstory-client:** ✨ add the FullStory client ([#3271](https://github.com/theholocron/holocron/issues/3271)) ([2c6156c](https://github.com/theholocron/holocron/commit/2c6156c36524011c842f6ab528106922ab1911d8)), references [#3270](https://github.com/theholocron/holocron/issues/3270)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [2.8.0](https://github.com/theholocron/holocron/compare/clients-v2.7.0...clients-v2.8.0) (2026-12-11)
 
 ### Features
