@@ -1,6 +1,6 @@
 # Icon Component
 
-The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@theholocron/symbolset-icons`](../symbolset-icons), in React. It draws an icon from a sprite or from one outline, uses no UI library, and takes the text colour, so it works under Tamagui or any other.
+The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@theholocron/symbolset-icons`](../symbolset-icons), in React. It draws an icon from a sprite or from one outline, uses no UI library, and takes the text colour, so it works under Tamagui or any other. An optional [`/tamagui` entry](#tamagui-tokens) takes Tamagui tokens.
 
 > The icons come from the commercial Symbolset sets (Oak Studios LLC); their licence ships with `@theholocron/symbolset-icons`, which this package installs. See its [Licence](../symbolset-icons/README.md#licence). This package is not affiliated with Oak Studios.
 
@@ -10,7 +10,7 @@ The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@
 pnpm add @theholocron/icon-component @theholocron/symbolset-icons
 ```
 
-It expects `react` as a peer dependency. The sets are imported from `@theholocron/symbolset-icons`, so only the sets you import reach your bundle.
+It expects `react` as a peer dependency (and `tamagui`, optionally, for the `/tamagui` entry). The sets are imported from `@theholocron/symbolset-icons`, so only the sets you import reach your bundle.
 
 ## Usage
 
@@ -75,6 +75,35 @@ Icons use `fill="currentColor"`, so they take the text colour; set `color` on th
 An icon is `aria-hidden` and `focusable="false"` unless something names it (`title`, `aria-label` or `aria-labelledby`), in
 which case it is `role="img"` with that name. Put the meaning in text beside a decorative icon, or name the icon; an icon that
 is the only content of a button needs a name on the button.
+
+## Tamagui tokens
+
+The main entry imports no UI library. Under Tamagui, add the optional `tamagui` entry, which takes theme and size tokens:
+
+```bash
+pnpm add tamagui
+```
+
+`tamagui` is an optional peer dependency (`^3`): only an application that imports `@theholocron/icon-component/tamagui` needs it, and the main entry (`@theholocron/icon-component`) is unchanged and has no Tamagui import. Render the icon under a `TamaguiProvider`.
+
+```tsx
+import { makeTamaguiIcon, TamaguiIcon } from "@theholocron/icon-component/tamagui";
+import { Check } from "@theholocron/symbolset-icons/standard";
+
+const CheckIcon = makeTamaguiIcon("check", Check);
+
+export const Saved = () => <CheckIcon color="$color10" size="$4" title="Saved" />;
+export const Named = () => <TamaguiIcon set="standard" name="check" color="$color10" size="$4" />;
+```
+
+`makeTamaguiIcon(name, outline)` is the twin of `makeIcon`, and `TamaguiIcon` of `Icon`; both draw through the plain icon, so the SVG and every other prop, `title` and the decorative `aria-hidden` default included, are the same.
+
+| Prop    | Takes                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `color` | A theme key as a token (`"$color10"`), read in the current theme with `useTheme`, so it follows light and dark; or any CSS colour. |
+| `size`  | A size token (`"$4"`, resolved to its pixels through `getTokens`); a number of pixels; or any CSS length.                          |
+
+A token that the theme or the config does not have leaves the icon in the text colour and at `1em`, rather than a broken value.
 
 ## Sprite or one component per icon?
 

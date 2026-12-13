@@ -5,7 +5,7 @@ description: The Icon component for the Symbolset icon sets, in React, with no U
 
 export const pkg = "@theholocron/icon-component";
 
-`{pkg}` draws the icons of [symbolset-icons](/holocron/icons/symbolset-icons/) in React, from a sprite or from one outline. It uses no UI library and takes the text colour, so it works under Tamagui or any other.
+`{pkg}` draws the icons of [symbolset-icons](/holocron/icons/symbolset-icons/) in React, from a sprite or from one outline. It uses no UI library and takes the text colour, so it works under Tamagui or any other. An optional `/tamagui` entry takes Tamagui tokens.
 
 ## Install
 
@@ -43,5 +43,34 @@ export function Root() {
   );
 }
 ```
+
+## Tamagui tokens
+
+The main entry imports no UI library. Under Tamagui, add the optional `tamagui` entry, which takes theme and size tokens:
+
+```bash
+pnpm add tamagui
+```
+
+`tamagui` is an optional peer dependency (`^3`): only an application that imports `@theholocron/icon-component/tamagui` needs it, and the main entry (`@theholocron/icon-component`) is unchanged and has no Tamagui import. Render the icon under a `TamaguiProvider`.
+
+```tsx
+import { makeTamaguiIcon, TamaguiIcon } from "@theholocron/icon-component/tamagui";
+import { Check } from "@theholocron/symbolset-icons/standard";
+
+const CheckIcon = makeTamaguiIcon("check", Check);
+
+export const Saved = () => <CheckIcon color="$color10" size="$4" title="Saved" />;
+export const Named = () => <TamaguiIcon set="standard" name="check" color="$color10" size="$4" />;
+```
+
+`makeTamaguiIcon(name, outline)` is the twin of `makeIcon`, and `TamaguiIcon` of `Icon`; both draw through the plain icon, so the SVG and every other prop, `title` and the decorative `aria-hidden` default included, are the same.
+
+| Prop    | Takes                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `color` | A theme key as a token (`"$color10"`), read in the current theme with `useTheme`, so it follows light and dark; or any CSS colour. |
+| `size`  | A size token (`"$4"`, resolved to its pixels through `getTokens`); a number of pixels; or any CSS length.                          |
+
+A token that the theme or the config does not have leaves the icon in the text colour and at `1em`, rather than a broken value.
 
 See the package README for the props, accessibility notes and the size and render measurements.

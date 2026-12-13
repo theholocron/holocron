@@ -1,4 +1,5 @@
 import { type StorybookConfig } from "@storybook/react-vite";
+import { tamaguiDefine } from "@theholocron/holocron-adapter-tamagui/vite";
 
 const config: StorybookConfig = {
 	addons: [
@@ -21,6 +22,8 @@ const config: StorybookConfig = {
 		const { mergeConfig } = await import("vite");
 
 		return mergeConfig(config, {
+			// Tamagui reads `process.env`, which a browser does not have (the Tamagui icon stories).
+			define: tamaguiDefine,
 			// Add dependencies to pre-optimization
 			optimizeDeps: {
 				include: ["react/jsx-dev-runtime", "react-dom/client"],

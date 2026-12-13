@@ -1,7 +1,7 @@
 {
   "name": "@theholocron/icon-component",
   "version": "2.2.0",
-  "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library.",
+  "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library; an optional Tamagui entry takes theme and size tokens.",
   "keywords": [
     "react",
     "icons",
@@ -27,6 +27,12 @@
       "import": "./dist/index.es.js",
       "require": "./dist/index.cjs",
       "default": "./dist/index.es.js"
+    },
+    "./tamagui": {
+      "types": "./dist/tamagui/index.d.ts",
+      "import": "./dist/tamagui.es.js",
+      "require": "./dist/tamagui.cjs",
+      "default": "./dist/tamagui.es.js"
     }
   },
   "files": [
@@ -57,6 +63,7 @@
     "@testing-library/jest-dom": "catalog:components",
     "@testing-library/react": "catalog:components",
     "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/holocron-adapter-tamagui": "workspace:^",
     "@theholocron/tsconfig": "workspace:^",
     "@theholocron/vitest-config": "workspace:^",
     "@types/node": "catalog:",
@@ -75,12 +82,19 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:components",
+    "tamagui": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "react": "^19.2.0"
+    "react": "^19.2.0",
+    "tamagui": "^3"
+  },
+  "peerDependenciesMeta": {
+    "tamagui": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.0.0"
