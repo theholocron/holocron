@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/theholocron/holocron/compare/components-v2.1.0...components-v2.2.0) (2026-12-13)
+
+### Features
+
+* **components:** add click sounds with Button Sounds ([#3262](https://github.com/theholocron/holocron/issues/3262)) ([89eccb3](https://github.com/theholocron/holocron/commit/89eccb3bce7abcb29bcabcd55dbee25e447413f4)), closes [#3229](https://github.com/theholocron/holocron/issues/3229), references [#3229](https://github.com/theholocron/holocron/issues/3229)
+
 ## [2.1.0](https://github.com/theholocron/holocron/compare/components-v2.0.1...components-v2.1.0) (2026-12-12)
 
 ### Features

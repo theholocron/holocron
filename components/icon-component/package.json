@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/icon-component",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library.",
   "keywords": [
     "react",
