@@ -174,15 +174,20 @@ export default defineConfig({
 			// `HOLOCRON_` names the app reads for role sync and log shipping (apps/sentinel/src reads no others).
 			// Anything else the Environment holds stays in it. With no entry the sync stops with a ConfigError.
 			deploy: [
-				// Production no longer runs the crons (`crons: "preview"` below), so it takes no `CRON_SECRET`.
+				// Production runs the crons (#3210): `CRON_SECRET` is the name Vercel reads to authenticate its cron calls to
+				// `/api/scheduled` (#2609). It has no prefix to match, so it is listed.
 				{
 					layer: "prod",
 					prefix: "SENTINEL_",
-					keys: ["HOLOCRON_AXIOM_ORG", "HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_USER_SYNC_TOKEN"],
+					keys: [
+						"CRON_SECRET",
+						"HOLOCRON_AXIOM_ORG",
+						"HOLOCRON_DISCORD_BOT_TOKEN",
+						"HOLOCRON_USER_SYNC_TOKEN",
+					],
 				},
 				// The preview instance's own entry (#2662): its own Environment, read with no fallback to `prod`.
-				// `CRON_SECRET` is the name Vercel reads to authenticate its cron calls to `/api/scheduled` (#2609); it has no
-				// prefix to match, and this instance runs the crons because its App holds this repository's installation.
+				// It no longer runs the crons (#3210). `CRON_SECRET` stays so its endpoint can still be called by hand.
 				// `HOLOCRON_ENVIRONMENT` is the one it sets (`preview`), so its log lines and errors are told apart from
 				// production's, which defaults to `production`.
 				{
@@ -202,14 +207,12 @@ export default defineConfig({
 	providers: {
 		// The preview instance (spec `tech-sentinel-preview-instance`, #2659): a project of its own that `deploy sentinel
 		// --env preview` and `sync sentinel --env preview` address, so `alpha` code never runs on production's servers.
-		// `crons: "preview"`: the instance whose App is installed on this repository runs the crons, because a cron
-		// dispatches a workflow through that installation (`/api/scheduled`, #2609), and that is the preview App (it
-		// judges this repository's pull requests, which target `alpha`). Production's payload leaves the crons out.
+		// The crons run on production, the default (#3210): they dispatch this repository's workflows (`/api/scheduled`,
+		// #2609) and it targets `main`. The preview instance serves `alpha` and its payload leaves them out.
 		deployment: [
 			"vercel",
 			{
 				domain: sentinelHost,
-				crons: "preview",
 				// Where the preview instance's secrets come from (`holocron new instance`, spec `tech-new-instance-command`):
 				// made up, constants, copied from `prod`; the App's credentials and the tokens are the rest.
 				instances: {

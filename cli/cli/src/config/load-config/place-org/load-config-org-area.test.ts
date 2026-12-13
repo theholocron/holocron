@@ -90,10 +90,10 @@ describe("the org area in this repo (#1820)", () => {
 			{
 				environment: "theholocron/holocron - prod",
 				prefix: "SENTINEL_",
-				// No `CRON_SECRET` any more: production's payload leaves the crons out (`crons: "preview"`).
-				keys: ["HOLOCRON_AXIOM_ORG", "HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_USER_SYNC_TOKEN"],
+				// And (#3210): production runs the crons, so it takes `CRON_SECRET` again.
+				keys: ["CRON_SECRET", "HOLOCRON_AXIOM_ORG", "HOLOCRON_DISCORD_BOT_TOKEN", "HOLOCRON_USER_SYNC_TOKEN"],
 			},
-			// And the preview instance's own entry (#2662): its own Environment. It runs the crons, so it takes `CRON_SECRET`.
+			// And the preview instance's own entry (#2662): its own Environment, with `CRON_SECRET` for a call by hand.
 			{
 				environment: "theholocron/holocron - preview",
 				prefix: "SENTINEL_",
@@ -148,10 +148,8 @@ describe("the org area in this repo (#1820)", () => {
 			},
 		});
 		delete deploymentOptions.instances;
-		// And the instance that runs the crons (#2665): the preview App holds this repository's installation, and a cron
-		// dispatches through the installation, so the preview instance runs them and production's payload has none.
-		expect(deploymentOptions.crons).toBe("preview");
-		delete deploymentOptions.crons;
+		// And (#3210): no `crons` option, so production runs them, the default.
+		expect(deploymentOptions.crons).toBeUndefined();
 		// And (#2302): each of Sentinel's two checks carries the tag a dashboard and the status page pick it by.
 		const checks = (providers.monitoring as { tuple: { options: { checks: { tags?: string[] }[] } } }).tuple.options
 			.checks;

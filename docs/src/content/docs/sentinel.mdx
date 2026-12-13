@@ -113,7 +113,7 @@ The entry is what `api/webhook.mjs` and `api/scheduled.mjs` are for Vercel, with
 | `SENTINEL_DRAIN_SECONDS` | How long a `SIGTERM` waits for work in flight (`280`)                                                                                                                                                                    |
 | the bindings             | What the handlers read: the App's id and private key, `SENTINEL_WEBHOOK_SECRET`, `SENTINEL_DEFAULT_BRANCH` and the keys `repo.secrets.deploy` names in `apps/sentinel/holocron.config.ts`, as `sync secrets` writes them |
 
-**The crons.** A container has no scheduler, and Vercel's `crons` in `vercel.json` do not come with it. Only the preview instance runs them (its App holds this repository's installation; production's payload leaves them out), so a container standing in for it needs something to make these calls, each with `Authorization: Bearer $CRON_SECRET` (a Coolify scheduled task, the server's cron, any scheduler):
+**The crons.** A container has no scheduler, and Vercel's `crons` in `vercel.json` do not come with it. Only the production instance runs them (the preview instance's payload leaves them out), so a container standing in for it needs something to make these calls, each with `Authorization: Bearer $CRON_SECRET` (a Coolify scheduled task, the server's cron, any scheduler):
 
 | Task                 | Schedule       |
 | -------------------- | -------------- |
