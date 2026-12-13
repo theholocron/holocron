@@ -1,0 +1,87 @@
+---
+title: sounds-component
+description: Click and toggle sounds for the components, off by default and quiet, built on Button Sounds.
+---
+
+export const pkg = "@theholocron/sounds-component";
+
+`{pkg}` gives the components a click or toggle sound. It wraps [Button Sounds](https://buttons.joshwcomeau.com) (`button-sounds`, MIT), 50+ recorded clicks and toggles with several samples each, so a repeated click never sounds the same.
+
+Sound is opt-in. A component plays nothing until the app wraps it in a `SoundProvider`.
+
+## Install
+
+```bash
+pnpm add @theholocron/sounds-component button-sounds
+```
+
+`button-sounds` is an optional peer dependency. Without it every sound is skipped. Its package ships about 9 MB of samples, but a page fetches only the sound it plays, and nothing at all until the first one.
+
+## Usage
+
+Wrap the app, and pass the user's own on/off choice as `enabled`:
+
+```tsx
+import { SoundProvider } from "@theholocron/sounds-component";
+
+export function Root({ children }: { children: React.ReactNode }) {
+  return (
+    <SoundProvider enabled={preferences.sound} volume={0.25}>
+      {children}
+    </SoundProvider>
+  );
+}
+```
+
+Then name a sound on a component that supports it:
+
+```tsx
+import { AddButton } from "@theholocron/interaction-component";
+
+<AddButton sound="ps5-snappy" onClick={save}>
+  Save
+</AddButton>;
+```
+
+`AddButton`, `AddRow` and `DeleteRow` take `sound`. For your own element, use the hook from a click or key handler:
+
+```tsx
+import { useSound } from "@theholocron/sounds-component";
+
+const play = useSound("ps5-snappy");
+<button
+  onClick={() => {
+    play();
+    save();
+  }}
+>
+  Save
+</button>;
+```
+
+## When it stays silent
+
+- No `SoundProvider` above the component, or `enabled={false}`.
+- The system asks for reduced motion (`prefers-reduced-motion: reduce`).
+- The button has its `disabled` prop set, so it gets no click.
+- `button-sounds` is not installed, or the browser blocks audio before a user gesture. Either is a quiet no-op, never an error.
+
+## Accessibility
+
+Sound never carries information on its own: it repeats what the interface already shows (a check mark, a removed row). Give users a way to turn it off and bind that choice to `enabled`. The default volume is `0.3`, because a sound that startles is worse than none.
+
+## Hosting the samples
+
+By default the samples load from a public CDN (`cdn.jsdelivr.net`). To serve them yourself, copy the `assets` folder of `button-sounds` and pass its path:
+
+```tsx
+<SoundProvider baseUrl="/sounds/">{children}</SoundProvider>
+```
+
+## API
+
+| Export            | What it is                                                                    |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `SoundProvider`   | Turns sounds on for what is under it: `enabled`, `volume` (0 to 1), `baseUrl` |
+| `useSound(name?)` | Returns a function that plays the sound, or does nothing when sound is off    |
+| `SoundName`       | The names of the sounds, from `button-sounds`                                 |

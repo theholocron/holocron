@@ -4,6 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AddButton } from "./add-button";
 
+// The sound is the hook's job and is tested in the sounds package: here a spy stands in for the function it returns.
+const { play } = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@theholocron/sounds-component", () => ({
+	useSound: (name?: string) => () => {
+		if (name !== undefined) {
+			play(name);
+		}
+	},
+}));
+
 // Fake timers are driven by hand, so the click is a plain event and the promise is let settle inside `act`.
 const click = (element: HTMLElement) => act(async () => void fireEvent.click(element));
 
@@ -108,5 +118,24 @@ describe("AddButton", () => {
 		renderButton({ name: "add", type: "submit" });
 
 		expect(screen.getByRole("button", { name: "Add" })).toHaveAttribute("type", "submit");
+	});
+
+	it("plays its sound when it is clicked, and runs the work", async () => {
+		play.mockClear();
+		const { onClick } = renderButton({ sound: "ps5-snappy" });
+
+		await click(screen.getByRole("button", { name: "Add" }));
+
+		expect(play).toHaveBeenCalledExactlyOnceWith("ps5-snappy");
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it("is silent when it has no sound", async () => {
+		play.mockClear();
+		renderButton();
+
+		await click(screen.getByRole("button", { name: "Add" }));
+
+		expect(play).not.toHaveBeenCalled();
 	});
 });

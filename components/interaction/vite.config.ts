@@ -24,6 +24,7 @@ export default defineConfig({
 				/^react(\/.*)?$/,
 				/^react-dom(\/.*)?$/,
 				/^tamagui(\/.*)?$/,
+				/^@theholocron\/sounds-component(\/.*)?$/,
 				/^@tamagui\//,
 				/^@tabler\/icons-react(\/.*)?$/,
 			],

@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AddRow } from "./add-row";
 
+// The sound is the hook's job and is tested in the sounds package: here a spy stands in for the function it returns.
+const { play } = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@theholocron/sounds-component", () => ({
+	useSound: (name?: string) => () => {
+		if (name !== undefined) {
+			play(name);
+		}
+	},
+}));
+
 // An outlined button draws its border; a quiet one keeps it transparent.
 const isOutlined = (button: HTMLElement) => getComputedStyle(button).borderTopColor !== "rgba(0, 0, 0, 0)";
 
@@ -63,5 +73,23 @@ describe("AddRow", () => {
 
 		expect(screen.getByTestId("mine")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Add" }).querySelector("svg")).toBeNull();
+	});
+
+	it("plays its sound and still calls onClick", async () => {
+		play.mockClear();
+		const onClick = vi.fn();
+		const { user } = renderButton({ onClick, sound: "ps5-snappy" });
+
+		await user.click(screen.getByRole("button", { name: "Add" }));
+
+		expect(play).toHaveBeenCalledExactlyOnceWith("ps5-snappy");
+		expect(onClick).toHaveBeenCalledOnce();
+	});
+
+	it("is silent when it is disabled", async () => {
+		play.mockClear();
+		const { user } = renderButton({ disabled: true, sound: "ps5-snappy" });
+		await user.click(screen.getByRole("button", { name: "Add" }));
+		expect(play).not.toHaveBeenCalled();
 	});
 });

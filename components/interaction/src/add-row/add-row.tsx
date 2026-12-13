@@ -1,4 +1,5 @@
 import { IconPlus } from "@tabler/icons-react";
+import { type SoundName, useSound } from "@theholocron/sounds-component";
 import * as React from "react";
 import { Button, type ButtonProps } from "tamagui";
 
@@ -9,6 +10,11 @@ import { Button, type ButtonProps } from "tamagui";
 export interface AddRowProps extends Omit<ButtonProps, "children" | "variant"> {
 	/** The label of the button. Defaults to `"Add"`. */
 	children?: React.ReactNode;
+	/**
+	 * The sound to play when the button is clicked, a `button-sounds` name such as `"ps5-snappy"`. It plays only under a
+	 * `SoundProvider` that is enabled; with none set, the button is silent.
+	 */
+	sound?: SoundName;
 	/** The Tamagui button variant, `"outlined"` or `"quiet"`. Defaults to `"outlined"`. */
 	variant?: ButtonProps["variant"];
 }
@@ -27,10 +33,19 @@ export interface AddRowProps extends Omit<ButtonProps, "children" | "variant"> {
  * ```
  */
 export function AddRow(props: AddRowProps) {
-	const { children = "Add", variant = "outlined", ...rest } = props;
+	const { children = "Add", onClick, sound, variant = "outlined", ...rest } = props;
+	const play = useSound(sound);
 
 	return (
-		<Button icon={<IconPlus aria-hidden size={16} />} {...rest} variant={variant}>
+		<Button
+			icon={<IconPlus aria-hidden size={16} />}
+			{...rest}
+			onClick={(event) => {
+				play();
+				onClick?.(event);
+			}}
+			variant={variant}
+		>
 			{children}
 		</Button>
 	);

@@ -5,6 +5,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DeleteRow } from "./delete-row";
 
+// The sound is the hook's job and is tested in the sounds package: here a spy stands in for the function it returns.
+const { play } = vi.hoisted(() => ({ play: vi.fn() }));
+vi.mock("@theholocron/sounds-component", () => ({
+	useSound: (name?: string) => () => {
+		if (name !== undefined) {
+			play(name);
+		}
+	},
+}));
+
 function renderRow(props: Partial<React.ComponentProps<typeof DeleteRow>> = {}) {
 	const onRemove = vi.fn();
 	const user = userEvent.setup();
@@ -65,5 +75,24 @@ describe("DeleteRow", () => {
 		renderRow({ "aria-label": "A row", className: "custom", id: 3 });
 
 		expect(screen.getByLabelText("A row")).toHaveClass("custom");
+	});
+
+	it("plays its sound when the remove button is clicked, and none without a sound", async () => {
+		play.mockClear();
+		const { onRemove, user } = renderRow({ sound: "sd-clicky" });
+
+		await user.click(screen.getByRole("button", { name: "Remove" }));
+
+		expect(play).toHaveBeenCalledExactlyOnceWith("sd-clicky");
+		expect(onRemove).toHaveBeenCalledWith(7);
+	});
+
+	it("is silent when no sound is set", async () => {
+		play.mockClear();
+		const { user } = renderRow();
+
+		await user.click(screen.getByRole("button", { name: "Remove" }));
+
+		expect(play).not.toHaveBeenCalled();
 	});
 });

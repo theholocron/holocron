@@ -53,6 +53,10 @@ The props of each component are Tamagui's: `AddRow` and `AddButton` take a `Butt
 `"quiet"`, an icon is `icon`, a full-width button is `width="100%"`), `DeleteRow` takes an `XStack`'s and
 `AddAdditional` a `YStack`'s (`alignItems`, `gap`, `flexWrap`).
 
+`AddButton`, `AddRow` and `DeleteRow` also take `sound`, the name of a click sound such as `"ps5-snappy"`. It plays only
+under an enabled `SoundProvider` from [`@theholocron/sounds-component`](../sounds), never when the user asks for reduced
+motion, and the sound library is an optional peer (`button-sounds`).
+
 ## Components
 
 | Export          | What it is                                                |
