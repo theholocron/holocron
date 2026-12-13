@@ -32,6 +32,7 @@ coverage:
           - confluence-client
           - discord-client
           - doppler-client
+          - fullstory-client
           - github-client
           - google-client
           - http-client
@@ -148,6 +149,7 @@ coverage:
           - confluence-client
           - discord-client
           - doppler-client
+          - fullstory-client
           - github-client
           - google-client
           - http-client
@@ -268,6 +270,7 @@ flag_management:
     - name: confluence-client
     - name: discord-client
     - name: doppler-client
+    - name: fullstory-client
     - name: github-client
     - name: google-client
     - name: http-client
@@ -462,6 +465,11 @@ component_management:
       name: "doppler-client"
       paths:
         - clients/doppler-client/**
+
+    - component_id: fullstory-client
+      name: "fullstory-client"
+      paths:
+        - clients/fullstory-client/**
 
     - component_id: github-client
       name: "github-client"
