@@ -3,7 +3,7 @@ import * as path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-const MODULES = ["bootstrap", "configuration", "environment", "konami", "loading", "location", "storage"];
+const MODULES = ["bootstrap", "configuration", "environment", "fullstory", "konami", "loading", "location", "storage"];
 
 // One entry per subpath of the package (see `exports`), so each module can be imported on its own.
 const ENTRIES: Record<string, string> = {
@@ -24,7 +24,7 @@ export default defineConfig({
 			fileName: (format, entryName) => `${entryName}.${format}.js`,
 		},
 		rollupOptions: {
-			external: ["react", "react-dom", "react/jsx-runtime", /^@theholocron\//], // Externalize peer dependencies and dependencies
+			external: ["react", "react-dom", "react/jsx-runtime", /^@theholocron\//, /^@fullstory\/browser(\/.*)?$/], // Externalize peer dependencies and dependencies
 			output: {
 				globals: {
 					react: "React",

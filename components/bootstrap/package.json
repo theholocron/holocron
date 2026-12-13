@@ -38,6 +38,12 @@
       "require": "./dist/environment/index.cjs.js",
       "default": "./dist/environment/index.es.js"
     },
+    "./fullstory": {
+      "types": "./dist/fullstory/index.d.ts",
+      "import": "./dist/fullstory/index.es.js",
+      "require": "./dist/fullstory/index.cjs.js",
+      "default": "./dist/fullstory/index.es.js"
+    },
     "./konami": {
       "types": "./dist/konami/index.d.ts",
       "import": "./dist/konami/index.es.js",
@@ -93,6 +99,7 @@
   },
   "devDependencies": {
     "@chromatic-com/storybook": "catalog:components",
+    "@fullstory/browser": "catalog:components",
     "@next/bundle-analyzer": "catalog:components",
     "@next/eslint-plugin-next": "catalog:components",
     "@storybook/addon-a11y": "catalog:components",
@@ -136,8 +143,14 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@fullstory/browser": "^2.1.2",
     "react": "^19",
     "react-dom": "^19"
+  },
+  "peerDependenciesMeta": {
+    "@fullstory/browser": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=22.0.0"

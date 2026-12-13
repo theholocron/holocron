@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { useConfiguration } from "../configuration/index";
 import { useEnvironment } from "../environment/index";
+import { useFullStory } from "../fullstory/index";
 import { useKonami } from "../konami/index";
 import { useLoading } from "../loading/index";
 import { useLocation } from "../location/index";
@@ -57,5 +58,28 @@ describe("Bootstrap", () => {
 		expect(store?.getFrom("application")).toMatchObject({ id: "app", name: "An App" });
 		expect(store?.getFrom("environment")).toBe("test");
 		vi.unstubAllEnvs();
+	});
+
+	it("nests FullStory only when asked", () => {
+		function Use() {
+			return <p data-testid="fs">{String(useFullStory().consented)}</p>;
+		}
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const conf = { application: { id: "app", name: "an app" } };
+
+		expect(() =>
+			render(
+				<Bootstrap conf={conf} loader={<p>loading</p>}>
+					<Use />
+				</Bootstrap>
+			)
+		).toThrow("useFullStory must be used within FullStory.Provider!");
+
+		render(
+			<Bootstrap conf={conf} fullstory={{}} loader={<p>loading</p>}>
+				<Use />
+			</Bootstrap>
+		);
+		expect(screen.getByTestId("fs")).toHaveTextContent("false");
 	});
 });

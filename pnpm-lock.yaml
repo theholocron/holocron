@@ -67,6 +67,9 @@ catalogs:
     '@chromatic-com/storybook':
       specifier: ^5.6.1
       version: 5.6.1
+    '@fullstory/browser':
+      specifier: ^2.1.2
+      version: 2.1.2
     '@next/bundle-analyzer':
       specifier: ^16.5.1
       version: 16.5.1
@@ -2573,6 +2576,9 @@ importers:
       '@chromatic-com/storybook':
         specifier: catalog:components
         version: 5.6.1(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+      '@fullstory/browser':
+        specifier: catalog:components
+        version: 2.1.2
       '@next/bundle-analyzer':
         specifier: catalog:components
         version: 16.5.1
@@ -7549,6 +7555,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fullstory/browser@2.1.2':
+    resolution: {integrity: sha512-/QZfY1k4iSq8x4Mt//YzniX5dUk4EXFLpHIA9MxZS6IU5aRJuJ3q7+SDBWqh3XZGyS5IcWuA16kNeOm9GwSAXA==}
+
+  '@fullstory/snippet@2.1.0':
+    resolution: {integrity: sha512-iuwwwa9AG9OSBnKoPxGdX69Hyu3tX1pw1rhuB02RArpeGW7jnUpDnIOrn0Y07B2PSTJqiQzp1b4P/jLzHCI9Ew==}
 
   '@gerrit0/mini-shiki@3.23.0':
     resolution: {integrity: sha512-bEMORlG0cqdjVyCEuU0cDQbORWX+kYCeo0kV1lbxF5bt4r7SID2l9bqsxJEM0zndaxpOUT7riCyIVEuqq/Ynxg==}
@@ -20839,6 +20851,12 @@ snapshots:
       react-native: 0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fullstory/browser@2.1.2':
+    dependencies:
+      '@fullstory/snippet': 2.1.0
+
+  '@fullstory/snippet@2.1.0': {}
 
   '@gerrit0/mini-shiki@3.23.0':
     dependencies:
