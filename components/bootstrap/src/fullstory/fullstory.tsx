@@ -97,7 +97,7 @@ export function Provider(props: FullStoryProps) {
 		}
 
 		let cancelled = false;
-		let started: FullStorySdk | undefined;
+		let stop = () => {};
 
 		void loadSdk().then((loaded) => {
 			if (cancelled || loaded === undefined) {
@@ -110,18 +110,18 @@ export function Provider(props: FullStoryProps) {
 			}
 			loaded.Fullstory("setIdentity", { consent: true });
 			sendIdentity(loaded, identity.current);
-			started = loaded;
+			stop = () => {
+				loaded.Fullstory("setIdentity", { consent: false });
+				loaded.Fullstory("setIdentity", { anonymous: true });
+				loaded.Fullstory("shutdown");
+			};
 			setSdk(loaded);
 		});
 
 		return () => {
 			cancelled = true;
 			setSdk(undefined);
-			if (started !== undefined) {
-				started.Fullstory("setIdentity", { consent: false });
-				started.Fullstory("setIdentity", { anonymous: true });
-				started.Fullstory("shutdown");
-			}
+			stop();
 		};
 	}, [activeOrgId, devMode, host]);
 

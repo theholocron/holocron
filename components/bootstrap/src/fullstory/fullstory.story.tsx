@@ -46,3 +46,34 @@ export const WithoutProvider = {
 		await expect(errorMessage).toHaveTextContent("useFullStory must be used within FullStory.Provider!");
 	},
 } satisfies Story;
+
+/** Recording starts, in `devMode` so nothing is sent, and the controls can be used before and after it. */
+export const Recording = {
+	render: () => (
+		<FullStory.Provider consent devMode enabled orgId="o-EXAMPLE-na1">
+			<MockFullStory.ControlsComponent />
+		</FullStory.Provider>
+	),
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Identify" }));
+		await expect(await canvas.findByText("Consented, ready")).toBeVisible();
+		await userEvent.click(canvas.getByRole("button", { name: "Identify" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Track" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Anonymize" }));
+	},
+} satisfies Story;
+
+/** The controls do nothing, and do not fail, while nothing is recording. */
+export const ControlsWithoutRecording = {
+	render: () => (
+		<FullStory.Provider enabled orgId="o-EXAMPLE-na1">
+			<MockFullStory.ControlsComponent />
+		</FullStory.Provider>
+	),
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Identify" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Track" }));
+		await userEvent.click(canvas.getByRole("button", { name: "Anonymize" }));
+		await expect(canvas.getByText("Not consented, not ready")).toBeVisible();
+	},
+} satisfies Story;
