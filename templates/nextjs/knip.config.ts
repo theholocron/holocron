@@ -14,6 +14,8 @@ const config: KnipConfig = {
 				// template example exports — entry so unused-export checks are skipped
 				"src/auth/use-auth.ts",
 				"src/login/login.tsx",
+				// the consent call a banner makes; nothing in the template calls it
+				"src/fullstory/index.ts",
 			],
 			project: ["src/**/*.{ts,tsx,mdx}", "app/**/*.{ts,tsx}", "*.config.ts", "*.config.cjs"],
 			// standalone tool configs — not imported by project code
