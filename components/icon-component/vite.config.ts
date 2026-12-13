@@ -9,15 +9,25 @@ import { defineConfig } from "vite";
 export default defineConfig({
 	build: {
 		lib: {
-			entry: { index: path.resolve(__dirname, "src/index.ts") },
+			entry: {
+				index: path.resolve(__dirname, "src/index.ts"),
+				// The Tamagui entry (`@theholocron/icon-component/tamagui`); the main entry never imports it.
+				tamagui: path.resolve(__dirname, "src/tamagui/index.ts"),
+			},
 			// `.cjs`, because this package is `"type": "module"`: a `.js` file would be read as ES module syntax.
 			fileName: (format, name) => (format === "es" ? `${name}.es.js` : `${name}.cjs`),
 			formats: ["es", "cjs"],
 		},
 		rollupOptions: {
 			// Externalize peer dependencies, the JSX runtime included (bundled, its CommonJS `require("react")` fails in a browser),
-			// and the data package, which the consumer installs beside this one.
-			external: [/^react(\/.*)?$/, /^react-dom(\/.*)?$/, /^@theholocron\/symbolset-icons(\/.*)?$/],
+			// the optional Tamagui peer (its entry only), and the data package, which the consumer installs beside this one.
+			external: [
+				/^react(\/.*)?$/,
+				/^react-dom(\/.*)?$/,
+				/^@theholocron\/symbolset-icons(\/.*)?$/,
+				/^tamagui(\/.*)?$/,
+				/^@tamagui\//,
+			],
 		},
 	},
 	plugins: [react()],

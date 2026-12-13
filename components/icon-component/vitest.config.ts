@@ -1,3 +1,4 @@
+import { tamaguiDefine } from "@theholocron/holocron-adapter-tamagui/vite";
 import { coverage, storybook } from "@theholocron/vitest-config";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, defineProject } from "vitest/config";
@@ -28,6 +29,8 @@ export default defineConfig(async () => ({
 				resolve: { dedupe: ["react", "react-dom"] },
 			} as never,
 			defineProject({
+				// Tamagui reads `process.env`, which a browser does not have.
+				define: tamaguiDefine,
 				test: {
 					browser: {
 						enabled: true,

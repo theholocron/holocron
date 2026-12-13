@@ -26,6 +26,7 @@ Components are pure and presentational: they render from props and decide nothin
 
 ## Things to know
 
+- `icon-component`'s main entry imports no UI library; Tamagui code lives only under `src/tamagui/` (the `/tamagui` entry, `tamagui` an optional peer). Check a build with `grep tamagui dist/index.*`: it must find nothing.
 - Each package has its own Storybook, tested in the browser. Run one with `pnpm --filter <package> run start:storybook`
   and `test:storybook`.
 - `page` builds `display` and `interaction` first.
