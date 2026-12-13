@@ -129,11 +129,23 @@ describe("runUpdateGitHubApp", () => {
 		expect(api.list).not.toHaveBeenCalled();
 	});
 
-	it("fails and names the entries when none matches", async () => {
+	it("fails and names the entries when none matches, with a layer where an entry has one", async () => {
 		const { input } = setup({});
-		const report = await runUpdateGitHubApp({ ...input, layer: "staging" });
+		const report = await runUpdateGitHubApp({
+			...input,
+			loaded: configWith([...INSTANCES, { name: "Other", manifest: "m.json", environment: "other env" }]),
+			layer: "staging",
+		});
 		expect(report.status).toBe("fail");
-		expect(report.rows[0]?.detail).toContain("Sentinel - preview (preview)");
+		expect(report.rows[0]?.detail).toContain("Sentinel - preview (preview), Other");
+	});
+
+	it("says an App is already active when it is resumed and nothing is suspended", async () => {
+		const { input, unsuspend, text } = setup({ dev: [{ id: 5, suspended: false }] });
+		const report = await runUpdateGitHubApp({ ...input, action: "resume", layer: "dev" });
+		expect(report.status).toBe("ok");
+		expect(unsuspend).not.toHaveBeenCalled();
+		expect(text()).toContain("already active");
 	});
 
 	it("finds an App by its name, and the layer too when both are named", async () => {

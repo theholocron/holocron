@@ -155,7 +155,7 @@ export async function runUpdateGitHubApp(input: RunUpdateGitHubAppInput): Promis
 			const result = await setInstallationsSuspended({
 				creds: item.creds,
 				suspended,
-				...(input.api ? { api: input.api } : {}),
+				api: input.api,
 			});
 			rows.push(
 				row(
