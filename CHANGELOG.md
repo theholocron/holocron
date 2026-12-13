@@ -1,3 +1,9 @@
+## [6.4.1](https://github.com/theholocron/holocron/compare/v6.4.0...v6.4.1) (2026-12-13)
+
+### Bug Fixes
+
+* **cli:** find a githubApps entry by its layer in update github-app ([#3280](https://github.com/theholocron/holocron/issues/3280)) ([d349071](https://github.com/theholocron/holocron/commit/d3490719b28774bc64a89acbc1d8e516606b7da4))
+
 ## [6.4.0](https://github.com/theholocron/holocron/compare/v6.3.0...v6.4.0) (2026-12-13)
 
 ### Features
