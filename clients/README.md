@@ -15,6 +15,7 @@ HTTP clients and API wrappers for third-party services, one package per service,
 | [`@theholocron/confluence-client`](./confluence-client) | 2.8.0   | public    | A TypeScript client for the Confluence API                                                  |
 | [`@theholocron/discord-client`](./discord-client)       | 2.8.0   | public    | A TypeScript client for the Discord webhooks API                                            |
 | [`@theholocron/doppler-client`](./doppler-client)       | 2.8.0   | public    | A TypeScript client for the Doppler API                                                     |
+| [`@theholocron/fullstory-client`](./fullstory-client)   | 2.8.0   | public    | A TypeScript client for the FullStory server API                                            |
 | [`@theholocron/github-client`](./github-client)         | 2.8.0   | public    | A TypeScript client for the GitHub REST API                                                 |
 | [`@theholocron/google-client`](./google-client)         | 2.8.0   | public    | A TypeScript client for Google Workspace APIs (Docs, Sheets)                                |
 | [`@theholocron/http-client`](./http-client)             | 2.8.0   | public    | Shared HTTP primitives for theholocron — REST client factory, retry events, and error types |

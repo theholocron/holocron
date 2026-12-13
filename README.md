@@ -174,7 +174,7 @@ apps/                                — deployable applications (not published 
   sentinel/                          — @theholocron/sentinel                          (minimal GitHub App — scaffolding only)
 observability/                        — @theholocron/observability                     (logging, error tracking and analytics behind one interface)
 skills/                               — @theholocron/skills                     (shared agent skill registry)
-clients/                              — @theholocron/*-client                   (23 API clients: axiom, checkly, circleci, clerk, cloudflare, confluence, discord, doppler, github, google, http, infisical, jira, neon, netlify, npm, posthog, postman, sentry, slack, turbo, vercel and zendesk)
+clients/                              — @theholocron/*-client                   (24 API clients: axiom, checkly, circleci, clerk, cloudflare, confluence, discord, doppler, fullstory, github, google, http, infisical, jira, neon, netlify, npm, posthog, postman, sentry, slack, turbo, vercel and zendesk)
 utils/                                — @theholocron/*-utils                    (13 small utility libraries: array, date-time, env, fs, git, json, location, misc, object, pkg, storage, string and uri)
 configs/                              — @theholocron/*-config                   (17 shareable config packages: eslint, prettier, tsconfig, vitest, tsdown, commitlint, ...)
 adapters/                             — @theholocron/holocron-adapter-*         (adapters from the design tokens to a UI library)

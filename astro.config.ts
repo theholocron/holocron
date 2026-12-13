@@ -28,6 +28,7 @@ const CLIENTS = [
 	"confluence-client",
 	"discord-client",
 	"doppler-client",
+	"fullstory-client",
 	"github-client",
 	"google-client",
 	"http-client",
