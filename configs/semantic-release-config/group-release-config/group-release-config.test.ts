@@ -58,7 +58,12 @@ describe("groupReleaseConfig", () => {
 
 	it("commits only the group's files, with the group in the message", () => {
 		const [, git] = find(build({ group: "clients" }), "@semantic-release/git") as [string, Record<string, unknown>];
-		expect(git["assets"]).toEqual(["clients/CHANGELOG.md", "clients/**/package.json", "!**/node_modules/**"]);
+		expect(git["assets"]).toEqual([
+			"clients/CHANGELOG.md",
+			"clients/**/package.json",
+			"!**/node_modules/**",
+			"!**/.next/**",
+		]);
 		expect(git["message"]).toMatch(/^chore\(release\): clients \$\{nextRelease\.version\} \[skip ci\]/);
 	});
 

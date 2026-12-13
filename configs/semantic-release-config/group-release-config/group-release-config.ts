@@ -30,7 +30,8 @@ export function groupReleaseConfig(options: GroupReleaseOptions): object {
 
 	const base = defineConfig({
 		...rest,
-		assets: assets ?? [changelogFile, `${group}/**/package.json`, "!**/node_modules/**"],
+		// `.next` is a build output (`next build` writes a `package.json` there); a release must never commit it.
+		assets: assets ?? [changelogFile, `${group}/**/package.json`, "!**/node_modules/**", "!**/.next/**"],
 	}) as { plugins: PluginEntry[] };
 
 	const scope = (entry: PluginEntry): (PluginEntry | [object, unknown])[] => {
