@@ -59,7 +59,7 @@ const sendIdentity = (sdk: FullStorySdk, identity: Identity | undefined) => {
 	}
 	sdk.Fullstory("setIdentity", {
 		uid: identity.uid,
-		...(identity.properties === undefined ? {} : { properties: identity.properties }),
+		properties: identity.properties,
 	});
 };
 
@@ -84,14 +84,15 @@ export function Provider(props: FullStoryProps) {
 	const { children, consent = false, enabled = false, host, orgId } = props;
 
 	const isProduction = useIsProduction();
-	const devMode = props.devMode ?? (isProduction === undefined ? false : !isProduction);
-	const consented = Boolean(orgId) && enabled && consent;
+	const devMode = props.devMode ?? isProduction === false;
+	const activeOrgId = enabled && consent && orgId ? orgId : undefined;
+	const consented = activeOrgId !== undefined;
 
 	const [sdk, setSdk] = React.useState<FullStorySdk | undefined>(undefined);
 	const identity = React.useRef<Identity | undefined>(undefined);
 
 	React.useEffect(() => {
-		if (!consented || orgId === undefined) {
+		if (activeOrgId === undefined) {
 			return;
 		}
 
@@ -105,7 +106,7 @@ export function Provider(props: FullStoryProps) {
 			if (loaded.isInitialized()) {
 				loaded.Fullstory("restart");
 			} else {
-				loaded.init({ orgId, devMode, ...(host === undefined ? {} : { host }) });
+				loaded.init({ orgId: activeOrgId, devMode, host });
 			}
 			loaded.Fullstory("setIdentity", { consent: true });
 			sendIdentity(loaded, identity.current);
@@ -122,7 +123,7 @@ export function Provider(props: FullStoryProps) {
 				started.Fullstory("shutdown");
 			}
 		};
-	}, [consented, devMode, host, orgId]);
+	}, [activeOrgId, devMode, host]);
 
 	const value = React.useMemo<FullStoryContext>(
 		() => ({
