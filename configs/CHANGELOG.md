@@ -1,3 +1,19 @@
+## [9.1.3](https://github.com/theholocron/holocron/compare/configs-v9.1.2...configs-v9.1.3) (2026-12-13)
+
+### Bug Fixes
+
+* **release:** 🐛 🚀 keep the release commit from adding .next build output ([#3267](https://github.com/theholocron/holocron/issues/3267)) ([148fd62](https://github.com/theholocron/holocron/commit/148fd6297911d3ae99e46aae98ad997b79685aeb)), closes [#3266](https://github.com/theholocron/holocron/issues/3266), references [#3254](https://github.com/theholocron/holocron/issues/3254)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### Chores
+
+* **adapters:** 🔧 move the Tamagui adapter in from theholocron/components ([#3217](https://github.com/theholocron/holocron/issues/3217)) ([f7b6f0d](https://github.com/theholocron/holocron/commit/f7b6f0dcc4fb68742e44582f4f4cd341b6a07ac7)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **icons:** move the icon sets in from theholocron/components ([#3218](https://github.com/theholocron/holocron/issues/3218)) ([79782d4](https://github.com/theholocron/holocron/commit/79782d41bacc42ea6bc6e278feb5d0d28f4fc8bb)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+* **themes:** 🔧 move the design tokens in from theholocron/components ([#3216](https://github.com/theholocron/holocron/issues/3216)) ([a626128](https://github.com/theholocron/holocron/commit/a626128fe3a54b91fbc6082465753e339abaf23b)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [9.1.2](https://github.com/theholocron/holocron/compare/configs-v9.1.1...configs-v9.1.2) (2026-12-09)
 
 ### Bug Fixes
