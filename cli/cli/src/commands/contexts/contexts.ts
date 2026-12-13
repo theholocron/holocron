@@ -99,6 +99,8 @@ export const COMMAND_CONTEXTS = {
 	"cutover ci": "workspace",
 	// `update ci` loads the provider by name too, for the backup switch.
 	"update ci": "workspace",
+	// `update github-app` reads the App's vault environment and calls its own endpoints.
+	"update github-app": "workspace",
 	// Reads every layer's Environment through `doctor tokens`, then makes tokens through the providers.
 	"rotate tokens": "workspace",
 	"doctor all": "workspace",
