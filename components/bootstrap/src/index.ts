@@ -5,6 +5,8 @@ export * from "./configuration/index";
 export { default as Configuration } from "./configuration/index";
 export * from "./environment/index";
 export { default as Environment } from "./environment/index";
+export * from "./fullstory/index";
+export { default as FullStory } from "./fullstory/index";
 export * from "./konami/index";
 export { default as Konami } from "./konami/index";
 export * from "./loading/index";

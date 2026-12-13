@@ -112,6 +112,7 @@ catalogs:
   # components: dependencies only components/ uses
   components:
     "@chromatic-com/storybook": ^5.6.1
+    "@fullstory/browser": ^2.1.2
     "@next/bundle-analyzer": ^16.5.1
     "@next/eslint-plugin-next": ^16.5.1
     "@storybook/addon-a11y": ^10.6.10

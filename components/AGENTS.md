@@ -34,5 +34,5 @@ Components are pure and presentational: they render from props and decide nothin
 - Every export has a TSDoc comment: Codecov's `codecov/patch/documentation` fails a pull request that adds one
   without. Check with `pnpm exec holocron probe docs coverage`.
 - Coverage floors, enforced in each `vitest.config.ts`: 90% lines, functions and statements, 85% branches.
-- `bootstrap` is also a Next.js demo app (`app/`, `page/`); its published library is `build:lib`.
+- `bootstrap` is also a Next.js demo app (`app/`, `page/`); its published library is `build:lib`. Its `FullStory` provider takes `@fullstory/browser` as an optional peer, imported lazily (like `sounds`), records nothing without an org id, `enabled` and `consent`, and never touches the API key (`HOLOCRON_FULLSTORY_TOKEN`).
 - Chromatic project tokens and the Cypress Cloud key are Actions secrets a maintainer sets; no file holds one.

@@ -1,6 +1,6 @@
 # Bootstrap Component
 
-Sets an application up by nesting the configuration, environment, storage, loading, location and Konami providers.
+Sets an application up by nesting the configuration, environment, storage, loading, location and Konami providers, and FullStory when its `fullstory` prop is given.
 
 ## Usage
 

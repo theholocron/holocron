@@ -39,6 +39,9 @@ export function Root({ children }: { children: ReactNode }) {
 | [Loading](src/loading)             | `useLoading`       | A loading state, with a loader      |
 | [Location](src/location)           | `useLocation`      | The user's position                 |
 | [Konami](src/konami)               | `useKonami`        | Whether the Konami code was entered |
+| [FullStory](src/fullstory)         | `useFullStory`     | Session recording, after consent    |
+
+`FullStory` is off unless `Bootstrap` gets a `fullstory` prop (or you render `FullStory.Provider` yourself, below `Environment`), and it needs the optional peer `@fullstory/browser`.
 
 Each module is also a subpath import, for example `@theholocron/bootstrap-component/loading`.
 
