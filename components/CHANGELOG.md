@@ -1,3 +1,13 @@
+## [2.4.0](https://github.com/theholocron/holocron/compare/components-v2.3.0...components-v2.4.0) (2026-12-13)
+
+### Features
+
+* **components:** add a FullStory provider to bootstrap ([#3275](https://github.com/theholocron/holocron/issues/3275)) ([fdb1656](https://github.com/theholocron/holocron/commit/fdb1656211889a221785284ff473c7b9238eab61)), references [#3225](https://github.com/theholocron/holocron/issues/3225)
+
+### Chores
+
+* **components:** 🔧 untrack the next build output again ([#3269](https://github.com/theholocron/holocron/issues/3269)) ([e66371c](https://github.com/theholocron/holocron/commit/e66371c8c10e1adf1d65df9eb5bf85acf163ce96)), references [#3267](https://github.com/theholocron/holocron/issues/3267) [#3266](https://github.com/theholocron/holocron/issues/3266)
+
 ## [2.3.0](https://github.com/theholocron/holocron/compare/components-v2.2.0...components-v2.3.0) (2026-12-13)
 
 ### Features
