@@ -91,6 +91,7 @@ const EVERY_COMMAND = [
 	"redeliver webhooks",
 	"cutover ci",
 	"update ci",
+	"update github-app",
 	"rotate tokens",
 	"deploy",
 	"deploy cleanup-preview",

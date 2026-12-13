@@ -1,0 +1,40 @@
+---
+title: "update github-app"
+description: Suspend or resume a registered GitHub App's installations, so an instance nobody serves is sent no webhooks.
+---
+
+```bash
+holocron update github-app (--layer <layer> | --app <name>) (--suspend | --resume) [--dry-run] [--yes]
+```
+
+A suspended installation is sent no webhooks, so the App's endpoint is not called and nothing fails against it. This is
+the switch `holocron dev` uses for the development App (`dev.suspendWhenIdle`); this command makes it reachable for any
+`githubApps` entry, so the preview instance can be switched off when nothing is served from it and back on when it is
+needed, and the production App can be stopped in an incident, without its settings page.
+
+| Flag                    | What it does                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `--layer <layer>`       | the `githubApps` entry of this layer (`dev`, `preview` or `prod`)                |
+| `--app <name>`          | the entry with this `name`. Give both and an entry must match both               |
+| `--suspend`, `--resume` | what to do to every installation of the App. Give exactly one                    |
+| `--dry-run`             | reads the installations and lists what would change; changes nothing             |
+| `--yes`                 | changes it without asking. Without a terminal it is required, unless `--dry-run` |
+
+It never changes every App: name one with `--layer` or `--app`. The App's id and key are read in memory from its vault
+Environment (the one `doctor github-app` reads) and are never printed or written. An installation already in the wanted
+state is not called, so running it twice changes nothing. Suspending the production App asks first and warns that
+Sentinel then judges no pull request until it is resumed.
+
+## Example
+
+```text
+Holocron update github-app: suspend (dry-run)
+
+  · Sentinel - preview  would suspend 1 of 1 installation(s)
+
+0 ok, 0 fail, 1 skipped
+```
+
+Run it for real with `holocron update github-app --layer preview --suspend`, and undo it with `--resume`. Check the
+result with [`doctor github-app`](/holocron/commands/doctor-github-app/), whose `installations` row reports how many are
+active and how many suspended.
