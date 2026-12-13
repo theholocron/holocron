@@ -1,3 +1,17 @@
+## [6.4.0](https://github.com/theholocron/holocron/compare/v6.3.0...v6.4.0) (2026-12-13)
+
+### Features
+
+* **cli:** suspend or resume a Sentinel App's installations by layer ([#3278](https://github.com/theholocron/holocron/issues/3278)) ([1a7404d](https://github.com/theholocron/holocron/commit/1a7404d9de70099424e6cde0b9afae3d204ae58e)), closes [#3277](https://github.com/theholocron/holocron/issues/3277), references [#3277](https://github.com/theholocron/holocron/issues/3277)
+* **components:** add a FullStory provider to bootstrap ([#3275](https://github.com/theholocron/holocron/issues/3275)) ([fdb1656](https://github.com/theholocron/holocron/commit/fdb1656211889a221785284ff473c7b9238eab61)), references [#3225](https://github.com/theholocron/holocron/issues/3225)
+* **fullstory-client:** ✨ add the FullStory client ([#3271](https://github.com/theholocron/holocron/issues/3271)) ([2c6156c](https://github.com/theholocron/holocron/commit/2c6156c36524011c842f6ab528106922ab1911d8)), references [#3270](https://github.com/theholocron/holocron/issues/3270)
+* **plugins:** ✨ add the FullStory analytics plugin ([#3272](https://github.com/theholocron/holocron/issues/3272)) ([ed9b981](https://github.com/theholocron/holocron/commit/ed9b9812684bdcfd0f9d436aaa82c814e4e18690)), closes [#3270](https://github.com/theholocron/holocron/issues/3270)
+* **templates:** ✨ add FullStory to the Next.js template ([#3276](https://github.com/theholocron/holocron/issues/3276)) ([77b2e7a](https://github.com/theholocron/holocron/commit/77b2e7aa26e8d1c40594127722340f0412ea29d4)), closes [#3225](https://github.com/theholocron/holocron/issues/3225)
+
+### Chores
+
+* **sentinel:** move the cron jobs back to the production instance ([#3211](https://github.com/theholocron/holocron/issues/3211)) ([7ed8122](https://github.com/theholocron/holocron/commit/7ed812228e40654b36f164ebf8e24e5efaffd6da)), closes [#3210](https://github.com/theholocron/holocron/issues/3210), references [#3210](https://github.com/theholocron/holocron/issues/3210)
+
 ## [6.3.0](https://github.com/theholocron/holocron/compare/v6.2.0...v6.3.0) (2026-12-13)
 
 ### Features
