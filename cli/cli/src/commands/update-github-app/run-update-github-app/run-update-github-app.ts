@@ -31,6 +31,13 @@ import { readAppCredentials, scrubbed } from "../../doctor-github-app/index.js";
 import { setInstallationsSuspended } from "../../set-installations-suspended/index.js";
 import type { RunUpdateGitHubAppInput, UpdateGitHubAppReport } from "./run-update-github-app.type.js";
 
+/**
+ * Whether an entry is the one of `layer`. `loadConfig()` has turned each `layer` into the Environment it names
+ * (`<org/repo> - <layer>`, `layerEnvironment()`) and dropped it, so the layer is read from the Environment's end.
+ */
+const onLayer = (environment: string | undefined, layer: string): boolean =>
+	environment?.endsWith(` - ${layer}`) === true;
+
 const row = (id: string, status: CheckRow["status"], detail: string): CheckRow => ({
 	id,
 	title: id,
@@ -73,10 +80,10 @@ export async function runUpdateGitHubApp(input: RunUpdateGitHubAppInput): Promis
 	const instances = all.filter(
 		(instance) =>
 			(input.app === undefined || instance.name === input.app) &&
-			(input.layer === undefined || instance.layer === input.layer)
+			(input.layer === undefined || onLayer(instance.environment, input.layer))
 	);
 	if (instances.length === 0) {
-		const known = all.map((i) => `${i.name}${i.layer ? ` (${i.layer})` : ""}`).join(", ");
+		const known = all.map((i) => `${i.name} (${i.environment})`).join(", ");
 		return fail("target", `no \`githubApps\` entry matches (${known})`);
 	}
 
@@ -122,7 +129,7 @@ export async function runUpdateGitHubApp(input: RunUpdateGitHubAppInput): Promis
 				);
 				continue;
 			}
-			pending.push({ name: instance.name, production: instance.layer === "prod", creds: read.creds });
+			pending.push({ name: instance.name, production: onLayer(instance.environment, "prod"), creds: read.creds });
 		} catch (error) {
 			rows.push(
 				row(instance.name, "fail", `cannot read the installations: ${scrubbed(error, [read.creds.privateKey])}`)
