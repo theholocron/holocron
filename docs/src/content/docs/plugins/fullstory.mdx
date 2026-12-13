@@ -1,0 +1,68 @@
+---
+title: FullStory Plugin
+description: Implements the analytics capability against FullStory's server API.
+---
+
+import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
+import { getPlugins } from "../../../lib/registry.ts";
+
+<PluginHeader entry={getPlugins()["holocron-plugin-fullstory"]} capability="analytics" />
+
+<Installation package={getPlugins()["holocron-plugin-fullstory"].package} dev />
+
+<CapabilitiesTable rows={[{ capability: "analytics", token: "HOLOCRON_FULLSTORY_TOKEN (fullstory)" }]} />
+
+## Config
+
+```ts
+providers: {
+  analytics: "fullstory",
+}
+```
+
+The plugin has no options of its own. FullStory routes `api.fullstory.com` to the data center named by the key's prefix (`na1.`, `eu1.`), so there is no region to set.
+
+## Authentication
+
+The plugin uses a FullStory **API key**, sent as `Authorization: Basic <key>`. A Standard key is enough: `whoami` reads the organization's quotas, which a Standard key may do.
+
+1. In FullStory, open Settings, Integrations, API keys
+2. Create a key (Standard level) and copy it
+
+```bash
+holocron new token fullstory <KEY>
+```
+
+Or via env var:
+
+```bash
+export HOLOCRON_FULLSTORY_TOKEN=...
+# Also recognized:
+export FULLSTORY_API_KEY=...
+```
+
+## Who the token is
+
+`holocron provider fullstory whoami` proves the key with `GET /v2/organization/quotas` and shows the sessions used in the current period. FullStory's API has no call that names the organization, and a key's expiry is not exposed to the key, so the subject is `fullstory (<data center>)` and the rotation row says the expiry is not exposed. A key is made in FullStory's settings, so there is no `holocron provider fullstory token`.
+
+## What `analytics` provides
+
+- `describe()` — returns the provider name and the env key the browser snippet needs (`NEXT_PUBLIC_FULLSTORY_ORG_ID`, the organization id; it is public, not a secret)
+- `whoami()` — proves the API key by reading the organization's quotas and returns `fullstory (<data center>)` as `org`
+
+`ensureProject` is not implemented: FullStory has no project to create. An organization is made in its app and the browser snippet is keyed by the organization id.
+
+## Example
+
+```ts
+import { createPlugin } from "@theholocron/holocron-plugin-fullstory";
+
+const plugin = createPlugin({ cliToken: process.env.HOLOCRON_FULLSTORY_TOKEN });
+const an = plugin.capabilities.analytics();
+
+const { org } = await an.whoami();
+const { envKeys } = await an.describe();
+console.log(org, envKeys); // fullstory (na1) [ "NEXT_PUBLIC_FULLSTORY_ORG_ID" ]
+```
+
+The full [API reference](/holocron/plugins/holocron-plugin-fullstory/api/readme/) is generated from the package's TSDoc comments.

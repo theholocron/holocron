@@ -194,6 +194,7 @@ plugins/                             — vendor capability providers            
   holocron-plugin-codecov/           — @theholocron/holocron-plugin-codecov           (coverage — REST)
   holocron-plugin-1password/         — @theholocron/holocron-plugin-1password         (vault — CLI shell-out)
   holocron-plugin-doppler/           — @theholocron/holocron-plugin-doppler           (vault — REST)
+  holocron-plugin-fullstory/         — @theholocron/holocron-plugin-fullstory         (analytics)
   holocron-plugin-infisical/         — @theholocron/holocron-plugin-infisical         (vault — REST)
   holocron-plugin-discord/           — @theholocron/holocron-plugin-discord           (notifications)
   holocron-plugin-fern/              — @theholocron/holocron-plugin-fern              (wiki)

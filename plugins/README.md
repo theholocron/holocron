@@ -17,6 +17,7 @@ The vendor capability providers of the Holocron CLI, one package per provider, n
 | [`@theholocron/holocron-plugin-discord`](./holocron-plugin-discord)       | 6.0.0   | public    | Holocron plugin for Discord                  |
 | [`@theholocron/holocron-plugin-doppler`](./holocron-plugin-doppler)       | 6.0.0   | public    | Holocron plugin for Doppler                  |
 | [`@theholocron/holocron-plugin-fern`](./holocron-plugin-fern)             | 6.0.0   | public    | Holocron plugin for Fern                     |
+| [`@theholocron/holocron-plugin-fullstory`](./holocron-plugin-fullstory)   | 6.3.0   | public    | Holocron plugin for FullStory                |
 | [`@theholocron/holocron-plugin-github`](./holocron-plugin-github)         | 6.0.0   | public    | Holocron plugin for GitHub                   |
 | [`@theholocron/holocron-plugin-infisical`](./holocron-plugin-infisical)   | 6.0.0   | public    | Holocron plugin for Infisical                |
 | [`@theholocron/holocron-plugin-linear`](./holocron-plugin-linear)         | 6.0.0   | public    | Holocron plugin for Linear                   |

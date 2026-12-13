@@ -74,6 +74,7 @@ coverage:
           - holocron-plugin-discord
           - holocron-plugin-doppler
           - holocron-plugin-fern
+          - holocron-plugin-fullstory
           - holocron-plugin-github
           - holocron-plugin-infisical
           - holocron-plugin-linear
@@ -191,6 +192,7 @@ coverage:
           - holocron-plugin-discord
           - holocron-plugin-doppler
           - holocron-plugin-fern
+          - holocron-plugin-fullstory
           - holocron-plugin-github
           - holocron-plugin-infisical
           - holocron-plugin-linear
@@ -312,6 +314,7 @@ flag_management:
     - name: holocron-plugin-discord
     - name: holocron-plugin-doppler
     - name: holocron-plugin-fern
+    - name: holocron-plugin-fullstory
     - name: holocron-plugin-github
     - name: holocron-plugin-infisical
     - name: holocron-plugin-linear
@@ -746,6 +749,11 @@ component_management:
       name: "holocron-plugin-fern"
       paths:
         - plugins/holocron-plugin-fern/**
+
+    - component_id: holocron-plugin-fullstory
+      name: "holocron-plugin-fullstory"
+      paths:
+        - plugins/holocron-plugin-fullstory/**
 
     - component_id: holocron-plugin-github
       name: "holocron-plugin-github"

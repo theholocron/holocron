@@ -221,6 +221,7 @@ const config: KnipConfig = {
 		"@theholocron/holocron-plugin-discord",
 		"@theholocron/holocron-plugin-doppler",
 		"@theholocron/holocron-plugin-fern",
+		"@theholocron/holocron-plugin-fullstory",
 		"@theholocron/holocron-plugin-github",
 		"@theholocron/holocron-plugin-infisical",
 		"@theholocron/holocron-plugin-linear",
