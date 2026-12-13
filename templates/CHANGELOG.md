@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/theholocron/holocron/compare/templates-v1.3.13...templates-v1.4.0) (2026-12-13)
+
+### Features
+
+* **templates:** ✨ add FullStory to the Next.js template ([#3276](https://github.com/theholocron/holocron/issues/3276)) ([77b2e7a](https://github.com/theholocron/holocron/commit/77b2e7aa26e8d1c40594127722340f0412ea29d4)), closes [#3225](https://github.com/theholocron/holocron/issues/3225)
+
 ## [1.3.13](https://github.com/theholocron/holocron/compare/templates-v1.3.12...templates-v1.3.13) (2026-12-12)
 
 ### Bug Fixes
