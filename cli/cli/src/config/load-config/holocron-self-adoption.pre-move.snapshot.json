@@ -128,31 +128,38 @@
           {
             "tokenName": "BOOTSTRAP",
             "secret": "HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP",
-            "workingDir": "components/bootstrap"
+            "workingDir": "components/bootstrap",
+            "externals": ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"]
           },
           {
             "tokenName": "DISPLAY",
             "secret": "HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY",
-            "workingDir": "components/display"
+            "workingDir": "components/display",
+            "externals": ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"]
           },
           {
             "tokenName": "FORMS",
             "secret": "HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS",
-            "workingDir": "components/forms"
+            "workingDir": "components/forms",
+            "externals": ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"]
           },
           {
             "tokenName": "INTERACTION",
             "secret": "HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION",
-            "workingDir": "components/interaction"
+            "workingDir": "components/interaction",
+            "externals": ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"]
           },
           {
             "tokenName": "PAGE",
             "secret": "HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE",
-            "workingDir": "components/page"
+            "workingDir": "components/page",
+            "externals": ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"]
           }
         ],
         "paths": ["components/", "icons/", "adapters/", "themes/design-tokens/"],
-        "skip-without-token": true
+        "skip-without-token": true,
+        "only-changed": true,
+        "skip-dependabot": true
       }
     },
     {
