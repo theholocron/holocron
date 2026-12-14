@@ -51,7 +51,7 @@ page, which is the first thing to read.
 **Hard to recreate.** The hosted review of visual changes, the baseline per branch and the browser rendering. A
 self-built version (Playwright screenshots, stored baselines, a review step) is real upkeep.
 
-**Easy to reduce.**
+**What we can cut.**
 
 1. Turn on TurboSnap (`onlyChanged: true`; the checkout already uses `fetch-depth: 0`), so a pull request snapshots only
    the stories a change reaches.
@@ -103,7 +103,7 @@ they already run, is on its usage page.
 runs from outside our own infrastructure and CI. The heartbeat is what notices a scheduled GitHub Actions workflow that
 stopped, so rebuilding it on Actions would watch Actions with Actions.
 
-**Easy to reduce.** Set `frequency` per check. The signature checks need not be fast (hourly); the two uptime checks
+**What we can cut.** Set `frequency` per check. The signature checks need not be fast (hourly); the two uptime checks
 could run every 10 to 15 minutes, with one region. The Docs check can be hourly.
 
 **Recommendation: trim.** Set explicit frequencies (about 3,000 runs a month for the five at the schedule above), keep
