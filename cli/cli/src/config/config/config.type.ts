@@ -788,6 +788,12 @@ export interface ChromaticProjectConfig {
 	 */
 	untraced?: string | string[];
 	/**
+	 * Glob patterns of files whose change turns TurboSnap off for that build, so every story is snapshotted. Use it for
+	 * what the trace cannot follow, such as a workspace package the stories import from its built `dist/`.
+	 * Corresponds to `--externals`. Accepts a single glob string or array.
+	 */
+	externals?: string | string[];
+	/**
 	 * Glob patterns matching story files to snapshot. When set, only matching
 	 * stories are captured. Corresponds to `--only-story-files`.
 	 * Cannot be combined with `onlyStoryNames`.
