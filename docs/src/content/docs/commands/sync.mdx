@@ -50,11 +50,11 @@ synced on its own. `production` reads its secrets from the `prod` vault layer an
 
 What it does for each app comes from the app's own `holocron.config`, never its name:
 
-| The app declares                           | `sync <app>` does                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| a `deployment` provider (Sentinel: Vercel) | checks the project named like the app serves the app's `domain`, then sends it the secrets |
-| a `workers` provider (Comlink: Cloudflare) | sets the secrets on the Worker script named like the app                                   |
-| neither (Council, an Obsidian plugin)      | says there is nothing to sync and exits 0                                                  |
+| The app declares                           | `sync <app>` does                                                                                                     |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| a `deployment` provider (Sentinel: Vercel) | checks the project (named like the app, or its `project` option) serves the app's `domain`, then sends it the secrets |
+| a `workers` provider (Comlink: Cloudflare) | sets the secrets on the Worker script named like the app                                                              |
+| neither (Council, an Obsidian plugin)      | says there is nothing to sync and exits 0                                                                             |
 
 An app that declares a preview instance (`deployment` option `instances.preview`, see [deploy](/holocron/commands/deploy/))
 has its `preview` secrets sent to that instance's project, as its production target; the project must serve the

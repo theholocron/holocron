@@ -51,7 +51,9 @@ holocron deploy sentinel --env production --env preview --dry-run
 The values are the standard environments of `@theholocron/env-utils`, with their aliases. `local`, `development`, `ci` and `test` are refused: an app is never deployed to them.
 
 Nothing is written into the command. The app is found under the workspace by its folder's name, the project takes that
-name, and the app's own `holocron.config` says which `deployment` provider it uses and the `domain` it serves. Before
+name unless the `deployment` options set `project` (`deployment: ["vercel", { project: "rando-api" }]`, for a repository
+whose projects are not named like its apps), and the app's own `holocron.config` says which `deployment` provider it
+uses and the `domain` it serves. A `project` that is not a non-empty string is a config error. Before
 anything is built, the project must serve that domain (`Deployment.listDomains()`); if it does not, the command fails
 with both names and writes nothing. The app is then built (`pnpm run build`), staged (`deploy stage`) and its files
 deployed (`deploy --files`), so the result is what the app's `deploy` script did.
