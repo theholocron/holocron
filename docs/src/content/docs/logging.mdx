@@ -139,6 +139,15 @@ Each service has a dataset of its own, named by its own variable (`SENTINEL_AXIO
 `COMLINK_AXIOM_DATASET` is reserved for `holocron-comlink`). Within a service the environments share one dataset and are
 told apart by [`env`](#one-dataset-per-service-every-environment), not by dataset.
 
+**The plan.** The Holocron organization is on Axiom's free Personal plan. Its [limits](https://axiom.co/docs/reference/limits)
+(as published when this was written, 2026-12-13) are 3 datasets, 3 monitors, 256 fields per dataset, 1 user, 500 GB a
+month of loading, 25 GB of storage and 30 days of retention. We use all 3 datasets (`holocron`, `holocron-sentinel` and
+the empty, reserved `holocron-comlink`) and no monitors, so a fourth dataset, for example one per Sentinel instance, needs
+one dropped or a paid plan. Volume is far under the allowance, so the dataset count is the limit to watch: on 2026-12-14
+Axiom's usage page showed 0.14 GB loaded this month (of 500), under 0.01 GB-hours of query compute (of 10) and an average
+of 0.0101 GB stored (of 25). The month before it was 0.236 GB loaded, under 0.01 GB-hours of query compute and under
+0.01 GB stored.
+
 The transport activates only when **both** a token and a dataset resolve.
 With no token or no dataset, runs write only to their console transport and never
 attempt an Axiom connection, so a local run stays opt-in.
