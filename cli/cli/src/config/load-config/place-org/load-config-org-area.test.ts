@@ -151,11 +151,17 @@ describe("the org area in this repo (#1820)", () => {
 		// And (#3210): no `crons` option, so production runs them, the default.
 		expect(deploymentOptions.crons).toBeUndefined();
 		// And (#2302): each of Sentinel's two checks carries the tag a dashboard and the status page pick it by.
-		const checks = (providers.monitoring as { tuple: { options: { checks: { tags?: string[] }[] } } }).tuple.options
-			.checks;
+		const checks = (
+			providers.monitoring as {
+				tuple: { options: { checks: { name: string; tags?: string[]; frequency?: number }[] } };
+			}
+		).tuple.options.checks;
 		for (const check of checks) {
 			expect(check.tags).toEqual(["sentinel"]);
 			delete check.tags;
+			// And (#3283): the uptime check runs every 15 minutes, the signature check hourly (Checkly's free plan counts runs).
+			expect(check.frequency).toBe(check.name === "Sentinel webhook uptime" ? 15 : 60);
+			delete check.frequency;
 		}
 		// The release-time `deploy` task (`on: release, channel: alpha`) is gone (#2665): it deployed `alpha` code to the
 		// production project. Production deploys after a stable release on `main`, behind an approval, and `alpha` goes to
@@ -229,6 +235,8 @@ describe("the org area in this repo (#1820)", () => {
 							name: "Docs",
 							url: "https://docs.theholocron.dev/holocron/",
 							locations: ["us-east-1"],
+							// And (#3283): every check declares how often it runs.
+							frequency: 60,
 							tags: ["docs"],
 							assertions: [{ source: "status_code", comparison: "equals", target: "200" }],
 						},

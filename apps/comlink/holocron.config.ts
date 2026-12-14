@@ -66,6 +66,8 @@ export default defineConfig({
 						url: relayUrl,
 						method: "GET",
 						locations: ["us-east-1"],
+						// Minutes between runs (#3283): Checkly's free plan counts about 10,000 check runs a month for the account.
+						frequency: 15,
 						tags: ["comlink"],
 						shouldFail: true,
 						assertions: [{ source: "status_code", comparison: "equals", target: "405" }],
@@ -75,6 +77,7 @@ export default defineConfig({
 						url: relayUrl,
 						method: "POST",
 						locations: ["us-east-1"],
+						frequency: 60,
 						tags: ["comlink"],
 						shouldFail: true,
 						body: "{}",

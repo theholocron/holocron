@@ -106,7 +106,7 @@ stopped, so rebuilding it on Actions would watch Actions with Actions.
 **What we can cut.** Set `frequency` per check. The signature checks need not be fast (hourly); the two uptime checks
 could run every 10 to 15 minutes, with one region. The Docs check can be hourly.
 
-**Recommendation: trim.** Set explicit frequencies (about 3,000 runs a month for the five at the schedule above), keep
+**Recommendation: trim.** Set explicit frequencies (the two uptime checks every 15 minutes and the others hourly: about 7,900 runs a month for the five, #3283), keep
 the heartbeats and the status page, and read the plan's usage page for the real counts before spending anything.
 
 ## Axiom

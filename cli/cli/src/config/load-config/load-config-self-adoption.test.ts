@@ -416,6 +416,8 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 				name: "Docs",
 				url: "https://docs.theholocron.dev/holocron/",
 				locations: ["us-east-1"],
+				// And (#3283): every check declares how often it runs.
+				frequency: 60,
 				tags: ["docs"],
 				assertions: [{ source: "status_code", comparison: "equals", target: "200" }],
 			},

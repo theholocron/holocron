@@ -239,6 +239,9 @@ export default defineConfig({
 						// Checkly requires at least one location or privateLocation —
 						// no account-level default exists on a trial/Hobby plan.
 						locations: ["us-east-1"],
+						// Minutes between runs (#3283): Checkly's free plan counts about 10,000 check runs a month for the
+						// account, and the default is 10 minutes. 15 notices an outage within a quarter of an hour.
+						frequency: 15,
 						// The tag a dashboard and the status page pick this check by (#2302).
 						tags: ["sentinel"],
 						// 405 is the EXPECTED healthy response here (confirms the
@@ -259,6 +262,8 @@ export default defineConfig({
 						url: webhookUrl,
 						method: "POST",
 						locations: ["us-east-1"],
+						// Hourly: a broken signature check is not an outage (#3283).
+						frequency: 60,
 						tags: ["sentinel"],
 						// A POST with no signature header always fails verification —
 						// 401 is the expected response, same shouldFail reasoning as
