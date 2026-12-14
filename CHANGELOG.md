@@ -1,3 +1,20 @@
+## [6.5.0](https://github.com/theholocron/holocron/compare/v6.4.1...v6.5.0) (2026-12-14)
+
+### Features
+
+* **deploy:** name the Vercel project in the deployment options ([#3291](https://github.com/theholocron/holocron/issues/3291)) ([1c5d960](https://github.com/theholocron/holocron/commit/1c5d960f2ca8a4222624c4c7e672e84d660b72ef)), closes [#3290](https://github.com/theholocron/holocron/issues/3290), references [#3290](https://github.com/theholocron/holocron/issues/3290)
+
+### Documentation
+
+* Axiom's Personal plan allows three datasets, not two ([#3288](https://github.com/theholocron/holocron/issues/3288)) ([056c10d](https://github.com/theholocron/holocron/commit/056c10d6684e1bc001fb0d0f6e628217855a51f1)), references [#3284](https://github.com/theholocron/holocron/issues/3284)
+* say which Axiom plan the organization is on and what it limits ([#3289](https://github.com/theholocron/holocron/issues/3289)) ([f1d8489](https://github.com/theholocron/holocron/commit/f1d848966d55d9984adfddcfbb565972c9845c02)), closes [#3284](https://github.com/theholocron/holocron/issues/3284), references [#3284](https://github.com/theholocron/holocron/issues/3284)
+* what the free tiers give us and what to trim before they run out ([#3285](https://github.com/theholocron/holocron/issues/3285)) ([f771716](https://github.com/theholocron/holocron/commit/f7717165a06cd049383fc6641d076218e50fc396)), closes [#3207](https://github.com/theholocron/holocron/issues/3207), references [#3207](https://github.com/theholocron/holocron/issues/3207)
+
+### Chores
+
+* **ci:** build Chromatic with TurboSnap and skip drafts and Dependabot ([#3286](https://github.com/theholocron/holocron/issues/3286)) ([c4dd58c](https://github.com/theholocron/holocron/commit/c4dd58c368490a11dac26792e001667a8958bb34)), closes [#3281](https://github.com/theholocron/holocron/issues/3281), references [#3281](https://github.com/theholocron/holocron/issues/3281)
+* **monitoring:** set a frequency on every Checkly check ([#3287](https://github.com/theholocron/holocron/issues/3287)) ([d0dcd38](https://github.com/theholocron/holocron/commit/d0dcd38c195520e9ddd96a5485f48ecbb7195fb6)), closes [#3283](https://github.com/theholocron/holocron/issues/3283), references [#3283](https://github.com/theholocron/holocron/issues/3283)
+
 ## [6.4.1](https://github.com/theholocron/holocron/compare/v6.4.0...v6.4.1) (2026-12-13)
 
 ### Bug Fixes
