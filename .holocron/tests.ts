@@ -17,6 +17,10 @@ const chromaticProjects = ["bootstrap", "display", "forms", "interaction", "page
 	tokenName: name.toUpperCase(),
 	secret: `HOLOCRON_CHROMATIC_PROJECT_TOKEN_${name.toUpperCase()}`,
 	workingDir: `components/${name}`,
+	// TurboSnap (`only-changed` below) traces a change to the stories that import it. The components import the other
+	// workspace packages from their built `dist/` (not in the diff), so a change there is not traced: it snapshots
+	// every story instead.
+	externals: ["adapters/**", "icons/**", "themes/design-tokens/**", "utils/**"],
 }));
 
 /**
@@ -45,7 +49,15 @@ export default function testTasks(uploads: unknown) {
 		},
 		{
 			name: "test:visual",
-			with: { "chromatic-projects": chromaticProjects, paths: uiPaths, "skip-without-token": true },
+			with: {
+				"chromatic-projects": chromaticProjects,
+				paths: uiPaths,
+				"skip-without-token": true,
+				// Chromatic's free plan is 5,000 snapshots a month: only the stories a change reaches, and nothing for a
+				// dependency bump (#3281).
+				"only-changed": true,
+				"skip-dependabot": true,
+			},
 		},
 	];
 }

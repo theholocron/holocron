@@ -269,6 +269,15 @@ describe("normalizeWorkflowWith", () => {
 		expect(out["chromatic-projects"]).toBe(JSON.stringify([{ tokenName: "WEB", untraced: "a\nb" }]));
 	});
 
+	it("joins a chromatic-projects entry's externals array to a newline-separated string", () => {
+		const out = normalizeWorkflowWith({
+			"chromatic-projects": [{ tokenName: "WEB", externals: ["adapters/**", "icons/**"] }],
+		});
+		expect(out["chromatic-projects"]).toBe(
+			JSON.stringify([{ tokenName: "WEB", externals: "adapters/**\nicons/**" }])
+		);
+	});
+
 	it("leaves a chromatic-projects entry without untraced untouched", () => {
 		const out = normalizeWorkflowWith({ "chromatic-projects": [{ tokenName: "WEB" }] });
 		expect(out["chromatic-projects"]).toBe(JSON.stringify([{ tokenName: "WEB" }]));

@@ -378,6 +378,7 @@ export function normalizeWorkflowWith(raw: Record<string, unknown>): Record<stri
 		result["chromatic-projects"] = (chromaticProjects as Record<string, unknown>[]).map((p) => ({
 			...p,
 			...(Array.isArray(p.untraced) ? { untraced: (p.untraced as string[]).join("\n") } : {}),
+			...(Array.isArray(p.externals) ? { externals: (p.externals as string[]).join("\n") } : {}),
 		}));
 	}
 

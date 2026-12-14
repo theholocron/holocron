@@ -23,7 +23,9 @@ jobs:
     name: test:visual
     uses: ./.github/workflows/test-visual.yml
     with:
-      chromatic-projects: '[{"tokenName":"BOOTSTRAP","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP","workingDir":"components/bootstrap"},{"tokenName":"DISPLAY","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY","workingDir":"components/display"},{"tokenName":"FORMS","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS","workingDir":"components/forms"},{"tokenName":"INTERACTION","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION","workingDir":"components/interaction"},{"tokenName":"PAGE","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE","workingDir":"components/page"}]'
+      chromatic-projects: '[{"tokenName":"BOOTSTRAP","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_BOOTSTRAP","workingDir":"components/bootstrap","externals":"adapters/**\nicons/**\nthemes/design-tokens/**\nutils/**"},{"tokenName":"DISPLAY","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_DISPLAY","workingDir":"components/display","externals":"adapters/**\nicons/**\nthemes/design-tokens/**\nutils/**"},{"tokenName":"FORMS","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_FORMS","workingDir":"components/forms","externals":"adapters/**\nicons/**\nthemes/design-tokens/**\nutils/**"},{"tokenName":"INTERACTION","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_INTERACTION","workingDir":"components/interaction","externals":"adapters/**\nicons/**\nthemes/design-tokens/**\nutils/**"},{"tokenName":"PAGE","secret":"HOLOCRON_CHROMATIC_PROJECT_TOKEN_PAGE","workingDir":"components/page","externals":"adapters/**\nicons/**\nthemes/design-tokens/**\nutils/**"}]'
       paths: '["components/","icons/","adapters/","themes/design-tokens/"]'
       skip-without-token: true
+      only-changed: true
+      skip-dependabot: true
     secrets: inherit

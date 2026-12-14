@@ -133,6 +133,20 @@ describe("test:visual's path filter and missing tokens (#3214)", () => {
 		expect(text.match(/if: \$\{\{ steps\.token\.outputs\.run == 'true' \}\}/g)).toHaveLength(3);
 	});
 
+	it("builds with TurboSnap and skips Dependabot only when asked, both off by default", () => {
+		expect(source).toMatch(/\n {6}only-changed:\n[\s\S]*?default: false/);
+		expect(source).toMatch(/\n {6}skip-dependabot:\n[\s\S]*?default: false/);
+		const text = job(source, "visual-and-composition");
+		expect(text).toContain("onlyChanged: ${{ inputs.only-changed && 'true' || '' }}");
+		expect(text).toContain("externals: ${{ matrix.project.externals || '' }}");
+		expect(text).toContain("!(inputs.skip-dependabot && github.actor == 'dependabot[bot]')");
+	});
+
+	it("fetches the whole history, which TurboSnap needs to find the baseline", () => {
+		const text = job(source, "visual-and-composition");
+		expect(text).toMatch(/actions\/checkout[\s\S]*?fetch-depth: 0/);
+	});
+
 	it("publishes nothing from a template repository or for a draft pull request, and names neither by repository", () => {
 		const text = job(source, "visual-and-composition");
 		expect(text).toContain("github.event.repository.is_template != true");
