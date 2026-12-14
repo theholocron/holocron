@@ -19,18 +19,18 @@ dashboard (Checkly, Chromatic, Cypress Cloud, Sentry, PostHog) was not readable 
 
 ## Summary
 
-| Service       | Use here                                                          | Limit (free)                                                            | Where we stand                                                        | Recommendation                             |
-| ------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------ |
-| Chromatic     | 5 projects, 155 stories, on every UI pull request and push        | 5,000 snapshots a month, testing pauses at it                           | Likely over within days (see below)                                   | **Trim now**                               |
-| Cypress Cloud | 9 tests in 5 spec files, recorded on every UI run                 | 500 test results a month                                                | Likely over within days                                               | **Trim**, apply for the open-source plan   |
-| Checkly       | 5 checks, 6 heartbeats, 1 dashboard, 1 status page                | Hobby: about 10,000 API check runs, 10 uptime monitors (sources differ) | Probably over if the checks run every 5 to 10 minutes                 | **Trim**, set frequencies                  |
-| Axiom         | 3 datasets (`holocron`, `-sentinel`, `-comlink`)                  | Personal: 500 GB a month, 30 days, 2 datasets, 3 monitors               | Volume is far under; the dataset count is over the limit sources list | **Keep**, check the plan                   |
-| CircleCI      | Fallback only; `side-by-side` decides and runs nothing by default | 30,000 credits a month (400,000 for public open source)                 | Near zero while it stays off                                          | **Keep**                                   |
-| Codecov       | Every package's coverage                                          | Free for public repositories                                            | Not limited                                                           | **Keep**                                   |
-| Sentry        | Sentinel and Comlink errors                                       | Developer: 5,000 errors a month (third-party figure)                    | Not measured                                                          | **Keep**, watch an error storm             |
-| PostHog       | Opt-in CLI telemetry                                              | 1,000,000 events a month                                                | Not measured; opt-in only                                             | **Keep**                                   |
-| Doppler       | A plugin exists; no config in this repository names it            | Not looked up                                                           | Not used here                                                         | **Ask**: is it used in another repository? |
-| Vercel        | See #3206                                                         | Pro plan                                                                | Under its own issue                                                   | **Pay or trim per #3206**                  |
+| Service       | Use here                                                          | Limit (free)                                                            | Where we stand                                                  | Recommendation                             |
+| ------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------ |
+| Chromatic     | 5 projects, 155 stories, on every UI pull request and push        | 5,000 snapshots a month, testing pauses at it                           | Likely over within days (see below)                             | **Trim now**                               |
+| Cypress Cloud | 9 tests in 5 spec files, recorded on every UI run                 | 500 test results a month                                                | Likely over within days                                         | **Trim**, apply for the open-source plan   |
+| Checkly       | 5 checks, 6 heartbeats, 1 dashboard, 1 status page                | Hobby: about 10,000 API check runs, 10 uptime monitors (sources differ) | Probably over if the checks run every 5 to 10 minutes           | **Trim**, set frequencies                  |
+| Axiom         | 3 datasets (`holocron`, `-sentinel`, `-comlink`)                  | Personal: 500 GB a month, 30 days, 3 datasets, 3 monitors               | Volume is far under; the dataset count is at the limit (3 of 3) | **Keep**, check the plan                   |
+| CircleCI      | Fallback only; `side-by-side` decides and runs nothing by default | 30,000 credits a month (400,000 for public open source)                 | Near zero while it stays off                                    | **Keep**                                   |
+| Codecov       | Every package's coverage                                          | Free for public repositories                                            | Not limited                                                     | **Keep**                                   |
+| Sentry        | Sentinel and Comlink errors                                       | Developer: 5,000 errors a month (third-party figure)                    | Not measured                                                    | **Keep**, watch an error storm             |
+| PostHog       | Opt-in CLI telemetry                                              | 1,000,000 events a month                                                | Not measured; opt-in only                                       | **Keep**                                   |
+| Doppler       | A plugin exists; no config in this repository names it            | Not looked up                                                           | Not used here                                                   | **Ask**: is it used in another repository? |
+| Vercel        | See #3206                                                         | Pro plan                                                                | Under its own issue                                             | **Pay or trim per #3206**                  |
 
 ## Chromatic
 
@@ -114,11 +114,13 @@ the heartbeats and the status page, and read the plan's usage page for the real 
 **Use.** `holocron-sentinel` (structured webhook logs), `holocron` and `holocron-comlink`. Used by the cron move work
 (#3206) to read dispatches.
 
-**Limit.** The Personal plan is listed at 500 GB loaded a month, 30 days of retention, 25 GB stored, **2 datasets**,
-1 user and 3 monitors. Volume is nowhere near it for webhook logs.
+**Limit.** The Personal plan is listed at 500 GB loaded a month, 30 days of retention, 25 GB stored, **3 datasets**,
+1 user and 3 monitors ([Axiom's limits page](https://axiom.co/docs/reference/limits)). Volume is nowhere near it for
+webhook logs. (An earlier version of this spec said 2 datasets, from search summaries that were out of date.)
 
-**Open question.** The organization has three datasets, one more than the limit sources list for Personal. Either the
-plan is not Personal or the limit is out of date. The organization's plan page answers it.
+**Open question.** The organization has exactly three datasets, so on Personal it is at the limit: a fourth, for example
+one per Sentinel instance, could not be made without dropping one or paying. `holocron-comlink` is empty and holds one of
+the three slots (ADR 0019 reserves it). Which plan the organization is on only the dashboard shows (Settings > Usage).
 
 **Recommendation: keep.** Watch the dataset and monitor counts, not the volume.
 
