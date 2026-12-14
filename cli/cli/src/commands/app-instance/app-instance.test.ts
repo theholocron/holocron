@@ -78,6 +78,41 @@ describe("appInstance", () => {
 		});
 	});
 
+	describe("the project option: a project not named like the app", () => {
+		it("sends production to the named project, keeping the domain", () => {
+			expect(appInstance("api", { project: "rando-api", domain: "api.rando.id" }, "production")).toEqual({
+				project: "rando-api",
+				domain: "api.rando.id",
+				production: true,
+				omitCrons: false,
+			});
+		});
+
+		it("sends a preview deployment of an app with no instance to the same named project", () => {
+			expect(appInstance("api", { project: "rando-api" }, "preview")).toEqual({
+				project: "rando-api",
+				production: false,
+				omitCrons: false,
+			});
+		});
+
+		it("leaves a declared preview instance on its own project and sends production to the named one", () => {
+			const options = { project: "rando-api", instances: { preview } };
+			expect(appInstance("api", options, "preview").project).toBe("sentinel-preview");
+			expect(appInstance("api", options, "production").project).toBe("rando-api");
+		});
+
+		it("keeps the app's name when the option is absent", () => {
+			expect(appInstance("api", {}, "production").project).toBe("api");
+		});
+
+		it.each(["", 4, null, {}, false])("refuses a project of %j", (value) => {
+			expect(() => appInstance("api", { project: value }, "production")).toThrow(
+				/api: `deployment` option `project` must be a non-empty project name/
+			);
+		});
+	});
+
 	it("does not read a preview instance for production", () => {
 		expect(appInstance("sentinel", { instances: { preview } }, "production").project).toBe("sentinel");
 	});

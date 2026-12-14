@@ -5,8 +5,8 @@ import { previewInstance } from "../preview-instance/index.js";
 import type { AppInstance } from "./app-instance.type.js";
 
 /**
- * The project, domain and deployment target an app's `--env` target goes to. `production` is the project named like the
- * app, as its production target. `preview` is the instance the app declares in its `deployment` options
+ * The project, domain and deployment target an app's `--env` target goes to. `production` is the project named by the
+ * `project` option, else the one named like the app, as its production target. `preview` is the instance the app declares in its `deployment` options
  * (`instances: { preview: { project, domain } }`): a project of its own, deployed as that project's production target. An
  * app that declares no preview instance keeps the earlier meaning: a Vercel preview deployment of its one project.
  *
@@ -17,11 +17,17 @@ import type { AppInstance } from "./app-instance.type.js";
  * @param app - The app folder's name.
  * @param options - The `deployment` provider's options from the app's config.
  * @param target - The target `--env` named.
- * @throws {ConfigError} For an `instances.preview` that is not an object with a `project` name, a `crons` that is neither
- * `"production"` nor `"preview"`, or `crons: "preview"` with no preview instance declared.
+ * @throws {ConfigError} For a `project` that is not a non-empty string, an `instances.preview` that is not an object with a
+ * `project` name, a `crons` that is neither `"production"` nor `"preview"`, or `crons: "preview"` with no preview instance
+ * declared.
  */
 export function appInstance(app: string, options: Record<string, unknown>, target: AppTarget): AppInstance {
 	const domain = typeof options.domain === "string" ? { domain: options.domain } : {};
+	const named = options.project;
+	if (named !== undefined && (typeof named !== "string" || named === "")) {
+		throw new ConfigError(`${app}: \`deployment\` option \`project\` must be a non-empty project name`);
+	}
+	const project = named ?? app;
 	const declared = previewInstance(app, options);
 	const owner = options.crons ?? "production";
 	if (owner !== "production" && owner !== "preview") {
@@ -34,7 +40,7 @@ export function appInstance(app: string, options: Record<string, unknown>, targe
 	}
 	// Without an instance the preview target is a preview deployment of the one project, whose crons are not run anyway.
 	const omitCrons = declared !== undefined && owner !== target;
-	if (target === "production") return { project: app, ...domain, production: true, omitCrons };
-	if (!declared) return { project: app, ...domain, production: false, omitCrons: false };
+	if (target === "production") return { project, ...domain, production: true, omitCrons };
+	if (!declared) return { project, ...domain, production: false, omitCrons: false };
 	return { ...declared, production: true, omitCrons };
 }
