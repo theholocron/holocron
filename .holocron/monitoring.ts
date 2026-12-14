@@ -32,6 +32,8 @@ export default function monitoring(description: string) {
 				name: "Docs",
 				url: `https://docs.${domain}/holocron/`,
 				locations: ["us-east-1"],
+				// Minutes. Checkly's free plan counts about 10,000 check runs a month for the account (#3283).
+				frequency: 60,
 				tags: ["docs"],
 				assertions: [{ source: "status_code", comparison: "equals", target: "200" }],
 			},
