@@ -37,6 +37,7 @@ import {
 import { runProbe } from "../probe/run-probe.js";
 import { providerTuples } from "../provider-tuples/index.js";
 import { type LayerTokenExpectation, tokenExpectations } from "../token-expectations/index.js";
+import { unusedPermissionArgs, unusedToken } from "../unused-token/index.js";
 import { workspaceProviders } from "../workspace-providers/index.js";
 import type { DoctorTokensReport, RunDoctorTokensInput } from "./doctor-tokens.type.js";
 import { summariseProbeRows } from "./summarise-probe-rows.js";
@@ -169,9 +170,28 @@ const rowTitle = (layer: string, provider: string, envName: string) => `${layer}
 
 /** One row per token the provider declares for the layer: read the layer's Environment, then probe each token it holds. */
 async function checkLayer(c: LayerCheck): Promise<CheckRow[]> {
-	const { provider, tokens } = c.entry;
+	const { provider } = c.entry;
 	const id = (e: LayerTokenExpectation) => rowId(c.layer, provider, e.envName);
 	const title = (e: LayerTokenExpectation) => rowTitle(c.layer, provider, e.envName);
+	// A token `doctor.unusedTokens` names is a skipped row with its reason, in place of reading or probing it.
+	const unused = c.wanted.flatMap((e) => {
+		const decision = unusedToken(c.input.loaded.resolved.doctor, e.envName);
+		return decision?.whole ? [row(id(e), title(e), "skip", decision.reason)] : [];
+	});
+	const wanted = c.wanted.filter((e) => !unused.some((r) => r.id === id(e)));
+	if (wanted.length === 0) return unused;
+	const rows = await checkWanted({ ...c, wanted }, id, title);
+	const order = c.wanted.map(id);
+	return [...unused, ...rows].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
+
+/** The rows of the tokens of a layer that are judged: read the layer's Environment, then probe each token it holds. */
+async function checkWanted(
+	c: LayerCheck,
+	id: (e: LayerTokenExpectation) => string,
+	title: (e: LayerTokenExpectation) => string
+): Promise<CheckRow[]> {
+	const { provider, tokens } = c.entry;
 	let held: Awaited<ReturnType<typeof environmentTokens>>;
 	try {
 		held = await environmentTokens({
@@ -287,7 +307,14 @@ async function runWith(
 			name: `${provider} ${PROBE}`,
 			provider,
 			probeName: PROBE,
-			args: ["--layer", c.layer, "--token-name", e.envName, ...(c.input.checkWrite ? ["--check-write"] : [])],
+			args: [
+				"--layer",
+				c.layer,
+				"--token-name",
+				e.envName,
+				...unusedPermissionArgs(c.input.loaded.resolved.doctor, e.envName),
+				...(c.input.checkWrite ? ["--check-write"] : []),
+			],
 			probe,
 			dryRun: false,
 			yes: false,

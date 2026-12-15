@@ -130,6 +130,7 @@ async function checkProvider(
 		return { rows: [row(provider, "skip", "no configured plugin lists the tokens it takes")], places: [] };
 	}
 	const inspect = impl.inspect.bind(impl);
+	const used = expected.filter((e) => e.unused === undefined);
 	try {
 		const { found, missing } = await tryEnvironments(candidates, inspect);
 		const rows: CheckRow[] = missing.map((name) =>
@@ -157,21 +158,22 @@ async function checkProvider(
 		const where = labels.join(", ");
 		const have = (name: string) => found.some((f) => f.result.names.includes(name));
 		let present = 0;
-		for (const { name, optional } of expected) {
-			if (have(name)) present++;
+		for (const { name, optional, unused } of expected) {
+			if (unused !== undefined) rows.push(row(provider, "skip", unused, name));
+			else if (have(name)) present++;
 			else if (optional) rows.push(row(provider, "skip", `optional, not set in ${where}`, name));
 			else rows.push(row(provider, "fail", `missing from ${where}`, name));
 		}
 		if (present > 0) {
-			rows.push(row(provider, "ok", `${present} of ${expected.length} tokens present in ${where}`, "tokens"));
+			rows.push(row(provider, "ok", `${present} of ${used.length} tokens present in ${where}`, "tokens"));
 		}
 
 		// The last Environment found is the one a machine must have, so a required token neither holds is missing there.
 		// A provider that says which names are visible has its variables in a block of their own; one that cannot says
 		// nothing, so every name is a secret.
-		const names = new Set(expected.map((e) => e.name));
+		const names = new Set(used.map((e) => e.name));
 		const places: MatrixPlace[] = [];
-		const missingRequired = expected.filter((e) => !e.optional && !have(e.name)).map((e) => e.name);
+		const missingRequired = used.filter((e) => !e.optional && !have(e.name)).map((e) => e.name);
 		found.forEach(({ name, result }, index) => {
 			const column = {
 				id: `vault:${name}`,

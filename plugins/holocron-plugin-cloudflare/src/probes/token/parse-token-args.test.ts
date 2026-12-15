@@ -26,4 +26,13 @@ describe("parseTokenArgs", () => {
 		expect(parseTokenArgs(["--token-name=X"])).toEqual({ tokenName: "X", zones: [] });
 		expect(parseTokenArgs(["--token-name"])).toEqual({ zones: [] });
 	});
+
+	it("reads the permissions marked unused as a comma list, in either spelling", () => {
+		expect(parseTokenArgs(["--unused-permissions", "pages,dns,"])).toEqual({
+			unusedPermissions: ["pages", "dns"],
+			zones: [],
+		});
+		expect(parseTokenArgs(["--unused-permissions=pages"])).toEqual({ unusedPermissions: ["pages"], zones: [] });
+		expect(parseTokenArgs(["--unused-permissions"])).toEqual({ zones: [] });
+	});
 });

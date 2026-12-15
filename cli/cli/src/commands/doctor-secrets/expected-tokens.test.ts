@@ -52,6 +52,24 @@ describe("expectedTokens", () => {
 		]);
 	});
 
+	it("carries the reason of a token doctor.unusedTokens names, and nothing for a permission-only entry", async () => {
+		const importer = importerOf({
+			"@theholocron/holocron-plugin-github": [token("A"), token("B"), token("C")],
+		});
+		const withDoctor = {
+			resolved: resolveConfig({
+				name: "demo",
+				providers: { source: "github" },
+				doctor: { unusedTokens: { A: true, B: { permissions: ["pages"] }, C: { reason: "no C" } } },
+			} as Raw),
+		};
+		expect(await expectedTokens({ loaded: withDoctor, importer })).toEqual([
+			{ name: "A", optional: false, unused: "not used by this repo" },
+			{ name: "B", optional: false },
+			{ name: "C", optional: false, unused: "no C" },
+		]);
+	});
+
 	it("keeps a name required when any plugin needs it, and skips a plugin that cannot be loaded", async () => {
 		const importer = importerOf({
 			"@theholocron/holocron-plugin-github": [token("SHARED", { expect: { layers: ["ci"] } })],

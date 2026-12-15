@@ -126,6 +126,27 @@ describe("credentials rows", () => {
 		]);
 	});
 
+	it("skips a token doctor.unusedTokens names with its reason, never MISSING and out of the count", async () => {
+		const loaded = loadedWith({
+			doctor: { unusedTokens: { HOLOCRON_CLOUDFLARE_TOKEN: { reason: "this repo has no DNS" } } },
+		});
+		const { report } = await run(loaded, inspecting("Demo", "HOLOCRON_ORG_TOKEN"));
+		expect(report.rows.map((r) => [r.id, r.status, r.detail])).toEqual([
+			["1password:HOLOCRON_CLOUDFLARE_TOKEN", "skip", "this repo has no DNS"],
+			["1password:tokens", "ok", '1 of 1 tokens present in "Demo"'],
+		]);
+		const missing = report.places.flatMap((p) => p.needed);
+		expect(missing).not.toContain("HOLOCRON_CLOUDFLARE_TOKEN");
+	});
+
+	it("judges everything as before when doctor.unusedTokens is absent", async () => {
+		const { report } = await run(loadedWith(), inspecting("Demo", "HOLOCRON_ORG_TOKEN"));
+		expect(report.rows.map((r) => [r.id, r.status])).toEqual([
+			["1password:HOLOCRON_CLOUDFLARE_TOKEN", "fail"],
+			["1password:tokens", "ok"],
+		]);
+	});
+
 	it("skips a token declared for ci only, and still fails one declared for dev that is missing", async () => {
 		const tokens: AuthImporter = async () => ({
 			tokens: [

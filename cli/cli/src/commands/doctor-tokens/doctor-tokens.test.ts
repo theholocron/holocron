@@ -32,6 +32,8 @@ interface Fakes {
 	workspaceProviders?: Array<{ provider: string; packageName: string; options: Record<string, unknown> }>;
 	/** `--check-write`. */
 	checkWrite?: boolean;
+	/** The config's `doctor` block. */
+	doctor?: Record<string, unknown>;
 }
 
 async function run(fakes: Fakes = {}) {
@@ -81,6 +83,7 @@ async function run(fakes: Fakes = {}) {
 				name: "demo",
 				org: "acme",
 				providers: fakes.providers ?? { vault: "1password", logs: "demo" },
+				...(fakes.doctor ? { doctor: fakes.doctor } : {}),
 			} as never),
 			filepath: "/tmp/x",
 		},
@@ -123,6 +126,46 @@ describe("doctor tokens", () => {
 			["--layer", "ci", "--token-name", "HOLOCRON_DEMO_TOKEN"],
 		]);
 		expect(seenTokens.filter(Boolean)).toEqual([DEV_SECRET, CI_SECRET]);
+	});
+
+	it("skips a token doctor.unusedTokens names, with its reason, and reads no Environment for it", async () => {
+		const { report, seenArgs, readEnvironment } = await run({
+			doctor: { unusedTokens: { HOLOCRON_DEMO_TOKEN: { reason: "this repo has no demo" } } },
+		});
+		expect(report.status).toBe("skip");
+		expect(rowOf(report, "tokens:dev:demo:HOLOCRON_DEMO_TOKEN")).toMatchObject({
+			status: "skip",
+			detail: "this repo has no demo",
+		});
+		expect(rowOf(report, "tokens:ci:demo:HOLOCRON_DEMO_TOKEN").status).toBe("skip");
+		expect(seenArgs).toEqual([]);
+		expect(readEnvironment).not.toHaveBeenCalled();
+	});
+
+	it("skips an unused token that is not even held, with the default reason, instead of failing", async () => {
+		const { report } = await run({ environments: {}, doctor: { unusedTokens: { HOLOCRON_DEMO_TOKEN: true } } });
+		expect(report.summary.fail).toBe(0);
+		expect(rowOf(report, "tokens:dev:demo:HOLOCRON_DEMO_TOKEN").detail).toBe("not used by this repo");
+	});
+
+	it("hands the probe the permission checks marked unused, and judges the token otherwise as before", async () => {
+		const { report, seenArgs } = await run({
+			doctor: { unusedTokens: { HOLOCRON_DEMO_TOKEN: { permissions: ["pages", "dns"] } } },
+		});
+		expect(report.status).toBe("ok");
+		expect(seenArgs[0]).toEqual([
+			"--layer",
+			"dev",
+			"--token-name",
+			"HOLOCRON_DEMO_TOKEN",
+			"--unused-permissions",
+			"pages,dns",
+		]);
+	});
+
+	it("judges a token the config does not name exactly as without the key", async () => {
+		const { seenArgs } = await run({ doctor: { unusedTokens: { OTHER_TOKEN: true } } });
+		expect(seenArgs[0]).toEqual(["--layer", "dev", "--token-name", "HOLOCRON_DEMO_TOKEN"]);
 	});
 
 	it("hands each probe --check-write only when asked, so a plain run stays read-only", async () => {

@@ -313,6 +313,36 @@ describe("token probe", () => {
 			expect(full.rows.some((r) => r.status === "fail")).toBe(false);
 		});
 
+		it("shows the permissions a repo marked unused as skipped, and judges the rest as before", async () => {
+			const { rows } = await check(
+				[
+					denied,
+					cfOk([zone]),
+					cfOk([{ id: "r", name: "a", type: "A", content: "1" }]),
+					cfOk([{ id: "w", pattern: "example.dev/*", script: "s" }]),
+					cfOk([{ id: "s1" }]),
+					denied,
+					cfOk([{ id: "t", name: "d" }]),
+				],
+				{ args: ["--layer", "dev", "--unused-permissions", "pages,notifications"] }
+			);
+			expect(row(rows, "Pages: Edit")).toMatchObject({
+				status: "info",
+				detail: "skipped: not used by this repo",
+			});
+			expect(row(rows, "Notifications: Edit")?.status).toBe("info");
+			expect(row(rows, "Workers Scripts: Edit")?.status).toBe("ok");
+			expect(rows.some((r) => r.status === "fail")).toBe(false);
+		});
+
+		it("does not skip a permission it was not told to", async () => {
+			const { rows } = await check([denied, cfOk([zone]), denied, denied, denied, denied, denied], {
+				args: ["--layer", "dev", "--unused-permissions", "pages"],
+			});
+			expect(row(rows, "Pages: Edit")?.status).toBe("info");
+			expect(row(rows, "Cloudflare Tunnel: Edit")?.status).toBe("fail");
+		});
+
 		it("only describes a layer with no declared expectations, and says so", async () => {
 			const { rows } = await check([denied, cfOk([]), cfOk([]), cfOk([]), cfOk([])], {
 				args: ["--layer", "prod"],
