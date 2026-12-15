@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { noopLogger } from "../../utils/index.js";
+import { LINTERS } from "./linters/index.js";
 import { runTask } from "./run.js";
 import type { RunTaskInput } from "./run.type.js";
 
@@ -762,6 +763,25 @@ describe("runTask scan:secrets scope (#3292)", () => {
 		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"], env: { CI: "true" } });
 		r.call("scan:secrets");
 		expect(toml(r)).toBeUndefined();
+	});
+
+	it("scans the whole checkout under GitHub Actions without CI set", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"], env: { GITHUB_ACTIONS: "true" } });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
+	});
+
+	it("passes no local args when a linter declares none", () => {
+		const def = LINTERS["gitleaks"]!;
+		const saved = def.localArgs;
+		delete def.localArgs;
+		try {
+			const r = makeRun(files, { lookPath: onPath, listIgnored: () => [] });
+			r.call("scan:secrets");
+			expect(r.exec.mock.calls[0]![1]).toEqual([]);
+		} finally {
+			def.localArgs = saved;
+		}
 	});
 
 	it("leaves the scan alone when nothing is ignored", () => {
