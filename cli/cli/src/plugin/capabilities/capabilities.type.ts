@@ -162,12 +162,29 @@ export interface SourceRulesetDetail {
 		/** `dismiss_stale_reviews_on_push`. */
 		dismissStaleReviewsOnPush?: boolean;
 		/** `dismissal_restriction`; left out when the rule has none. */
-		dismissalRestriction?: { enabled: boolean; allowedActors: Array<{ actorId?: number; actorType: string }> };
+		dismissalRestriction?: {
+			/** Whether only the allowed actors may dismiss a review. */
+			enabled: boolean;
+			/** The actors that may dismiss one; an actor with no id (an organization-wide kind) has no `actorId`. */
+			allowedActors: Array<{
+				/** The actor's numeric id, when it has one. */
+				actorId?: number;
+				/** The kind of actor, as the provider names it (`Team`, `Integration`, ...). */
+				actorType: string;
+			}>;
+		};
 	};
 	/** `strict_required_status_checks_policy` of the required checks rule; left out when there is no such rule. */
 	strictRequiredStatusChecks?: boolean;
 	/** The actors that may bypass the ruleset; left out when the provider does not report them. */
-	bypassActors?: Array<{ actorId?: number; actorType: string; bypassMode: string }>;
+	bypassActors?: Array<{
+		/** The actor's numeric id; left out for an actor with none, such as an organization admin. */
+		actorId?: number;
+		/** The kind of actor, as the provider names it. */
+		actorType: string;
+		/** When it may bypass (`always`, `pull_request` or `exempt` on GitHub). */
+		bypassMode: string;
+	}>;
 }
 
 /** Which security features are on, as {@link Source.getSecurity} reports them. A feature left out was not reported. */

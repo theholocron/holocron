@@ -26,7 +26,14 @@ export interface GitHubRulesetDetail extends GitHubRuleset {
 		};
 	};
 	/** The actors that may bypass the ruleset. */
-	bypass_actors?: Array<{ actor_id?: number | null; actor_type: string; bypass_mode: string }>;
+	bypass_actors?: Array<{
+		/** The actor's id; `null` or absent for an organization admin. */
+		actor_id?: number | null;
+		/** The kind of actor: `RepositoryRole`, `Team`, `Integration`, `OrganizationAdmin`, `DeployKey` or `User`. */
+		actor_type: string;
+		/** When it may bypass: `always`, `pull_request` or `exempt`. */
+		bypass_mode: string;
+	}>;
 	/** Each rule has a `type`; some carry `parameters`. */
 	rules?: Array<{ type: string; parameters?: Record<string, unknown> }>;
 }
