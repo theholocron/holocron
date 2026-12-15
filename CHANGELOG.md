@@ -1,3 +1,9 @@
+## [6.6.1](https://github.com/theholocron/holocron/compare/v6.6.0...v6.6.1) (2026-12-15)
+
+### Bug Fixes
+
+* scan:secrets reports files git ignores, so the pre-push hook fails after a local build ([#3295](https://github.com/theholocron/holocron/issues/3295)) ([d20ba29](https://github.com/theholocron/holocron/commit/d20ba29866fabfd805402a56141c6fe6073115fa)), closes [#3292](https://github.com/theholocron/holocron/issues/3292), references [#3292](https://github.com/theholocron/holocron/issues/3292)
+
 ## [6.6.0](https://github.com/theholocron/holocron/compare/v6.5.0...v6.6.0) (2026-12-15)
 
 ### Features
