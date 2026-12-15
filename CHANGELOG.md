@@ -1,3 +1,9 @@
+## [6.6.0](https://github.com/theholocron/holocron/compare/v6.5.0...v6.6.0) (2026-12-15)
+
+### Features
+
+* **cli:** make the ruleset's review, status check and bypass settings configurable ([#3294](https://github.com/theholocron/holocron/issues/3294)) ([ce86b62](https://github.com/theholocron/holocron/commit/ce86b62195a18e31138c0d80d90de271698fa724)), closes [#3293](https://github.com/theholocron/holocron/issues/3293), references [#3293](https://github.com/theholocron/holocron/issues/3293)
+
 ## [6.5.0](https://github.com/theholocron/holocron/compare/v6.4.1...v6.5.0) (2026-12-14)
 
 ### Features
