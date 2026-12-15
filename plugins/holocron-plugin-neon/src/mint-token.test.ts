@@ -14,7 +14,7 @@ describe("mintToken (neon)", () => {
 	it("makes a key and says it cannot be scoped or expire", async () => {
 		const { mint, calls } = plugin([{ body: { id: 7, key: SECRET } }]);
 		const made = await mint({ name: "holocron-neon-dev", layer: "dev" });
-		expect(made).toMatchObject({ value: SECRET, envName: "HOLOCRON_NEON_API_KEY", id: "7" });
+		expect(made).toMatchObject({ value: SECRET, envName: "HOLOCRON_NEON_TOKEN", id: "7" });
 		expect(made).not.toHaveProperty("expiresAt");
 		expect(made.notes.join(" ")).toContain("cannot limit an API key");
 		expect(calls[0]?.url).toContain("/api_keys");
