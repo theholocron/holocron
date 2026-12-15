@@ -21,6 +21,8 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	// A convention many tools set for their own reasons; `environment.get()` reads it only after the Holocron names.
 	"ENV",
 	"GH_TOKEN",
+	// Set by GitHub Actions; a local scan:secrets scans only what git contains, CI the whole checkout (#3292).
+	"GITHUB_ACTIONS",
 	"GITHUB_EVENT_NAME",
 	// The file GitHub Actions names for a step's outputs; `upload coverage` appends `uploaded=<n>` to it.
 	"GITHUB_OUTPUT",
