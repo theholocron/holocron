@@ -31,6 +31,7 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 		fileExists: input.fileExists,
 		listDir: input.listDir,
 		lookPath: input.lookPath,
+		...(input.listIgnored ? { listIgnored: input.listIgnored } : {}),
 	};
 	const scope = {
 		...(input.filter ? { filter: input.filter } : {}),

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { noopLogger } from "../../utils/index.js";
+import { LINTERS } from "./linters/index.js";
 import { runTask } from "./run.js";
 import type { RunTaskInput } from "./run.type.js";
 
@@ -744,5 +745,48 @@ describe("runTask — linterGroup aggregate", () => {
 		const { call, exec } = makeRun({ "package.json": PKG() }, { lookPath: onPath("gitleaks") });
 		call("scan:secrets", { passthrough: ["--verbose"] });
 		expect(exec.mock.calls[0]![1]).toContain("--verbose");
+	});
+});
+
+describe("runTask scan:secrets scope (#3292)", () => {
+	const files = { "package.json": PKG() };
+	const onPath = (_cwd: string, bin: string) => (bin === "gitleaks" ? "/usr/local/bin/gitleaks" : null);
+	const toml = (c: ReturnType<typeof makeRun>) => (c.exec.mock.calls[0]![2] as { env?: Record<string, string> }).env;
+
+	it("hands gitleaks a config that allowlists what git ignores on a local run", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"] });
+		r.call("scan:secrets");
+		expect(toml(r)?.["GITLEAKS_CONFIG_TOML"]).toContain("^\\\\.next/");
+	});
+
+	it("scans the whole checkout in CI", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"], env: { CI: "true" } });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
+	});
+
+	it("scans the whole checkout under GitHub Actions without CI set", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"], env: { GITHUB_ACTIONS: "true" } });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
+	});
+
+	it("passes no local args when a linter declares none", () => {
+		const def = LINTERS["gitleaks"]!;
+		const saved = def.localArgs;
+		delete def.localArgs;
+		try {
+			const r = makeRun(files, { lookPath: onPath, listIgnored: () => [] });
+			r.call("scan:secrets");
+			expect(r.exec.mock.calls[0]![1]).toEqual([]);
+		} finally {
+			def.localArgs = saved;
+		}
+	});
+
+	it("leaves the scan alone when nothing is ignored", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [] });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
 	});
 });

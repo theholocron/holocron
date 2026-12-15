@@ -31,6 +31,11 @@ export interface RunDeps {
 	listDir: (path: string) => string[];
 	/** `node_modules/.bin/<bin>` or a PATH entry; `null` when not runnable. */
 	lookPath: (cwd: string, bin: string) => string | null;
+	/**
+	 * What git ignores under `cwd` (a wholly ignored folder as `name/`), for a linter that must scan only what git would
+	 * contain (#3292). Absent: nothing is left out.
+	 */
+	listIgnored?: (cwd: string) => string[];
 }
 
 /** What `runTask` needs for one task: the task, where to run it, and the injected dependencies. */

@@ -36,6 +36,7 @@ export function runGroup(input: GroupInput): GroupReport {
 			fileExists: input.fileExists,
 			listDir: input.listDir,
 			lookPath: input.lookPath,
+			...(input.listIgnored ? { listIgnored: input.listIgnored } : {}),
 			task,
 			...(member.passthrough ? { passthrough: member.passthrough } : {}),
 			cwd: input.cwd,
