@@ -1,6 +1,6 @@
 # A stage-only npm token for `publish package --initial`
 
-Part 1 of SPEC-0119 (`.notes/tech-npm-token-and-release-announcements.spec.md`, #2777).
+Part 1 of SPEC-0119 (`docs/wiki/specifications/tech-npm-token-and-release-announcements.spec.md`, #2777).
 
 npm needs a package to exist before Trusted Publishing can be set up on it, so the first publish of a new package cannot
 use OIDC. npm is ending direct publishing with granular tokens, so the token this path takes cannot publish: it can only

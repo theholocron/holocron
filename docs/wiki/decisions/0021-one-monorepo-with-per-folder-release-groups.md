@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-30
 owners: []
 specs:
-  - .notes/tech-monorepo-consolidation.spec.md
+  - docs/wiki/specifications/tech-monorepo-consolidation.spec.md
 discussion:
   url: https://discord.com/channels/1303969001822486568/1577144969003540703
 supersedes: []

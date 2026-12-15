@@ -1,6 +1,6 @@
 ---
 id: SPEC-0064
-status: draft
+status: archived
 issue: theholocron/holocron#1262
 blocked-by: [theholocron/holocron#1478]
 related:
@@ -21,7 +21,7 @@ Part of #1262 (align the task names, npm scripts and README tables). This spec s
 `docs/wiki/specifications/tech-vocabulary-rename.spec.md` (#675): its _decomposition_ of the old `lint` and `audit`
 tasks stands, its _naming_ (`<intent>.<task>`) and its "rename in place, no back-compat shim" decision (D3) do not.
 It also settles the target names that `docs/wiki/specifications/ci-check-taxonomy-rename.spec.md` (#989) and #1547 left open, and it
-changes what `.notes/tech-workflows-in-holocron.spec.md` (#1215) has to move. Status is `draft`: the maintainer's
+changes what `docs/wiki/specifications/tech-workflows-in-holocron.spec.md` (#1215) has to move. Status is `draft`: the maintainer's
 decisions below are fixed, everything else is a proposal.
 
 ## Problem

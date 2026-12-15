@@ -5,7 +5,7 @@ status: accepted
 date: 2026-12-01
 owners: []
 specs:
-  - .notes/tech-token-rotation.spec.md
+  - docs/wiki/specifications/tech-token-rotation.spec.md
 discussion:
   url: https://discord.com/channels/1303969001822486568/1577449537079869574
 supersedes: []

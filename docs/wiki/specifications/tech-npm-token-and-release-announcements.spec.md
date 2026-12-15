@@ -1,6 +1,6 @@
 ---
 id: SPEC-0119
-status: draft
+status: archived
 issue: theholocron/holocron#2777
 blocked-by: []
 discussion:
