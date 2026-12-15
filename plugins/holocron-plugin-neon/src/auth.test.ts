@@ -7,15 +7,15 @@ describe("resolveToken", () => {
 		expect(
 			resolveToken({
 				cliToken: "cli-key",
-				env: { HOLOCRON_NEON_API_KEY: "env-key", NEON_API_KEY: "cli-default" },
+				env: { HOLOCRON_NEON_TOKEN: "env-key", NEON_API_KEY: "cli-default" },
 			})
 		).toBe("cli-key");
 	});
 
-	it("prefers HOLOCRON_NEON_API_KEY over NEON_API_KEY", () => {
+	it("prefers HOLOCRON_NEON_TOKEN over NEON_API_KEY", () => {
 		expect(
 			resolveToken({
-				env: { HOLOCRON_NEON_API_KEY: "env-key", NEON_API_KEY: "cli-default" },
+				env: { HOLOCRON_NEON_TOKEN: "env-key", NEON_API_KEY: "cli-default" },
 			})
 		).toBe("env-key");
 	});
@@ -26,6 +26,6 @@ describe("resolveToken", () => {
 
 	it("throws AuthError when nothing is set", () => {
 		expect(() => resolveToken({ env: {}, keyring: () => null })).toThrow(AuthError);
-		expect(() => resolveToken({ env: {}, keyring: () => null })).toThrow(/HOLOCRON_NEON_API_KEY/);
+		expect(() => resolveToken({ env: {}, keyring: () => null })).toThrow(/HOLOCRON_NEON_TOKEN/);
 	});
 });

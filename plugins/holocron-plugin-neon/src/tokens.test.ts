@@ -6,7 +6,7 @@ describe("the plugin's tokens export", () => {
 	it("lists each token the plugin resolves, with where it is looked up", () => {
 		expect(tokens).toEqual([
 			{
-				envName: "HOLOCRON_NEON_API_KEY",
+				envName: "HOLOCRON_NEON_TOKEN",
 				vendorEnvName: "NEON_API_KEY",
 				keyringKey: "neon",
 				expect: { layers: ["local", "dev"] },

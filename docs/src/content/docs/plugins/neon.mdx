@@ -10,7 +10,7 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <Installation package={getPlugins()["holocron-plugin-neon"].package} dev />
 
-<CapabilitiesTable rows={[{ capability: "storage", token: "HOLOCRON_NEON_API_KEY (neon)" }]} />
+<CapabilitiesTable rows={[{ capability: "storage", token: "HOLOCRON_NEON_TOKEN (neon)" }]} />
 
 ## Config
 
@@ -38,7 +38,7 @@ holocron new token neon <api-key>
 Or via env var:
 
 ```bash
-export HOLOCRON_NEON_API_KEY=<api-key>
+export HOLOCRON_NEON_TOKEN=<api-key>
 ```
 
 ## Who the key is, and making a new one
