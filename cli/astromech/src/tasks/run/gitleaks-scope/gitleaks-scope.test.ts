@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -57,7 +57,7 @@ describe.skipIf(!gitleaks)("gitleaks against a real checkout (#3292)", () => {
 		if (scoped) env["GITLEAKS_CONFIG_TOML"] = gitleaksScopeConfig(dir, realListIgnored(dir), () => false)!;
 		const report = join(dir, "..", `${dirs.length}-${Math.random()}.json`);
 		spawnSync("gitleaks", ["dir", "--no-banner", "-r", report, "-f", "json"], { cwd: dir, env });
-		const out = spawnSync("cat", [report], { encoding: "utf8" }).stdout;
+		const out = existsSync(report) ? readFileSync(report, { encoding: "utf8" }) : "";
 		rmSync(report, { force: true });
 		return (JSON.parse(out || "[]") as { File: string }[]).map((f) => f.File).sort();
 	}
