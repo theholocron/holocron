@@ -25,6 +25,8 @@ export interface GitHubRulesetDetail extends GitHubRuleset {
 			exclude?: string[];
 		};
 	};
+	/** The actors that may bypass the ruleset. */
+	bypass_actors?: Array<{ actor_id?: number | null; actor_type: string; bypass_mode: string }>;
 	/** Each rule has a `type`; some carry `parameters`. */
 	rules?: Array<{ type: string; parameters?: Record<string, unknown> }>;
 }

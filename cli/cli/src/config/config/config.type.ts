@@ -132,6 +132,61 @@ export type RawProvidersConfig = Partial<Record<CapabilityKey, RawProviderEntry>
 /** A branch-protection preset: `balanced`, `strict` or `none`. */
 export type RepoProtection = "balanced" | "strict" | "none";
 
+/** The kinds of actor GitHub lets a ruleset name (a bypass actor, a dismissal actor). */
+export type RulesetActorType = "RepositoryRole" | "Team" | "Integration" | "OrganizationAdmin" | "DeployKey" | "User";
+
+/** When a bypass actor may skip the ruleset. */
+export type RulesetBypassMode = "always" | "pull_request" | "exempt";
+
+/** One actor that may bypass a ruleset (`bypass_actors` on the ruleset). */
+export interface RulesetBypassActor {
+	/** The actor's numeric id (a repository role's id, a team's, an app's); left out for `OrganizationAdmin`. */
+	actorId?: number;
+	/** What kind of actor it is. */
+	actorType: RulesetActorType;
+	/** When it may bypass. */
+	bypassMode: RulesetBypassMode;
+}
+
+/** One actor allowed to dismiss a pull request review. */
+export interface RulesetDismissalActor {
+	/** The actor's numeric id. */
+	actorId: number;
+	/** What kind of actor it is. */
+	actorType: RulesetActorType;
+}
+
+/**
+ * The settings of the ruleset `holocron setup` writes (`repo.ruleset`, #3293), each defaulting to what `setup` has
+ * always written, so leaving the block out changes nothing. `holocron doctor repo` compares them with the live ruleset.
+ */
+export interface RepoRuleset {
+	/**
+	 * `require_extra_approval_for_unattributed_changes` on the pull request rule. Default `false`: GitHub's own default,
+	 * `true`, makes a pull request with unattributed commits need one approval a single maintainer cannot give.
+	 */
+	requireExtraApprovalForUnattributedChanges?: boolean;
+	/**
+	 * `dismissal_restriction` on the pull request rule. Default: not written. Set it to write it, for a repo whose live
+	 * ruleset has one (Rando's is `{ enabled: false, allowedActors: [] }`).
+	 */
+	dismissalRestriction?: {
+		/** Whether only the allowed actors may dismiss a review. */
+		enabled: boolean;
+		/** The actors that may dismiss one. */
+		allowedActors: RulesetDismissalActor[];
+	};
+	/** `strict_required_status_checks_policy`: a branch must be up to date before it merges. Default `false`. */
+	strictRequiredStatusChecks?: boolean;
+	/** `dismiss_stale_reviews_on_push`. Default `false`. */
+	dismissStaleReviewsOnPush?: boolean;
+	/**
+	 * The actors that may bypass the ruleset. Default: repository admins (`{ actorId: 4, actorType: "RepositoryRole",
+	 * bypassMode: "always" }`), which semantic-release and other automation need. `[]` allows no bypass.
+	 */
+	bypassActors?: RulesetBypassActor[];
+}
+
 /**
  * Raw `docs` config as written by the user. `build` is optional so the
  * field can be declared without committing to a build type yet; setup
@@ -516,6 +571,8 @@ export interface RepoConfig {
 	 * (see `astromech.requiredChecks()`).
 	 */
 	protection?: RepoProtection;
+	/** The settings of the ruleset `setup` writes, each with today's value as the default (#3293). */
+	ruleset?: RepoRuleset;
 	/**
 	 * The status-check contexts a `strict` ruleset requires, written down (in `.holocron/repo.ts`) instead of derived from
 	 * the tasks. When set it is the whole list: `holocron setup` writes exactly these and `holocron doctor repo` compares the

@@ -14,6 +14,7 @@ import { BALANCED_REPO_SETTINGS } from "../setup/repo-settings.js";
 import type { RepoCheck } from "./doctor-repo.type.js";
 import { comparePinnedSources } from "./pinned-sources.js";
 import { compareRequiredContexts } from "./required-contexts.js";
+import { compareRulesetSettings } from "./ruleset-settings.js";
 import { viewChecks } from "./view-checks.js";
 
 const quote = (value: unknown): string => JSON.stringify(value);
@@ -293,8 +294,9 @@ export function repoChecks(
 						}
 					),
 					...compareRequiredContexts(required, detail.requiredChecks),
+					...compareRulesetSettings(repo?.ruleset, detail),
 				];
-				return { problems, checked: 1 + rules.length + required.length };
+				return { problems, checked: 6 + rules.length + required.length };
 			},
 		});
 	}
@@ -353,8 +355,9 @@ export function repoChecks(
 							aggregatePin(config.ci, required).pins,
 							detail.requiredCheckSources ?? {}
 						),
+						...compareRulesetSettings(repo?.ruleset, detail),
 					];
-					return { problems, checked: 2 + rules.length + required.length };
+					return { problems, checked: 7 + rules.length + required.length };
 				},
 			});
 		}

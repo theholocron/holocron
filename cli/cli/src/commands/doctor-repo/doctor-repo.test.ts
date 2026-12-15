@@ -1096,3 +1096,49 @@ describe("doctor repo — protected branches", () => {
 		expect(row(broken.report).status).toBe("fail");
 	});
 });
+
+describe("doctor repo — the ruleset's settings (#3293)", () => {
+	const RULESET = { id: 7, name: "holocron-default-branch", enforcement: "active" as const };
+	const live = {
+		name: RULESET.name,
+		enforcement: "active" as const,
+		ruleTypes: ["deletion", "non_fast_forward", "pull_request"],
+		requiredChecks: [],
+		pullRequest: {
+			requireExtraApprovalForUnattributedChanges: true,
+			dismissalRestriction: { enabled: false, allowedActors: [] },
+		},
+		bypassActors: [{ actorId: 4, actorType: "RepositoryRole", bypassMode: "always" }],
+	};
+	const source = {
+		listLabels: async () => labels(),
+		getSecurity: async () => ALL_ON,
+		getProperties: async () => ({}),
+		listRulesets: async () => [RULESET],
+		getRulesetDetail: async () => live,
+	};
+
+	it("names the settings that differ from the defaults", async () => {
+		const { report } = await run(loadedWith({ repo: { protection: "balanced" } }), source);
+		const problems = byId(report.rows, "repo-protection").problems;
+		expect(problems).toContain("ruleset requireExtraApprovalForUnattributedChanges is true, declared false");
+		expect(problems.some((p) => p.includes("dismissalRestriction") && p.includes("does not declare"))).toBe(true);
+	});
+
+	it("passes once the repo declares what it has", async () => {
+		const { report } = await run(
+			loadedWith({
+				repo: {
+					protection: "balanced",
+					ruleset: {
+						requireExtraApprovalForUnattributedChanges: true,
+						dismissalRestriction: { enabled: false, allowedActors: [] },
+					},
+				},
+			}),
+			source
+		);
+		expect(byId(report.rows, "repo-protection").problems).toEqual([]);
+		expect(byId(report.rows, "repo-protection").status).toBe("ok");
+	});
+});

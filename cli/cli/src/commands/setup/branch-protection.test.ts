@@ -230,3 +230,82 @@ describe("buildRulesetPayload for a protected branch", () => {
 		expect(branchRulesetName("release/5")).toBe("holocron-branch-release/5");
 	});
 });
+
+describe("buildRulesetPayload settings (repo.ruleset, #3293)", () => {
+	// The payload as it was written before the settings existed, kept as literal text so the comparison is byte for byte.
+	const BEFORE = (checks: boolean, branch?: string): string =>
+		JSON.stringify({
+			name: branch === undefined ? "holocron-default-branch" : `holocron-branch-${branch}`,
+			target: "branch",
+			enforcement: "active",
+			bypass_actors: [{ actor_id: 4, actor_type: "RepositoryRole", bypass_mode: "always" }],
+			conditions: {
+				ref_name: { include: [branch === undefined ? "~DEFAULT_BRANCH" : `refs/heads/${branch}`], exclude: [] },
+			},
+			rules: [
+				{ type: "deletion" },
+				{ type: "non_fast_forward" },
+				{
+					type: "pull_request",
+					parameters: {
+						required_approving_review_count: 0,
+						dismiss_stale_reviews_on_push: false,
+						require_code_owner_review: false,
+						require_last_push_approval: false,
+						required_review_thread_resolution: true,
+						require_extra_approval_for_unattributed_changes: false,
+					},
+				},
+				...(checks
+					? [
+							{
+								type: "required_status_checks",
+								parameters: {
+									required_status_checks: [{ context: "DCO" }, { context: "ci", integration_id: 9 }],
+									strict_required_status_checks_policy: false,
+								},
+							},
+						]
+					: []),
+			],
+		});
+
+	it("is byte for byte the old payload with no settings, on the default branch and another", () => {
+		expect(JSON.stringify(buildRulesetPayload([]))).toBe(BEFORE(false));
+		expect(JSON.stringify(buildRulesetPayload([], {}, undefined, {}))).toBe(BEFORE(false));
+		expect(JSON.stringify(buildRulesetPayload(["DCO", "ci"], { ci: 9 }))).toBe(BEFORE(true));
+		expect(JSON.stringify(buildRulesetPayload(["DCO", "ci"], { ci: 9 }, "alpha", {}))).toBe(BEFORE(true, "alpha"));
+	});
+
+	it("writes every declared setting", () => {
+		const payload = buildRulesetPayload(["DCO"], {}, undefined, {
+			requireExtraApprovalForUnattributedChanges: true,
+			dismissalRestriction: { enabled: false, allowedActors: [{ actorId: 7, actorType: "Team" }] },
+			strictRequiredStatusChecks: true,
+			dismissStaleReviewsOnPush: true,
+			bypassActors: [
+				{ actorId: 4, actorType: "RepositoryRole", bypassMode: "pull_request" },
+				{ actorType: "OrganizationAdmin", bypassMode: "always" },
+			],
+		});
+		const rules = payload.rules as Array<{ type: string; parameters: Record<string, unknown> }>;
+		const pr = rules.find((r) => r.type === "pull_request")?.parameters;
+		expect(pr?.require_extra_approval_for_unattributed_changes).toBe(true);
+		expect(pr?.dismiss_stale_reviews_on_push).toBe(true);
+		expect(pr?.dismissal_restriction).toEqual({
+			enabled: false,
+			allowed_actors: [{ actor_id: 7, actor_type: "Team" }],
+		});
+		expect(
+			rules.find((r) => r.type === "required_status_checks")?.parameters.strict_required_status_checks_policy
+		).toBe(true);
+		expect(payload.bypass_actors).toEqual([
+			{ actor_id: 4, actor_type: "RepositoryRole", bypass_mode: "pull_request" },
+			{ actor_type: "OrganizationAdmin", bypass_mode: "always" },
+		]);
+	});
+
+	it("an empty bypass list means no bypass", () => {
+		expect(buildRulesetPayload([], {}, undefined, { bypassActors: [] }).bypass_actors).toEqual([]);
+	});
+});
