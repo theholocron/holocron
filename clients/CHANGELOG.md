@@ -1,3 +1,9 @@
+## [2.10.0](https://github.com/theholocron/holocron/compare/clients-v2.9.0...clients-v2.10.0) (2026-12-15)
+
+### Features
+
+* **cli:** make the ruleset's review, status check and bypass settings configurable ([#3294](https://github.com/theholocron/holocron/issues/3294)) ([ce86b62](https://github.com/theholocron/holocron/commit/ce86b62195a18e31138c0d80d90de271698fa724)), closes [#3293](https://github.com/theholocron/holocron/issues/3293), references [#3293](https://github.com/theholocron/holocron/issues/3293)
+
 ## [2.9.0](https://github.com/theholocron/holocron/compare/clients-v2.8.0...clients-v2.9.0) (2026-12-13)
 
 ### Features
