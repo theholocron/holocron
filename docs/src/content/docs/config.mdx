@@ -75,6 +75,17 @@ export default defineConfig({
     // "none"     — no protection applied.
     protection: "balanced",
 
+    // The settings of the ruleset `setup` writes (#3293), in `.holocron/repo.ts`. Each is optional and its default is what
+    // `setup` has always written, so leaving the block out changes nothing; `holocron doctor repo` compares them with the
+    // live ruleset. A repo that already has a ruleset sets these to what it has.
+    ruleset: {
+      requireExtraApprovalForUnattributedChanges: false, // default false
+      dismissStaleReviewsOnPush: false, // default false
+      strictRequiredStatusChecks: false, // default false (a branch need not be up to date)
+      dismissalRestriction: { enabled: false, allowedActors: [] }, // default: not written
+      bypassActors: [{ actorId: 4, actorType: "RepositoryRole", bypassMode: "always" }], // default: repository admins; [] = none
+    },
+
     // GitHub teams granted repo access. String shorthand → push (Write) permission.
     teams: ["my-org/engineers", { slug: "my-org/bots", permission: "push" }],
 

@@ -42,6 +42,27 @@ export function toRulesetDetail(data: GitHubRulesetDetail): SourceRulesetDetail 
 	for (const entry of entries) {
 		if (typeof entry.integration_id === "number") sources[String(entry.context)] = entry.integration_id;
 	}
+	const pr = rules.find((r) => r.type === "pull_request")?.parameters;
+	const strict = rules.find((r) => r.type === "required_status_checks")?.parameters
+		?.strict_required_status_checks_policy;
+	const restriction = pr?.dismissal_restriction as
+		{ enabled?: unknown; allowed_actors?: Array<{ actor_id?: number; actor_type?: string }> } | undefined;
+	const pullRequest: NonNullable<SourceRulesetDetail["pullRequest"]> = {};
+	if (typeof pr?.require_extra_approval_for_unattributed_changes === "boolean") {
+		pullRequest.requireExtraApprovalForUnattributedChanges = pr.require_extra_approval_for_unattributed_changes;
+	}
+	if (typeof pr?.dismiss_stale_reviews_on_push === "boolean") {
+		pullRequest.dismissStaleReviewsOnPush = pr.dismiss_stale_reviews_on_push;
+	}
+	if (restriction && typeof restriction === "object") {
+		pullRequest.dismissalRestriction = {
+			enabled: restriction.enabled === true,
+			allowedActors: (restriction.allowed_actors ?? []).map((a) => ({
+				...(typeof a.actor_id === "number" ? { actorId: a.actor_id } : {}),
+				actorType: String(a.actor_type),
+			})),
+		};
+	}
 	return {
 		name: data.name,
 		enforcement: data.enforcement as SourceRulesetDetail["enforcement"],
@@ -49,6 +70,17 @@ export function toRulesetDetail(data: GitHubRulesetDetail): SourceRulesetDetail 
 		requiredChecks: entries.map((c) => String(c.context)),
 		...(data.conditions?.ref_name?.include ? { includes: data.conditions.ref_name.include } : {}),
 		...(Object.keys(sources).length > 0 ? { requiredCheckSources: sources } : {}),
+		...(Object.keys(pullRequest).length > 0 ? { pullRequest } : {}),
+		...(typeof strict === "boolean" ? { strictRequiredStatusChecks: strict } : {}),
+		...(data.bypass_actors
+			? {
+					bypassActors: data.bypass_actors.map((a) => ({
+						...(typeof a.actor_id === "number" ? { actorId: a.actor_id } : {}),
+						actorType: a.actor_type,
+						bypassMode: a.bypass_mode,
+					})),
+				}
+			: {}),
 	};
 }
 

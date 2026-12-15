@@ -1,5 +1,6 @@
 import { errorMessage } from "@theholocron/misc-utils";
 
+import type { RepoRuleset } from "../../config/config/index.js";
 import { ProviderApiError, type Source } from "../../plugin/index.js";
 import type { SetupStepResult } from "./run-step/index.js";
 
@@ -29,11 +30,14 @@ export function buildClassicProtectionPayload(requiredChecks: string[] = []): Re
  * may satisfy it (written as `integration_id` on that entry); a context with no entry may be satisfied by any app.
  * With `branch` it is the ruleset of that one branch (`repo.protectedBranches`): the same rules, required checks and
  * bypass, under `branchRulesetName()`, aimed at `refs/heads/<branch>` instead of the default branch.
+ * `settings` is `repo.ruleset` (#3293): each setting it leaves out keeps the value written before it existed, so with
+ * none the payload is unchanged.
  */
 export function buildRulesetPayload(
 	requiredChecks: string[] = [],
 	pins: Readonly<Record<string, number>> = {},
-	branch?: string
+	branch?: string,
+	settings: RepoRuleset = {}
 ): Record<string, unknown> {
 	const rules: Record<string, unknown>[] = [
 		{ type: "deletion" },
@@ -42,7 +46,7 @@ export function buildRulesetPayload(
 			type: "pull_request",
 			parameters: {
 				required_approving_review_count: 0,
-				dismiss_stale_reviews_on_push: false,
+				dismiss_stale_reviews_on_push: settings.dismissStaleReviewsOnPush ?? false,
 				require_code_owner_review: false,
 				require_last_push_approval: false,
 				required_review_thread_resolution: true,
@@ -51,7 +55,19 @@ export function buildRulesetPayload(
 				// which, with `required_approving_review_count: 0` and a single
 				// maintainer, is an unsatisfiable block (the author can't
 				// self-approve). Admin bypass already covers the real risk.
-				require_extra_approval_for_unattributed_changes: false,
+				require_extra_approval_for_unattributed_changes:
+					settings.requireExtraApprovalForUnattributedChanges ?? false,
+				...(settings.dismissalRestriction === undefined
+					? {}
+					: {
+							dismissal_restriction: {
+								enabled: settings.dismissalRestriction.enabled,
+								allowed_actors: settings.dismissalRestriction.allowedActors.map((a) => ({
+									actor_id: a.actorId,
+									actor_type: a.actorType,
+								})),
+							},
+						}),
 			},
 		},
 	];
@@ -62,7 +78,7 @@ export function buildRulesetPayload(
 				required_status_checks: requiredChecks.map((context) =>
 					pins[context] === undefined ? { context } : { context, integration_id: pins[context] }
 				),
-				strict_required_status_checks_policy: false,
+				strict_required_status_checks_policy: settings.strictRequiredStatusChecks ?? false,
 			},
 		});
 	}
@@ -72,7 +88,11 @@ export function buildRulesetPayload(
 		enforcement: "active",
 		// Repository admins (role 4) can bypass — required for semantic-release
 		// and other automation that pushes directly to the default branch.
-		bypass_actors: [{ actor_id: 4, actor_type: "RepositoryRole", bypass_mode: "always" }],
+		bypass_actors: settings.bypassActors?.map((a) => ({
+			...(a.actorId === undefined ? {} : { actor_id: a.actorId }),
+			actor_type: a.actorType,
+			bypass_mode: a.bypassMode,
+		})) ?? [{ actor_id: 4, actor_type: "RepositoryRole", bypass_mode: "always" }],
 		conditions: {
 			ref_name: { include: [branch === undefined ? "~DEFAULT_BRANCH" : `refs/heads/${branch}`], exclude: [] },
 		},
@@ -88,7 +108,8 @@ export async function upsertBranchProtection(
 	dryRun: boolean,
 	requiredChecks: string[],
 	pins: Readonly<Record<string, number>> = {},
-	protectedBranches: readonly string[] = []
+	protectedBranches: readonly string[] = [],
+	settings: RepoRuleset = {}
 ): Promise<SetupStepResult> {
 	const step = `upsert ruleset ${RULESET_NAME}`;
 	if (dryRun) return { capability: "source", step, status: "dry-run" };
@@ -98,10 +119,10 @@ export async function upsertBranchProtection(
 		const existing = await source.listRulesets();
 		const found = existing.find((r) => r.name === RULESET_NAME);
 		if (found) {
-			await source.updateRuleset(found.id, buildRulesetPayload(requiredChecks, pins));
+			await source.updateRuleset(found.id, buildRulesetPayload(requiredChecks, pins, undefined, settings));
 			return { capability: "source", step, status: "ok", message: "updated" };
 		}
-		await source.createRuleset(buildRulesetPayload(requiredChecks, pins));
+		await source.createRuleset(buildRulesetPayload(requiredChecks, pins, undefined, settings));
 		return { capability: "source", step, status: "ok", message: "created" };
 	} catch (err) {
 		if (!(err instanceof ProviderApiError) || err.status !== 403) {

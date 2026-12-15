@@ -1,5 +1,6 @@
 import { errorMessage } from "@theholocron/misc-utils";
 
+import type { RepoRuleset } from "../../../config/config/index.js";
 import { ProviderApiError, type Source } from "../../../plugin/index.js";
 import { branchRulesetName, buildRulesetPayload } from "../branch-protection.js";
 import type { SetupStepResult } from "../run-step/index.js";
@@ -15,7 +16,8 @@ export async function upsertProtectedBranches(
 	dryRun: boolean,
 	branches: readonly string[],
 	requiredChecks: string[],
-	pins: Readonly<Record<string, number>> = {}
+	pins: Readonly<Record<string, number>> = {},
+	settings: RepoRuleset = {}
 ): Promise<SetupStepResult[]> {
 	const results: SetupStepResult[] = [];
 	let existing: Awaited<ReturnType<Source["listRulesets"]>> | undefined;
@@ -29,7 +31,7 @@ export async function upsertProtectedBranches(
 		try {
 			existing ??= await source.listRulesets();
 			const found = existing.find((r) => r.name === name);
-			const payload = buildRulesetPayload(requiredChecks, pins, branch);
+			const payload = buildRulesetPayload(requiredChecks, pins, branch, settings);
 			if (found) {
 				await source.updateRuleset(found.id, payload);
 				results.push({ capability: "source", step, status: "ok", message: "updated" });

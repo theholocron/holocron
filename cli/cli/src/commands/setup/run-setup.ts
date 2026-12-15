@@ -173,14 +173,24 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				effectivePreset === "strict" ? requiredChecksFor(config, input.context.repoRoot, statusContexts) : [];
 			const pinPlan = aggregatePin(config.ci, requiredChecks);
 			const protectedBranches = repo?.protectedBranches ?? [];
-			steps.push(await upsertBranchProtection(source, dryRun, requiredChecks, pinPlan.pins, protectedBranches));
+			steps.push(
+				await upsertBranchProtection(
+					source,
+					dryRun,
+					requiredChecks,
+					pinPlan.pins,
+					protectedBranches,
+					repo?.ruleset
+				)
+			);
 			print(formatStep(steps[steps.length - 1]));
 			for (const result of await upsertProtectedBranches(
 				source,
 				dryRun,
 				protectedBranches,
 				requiredChecks,
-				pinPlan.pins
+				pinPlan.pins,
+				repo?.ruleset
 			)) {
 				steps.push(result);
 				print(formatStep(result));
