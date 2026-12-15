@@ -21,6 +21,12 @@ describe("compareRulesetSettings", () => {
 		expect(compareRulesetSettings({ strictRequiredStatusChecks: true, bypassActors: [] }, base)).toEqual([]);
 	});
 
+	it("reports a live bypass actor when none are declared", () => {
+		expect(compareRulesetSettings({ bypassActors: [] }, today)).toEqual([
+			"ruleset bypass actors are RepositoryRole:4/always, declared none",
+		]);
+	});
+
 	it("names each differing setting", () => {
 		const live: SourceRulesetDetail = {
 			...today,

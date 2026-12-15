@@ -43,6 +43,9 @@ describe("validateRepoRuleset", () => {
 			/dismissalRestriction`.enabled must be true or false/
 		);
 		expect(bad({ dismissalRestriction: { enabled: false } })).toThrow(/allowedActors must be a list/);
+		expect(bad({ dismissalRestriction: { enabled: false, allowedActors: [1] } })).toThrow(
+			/allowedActors\[0\]` must be an object/
+		);
 		expect(
 			bad({ dismissalRestriction: { enabled: false, allowedActors: [{ actorId: "a", actorType: "Team" }] } })
 		).toThrow(/allowedActors\[0\]`.actorId must be a whole number/);

@@ -90,6 +90,25 @@ describe("toRulesetDetail", () => {
 		});
 	});
 
+	it("reads a dismissal restriction with no actors and an actor with no id", () => {
+		const rule = (restriction: unknown) => ({
+			id: 1,
+			name: "r",
+			enforcement: "active",
+			rules: [{ type: "pull_request", parameters: { dismissal_restriction: restriction } }],
+		});
+		expect(toRulesetDetail(rule({ enabled: true }))).toMatchObject({
+			pullRequest: { dismissalRestriction: { enabled: true, allowedActors: [] } },
+		});
+		expect(
+			toRulesetDetail(
+				rule({ enabled: true, allowed_actors: [{ actor_id: null, actor_type: "OrganizationAdmin" }] })
+			)
+		).toMatchObject({
+			pullRequest: { dismissalRestriction: { allowedActors: [{ actorType: "OrganizationAdmin" }] } },
+		});
+	});
+
 	it("lists the rule types and the required check contexts", () => {
 		expect(
 			toRulesetDetail({
