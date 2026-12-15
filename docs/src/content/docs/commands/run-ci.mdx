@@ -63,6 +63,9 @@ Exit code is `1` if any check fails, `0` otherwise.
 
 ## Pre-push hook
 
+The hook's `scan:secrets` step reads only what git would contain (tracked and untracked-but-not-ignored files), never
+gitignored build output such as `.next/`; CI scans the whole checkout (#3292, see [`run`](run.mdx)).
+
 `holocron setup` installs `.husky/pre-push` running `holocron run ci` for
 `protection: "strict"` repos (opt out with `hooks: false` in `holocron.config`,
 or `holocron setup --no-hooks`). It also sets `package.json#scripts.prepare` to

@@ -45,6 +45,8 @@ export interface AstromechOptions {
 	env?: Record<string, string | undefined>;
 	/** Injectable binary lookup (tests). Default checks `node_modules/.bin` then `PATH`. */
 	lookPath?: (cwd: string, bin: string) => string | null;
+	/** Injectable list of what git ignores (tests). Defaults to `git ls-files --others --ignored`. */
+	listIgnored?: (cwd: string) => string[];
 }
 
 /** Options for `Astromech.run`: which word follows the task, what to forward, and how to scope the turbo run. */

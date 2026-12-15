@@ -29,7 +29,7 @@ import {
 } from "./generators/index.js";
 import { TASKS } from "./registry/index.js";
 import { runCi, type RunDeps, runWords } from "./tasks/index.js";
-import { noopLogger, realExec, realLookPath } from "./utils/index.js";
+import { noopLogger, realExec, realListIgnored, realLookPath } from "./utils/index.js";
 import { resolveTaskName, workflowKey } from "./vocabulary/index.js";
 
 /**
@@ -45,6 +45,7 @@ export function createAstromech(options: AstromechOptions): Astromech {
 		fileExists: options.fileExists ?? ((path: string) => existsSync(path)),
 		listDir: options.listDir ?? ((path: string) => readdirSync(path)),
 		lookPath: options.lookPath ?? realLookPath,
+		listIgnored: options.listIgnored ?? realListIgnored,
 	};
 	const env = options.env ?? process.env;
 

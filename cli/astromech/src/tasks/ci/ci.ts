@@ -69,6 +69,7 @@ export function runCi(input: CiInput): CiReport {
 			fileExists: input.fileExists,
 			listDir: input.listDir,
 			lookPath: input.lookPath,
+			...(input.listIgnored ? { listIgnored: input.listIgnored } : {}),
 			task: entry.name,
 			// `format` is run in its read-only form here: `holocron run ci` never writes.
 			passthrough: entry.name === "format" ? ["--check"] : [],

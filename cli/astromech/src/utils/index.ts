@@ -5,5 +5,6 @@ export * from "./default-run/index.js";
 export * from "./default-sleep/index.js";
 export * from "./exec/index.js";
 export * from "./format-json/index.js";
+export * from "./list-ignored/index.js";
 export * from "./look-path/index.js";
 export * from "./noop-logger/index.js";

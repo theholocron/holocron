@@ -746,3 +746,27 @@ describe("runTask — linterGroup aggregate", () => {
 		expect(exec.mock.calls[0]![1]).toContain("--verbose");
 	});
 });
+
+describe("runTask scan:secrets scope (#3292)", () => {
+	const files = { "package.json": PKG() };
+	const onPath = (_cwd: string, bin: string) => (bin === "gitleaks" ? "/usr/local/bin/gitleaks" : null);
+	const toml = (c: ReturnType<typeof makeRun>) => (c.exec.mock.calls[0]![2] as { env?: Record<string, string> }).env;
+
+	it("hands gitleaks a config that allowlists what git ignores on a local run", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"] });
+		r.call("scan:secrets");
+		expect(toml(r)?.["GITLEAKS_CONFIG_TOML"]).toContain("^\\\\.next/");
+	});
+
+	it("scans the whole checkout in CI", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"], env: { CI: "true" } });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
+	});
+
+	it("leaves the scan alone when nothing is ignored", () => {
+		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [] });
+		r.call("scan:secrets");
+		expect(toml(r)).toBeUndefined();
+	});
+});

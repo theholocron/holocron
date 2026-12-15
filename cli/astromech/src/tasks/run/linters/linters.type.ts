@@ -27,6 +27,11 @@ export interface LinterDef {
 	detect?: string[];
 	/** Enabled regardless of detection (the org baseline). */
 	always?: boolean;
+	/**
+	 * A local run scans only what git would contain (tracked and untracked-but-not-ignored files), never a gitignored
+	 * build folder; CI scans its whole checkout (#3292).
+	 */
+	gitScoped?: boolean;
 	/** Reusable-workflow config-file input this linter honors, if any. */
 	configInput?: "eslint-config" | "prettier-config" | "yaml-config";
 }

@@ -29,6 +29,7 @@ import { detectPackageManager, readPackageJsonSync } from "@theholocron/pkg-util
 
 import { TASKS } from "../../registry/index.js";
 import { scriptName } from "../../vocabulary/index.js";
+import { gitleaksScopeConfig } from "./gitleaks-scope/index.js";
 import { resolveLinters } from "./linters/index.js";
 import { resolveAffected } from "./resolve-affected/index.js";
 import { resolveBin } from "./resolve-bin/index.js";
@@ -222,7 +223,20 @@ function runLinterGroup(input: RunTaskInput, names: string[], passthrough: strin
 		// otherwise treats a trailing `--config` after the path argument
 		// inconsistently across versions.
 		const configFlags = resolveToolConfig(name, cwd, { readFile, fileExists });
-		reports.push(runOne(found, [...configFlags, ...(def.localArgs ?? []), ...passthrough]));
+		// A `gitScoped` linter (gitleaks) reads every file under the directory, ignored or not, so a local run hands it a
+		// config that also allowlists what git ignores (#3292). CI has a clean checkout and scans all of it.
+		const inCi = Boolean(input.env?.["CI"] ?? input.env?.["GITHUB_ACTIONS"]);
+		const scope =
+			def.gitScoped && !inCi && input.listIgnored
+				? gitleaksScopeConfig(cwd, input.listIgnored(cwd), fileExists)
+				: undefined;
+		reports.push(
+			runOne(
+				found,
+				[...configFlags, ...(def.localArgs ?? []), ...passthrough],
+				scope ? { GITLEAKS_CONFIG_TOML: scope } : undefined
+			)
+		);
 	}
 
 	if (reports.length === 0) {

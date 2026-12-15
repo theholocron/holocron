@@ -124,6 +124,11 @@ $ holocron run lint:code
 Install the missing binaries (`brew install actionlint gitleaks yamllint …`)
 to run the full CI set locally.
 
+`scan:secrets` scans what git would contain: tracked files and untracked files that are not ignored. A local run
+allowlists every path `git ls-files --others --ignored` lists (a built `.next/`, caches), so the `pre-push` hook is not
+rejected by build output; the scan is still `gitleaks dir`, with your `.gitleaks.toml` extended. In CI (`CI` or
+`GITHUB_ACTIONS` set) nothing is left out and the whole checkout is scanned (#3292).
+
 ## Options
 
 | Option           | Description                                                          |
