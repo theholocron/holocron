@@ -5,7 +5,7 @@ status: accepted
 date: 2026-11-30
 owners: []
 specs:
-  - .notes/ci-flat-task-vocabulary.spec.md
+  - docs/wiki/specifications/ci-flat-task-vocabulary.spec.md
 discussion:
   url: https://discord.com/channels/1303969001822486568/1577145079427244103
 supersedes: []

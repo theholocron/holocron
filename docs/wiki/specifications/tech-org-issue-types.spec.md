@@ -68,7 +68,7 @@ Answers to the three points the first round left open; the sections below say ho
 - **`tech-org-secret-visibility`** is the precedent for fail closed on an organization-wide write.
 - **`tech-github-area-labels`** decided that on an issue the kind is the Type, that kind labels stay on pull requests, that the other kind labels map to Task (Final answers 7), that the backfill's tables are configuration (8), and that `epic` is a synced label with no Type of its own. This spec gives `epic` a Type.
 - **`tech-issue-kind-on-record`** put `kind` on `IssueRecord`; the GitHub import and `sync` write it as the Type, Linear writes the kind label. A Type GitHub refuses (401, 403, 404, 422) is a `dropped` line, never a failure. That rule stays.
-- **`.notes/tool-work-commands.spec.md`** introduced `--type` on `start work`, deciding the commit type from the kind.
+- **`docs/wiki/specifications/tool-work-commands.spec.md`** introduced `--type` on `start work`, deciding the commit type from the kind.
 - **The loader hands every plugin `repoValidation.docsCoverage` as an option.** There is a precedent for a config value reaching every plugin without the plugin reading the config.
 - **`skills/src/work-effort/SKILL.md`** (#2488) is the precedent for telling an agent how to choose a field value the CLI never infers.
 

@@ -24,7 +24,7 @@ import type { TaskDef } from "./registry.type.js";
  * `eslint`/`vitest`/`tsdown`/… stay internal to this file and the `configs/`
  * folder.
  *
- * Spec: `.notes/ci-flat-task-vocabulary.spec.md`, and
+ * Spec: `docs/wiki/specifications/ci-flat-task-vocabulary.spec.md`, and
  * `docs/wiki/specifications/tech-astromech-task-runner.spec.md` (epic #581).
  */
 
