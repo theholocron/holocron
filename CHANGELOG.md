@@ -1,3 +1,13 @@
+## [6.6.2](https://github.com/theholocron/holocron/compare/v6.6.1...v6.6.2) (2026-12-15)
+
+### Bug Fixes
+
+* **plugin-neon:** 🐛 name the API key HOLOCRON_NEON_TOKEN like every other plugin's token ([#3298](https://github.com/theholocron/holocron/issues/3298)) ([41fd3ce](https://github.com/theholocron/holocron/commit/41fd3ce4faa5a03677f6a297e73484d3b0570ec6)), closes [#3297](https://github.com/theholocron/holocron/issues/3297)
+
+### Documentation
+
+* **specs:** archive the 18 specs whose work shipped ([#3296](https://github.com/theholocron/holocron/issues/3296)) ([90e1314](https://github.com/theholocron/holocron/commit/90e131469778d3d22a596f5c46329795ce80605c)), references [#3269](https://github.com/theholocron/holocron/issues/3269)
+
 ## [6.6.1](https://github.com/theholocron/holocron/compare/v6.6.0...v6.6.1) (2026-12-15)
 
 ### Bug Fixes
