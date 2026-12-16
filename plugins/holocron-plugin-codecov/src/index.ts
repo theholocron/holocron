@@ -26,6 +26,12 @@ export interface CodecovPluginOptions extends ResolveTokenInput, CodecovTargetOp
 	repoRoot?: string;
 	/** `repoValidation.docsCoverage` of the config, which the CLI passes: `warn` or `required` adds the `documentation` flag. */
 	docsCoverage?: "off" | "warn" | "required";
+	/**
+	 * The value of `comment.require_changes` in the `codecov.yml` that `holocron setup` and `sync` write. Left out, a new file
+	 * says `false` (Codecov comments on every pull request, as in this repository) and a file that is there keeps its value;
+	 * set, the file says it (`true`: a comment only when coverage changes).
+	 */
+	commentRequireChanges?: boolean;
 	/** Override the flags and components the repo check expects (tests); default: what `holocron sync` writes. */
 	expected?: () => CoverageExpectations;
 }
@@ -69,14 +75,24 @@ export function createContext(options: CodecovPluginOptions = {}): PluginContext
 
 /** Builds the `coverage` capability from a plugin context; `apiToken` replaces the resolved API token for this one capability. */
 export function coverageWithApiToken(ctx: PluginContext, apiToken: string): Coverage {
-	return new CodecovCoverage(ctx.client, resolveTarget(ctx.options), () =>
-		createCodecovClient({ token: apiToken, baseUrl: ctx.options.baseUrl, fetch: ctx.options.fetch })
+	return new CodecovCoverage(
+		ctx.client,
+		resolveTarget(ctx.options),
+		() => createCodecovClient({ token: apiToken, baseUrl: ctx.options.baseUrl, fetch: ctx.options.fetch }),
+		undefined,
+		ctx.options.commentRequireChanges
 	);
 }
 
 /** Builds the `coverage` capability from a plugin context. */
 export function coverage(ctx: PluginContext): Coverage {
-	return new CodecovCoverage(ctx.client, resolveTarget(ctx.options), ctx.apiClient);
+	return new CodecovCoverage(
+		ctx.client,
+		resolveTarget(ctx.options),
+		ctx.apiClient,
+		undefined,
+		ctx.options.commentRequireChanges
+	);
 }
 
 /** Creates the Codecov plugin: its `connection`, `repo` and `token` probes and the `coverage` capability. */

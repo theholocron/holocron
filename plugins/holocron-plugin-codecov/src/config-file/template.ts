@@ -1,6 +1,7 @@
 /**
  * The base `codecov.yml` a new file starts from, before the flags, the components and the status rules are added.
- * Moved from astromech's `templates/codecov/codecov.yml` (#2238, step 3).
+ * `comment.require_changes` is `false` (a comment on every pull request, as this repository's own file), unless the
+ * `commentRequireChanges` option says otherwise. Moved from astromech's `templates/codecov/codecov.yml` (#2238, step 3).
  */
 export const CODECOV_TEMPLATE = [
 	"codecov:",
@@ -26,7 +27,7 @@ export const CODECOV_TEMPLATE = [
 	"comment:",
 	'  layout: "reach,diff,flags"',
 	"  behavior: default",
-	"  require_changes: true",
+	"  require_changes: false",
 	"",
 	"component_management:",
 	"  default_rules:",

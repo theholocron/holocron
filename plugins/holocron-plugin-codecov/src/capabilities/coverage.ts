@@ -50,7 +50,8 @@ export class CodecovCoverage implements Coverage {
 		private readonly client: () => CodecovClient,
 		private readonly target: CodecovTarget | undefined,
 		private readonly apiClient?: () => CodecovClient,
-		private readonly uploadDeps: () => UploadDeps = defaultUploadDeps
+		private readonly uploadDeps: () => UploadDeps = defaultUploadDeps,
+		private readonly commentRequireChanges?: boolean
 	) {}
 
 	async checkRepo(expected: CoverageExpectations): Promise<CoverageRepoReport> {
@@ -145,6 +146,6 @@ export class CodecovCoverage implements Coverage {
 
 	/** The files Codecov reads its config from (`codecov.yml`): see `configFiles()`. Offline, so it needs no token and no repository. */
 	configFiles(input: CoverageConfigInput): Record<string, string> {
-		return configFiles(input);
+		return configFiles(input, this.commentRequireChanges);
 	}
 }

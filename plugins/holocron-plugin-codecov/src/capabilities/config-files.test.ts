@@ -34,4 +34,13 @@ describe("configFiles", () => {
 		);
 		expect(files["codecov.yml"]).toContain("comment: false");
 	});
+
+	it("passes the commentRequireChanges option through, and defaults to false", () => {
+		const input = { components, flags, documentation: "off" as const, existing: () => null };
+		expect(configFiles(input)["codecov.yml"]).toContain("require_changes: false");
+		expect(configFiles(input, true)["codecov.yml"]).toContain("require_changes: true");
+		expect(configFiles(input, true)["codecov.yml"]).toBe(
+			createCodecovConfig(components, { flags, documentation: "off", requireChanges: true })
+		);
+	});
 });

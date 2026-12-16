@@ -9,6 +9,17 @@ export interface CodecovConfigOptions {
 	flags: string[];
 	/** `repoValidation.docsCoverage`: `off` adds nothing about the documentation flag. */
 	documentation: CoverageConfigDocumentation;
+	/**
+	 * `commentRequireChanges` of the plugin options: the value of `comment.require_changes`. Left out, a new file says `false`
+	 * (Codecov comments on every pull request) and a file that is there keeps whatever it says.
+	 */
+	requireChanges?: boolean;
+}
+
+/** Sets `comment.require_changes` when the repo declared a value; a file with no such line is left as it is. */
+function applyRequireChanges(yaml: string, requireChanges: boolean | undefined): string {
+	if (requireChanges === undefined) return yaml;
+	return yaml.replace(/^([ \t]+require_changes:[ \t]*)(?:true|false)\b/m, `$1${requireChanges}`);
 }
 
 function scaffoldHeader(): string {
@@ -53,18 +64,29 @@ export function mergeCodecovComponents(
 	options: CodecovConfigOptions
 ): string {
 	const idx = existing.indexOf(INDIVIDUAL_COMPONENTS_MARKER);
-	if (idx === -1) return applyStatusRules(existing, options.flags, options.documentation);
+	if (idx === -1) {
+		return applyRequireChanges(
+			applyStatusRules(existing, options.flags, options.documentation),
+			options.requireChanges
+		);
+	}
 	return (
-		applyStatusRules(
-			existing.slice(0, idx + INDIVIDUAL_COMPONENTS_MARKER.length),
-			options.flags,
-			options.documentation
+		applyRequireChanges(
+			applyStatusRules(
+				existing.slice(0, idx + INDIVIDUAL_COMPONENTS_MARKER.length),
+				options.flags,
+				options.documentation
+			),
+			options.requireChanges
 		) + codecovComponentBlock(components)
 	);
 }
 
 /** A brand-new `codecov.yml`: the scaffold header, the base template and this repo's component list. */
 export function createCodecovConfig(components: CoverageConfigComponent[], options: CodecovConfigOptions): string {
-	const base = applyStatusRules(CODECOV_TEMPLATE, options.flags, options.documentation);
+	const base = applyRequireChanges(
+		applyStatusRules(CODECOV_TEMPLATE, options.flags, options.documentation),
+		options.requireChanges
+	);
 	return `${scaffoldHeader()}${base}${codecovComponentBlock(components)}`;
 }
