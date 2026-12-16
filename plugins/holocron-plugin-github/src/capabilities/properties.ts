@@ -69,6 +69,12 @@ export async function syncProperties(
 	return `${Object.keys(values).length} properties set`;
 }
 
+/** Whether the organization defines any custom property; `undefined` when the definitions cannot be read. */
+export async function orgHasPropertyDefinitions(client: GitHubClient, repo: string): Promise<boolean | undefined> {
+	const schema = await orgSchema(client, repo);
+	return schema ? schema.length > 0 : undefined;
+}
+
 /** The values the organization's property `name` allows; `undefined` when it cannot be read, is not defined or takes any value. */
 export async function getOrgPropertyValues(
 	client: GitHubClient,

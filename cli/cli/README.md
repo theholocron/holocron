@@ -306,6 +306,12 @@ properties; properties are never a second editable source of truth):
 | `open_source`            | `boolean`                                      |
 | `runtime_environment`    | `"node" \| "browser" \| "universal" \| "none"` |
 | `uses_external_packages` | `boolean`                                      |
+| `sync`                   | `boolean` (default `true`)                     |
+
+`repo.properties.sync: false` turns the whole step off: `setup` and `sync` skip it with that reason and the property
+rows of `doctor repo` are skipped, never failed. Use it where the organization defines no custom properties (a repository
+cannot set a value the organization has not defined). With the key unset, an organization whose definitions are readable
+and empty is skipped the same way, naming that cause; a definition that exists but refuses a value still fails.
 
 **Derived** — computed from resolved config + `package.json`, not a config field:
 

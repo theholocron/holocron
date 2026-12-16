@@ -39,6 +39,7 @@ import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { handOffHeartbeats, type HeartbeatPing } from "../heartbeat-handoff/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import { previewInstance } from "../preview-instance/index.js";
+import { propertySyncSkip } from "../property-sync-skip/index.js";
 import { generateRepoFiles } from "../repo-files/index.js";
 import { requiredChecksFor } from "../required-checks-for/index.js";
 import { assertNoPackageCollision, resolvePkgRelPath } from "../workflow-source-marker/index.js";
@@ -408,7 +409,11 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			properties["holocron_compliance"] = deriveCompliance(capabilities);
 		}
 
-		if (source.syncProperties) {
+		const propertiesSkip = source.syncProperties ? await propertySyncSkip(config, source) : undefined;
+		if (propertiesSkip !== undefined) {
+			steps.push({ capability: "source", step: "sync properties", status: "skip", message: propertiesSkip });
+			print(formatStep(steps[steps.length - 1]));
+		} else if (source.syncProperties) {
 			steps.push(await runStep("source", "sync properties", dryRun, () => source.syncProperties!(properties)));
 			print(formatStep(steps[steps.length - 1]));
 		}

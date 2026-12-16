@@ -4,7 +4,13 @@ import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { createGitHubClient } from "../rest.js";
-import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
+import {
+	addOrgPropertyValues,
+	checkPropertyValues,
+	getOrgPropertyValues,
+	orgHasPropertyDefinitions,
+	syncProperties,
+} from "./properties.js";
 
 const REPO = "theholocron/holocron";
 
@@ -374,5 +380,19 @@ describe("addOrgPropertyValues", () => {
 				["a"]
 			)
 		).rejects.toThrow(/takes any value/);
+	});
+});
+
+describe("orgHasPropertyDefinitions", () => {
+	it("is false when the organization defines none, true when it defines some", async () => {
+		expect(await orgHasPropertyDefinitions(makeRest([{ body: [] }]).rest, REPO)).toBe(false);
+		const some = [{ property_name: "lifecycle", value_type: "string" }];
+		expect(await orgHasPropertyDefinitions(makeRest([{ body: some }]).rest, REPO)).toBe(true);
+	});
+
+	it("is undefined when the definitions cannot be read", async () => {
+		expect(
+			await orgHasPropertyDefinitions(makeRest([{ status: 403, body: { message: "no" } }]).rest, REPO)
+		).toBeUndefined();
 	});
 });

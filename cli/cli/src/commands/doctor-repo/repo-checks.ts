@@ -5,6 +5,7 @@ import { AREA_PREFIX, areaLabelDefs } from "../../area-labels/index.js";
 import type { ResolvedHolocronConfig } from "../../config/index.js";
 import { ProviderApiError, type SourceSecurity, type TeamEntry } from "../../plugin/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
+import { propertySyncSkip } from "../property-sync-skip/index.js";
 import { CAPABILITIES_PROPERTY, capabilityValues } from "../repo-properties/capability-property/index.js";
 import { requiredChecksFor } from "../required-checks-for/index.js";
 import { branchRulesetName, RULESET_NAME } from "../setup/branch-protection.js";
@@ -101,12 +102,14 @@ export function repoChecks(
 	}
 
 	const properties = declaredProperties(config);
-	if (properties.size > 0) {
+	if (properties.size > 0 || repo?.properties?.sync === false) {
 		checks.push({
 			id: "repo-properties",
 			title: "custom properties match",
 			needs: "getProperties",
 			async run(source) {
+				const off = await propertySyncSkip(config, source);
+				if (off !== undefined) return { skip: off };
 				const found = await source.getProperties!();
 				const actual = new Map(
 					Object.entries(found).map(([name, v]) => [name, Array.isArray(v) ? v.join(",") : v])
@@ -133,6 +136,8 @@ export function repoChecks(
 		title: "custom property values are allowed by the organization",
 		needs: "checkPropertyValues",
 		async run(source) {
+			const off = await propertySyncSkip(config, source);
+			if (off !== undefined) return { skip: off };
 			const problems = await source.checkPropertyValues!(sent);
 			if (problems === undefined) {
 				return {
@@ -154,6 +159,8 @@ export function repoChecks(
 		title: `${CAPABILITIES_PROPERTY} allows every capability`,
 		needs: "getOrgPropertyValues",
 		async run(source) {
+			const off = await propertySyncSkip(config, source);
+			if (off !== undefined) return { skip: off };
 			const allowed = await source.getOrgPropertyValues!(CAPABILITIES_PROPERTY);
 			if (allowed === undefined) {
 				return {

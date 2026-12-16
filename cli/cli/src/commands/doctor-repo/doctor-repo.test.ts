@@ -250,6 +250,43 @@ describe("doctor repo — custom properties", () => {
 	});
 });
 
+describe("doctor repo — custom property sync off or undefined by the organization", () => {
+	it("skips the property rows, saying why, when the config turns sync off", async () => {
+		const getProperties = vi.fn(async () => ({}));
+		const { report } = await run(loadedWith({ repo: { properties: { sync: false } } }), {
+			getProperties,
+			checkPropertyValues: async () => ["boom"],
+			getOrgPropertyValues: async () => ["x"],
+			orgHasPropertyDefinitions: async () => true,
+		});
+		for (const id of ["repo-properties", "repo-property-values", "repo-capabilities-allowed"]) {
+			expect(byId(report.rows, id)).toMatchObject({ status: "skip" });
+			expect(byId(report.rows, id).detail).toContain("is off");
+		}
+		expect(getProperties).not.toHaveBeenCalled();
+	});
+
+	it("skips, naming the cause, when the organization defines no properties", async () => {
+		const { report } = await run(loadedWith(declaredForOrg), {
+			getProperties: async () => ({}),
+			orgHasPropertyDefinitions: async () => false,
+		});
+		const row = byId(report.rows, "repo-properties");
+		expect(row.status).toBe("skip");
+		expect(row.detail).toContain("defines no custom properties");
+	});
+
+	it("still fails a declared value that differs when the organization defines properties", async () => {
+		const { report } = await run(loadedWith(declaredForOrg), {
+			getProperties: async () => ({}),
+			orgHasPropertyDefinitions: async () => true,
+		});
+		expect(byId(report.rows, "repo-properties").status).toBe("fail");
+	});
+});
+
+const declaredForOrg = { repo: { protection: "strict", properties: { lifecycle: "active" } } };
+
 describe("doctor repo — custom property values the organization allows", () => {
 	it("passes the capabilities the config wires, and the declared values, to the provider", async () => {
 		const checkPropertyValues = vi.fn(async (_values: Record<string, string | string[]>) => []);
