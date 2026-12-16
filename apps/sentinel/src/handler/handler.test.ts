@@ -2010,6 +2010,18 @@ describe("handleWebhookRequest — allowed owners (#3322)", () => {
 		expect(createInstallationClient).not.toHaveBeenCalled();
 	});
 
+	it("refuses a delivery that names no account at all once a list is set", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue({
+			handled: true as const,
+			event: { type: "pull_request.opened" as const, repo: "acme/app", installationId: 5, raw: {} },
+		} as never);
+		const waitUntil = vi.fn();
+		const res = await handleWebhookRequest(req(), ALLOWED, { waitUntil });
+		expect(await res.json()).toEqual({ handled: false, reason: "the account none is not served by this instance" });
+		expect(waitUntil).not.toHaveBeenCalled();
+		expect(createInstallationClient).not.toHaveBeenCalled();
+	});
+
 	it("acknowledges an installation by an allowed account", async () => {
 		vi.mocked(parseWebhookEvent).mockReturnValue({
 			handled: true as const,
