@@ -17,7 +17,7 @@ describe("token-shape scrubbing", () => {
 	});
 
 	it("redactObject deep-scrubs every string in an object", () => {
-		const out = redactObject({ a: { b: "ghp_leaked" }, c: ["x", "npm_leaked"] }); // gitleaks:allow — fixture
+		const out = redactObject({ a: { b: "ghp_leaked" }, c: ["x", "npm_leaked"] }); // betterleaks:allow — fixture
 		expect(JSON.stringify(out)).not.toContain("ghp_leaked");
 		expect(JSON.stringify(out)).not.toContain("npm_leaked");
 		expect(out.c[0]).toBe("x");

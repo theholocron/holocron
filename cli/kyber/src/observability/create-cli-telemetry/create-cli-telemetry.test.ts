@@ -241,7 +241,7 @@ describe("event", () => {
 
 	it("merges base props and scrubs token-shaped values", () => {
 		startCommand("sync-github");
-		event("sync_github_run", { repo: "theholocron/.github", token: "ghp_abc123XYZ" }); // gitleaks:allow — fixture
+		event("sync_github_run", { repo: "theholocron/.github", token: "ghp_abc123XYZ" }); // betterleaks:allow — fixture
 		const props = lastCapture()[2];
 		expect(props).toEqual(expect.objectContaining({ command: "sync-github", repo: "theholocron/.github" }));
 		expect(JSON.stringify(props)).not.toContain("ghp_abc123XYZ");

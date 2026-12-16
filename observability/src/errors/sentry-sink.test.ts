@@ -88,12 +88,12 @@ describe("SentrySink — captureException / endSession / flush", () => {
 
 describe("scrubError", () => {
 	it("redacts ghp_ tokens", () => {
-		const out = scrubError({ message: "auth failed with ghp_abc123XYZ" } as never, {} as never); // gitleaks:allow — fixture
+		const out = scrubError({ message: "auth failed with ghp_abc123XYZ" } as never, {} as never); // betterleaks:allow — fixture
 		expect(JSON.stringify(out)).not.toContain("ghp_abc123");
 		expect(JSON.stringify(out)).toContain("[REDACTED]");
 	});
 	it("redacts SCREAMING_SNAKE_TOKEN= patterns", () => {
-		const out = scrubError({ message: "GITHUB_TOKEN=ghs_secret456" } as never, {} as never); // gitleaks:allow — fixture
+		const out = scrubError({ message: "GITHUB_TOKEN=ghs_secret456" } as never, {} as never); // betterleaks:allow — fixture
 		expect(JSON.stringify(out)).not.toContain("ghs_secret456");
 	});
 	it("leaves non-token content intact", () => {

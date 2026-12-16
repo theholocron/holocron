@@ -76,7 +76,7 @@ export const LINTERS: Record<string, LinterDef> = {
 		localBin: "betterleaks",
 		localArgs: ["fs", "--no-banner", "--confidence=medium", "--redact", "."],
 		gitScoped: true,
-		installHint: "brew install betterleaks",
+		installHint: "brew install --cask betterleaks/tap/betterleaks",
 	},
 	editorconfig: {
 		validate: ["VALIDATE_EDITORCONFIG"],

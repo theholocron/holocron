@@ -58,7 +58,7 @@ Chosen option: **betterleaks gates and gitleaks is removed**.
 
 ### Negative Consequences
 
-- Homebrew's `betterleaks` formula may lag behind v2, and a local scan then differs from CI's.
+- Homebrew's core `betterleaks` formula is still v1, so a local install comes from the project's tap (`brew install --cask betterleaks/tap/betterleaks`), and a local scan can still differ from CI's.
 - The history scan was not run against this config before it merged; the first CI run is the proof.
 
 ## Trade-offs of the Options

@@ -9,8 +9,9 @@ brew "gh"
 # The local `holocron run ci` linters (lint:code, scan:secrets, lint:data, lint:editorconfig).
 brew "actionlint"
 brew "editorconfig-checker"
-brew "betterleaks" # v2 or later: the scan:secrets task uses `fs`, which v1 lacks
 brew "yamllint"
+# The scan:secrets task needs betterleaks v2, which only the project's tap ships (Homebrew core has v1).
+cask "betterleaks/tap/betterleaks" # bin: betterleaks
 
 # The astromech conformance test runs the `ci` aggregate's jq program from `ci/workflows/ci.yml` (skipped without it).
 brew "jq"

@@ -19,7 +19,7 @@ if command -v betterleaks >/dev/null 2>&1; then
 		exit 1
 	fi
 else
-	echo "betterleaks is not installed, skipping the secret scan (CI runs it): brew install betterleaks"
+	echo "betterleaks is not installed, skipping the secret scan (CI runs it): brew install --cask betterleaks/tap/betterleaks"
 fi
 
 # Run lint-staged with a custom config

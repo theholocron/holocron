@@ -5,7 +5,7 @@ const authenticate = http.post("/authenticate", async () => {
 		user: {
 			id: "1",
 			name: "Alice Carr",
-			token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", // gitleaks:allow
+			token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", // betterleaks:allow
 		},
 	};
 
