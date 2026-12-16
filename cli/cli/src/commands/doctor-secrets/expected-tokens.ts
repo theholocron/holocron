@@ -1,6 +1,7 @@
 import type { LoadedConfig } from "../../config/index.js";
 import { type AuthImporter, defaultImporter, type PluginToken } from "../auth/index.js";
 import { tokenExpectations } from "../token-expectations/index.js";
+import { unusedToken } from "../unused-token/index.js";
 import { configuredPackages } from "./configured-packages.js";
 import type { ExpectedToken } from "./doctor-secrets.type.js";
 
@@ -15,7 +16,7 @@ function optionalHere(token: PluginToken): boolean {
 /**
  * The `envName` of every token the configured plugins list (their `tokens` export), once each, in plain code-unit order
  * so the output is the same on every machine. A token that declares only other layers than `local` and `dev` (`expect.layers`, a ci-only token) is `optional` here. A name any plugin needs is not `optional`, even if another plugin lists
- * it as optional. A plugin that cannot be loaded lists none.
+ * it as optional. A token `doctor.unusedTokens` names carries its `unused` reason. A plugin that cannot be loaded lists none.
  *
  * @param input - The loaded config and, for a test, the importer that loads a plugin package.
  */
@@ -34,5 +35,13 @@ export async function expectedTokens(input: {
 			// A plugin that cannot be loaded lists none.
 		}
 	}
-	return [...optionalOnly.keys()].sort().map((name) => ({ name, optional: optionalOnly.get(name) === true }));
+	return [...optionalOnly.keys()].sort().map((name) => {
+		const unused = unusedToken(input.loaded.resolved.doctor, name);
+		return {
+			name,
+			optional: optionalOnly.get(name) === true,
+			// `doctor.unusedTokens`: shown as a skipped row with the reason, never missing, never counted.
+			...(unused?.whole ? { unused: unused.reason } : {}),
+		};
+	});
 }

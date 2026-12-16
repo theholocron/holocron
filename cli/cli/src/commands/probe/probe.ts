@@ -9,6 +9,7 @@ import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { ownerEnvironments } from "../owner-environments/index.js";
 import { tokenExpectations } from "../token-expectations/index.js";
+import { unusedPermissionArgs, unusedToken } from "../unused-token/index.js";
 import { workspaceProviders } from "../workspace-providers/index.js";
 import { loadAppVault } from "./app-vault.js";
 import { COMLINK_PROVIDER, comlinkProbes } from "./comlink-probes.js";
@@ -121,7 +122,7 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 	// Every token the plugin declares that the Environment holds is its own step, so no feature word has to pick one.
 	let layer: string | undefined;
 	const steps: ProbeStep[] = [{ context: input.context, args: [] }];
-	const notHeld: Array<{ name: string; fails: boolean; environment: string }> = [];
+	const notHeld: Array<{ name: string; fails: boolean; environment: string; reason?: string }> = [];
 	if (probe.acceptsToken) {
 		const given = input.context.cliTokens?.[input.provider] ?? input.context.cliToken;
 		const chosen = input.environment
@@ -143,14 +144,26 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 				});
 				if (isEnvironmentLayer(chosen.environment)) layer = chosen.environment;
 				steps.length = 0;
+				const doctor = input.loaded.resolved.doctor;
 				for (const held of found.held) {
+					// `doctor.unusedTokens`: a token the repo does not use is not probed, the same as `doctor tokens`.
+					const unused = unusedToken(doctor, held.envName);
+					if (unused?.whole) {
+						notHeld.push({
+							name: held.envName,
+							fails: false,
+							environment: found.environment,
+							reason: unused.reason,
+						});
+						continue;
+					}
 					steps.push({
 						context: {
 							...input.context,
 							cliTokens: { ...input.context.cliTokens, [input.provider]: held.token },
 						},
 						heading: held.envName,
-						args: ["--token-name", held.envName],
+						args: ["--token-name", held.envName, ...unusedPermissionArgs(doctor, held.envName)],
 						values: found.plain,
 					});
 				}
@@ -158,8 +171,12 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 					notHeld.push({
 						name,
 						// A layer that declares the token holds it, so a missing one is a failure there.
-						fails: layer !== undefined && tokenExpectations(declared, { layer, envName: name }).length > 0,
+						fails:
+							layer !== undefined &&
+							unusedToken(doctor, name)?.whole !== true &&
+							tokenExpectations(declared, { layer, envName: name }).length > 0,
 						environment: found.environment,
+						...(unusedToken(doctor, name)?.whole ? { reason: unusedToken(doctor, name)!.reason } : {}),
 					});
 				}
 			} else if (chosen?.token) {
@@ -213,7 +230,7 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 	}
 	for (const missing of notHeld) {
 		out(`\n  ${style.header(missing.name)}`);
-		out(statusRow(missing.fails ? "fail" : "skip", [`not held in ${missing.environment}`]));
+		out(statusRow(missing.fails ? "fail" : "skip", [missing.reason ?? `not held in ${missing.environment}`]));
 		if (missing.fails) statuses.push("fail");
 	}
 	return { status: (["fail", "cancelled"] as const).find((s) => statuses.includes(s)) ?? "ok" };

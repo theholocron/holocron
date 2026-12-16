@@ -621,6 +621,14 @@ export interface AppConfig {
 	kind?: string;
 }
 
+/** One entry of `doctor.unusedTokens`. */
+export interface UnusedToken {
+	/** Why, shown on the skipped row. Default `not used by this repo`. */
+	reason?: string;
+	/** Only these permission checks are skipped; left out, the whole token is. */
+	permissions?: string[];
+}
+
 /** The `doctor` block. */
 export interface DoctorConfig {
 	/** Names of the checks `doctor` runs. */
@@ -642,6 +650,16 @@ export interface DoctorConfig {
 	 * at repository scope). `holocron doctor secrets` never reports one as `extra`. Names only, beside `sharedVariables`.
 	 */
 	manualSecrets?: string[];
+	/**
+	 * Tokens this repository does not use, by the token's `envName` (`HOLOCRON_ISSUES_TOKEN`), so the doctor shows them
+	 * as `skip` with a reason instead of `fail`. `true` skips the whole token; `{ reason }` says why in its own words;
+	 * `{ permissions: ["pages", "notifications"] }` skips only those permission checks of the token's `token` probe
+	 * (the names its `expect.permissions` declare; only the Cloudflare probe reads them so far) and judges the rest as
+	 * before. One declaration drives `holocron doctor tokens`, `holocron doctor secrets` (the row and the
+	 * `N of M tokens present` count) and `holocron probe <provider> token --environment <layer>`. Nothing is skipped
+	 * by default.
+	 */
+	unusedTokens?: Record<string, true | UnusedToken>;
 	/**
 	 * GitHub Environments that exist on purpose with no `repo.environments` entry (a workflow posts its deployments to
 	 * `github-pages`, or a preview step names one `<project> (Preview)`). `holocron doctor environments` lists every

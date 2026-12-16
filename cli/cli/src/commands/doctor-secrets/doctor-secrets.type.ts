@@ -202,6 +202,8 @@ export interface ExpectedToken {
 	name: string;
 	/** Whether every plugin that lists it only falls back to it. */
 	optional: boolean;
+	/** Why the repo does not use it (`doctor.unusedTokens`): a skipped row, never `MISSING`, not counted. */
+	unused?: string;
 }
 
 /** What the `local` and `dev` side gave: its rows and its places for the matrix. */

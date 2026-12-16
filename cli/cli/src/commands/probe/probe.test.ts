@@ -467,6 +467,36 @@ describe("runProbeCommand", () => {
 				expect(text()).toContain("HOLOCRON_D_TOKEN");
 			});
 
+			it("skips a token doctor.unusedTokens names, held or not, and passes the skipped permissions on", async () => {
+				argsSeen.length = 0;
+				const { promise, text } = run({
+					...severalBase(),
+					loaded: {
+						resolved: {
+							providers: {},
+							dev: { environment: "Sentinel" },
+							doctor: {
+								unusedTokens: {
+									HOLOCRON_A_TOKEN: { reason: "no A here" },
+									HOLOCRON_B_TOKEN: { permissions: ["pages"] },
+									HOLOCRON_C_TOKEN: true,
+								},
+							},
+						},
+					} as unknown as LoadedConfig,
+					environment: "ci",
+					context: { repoRoot: process.cwd() },
+				});
+				// C is declared for ci and not held, which fails as always, unless the repo says it does not use it.
+				expect((await promise).status).toBe("ok");
+				// A is held but never probed; B is held (dev only, so judged without a layer rule) with its skipped permissions.
+				expect(argsSeen).toEqual([
+					["--layer", "ci", "--token-name", "HOLOCRON_B_TOKEN", "--unused-permissions", "pages"],
+				]);
+				expect(text()).toContain("no A here");
+				expect(text()).toContain("not used by this repo");
+			});
+
 			it("keeps the run ok when the missing tokens are not declared for the layer", async () => {
 				const { promise } = run({
 					...severalBase(),

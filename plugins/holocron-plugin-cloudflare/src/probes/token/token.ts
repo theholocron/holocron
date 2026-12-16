@@ -95,7 +95,7 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 			probe.secret(token);
 			const client = ctx.client();
 
-			const { layer, tokenName, zones: wanted } = parseTokenArgs(probe.args ?? []);
+			const { layer, tokenName, unusedPermissions = [], zones: wanted } = parseTokenArgs(probe.args ?? []);
 			const expectation = layer
 				? tokenExpectations(tokens, { layer, ...(tokenName ? { envName: tokenName } : {}) })[0]
 				: undefined;
@@ -197,8 +197,16 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				}
 			}
 
+			// Permissions the repo marked unused (`doctor.unusedTokens`) are shown as a skip (an `info` row, which the probe prints as `skip`), whatever the token has.
+			const unused = new Set<string>(unusedPermissions);
+			const say = (t: Tried, rule: Rule | undefined) =>
+				probe.say(
+					unused.has(t.permission)
+						? { status: "info", label: t.label, detail: "skipped: not used by this repo" }
+						: rowFor(t, rule)
+				);
 			if (!rules) {
-				for (const t of tried) probe.say(rowFor(t, undefined));
+				for (const t of tried) say(t, undefined);
 				sayRotation();
 				return;
 			}
@@ -210,7 +218,7 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 				const inGroup = tried.filter((t) => rules[t.permission] === rule);
 				if (inGroup.length === 0) continue;
 				probe.say({ status: "heading", label: heading });
-				for (const t of inGroup) probe.say(rowFor(t, rule));
+				for (const t of inGroup) say(t, rule);
 			}
 			sayRotation();
 		},

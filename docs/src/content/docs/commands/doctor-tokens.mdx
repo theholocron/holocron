@@ -26,6 +26,22 @@ The providers the config names under a capability, and the ones a workspace pack
 
 A provider with no declared layers, no `token` probe, or tokens that cannot be read gets one `skip` row for the provider, with the reason, and never fails. A layer whose Environment cannot be read (no vault that reads an Environment, an Environment that is not there) is a skip with the reason on each of its rows, since nothing could be compared. A token a layer holds but does not declare for it is not reported here, unless the token lists that layer in `forbiddenLayers` (next section).
 
+## Tokens this repo does not use
+
+A repo that takes the `github` provider is judged on all of the plugin's tokens, including ones it never reads. It says so in `doctor.unusedTokens`, keyed by the token's variable name (the first column of the [Tokens](/holocron/tokens/) tables):
+
+```ts
+doctor: {
+  unusedTokens: {
+    HOLOCRON_USER_SYNC_TOKEN: true,
+    HOLOCRON_ISSUES_TOKEN: { reason: "issues live in Linear" },
+    HOLOCRON_CLOUDFLARE_TOKEN: { permissions: ["scripts", "pages", "notifications"] },
+  },
+},
+```
+
+`true` or `{ reason }` skips the whole token: its row in every layer is a `skip` carrying the reason (default `not used by this repo`), the Environment is not read for it and no probe runs. `{ permissions }` skips only those permission checks of the token's probe (the ids in the Cloudflare table of [Tokens](/holocron/tokens/#what-each-cloudflare-token-needs)): each shows as skipped and the rest are judged as before. Only the Cloudflare probe reads `permissions` so far; another provider's probe ignores it. A token the key does not name is judged exactly as before, and nothing is skipped by default. [`doctor secrets`](/holocron/commands/doctor-secrets/) and [`probe <provider> token`](/holocron/commands/probe/) read the same key, so the three agree. A copy of a token in a layer it is forbidden in (next section) is still checked.
+
 ## Layers a token must not be in
 
 A token can declare `forbiddenLayers` (#2825): the layers whose Environment must not hold it at all (the stage-only npm token is declared for `agent` and forbidden in every other layer). For each one there is a row `tokens:<layer>:<provider>:<VARIABLE>`, titled like the others. It reads the Environment the same way and runs no probe against the token.
