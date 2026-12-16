@@ -1593,7 +1593,10 @@ describe("GitHubSource — listing, deleting and tagging another repository's fi
 			{ body: { object: { sha: "c0" } } },
 			{ body: { sha: "c0", tree: { sha: "t0" } } },
 		]);
-		await expect(other.source.ensureTag("t")).rejects.toThrow(/already has the tag t at other content/);
+		await expect(other.source.ensureTag("t")).rejects.toMatchObject({
+			name: "TagConflictError",
+			message: expect.stringMatching(/already has the tag t at other content/),
+		});
 		const broken = makeSource([...HEAD, { status: 500, body: {} }]);
 		await expect(broken.source.ensureTag("t")).rejects.toMatchObject({ status: 500 });
 	});

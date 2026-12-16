@@ -229,7 +229,26 @@ export async function runSyncTemplates(input: RunSyncTemplatesInput): Promise<Sy
 					await deleteBranch?.call(source, carrier, repo);
 				}
 			}
-			result.tagged = await ensureTag.call(source, tag, repo);
+			try {
+				result.tagged = await ensureTag.call(source, tag, repo);
+			} catch (err) {
+				if (!(err instanceof Error && err.name === "TagConflictError")) throw err;
+				// The files were published, but the version did not change (a commit that does not release, such as `ci:`
+				// or `docs:`, touched the folder), and a version tag is never moved. Not a fault: the next release tags it.
+				// The major tag stays where it is, so it never points at content its version tag does not have.
+				result.status = "skip";
+				result.reason = errorMessage(err);
+				row(
+					"skip",
+					name,
+					repo,
+					`${
+						result.commit ? "published" : "already up to date"
+					}, but ${tag} is at older content: the folder changed without a release, so the next release of the templates group tags it`
+				);
+				results.push(result);
+				continue;
+			}
 			result.majorMoved = await moveTag.call(source, majorTag, repo);
 			row(
 				"ok",

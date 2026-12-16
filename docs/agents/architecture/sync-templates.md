@@ -29,8 +29,12 @@ step 3 of epic #2906) is a step of `sync`, a `workspace` command like `sync rele
   that ref update) follow the commit. All use the user-sync token, then the org token, like `readFile`. `readFile`,
   `writeFile`, `deleteFile` and `listFiles` stay for other code. A row says `committed <sha7> (<C> created, <U> replaced,
 <R> removed)` or `already up to date`; a dry run adds the modes it would change.
-- **Tag at other content.** The files are written before the tag, so a folder that changed without a version bump leaves the
-  repo updated and the row failing ("bump the version instead of moving the tag"). The release workflow always bumps.
+- **Tag at other content** (#3318). The files are written before the tag, so a folder that changed without a version bump
+  (a `ci:` or `docs:` commit under `templates/` does not release) leaves the repo updated and the version tag at the older
+  tree. `ensureTag` throws `TagConflictError` (`@theholocron/cli`, matched by `name` across package copies) and the row is a
+  `skip` ("published, but templates-v<version> is at older content ... the next release of the templates group tags it"), not a
+  failure; that template's major tag is left alone, so the run stays green until a releasing commit tags it. Any other
+  `ensureTag` error is still a `fail`. Before this, every release run failed on such a folder.
 - **Soft skip.** One row per template; a failure (missing repo, 403, a branch that moved, tag conflict) is that template's `fail`
   row and the run goes on; the report status is `fail` when any failed.
 - **Major tag.** After the version tag each repo's `templates-v<major>` is moved to the same commit (`moveTag`), so
