@@ -758,7 +758,8 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		// prettier is the `format` action, called by the static analysis workflow
 		expect(REUSABLE_WORKFLOWS["lint:code"]).toContain("uses: theholocron/holocron/ci/actions/format@ci-v1");
 		expect(REUSABLE_WORKFLOWS["lint:data"]).toMatch(/task: lint:data/);
-		expect(REUSABLE_WORKFLOWS["scan:secrets"]).toMatch(/task: scan:secrets/);
+		// the secret scan runs betterleaks itself over the whole history (#1573), not through the holocron action
+		expect(REUSABLE_WORKFLOWS["scan:secrets"]).toContain("betterleaks git");
 		// commitlint and the repo-validation scripts have no local runner — they
 		// don't go through the holocron composite action at all.
 		expect(REUSABLE_WORKFLOWS["lint:commits"]).toContain("commitlint --from");

@@ -1,18 +1,34 @@
 title = "betterleaks config"
 
-# Advisory scan only (#1573): gitleaks is still the required secret check.
-# This file is the betterleaks form of .gitleaks.toml, whose `allowlists`
-# tables v2 no longer reads. Keep the two in step until gitleaks is replaced.
-minVersion = "2.0.0-rc.1"
+# The required secret scan (#1573): `scan:secrets` runs `betterleaks git` over the whole history at
+# `--confidence=medium --redact`. A `filter` is an Expr that discards a finding when it returns true; a `prefilter`
+# skips a source (a file) before matching. A filter sees `finding["rule_id"]`, `finding["secret"]` and
+# `attributes["path"]`. Keep each suppression to one rule and one path, never a directory.
+minVersion = "2.0.0"
 
-# A filter that returns true discards the finding.
-# PostHog public project token: a client-side analytics key, not a secret.
-# The whole detected secret must match (the bundled copy in dist/cli.mjs is
-# cut to a different length each time; holocron#1067, #1090).
-filter = '''finding.secret matches "^phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyf([A-Za-z0-9]{0,12})?$"'''
+filter = '''
+(
+	// PostHog public project token: a client-side analytics key, not a secret.
+	// The whole detected secret must match (the bundled copy in dist/cli.mjs is
+	// cut to a different length each time; holocron#1067, #1090).
+	finding["secret"] matches "^phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyf([A-Za-z0-9]{0,12})?$"
+) || (
+	// The tokens page shows a `REDACTED` placeholder in a table cell.
+	finding["rule_id"] == "generic-password" &&
+	attributes["path"] matches "(^|/)docs/src/content/docs/tokens\\.mdx$"
+) || (
+	// A fake PEM (BEGIN RSA PRIVATE KEY and two lines of letters) in a test fixture.
+	finding["rule_id"] == "private-key" &&
+	attributes["path"] matches "(^|/)cli/cli/src/commands/github-app-create/github-app-create\\.test\\.ts$"
+) || (
+	// An old doc example in a README that was removed since; it is still in the history.
+	finding["rule_id"] == "generic-password" &&
+	attributes["path"] matches "(^|/)clients/confluence/README\\.md$"
+)
+'''
 
 # Sentry build plugin env file: gitignored, never committed.
-prefilter = '''attributes.path matches "\\.env\\.sentry-build-plugin"'''
+prefilter = '''attributes["path"] matches "\\.env\\.sentry-build-plugin"'''
 
 [extend]
 useDefault = true

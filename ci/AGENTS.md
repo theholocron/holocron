@@ -16,5 +16,5 @@
   filename, `ci.release.yml`.
 - **Pin third-party actions** (Dependabot also watches `ci/workflows` and `ci/actions`); if a pull request bumps only
   `.github/workflows`, copy the pin into the source by hand.
-- **Secret scanning**: `scan:secrets` gates and betterleaks is advisory only (root `AGENTS.md`).
+- **Secret scanning**: `scan:secrets` is betterleaks, fail-closed (root `AGENTS.md`).
 - Tests for the workflows sit in `ci/src/*.test.ts`; run `pnpm --filter @theholocron/ci run test:unit`.

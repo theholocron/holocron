@@ -16,17 +16,27 @@ describe("pre-commit createConfig", () => {
 		expect(headerLine).toBeGreaterThan(shebangLine);
 	});
 
-	it("scopes GitLeaks to staged changes, not the whole history", () => {
+	it("scopes betterleaks to the staged patch, not the whole history", () => {
 		const out = createConfig();
-		expect(out).toContain("gitleaks protect --staged --no-banner");
-		// The explanatory comment names the old `gitleaks git` invocation for
-		// context — assert the actual command line, not the un-invoked one.
-		expect(out).not.toMatch(/^gitleaks git\b/m);
+		expect(out).toContain("git diff --cached");
+		expect(out).toContain("betterleaks stdin --git-diff --no-banner --confidence=medium --redact");
+		// The comment names `betterleaks git` for context; the command line must not run it.
+		expect(out).not.toMatch(/^betterleaks git\b/m);
+		expect(out).not.toMatch(/gitleaks/i);
 	});
 
-	it("aborts the commit when GitLeaks finds a secret", () => {
+	it("uses the repo's betterleaks.toml when there is one", () => {
+		expect(createConfig()).toContain("--config betterleaks.toml");
+	});
+
+	it("skips the scan, with a notice, when betterleaks is not on PATH", () => {
+		expect(createConfig()).toContain("command -v betterleaks");
+		expect(createConfig()).toContain("skipping the secret scan");
+	});
+
+	it("aborts the commit when betterleaks finds a secret", () => {
 		const out = createConfig();
-		expect(out).toContain("Secrets detected by GitLeaks, aborting commit!");
+		expect(out).toContain("Secrets detected by betterleaks");
 		expect(out).toContain("exit 1");
 	});
 

@@ -58,7 +58,7 @@ export const WORKFLOW_CHECK_CONTEXTS: Partial<Record<string, string>> = {
 	"lint:markdown": "lint:markdown / Run markdownlint",
 	"lint:data": "lint:data / Run yamllint",
 	"lint:unused": "lint:unused / Run knip",
-	"scan:secrets": "scan:secrets / Run gitleaks",
+	"scan:secrets": "scan:secrets / Run betterleaks",
 	"lint:commits": "lint:commits / Run commitlint",
 	"validate:specs": "validate:specs / Validate ADRs and specs",
 	"validate:docs": "validate:docs / Validate docs",

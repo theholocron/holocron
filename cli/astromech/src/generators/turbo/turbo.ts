@@ -7,7 +7,7 @@
  *
  * Only tasks with a {@link TurboTaskConfig} in the registry (real per-
  * workspace build/compile/test steps) get an entry. Whole-repo, single-run
- * tools (prettier, gitleaks, commitlint, yamllint, …) have none — they stay
+ * tools (prettier, betterleaks, commitlint, yamllint, …) have none — they stay
  * off turbo.json entirely, same as today.
  *
  * A task entry's own `turbo.passThroughEnv` (schema.ts) appends extra env

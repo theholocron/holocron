@@ -14,7 +14,7 @@ export interface LocalRunner {
  * How a task fans out across every workspace via Turborepo — content-hash
  * caching + `^`-prefixed cross-package ordering, epic #672 D9 (#681).
  * Present only on tasks that genuinely run *per workspace* (a real build/
- * compile/test step); whole-repo single-run tools (prettier, gitleaks,
+ * compile/test step); whole-repo single-run tools (prettier, betterleaks,
  * commitlint, yamllint, …) have no entry here — they stay off turbo.json
  * entirely and run once, un-fanned-out, the way they already do.
  */

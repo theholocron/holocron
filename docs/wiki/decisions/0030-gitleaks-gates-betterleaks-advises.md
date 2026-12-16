@@ -1,20 +1,20 @@
 ---
 id: ADR-0030
 title: "Gitleaks gates secret scanning; betterleaks only advises"
-status: accepted
+status: superseded
 date: 2026-11-30
 owners: []
 specs: []
 discussion:
   url: https://discord.com/channels/1303969001822486568/1577145065359286315
 supersedes: []
-superseded-by: []
+superseded-by: [ADR-0033]
 tags: [security, ci, secret-scanning]
 ---
 
 # ADR-0030 — Gitleaks gates secret scanning; betterleaks only advises
 
-- Status: accepted
+- Status: superseded by [ADR-0033](0033-betterleaks-is-the-secret-scanner.md)
 - Date: 2026-11-30 (recorded; decided under #1573 and #2452; no spec holds it)
 - Issue: #1573, #2452
 
@@ -51,7 +51,7 @@ successor at no risk to merges.
   `betterleaks.toml`. Every step has `continue-on-error`, so a finding is a warning.
 - The two configs are kept in step by hand.
 
-When v2 is stable: bump the pin, drop `continue-on-error`, and retire gitleaks. This ADR is superseded at that point.
+When v2 was stable: bump the pin, drop `continue-on-error`, and retire gitleaks. That happened in ADR-0033, which supersedes this one.
 
 ### Positive Consequences
 

@@ -20,7 +20,7 @@ export default {
 		"lint:editorconfig / Run editorconfig",
 		"lint:markdown / Run markdownlint",
 		"lint:data / Run yamllint",
-		"scan:secrets / Run gitleaks",
+		"scan:secrets / Run betterleaks",
 		"lint:commits / Run commitlint",
 		"validate:specs / Validate ADRs and specs",
 		"validate:docs / Validate docs",

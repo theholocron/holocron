@@ -2027,8 +2027,8 @@ describe("runSetup", () => {
 		});
 		const [, body] = repoFiles.find(([p]) => p === ".husky/pre-commit") ?? [];
 		expect(body).toBeDefined();
-		expect(body).toContain("gitleaks protect --staged --no-banner");
-		expect(body).not.toMatch(/^gitleaks git\b/m);
+		expect(body).toContain("betterleaks stdin --git-diff");
+		expect(body).not.toMatch(/^betterleaks git\b/m);
 	});
 
 	it("skips .husky/pre-commit for a non-strict preset", async () => {

@@ -10,7 +10,7 @@ describe("toolCommand", () => {
 	});
 
 	it("writes a tool with no args as the bare binary", () => {
-		expect(toolCommand({ group: "Security", scope: "repo", local: { tool: "gitleaks" } })).toBe("gitleaks");
+		expect(toolCommand({ group: "Security", scope: "repo", local: { tool: "betterleaks" } })).toBe("betterleaks");
 	});
 
 	it("quotes an argument that holds a glob character", () => {
@@ -19,7 +19,7 @@ describe("toolCommand", () => {
 
 	it("writes the linters of a group that have a local binary, joined", () => {
 		expect(toolCommand(TASKS["lint:editorconfig"]!)).toBe("editorconfig-checker");
-		expect(toolCommand(TASKS["scan:secrets"]!)).toBe("gitleaks dir --no-banner");
+		expect(toolCommand(TASKS["scan:secrets"]!)).toBe("betterleaks fs --no-banner --confidence=medium --redact .");
 		expect(toolCommand(TASKS["lint:code"]!)).toBe("eslint . && actionlint");
 	});
 

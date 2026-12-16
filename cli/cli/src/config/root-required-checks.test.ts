@@ -30,7 +30,7 @@ const PINNED_CONTEXTS = [
 	"lint:markdown / Run markdownlint",
 	"lint:unused / Run knip",
 	"measure:bundle / Upload bundle stats to Codecov",
-	"scan:secrets / Run gitleaks",
+	"scan:secrets / Run betterleaks",
 	"test:unit / Conclusion",
 	"typecheck / Run tsc --noEmit",
 	"validate:deps / Check dependency catalogs",

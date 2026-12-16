@@ -67,16 +67,16 @@ export const LINTERS: Record<string, LinterDef> = {
 		localArgs: [],
 		installHint: "brew install actionlint",
 	},
-	gitleaks: {
-		validate: ["VALIDATE_GITLEAKS"],
+	betterleaks: {
+		// The scan is CI's `betterleaks git` over the history; locally it is `fs` over the working tree (v2 has no `dir`).
+		// No `--config`: betterleaks never finds a config by itself, so `betterleaksScopeConfig()` hands the repo's
+		// `betterleaks.toml` (when it has one) through `BETTERLEAKS_CONFIG_TOML`, and a repo with none uses the built-in rules.
+		validate: [],
 		always: true,
-		localBin: "gitleaks",
-		// No `--config`: gitleaks reads `.gitleaks.toml` at the scan root by itself, and falls back to its default rules
-		// when the repo has none. Naming the file made a repo without one fail with "unable to load gitleaks config"
-		// (a new repo made from a template has none, #3005).
-		localArgs: ["dir", "--no-banner"],
+		localBin: "betterleaks",
+		localArgs: ["fs", "--no-banner", "--confidence=medium", "--redact", "."],
 		gitScoped: true,
-		installHint: "brew install gitleaks",
+		installHint: "brew install --cask betterleaks/tap/betterleaks",
 	},
 	editorconfig: {
 		validate: ["VALIDATE_EDITORCONFIG"],

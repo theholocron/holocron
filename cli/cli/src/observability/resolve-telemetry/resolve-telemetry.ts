@@ -22,7 +22,7 @@ const env = holocronEnv();
 const FALLBACK_DSN = "https://95cbb72ad5636c94e119a5405ee8f55f@o4508238154104832.ingest.us.sentry.io/4511810950791168";
 
 /** Holocron's own PostHog project write key — ingest-only. */
-const FALLBACK_POSTHOG_PROJECT_TOKEN = "phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyfKp4Lb9BbXcLK"; // gitleaks:allow
+const FALLBACK_POSTHOG_PROJECT_TOKEN = "phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyfKp4Lb9BbXcLK"; // betterleaks:allow
 
 const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
 

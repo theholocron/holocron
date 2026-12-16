@@ -160,7 +160,7 @@ export const TASKS: Record<string, TaskDef> = {
 		scope: "repo",
 		suite: "scan",
 		local: null,
-		linterGroup: ["gitleaks"],
+		linterGroup: ["betterleaks"],
 	},
 	"scan:code": { group: "Security", scope: "repo", suite: "scan", local: null },
 	// Runs `holocron doctor secrets --verify`: fails on a token that is rejected or has 7 days or fewer left. Scheduled daily by

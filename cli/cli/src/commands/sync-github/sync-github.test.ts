@@ -170,7 +170,7 @@ describe("runSyncGithub", () => {
 		const spy = vi.spyOn(telemetry, "event").mockImplementation(() => {});
 		const { fn } = makeFetch();
 		await runSyncGithub({
-			token: "ghp_abc123XYZ", // gitleaks:allow — fake fixture, asserted absent from the event below
+			token: "ghp_abc123XYZ", // betterleaks:allow — fake fixture, asserted absent from the event below
 			branch: "chore/sync",
 			dryRun: false,
 			print: () => {},

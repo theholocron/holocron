@@ -32,7 +32,7 @@
     "lint:unused": "knip",
     "prepare": "husky",
     "scan": "turbo run scan",
-    "scan:secrets": "gitleaks dir --no-banner",
+    "scan:secrets": "betterleaks fs --no-banner --confidence=medium --redact .",
     "test": "turbo run test",
     "test:storybook": "turbo run build --filter=\"./components/*^...\" --filter=\"./icons/*\" && pnpm --filter \"./components/*\" --filter \"./icons/*\" --if-present run test:storybook",
     "test:unit": "turbo run test:unit",

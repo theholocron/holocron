@@ -29,7 +29,7 @@ import { detectPackageManager, readPackageJsonSync } from "@theholocron/pkg-util
 
 import { TASKS } from "../../registry/index.js";
 import { scriptName } from "../../vocabulary/index.js";
-import { gitleaksScopeConfig } from "./gitleaks-scope/index.js";
+import { betterleaksScopeConfig } from "./betterleaks-scope/index.js";
 import { resolveLinters } from "./linters/index.js";
 import { resolveAffected } from "./resolve-affected/index.js";
 import { resolveBin } from "./resolve-bin/index.js";
@@ -217,24 +217,23 @@ function runLinterGroup(input: RunTaskInput, names: string[], passthrough: strin
 		}
 		// Same `--config <resolved shared path>` resolution as the tool/detect
 		// runner path (step 3) — `[]` when `name` isn't a resolvable tool, so
-		// this is a no-op for e.g. `gitleaks`/`yamllint`/`actionlint`. Placed
+		// this is a no-op for e.g. `betterleaks`/`yamllint`/`actionlint`. Placed
 		// before `localArgs` — verified working in that order against a real
 		// `eslint --config <path> .` invocation; ESLint's own args parser
 		// otherwise treats a trailing `--config` after the path argument
 		// inconsistently across versions.
 		const configFlags = resolveToolConfig(name, cwd, { readFile, fileExists });
-		// A `gitScoped` linter (gitleaks) reads every file under the directory, ignored or not, so a local run hands it a
+		// A `gitScoped` linter (betterleaks) reads every file under the directory, ignored or not, so a local run hands it a
 		// config that also allowlists what git ignores (#3292). CI has a clean checkout and scans all of it.
 		const inCi = Boolean(input.env?.["CI"] ?? input.env?.["GITHUB_ACTIONS"]);
-		const scope =
-			def.gitScoped && !inCi && input.listIgnored
-				? gitleaksScopeConfig(cwd, input.listIgnored(cwd), fileExists)
-				: undefined;
+		// The repo's own `betterleaks.toml` is handed over in CI too: betterleaks does not find it by itself.
+		const ignored = !inCi && input.listIgnored ? input.listIgnored(cwd) : [];
+		const scope = def.gitScoped ? betterleaksScopeConfig(cwd, ignored, fileExists) : undefined;
 		reports.push(
 			runOne(
 				found,
 				[...configFlags, ...(def.localArgs ?? []), ...passthrough],
-				scope ? { GITLEAKS_CONFIG_TOML: scope } : undefined
+				scope ? { BETTERLEAKS_CONFIG_TOML: scope } : undefined
 			)
 		);
 	}
