@@ -42,7 +42,7 @@ export HOLOCRON_CLERK_SECRET_KEY=sk_live_xxx
 
 - `describe()` — returns the provider name and required env var keys (`CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`)
 - `whoami()` — verifies the secret key by calling the Clerk API
-- `ensureWebhookApp()` — provisions a Svix webhook app (idempotent)
+- `ensureWebhookApp()` — provisions a Svix webhook app; a no-op on an instance that already has one (Clerk answers `400 svix_app_exists`, reported as `alreadyExists: true`), so a repeat `setup` passes
 - `ensureRelaySource()` — the Comlink relay source for Clerk, which is the one source with a manual step (below)
 
 ## `holocron provider clerk whoami`
