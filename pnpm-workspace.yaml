@@ -147,7 +147,7 @@ catalogs:
     "@eslint/compat": ^2.1.1
     "@eslint/js": ^10.0.0
     "@semantic-release/commit-analyzer": ^13.0.1
-    "@semantic-release/release-notes-generator": ^15.0.0-beta.4
+    "@semantic-release/release-notes-generator": ^15.0.0
     eslint-package-json: ^3.0.0
 
   # observability: dependencies only observability/ uses (the browser and edge adapters' SDKs)
