@@ -1,3 +1,9 @@
+## [6.9.1](https://github.com/theholocron/holocron/compare/v6.9.0...v6.9.1) (2026-12-16)
+
+### Bug Fixes
+
+* **release:** skip, not fail, a template whose version tag is at older content ([#3321](https://github.com/theholocron/holocron/issues/3321)) ([772ec62](https://github.com/theholocron/holocron/commit/772ec624aa5573f585526394039e9a79274c3e48))
+
 ## [6.9.0](https://github.com/theholocron/holocron/compare/v6.8.1...v6.9.0) (2026-12-16)
 
 ### Features
