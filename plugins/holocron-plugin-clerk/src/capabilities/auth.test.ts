@@ -64,6 +64,46 @@ describe("ClerkAuth.ensureWebhookApp", () => {
 		expect(await auth.ensureWebhookApp!()).toEqual({ alreadyExists: true });
 	});
 
+	it("treats Clerk's real svix_app_exists answer as a successful no-op", async () => {
+		const { auth } = makeAuth([
+			{
+				status: 400,
+				body: {
+					errors: [
+						{
+							message: "Only one Svix app is allowed per instance.",
+							long_message: "Only one Svix app is allowed per instance.",
+							code: "svix_app_exists",
+						},
+					],
+				},
+			},
+		]);
+		expect(await auth.ensureWebhookApp!()).toEqual({ alreadyExists: true });
+	});
+
+	it("matches the message when the code is missing", async () => {
+		const { auth } = makeAuth([
+			{ status: 400, body: { errors: [{ message: "Only one Svix app is allowed per instance." }] } },
+		]);
+		expect(await auth.ensureWebhookApp!()).toEqual({ alreadyExists: true });
+	});
+
+	it("treats a 409 as already there", async () => {
+		const { auth } = makeAuth([{ status: 409, text: "conflict" }]);
+		expect(await auth.ensureWebhookApp!()).toEqual({ alreadyExists: true });
+	});
+
+	it("still fails on a 400 with another code, even one that says exists", async () => {
+		const { auth } = makeAuth([
+			{
+				status: 400,
+				body: { errors: [{ message: "That identifier is taken.", code: "form_identifier_exists" }] },
+			},
+		]);
+		await expect(auth.ensureWebhookApp!()).rejects.toBeInstanceOf(ProviderApiError);
+	});
+
 	it("rethrows unrelated errors (e.g. 401 invalid auth)", async () => {
 		const { auth } = makeAuth([{ status: 401, text: "invalid secret key" }]);
 		await expect(auth.ensureWebhookApp!()).rejects.toBeInstanceOf(ProviderApiError);

@@ -9,9 +9,10 @@
  *
  *  - `whoami` — `GET /users/count`. Cheap reachability probe; the user
  *    count doubles as a sanity signal for the operator.
- *  - `ensureWebhookApp` — `POST /webhooks/svix`. Idempotent — if a Svix
- *    app already exists, the API returns an error containing "already";
- *    we suppress it and return `{ alreadyExists: true }`.
+ *  - `ensureWebhookApp` — `POST /webhooks/svix`. Idempotent — an instance
+ *    that has its Svix app answers `400` with code `svix_app_exists`
+ *    ("Only one Svix app is allowed per instance."); we suppress it and
+ *    return `{ alreadyExists: true }`, so a repeat `setup` passes.
  *  - `getWebhookDashboardUrl` — `POST /webhooks/svix_url`. Returns a
  *    one-time admin login URL to Svix's dashboard so the operator can
  *    finish endpoint config there.
@@ -134,14 +135,15 @@ export class ClerkAuth implements Auth {
 }
 
 /**
- * Clerk returns a 4xx with `errors[0].code` of `you_already_have_a_svix_app`
- * (or text containing "already exists") when the Svix app already exists.
- * Treat that as a successful no-op so `ensureWebhookApp` is idempotent.
+ * Clerk answers a repeat `POST /webhooks/svix` for an instance that has its Svix app with
+ * `400 {"errors":[{"message":"Only one Svix app is allowed per instance.","code":"svix_app_exists"}]}` (#3309).
+ * Older answers carried "already" in the text, and a 409 is also taken as "there". Treat each as a successful no-op
+ * so `ensureWebhookApp` is idempotent. Any other 400 (another `code`, even one that contains "exists") and every
+ * other status is a failure. `details` is the raw response text.
  */
 function isAlreadyExistsError(err: ProviderApiError): boolean {
-	if (typeof err.details === "string") {
-		const lower = err.details.toLowerCase();
-		return lower.includes("already") || lower.includes("exists");
-	}
-	return false;
+	if (err.status === 409) return true;
+	if (typeof err.details !== "string") return false;
+	const text = err.details.toLowerCase();
+	return text.includes("svix_app_exists") || text.includes("only one svix app") || text.includes("already");
 }

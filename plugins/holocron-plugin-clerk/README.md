@@ -44,13 +44,13 @@ for Development, `sk_live_*` for Production.
 
 ## What's implemented
 
-| Method                   | What it does                                                                |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `describe`               | Declares `CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` as runtime envs       |
-| `whoami`                 | `GET /users/count` reachability probe (returns user count)                  |
-| `ensureWebhookApp`       | `POST /webhooks/svix` — idempotent; already-exists → `{alreadyExists:true}` |
-| `getWebhookDashboardUrl` | `POST /webhooks/svix_url` — deep-link to Svix dashboard                     |
-| `createUser`             | `POST /users` — seeds users (test fixtures, admin bootstrap)                |
+| Method                   | What it does                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| `describe`               | Declares `CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` as runtime envs              |
+| `whoami`                 | `GET /users/count` reachability probe (returns user count)                         |
+| `ensureWebhookApp`       | `POST /webhooks/svix` — idempotent; `400 svix_app_exists` → `{alreadyExists:true}` |
+| `getWebhookDashboardUrl` | `POST /webhooks/svix_url` — deep-link to Svix dashboard                            |
+| `createUser`             | `POST /users` — seeds users (test fixtures, admin bootstrap)                       |
 
 ## Status
 
