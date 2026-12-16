@@ -2,10 +2,16 @@ import type { Coverage } from "@theholocron/cli";
 
 /** What the `token` probe reads from the plugin: the resolved token and the capability it checks it through. */
 export interface TokenProbeContext {
-	/** The resolved Codecov token, marked secret so it is never printed. Throws an `AuthError` when none is set. */
+	/** The resolved Codecov upload token, marked secret so it is never printed. Throws an `AuthError` when none is set. */
 	token: () => string;
-	/** The `coverage` capability, built with that token. */
-	coverage: () => Coverage;
+	/** The `coverage` capability; given the API token it asks Codecov with that token, else with the plugin's own. */
+	coverage: (apiToken?: string) => Coverage;
+	/** The variable the upload token is held in (`HOLOCRON_CODECOV_UPLOAD_TOKEN`). */
+	uploadTokenName: string;
+	/** The variable the API token is held in (`HOLOCRON_CODECOV_API_TOKEN`), the only one asked of the REST API. */
+	apiTokenName: string;
+	/** The value of `--token`, which with `--token-name <the API token>` is that token. */
+	cliToken?: string | undefined;
 	/** `owner/repo` the probe asks about, or `undefined` when the plugin options name no repository. */
 	repo: string | undefined;
 }

@@ -98,18 +98,39 @@ describe("createPlugin", () => {
 		]);
 	});
 
-	it("its token probe runs against the same repo", async () => {
-		const { fetch } = stubFetch([{ status: 401, body: {} }]);
+	it("its token probe never asks the REST API about an upload token, so a 401 there cannot fail it", async () => {
+		const { fetch, calls } = stubFetch([{ status: 401, body: {} }]);
 		const plugin = createPlugin({ cliToken: "t", env: {}, repo: "a/b", fetch });
 		const rows: Array<{ status: string; label: string }> = [];
 		await plugin.probes.token.run({
+			args: ["--layer", "ci", "--token-name", "HOLOCRON_CODECOV_UPLOAD_TOKEN"],
 			dryRun: false,
 			say: (r) => void rows.push(r),
 			secret: () => {},
 			write: async () => undefined,
 			cleanup: () => {},
 		});
+		expect(calls.length).toBe(0);
+		expect(rows.some((r) => r.status === "fail")).toBe(false);
 		expect(rows.find((r) => r.label === "Codecov API")?.status).toBe("info");
+	});
+
+	it("its token probe asks the REST API with the API token the Environment handed over, and fails a 401", async () => {
+		const { fetch, calls } = stubFetch([{ status: 401, body: {} }]);
+		const plugin = createPlugin({ cliToken: "api-secret", env: {}, keyring: () => null, repo: "a/b", fetch });
+		const rows: Array<{ status: string; label: string }> = [];
+		const secrets: Array<string | undefined> = [];
+		await plugin.probes.token.run({
+			args: ["--token-name", "HOLOCRON_CODECOV_API_TOKEN"],
+			dryRun: false,
+			say: (r) => void rows.push(r),
+			secret: (v) => void secrets.push(v),
+			write: async () => undefined,
+			cleanup: () => {},
+		});
+		expect(calls[0]?.headers.authorization).toBe("Bearer api-secret");
+		expect(secrets).toEqual(["api-secret"]);
+		expect(rows.find((r) => r.label === "Codecov API")?.status).toBe("fail");
 	});
 
 	it("its repo probe compares the expected names with Codecov using the API token, not the upload token", async () => {

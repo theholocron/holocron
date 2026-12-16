@@ -74,7 +74,7 @@ This is what the Codecov REST API documentation says, and what the plugin does a
 | API token (personal)        | Reading the API: repos, flags, components, commits     | Yes, as `Authorization: Bearer <token>`. Created in the account's Access settings                      |
 | Repository **upload** token | Uploading coverage and bundle stats (`measure:bundle`) | Not documented. The API reference describes only the personal token, and the plugin cannot assume more |
 
-`HOLOCRON_CODECOV_UPLOAD_TOKEN` is the repository upload token. Codecov has no read-only endpoint that proves an upload token (the upload endpoints create a commit, which a check must not do). So the probe asks the API for the repository and reports what came back, and does not call a 401 a failure.
+`HOLOCRON_CODECOV_UPLOAD_TOKEN` is the repository upload token. Codecov has no read-only endpoint that proves an upload token (the upload endpoints create a commit, which a check must not do). So the probe does not ask the API about it at all: it says the token is set and that its validity cannot be checked, and a 401 from the API is never held against it. A revoked upload token shows only when an upload is refused. Some repositories hold it as `HOLOCRON_CODECOV_TOKEN`; the plugin does not read that name, so name it `HOLOCRON_CODECOV_UPLOAD_TOKEN` (or the bare `CODECOV_TOKEN`) in the `ci` Environment, or `doctor tokens` reports the declared token as not held.
 
 ## Who a token is (`whoami`)
 
@@ -84,16 +84,20 @@ When only the repository **upload** token is held, `whoami` prints one skipped r
 
 ## Checking a token
 
-`holocron probe codecov token` reads the repository from Codecov's REST API with the token:
+`holocron probe codecov token` judges each token by what it can do. `--token-name` says which one (`doctor tokens` passes it); with none, the probe checks the upload token.
+
+**The upload token** (`HOLOCRON_CODECOV_UPLOAD_TOKEN`) can only send reports, so the probe makes no request: `ok` that it is set (`fail` when none is), and an `info` row that its validity cannot be checked. That is the documented behaviour of the token, not a pass: a wrong or revoked one is only caught when an upload is refused.
+
+**The API token** (`HOLOCRON_CODECOV_API_TOKEN`) is read from the value the CLI hands over for that name and asked for the repository with the REST API:
 
 | Codecov answered         | Row                                                                                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 200                      | `ok`: it answered for the repository with this token. A public repository answers without a token, so an `info` row says it proves little |
-| 401 or 403               | `info`: an upload token cannot be checked this way; a revoked or wrong API token answers the same, so Codecov cannot say which it is      |
+| 401 or 403               | `fail`: a personal API token Codecov refuses is wrong, revoked or cannot see the repository                                               |
 | 404                      | `info`: Codecov has no such repository, or the token cannot see it                                                                        |
 | a network error or a 5xx | `fail`: it says nothing about access                                                                                                      |
 
-It always ends with an `info` row that permissions are not checked: Codecov has no permission model and reports none. `--environment ci` reads the CI Environment's token and confirms `ci` is a layer that should hold it; `--token codecov=<value>` checks another one. The probe never prints the token. See [what can be checked for Fern, Vercel, Turbo and Codecov](/holocron/tokens/#fern-vercel-turbo-and-codecov).
+It always ends with an `info` row that permissions are not checked: Codecov has no permission model and reports none. `--environment ci` reads the CI Environment's token and confirms `ci` is a layer that should hold it; `--token codecov=<value>` describes another one. The probe never prints the token. See [what can be checked for Fern, Vercel, Turbo and Codecov](/holocron/tokens/#fern-vercel-turbo-and-codecov).
 
 ## What `coverage` provides
 
