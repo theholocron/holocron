@@ -108,7 +108,7 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 		"release / Announce release",
 		"release / Post-release readme sync",
 	],
-	"scan:code": ["scan:code / Analyze (${{ inputs.language }})"],
+	"scan:code": ["scan:code / Analyze (${{ matrix.language }})"],
 	"scan:secrets": ["scan:secrets / Run betterleaks"],
 	"sync-repo": ["sync-repo / Run holocron sync", "sync-repo / Notify of a failed sync"],
 	"deploy-sentinel": ["deploy-sentinel / Build, stage and deploy Sentinel"],

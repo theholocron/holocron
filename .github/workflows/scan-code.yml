@@ -14,6 +14,25 @@ on: # yamllint disable-line rule:truthy
         type: string
         required: false
         default: javascript-typescript
+      languages:
+        description: >
+          More than one CodeQL language, as a JSON array (`["javascript-typescript","actions"]`; a task's `with:` list is
+          written that way). Each language is its own `Analyze (<language>)` job. Empty analyzes `language` alone.
+        type: string
+        required: false
+        default: ""
+      queries:
+        description: >
+          CodeQL query suites or packs for the init step (CodeQL's `queries:`, for example `security-and-quality`).
+          Empty uses the default suite.
+        type: string
+        required: false
+        default: ""
+      autobuild:
+        description: Run CodeQL's autobuild step. Turn it off for a repository that needs no build (JavaScript, actions).
+        type: boolean
+        required: false
+        default: true
       config-file:
         description: >
           Path, in the calling repository, of a CodeQL configuration file (for example `.github/codeql/codeql-config.yml`
@@ -24,13 +43,17 @@ on: # yamllint disable-line rule:truthy
 
 jobs:
   analyze:
-    name: Analyze (${{ inputs.language }})
+    name: Analyze (${{ matrix.language }})
     permissions:
       actions: read
       contents: read
       security-events: write
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(inputs.languages != '' && inputs.languages || format('["{0}"]', inputs.language)) }}
     # Do not cancel in-progress security scans.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,13 +62,15 @@ jobs:
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         name: Initialize CodeQL
         with:
-          languages: ${{ inputs.language }}
+          languages: ${{ matrix.language }}
           config-file: ${{ inputs.config-file }}
+          queries: ${{ inputs.queries }}
 
       - uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         name: Autobuild
+        if: inputs.autobuild
 
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         name: Analyze
         with:
-          category: /language:${{ inputs.language }}
+          category: /language:${{ matrix.language }}

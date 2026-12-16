@@ -408,6 +408,23 @@ the default, leaves CodeQL as it is.
 tasks: [{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } }];
 ```
 
+Three more inputs let `scan:code` replace a hand-written CodeQL workflow (#3314); each default leaves the generated caller and the scan as they were:
+
+- `queries` is CodeQL's `queries:` for the init step, such as `security-and-quality`. Empty uses the default suite.
+- `languages` is a list, such as `["javascript-typescript", "actions"]`. Each language runs as its own job, matrix style, named `Analyze (<language>)`. Empty analyzes `language` (default `javascript-typescript`) alone.
+- `autobuild: false` skips CodeQL's autobuild step, for a repository with nothing to build (default `true`).
+
+```ts
+tasks: [
+  {
+    name: "scan:code",
+    with: { queries: "security-and-quality", languages: ["javascript-typescript", "actions"], autobuild: false },
+  },
+];
+```
+
+The check names a ruleset sees are `scan:code / Analyze (javascript-typescript)` and `scan:code / Analyze (actions)`, one per language. With one language the name is the same as before. A ruleset that requires `scan:code` by name must list each language's check.
+
 ```yaml
 # .github/codeql/codeql-config.yml
 paths-ignore:

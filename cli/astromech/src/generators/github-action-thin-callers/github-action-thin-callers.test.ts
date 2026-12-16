@@ -130,6 +130,23 @@ describe("generateThinCallerContent", () => {
 		expect(generateThinCallerContent("scan:code", {})).not.toContain("config-file");
 	});
 
+	it("passes a query suite, a language list and autobuild: false to the scan:code reusable (holocron#3314)", () => {
+		const content = generateThinCallerContent(
+			"scan:code",
+			normalizeWorkflowWith({
+				queries: "security-and-quality",
+				languages: ["javascript-typescript", "actions"],
+				autobuild: false,
+			})
+		);
+		expect(content).toContain("queries: security-and-quality");
+		expect(content).toContain(`languages: '["javascript-typescript","actions"]'`);
+		expect(content).toContain("autobuild: false");
+		// Without them the caller carries none of the new inputs.
+		const plain = generateThinCallerContent("scan:code", {});
+		for (const key of ["queries", "languages", "autobuild"]) expect(plain).not.toContain(key);
+	});
+
 	it("single-quotes a JSON string so it stays one string, doubling any apostrophe", () => {
 		const uploads = JSON.stringify([
 			{ flag: "apps", files: "apps/*/coverage/lcov.info" },
