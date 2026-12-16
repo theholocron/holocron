@@ -1,3 +1,14 @@
+## [6.7.3](https://github.com/theholocron/holocron/compare/v6.7.2...v6.7.3) (2026-12-16)
+
+### Bug Fixes
+
+* **plugin-clerk:** 🐛 treat Clerk's svix_app_exists answer as an existing Svix app ([#3310](https://github.com/theholocron/holocron/issues/3310)) ([a5181c3](https://github.com/theholocron/holocron/commit/a5181c3bde47b309c52c69b91bf7009a36f51d4c)), closes [#3309](https://github.com/theholocron/holocron/issues/3309)
+
+### CI
+
+* **security:** 👷 🔒️ bump the advisory betterleaks pin to the stable 2.0.2 ([#3307](https://github.com/theholocron/holocron/issues/3307)) ([af58c18](https://github.com/theholocron/holocron/commit/af58c18aad30ddb433033a03215ab9f0e6cb516e)), references [#1573](https://github.com/theholocron/holocron/issues/1573)
+* **security:** make betterleaks the required secret scan and remove gitleaks ([#3308](https://github.com/theholocron/holocron/issues/3308)) ([5159943](https://github.com/theholocron/holocron/commit/5159943d94b814bf009970fb7ccce087a46d59c0)), closes [#1573](https://github.com/theholocron/holocron/issues/1573), references [#1573](https://github.com/theholocron/holocron/issues/1573) [#1573](https://github.com/theholocron/holocron/issues/1573)
+
 ## [6.7.2](https://github.com/theholocron/holocron/compare/v6.7.1...v6.7.2) (2026-12-16)
 
 ### Bug Fixes
