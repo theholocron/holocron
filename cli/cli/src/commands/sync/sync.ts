@@ -14,6 +14,7 @@ import { PluginLoader } from "../../plugin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
+import { propertySyncSkip } from "../property-sync-skip/index.js";
 import {
 	generateActionlintFiles,
 	generateAgentFiles,
@@ -166,7 +167,16 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 			}
 
 			if (stepName === "properties") {
-				if (source.syncProperties) {
+				const propertiesSkip = source.syncProperties ? await propertySyncSkip(config, source) : undefined;
+				if (propertiesSkip !== undefined) {
+					steps.push({
+						capability: "source",
+						step: "sync properties",
+						status: "skip",
+						message: propertiesSkip,
+					});
+					print(formatSyncStep(steps[steps.length - 1]));
+				} else if (source.syncProperties) {
 					const repo = config.repo;
 					const properties: Record<string, string | string[]> = {};
 					const effectivePreset = repo?.protection;

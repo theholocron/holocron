@@ -58,7 +58,13 @@ import {
 	writeRepoFile,
 } from "./files.js";
 import { ensureLabels, syncLabels } from "./labels.js";
-import { addOrgPropertyValues, checkPropertyValues, getOrgPropertyValues, syncProperties } from "./properties.js";
+import {
+	addOrgPropertyValues,
+	checkPropertyValues,
+	getOrgPropertyValues,
+	orgHasPropertyDefinitions,
+	syncProperties,
+} from "./properties.js";
 import { readPullRequestChecks, readRequiredPullRequestChecks } from "./pull-request-checks.js";
 import { explainPullRequestDenied } from "./pull-request-denied.js";
 import { readPullRequestState } from "./pull-request-state.js";
@@ -276,6 +282,10 @@ export class GitHubSource implements Source {
 
 	async syncProperties(values: Record<string, string | string[]>): Promise<string> {
 		return syncProperties(this.client, this.repo, values, this.orgClient ?? this.client);
+	}
+
+	async orgHasPropertyDefinitions(): Promise<boolean | undefined> {
+		return orgHasPropertyDefinitions(this.orgClient ?? this.client, this.repo);
 	}
 
 	async getOrgPropertyValues(name: string): Promise<string[] | undefined> {

@@ -3774,6 +3774,47 @@ describe("runSetup", () => {
 		expect(step?.message).toContain("properties set");
 	});
 
+	describe("custom property sync skips", () => {
+		const cases: Array<[string, Record<string, unknown>, boolean | undefined, string]> = [
+			["the config turns it off", { properties: { sync: false } }, true, "is off"],
+			["the organization defines none", {}, false, "defines no custom properties"],
+		];
+		it.each(cases)("skips with a reason, never a failure, when %s", async (_name, repoExtra, defined, reason) => {
+			const syncProperties = vi.fn(async () => "set");
+			const loaded = loadedFrom({
+				name: "demo",
+				repo: { name: "theholocron/demo", ...repoExtra },
+				providers: { source: "github" },
+			});
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-github": makePlugin("gh", {
+					source: { syncProperties, orgHasPropertyDefinitions: async () => defined },
+				}),
+			});
+			const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+			const step = report.steps.find((s) => s.step === "sync properties");
+			expect(step?.status).toBe("skip");
+			expect(step?.message).toContain(reason);
+			expect(syncProperties).not.toHaveBeenCalled();
+		});
+
+		it("still syncs when the organization defines properties", async () => {
+			const syncProperties = vi.fn(async () => "set");
+			const loaded = loadedFrom({
+				name: "demo",
+				repo: { name: "theholocron/demo" },
+				providers: { source: "github" },
+			});
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-github": makePlugin("gh", {
+					source: { syncProperties, orgHasPropertyDefinitions: async () => true },
+				}),
+			});
+			const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+			expect(report.steps.find((s) => s.step === "sync properties")?.status).toBe("ok");
+		});
+	});
+
 	it("does not set holocron_branch_protection_level property when no protection is configured", async () => {
 		let captured: Record<string, string | string[]> | null = null;
 		const loaded = loadedFrom({

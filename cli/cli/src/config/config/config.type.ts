@@ -212,6 +212,12 @@ export interface DocsConfig {
 
 /** GitHub custom properties synced to the org dashboard. */
 export interface RepoProperties {
+	/**
+	 * Set `false` to turn custom-property sync off: `setup` and `sync` skip the step and `doctor repo` skips the
+	 * property rows, each with that reason. For a repository whose organization defines no custom properties.
+	 * Default `true`.
+	 */
+	sync?: boolean;
 	/** The repo's lifecycle stage. */
 	lifecycle?: "active" | "experimental" | "deprecated";
 	/** Whether the repo is open source. */

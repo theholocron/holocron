@@ -454,6 +454,13 @@ export interface Source extends ProviderIdentity, RelaySourceMethods {
 	checkPropertyValues?(values: Record<string, string | string[]>): Promise<string[] | undefined>;
 
 	/**
+	 * Whether the organization defines any custom property at all: `false` when it defines none, `undefined` when the
+	 * definitions cannot be read. A repository cannot set a value the organization has not defined, so `setup` and
+	 * `doctor repo` skip the property steps on `false`. Read-only. Optional.
+	 */
+	orgHasPropertyDefinitions?(): Promise<boolean | undefined>;
+
+	/**
 	 * The values the organization's `single_select` or `multi_select` custom property `name` allows, or `undefined` when
 	 * the definitions cannot be read, the property does not exist or it takes any value. Read-only. Optional.
 	 */

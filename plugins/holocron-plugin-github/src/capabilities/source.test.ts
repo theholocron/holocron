@@ -536,6 +536,12 @@ describe("GitHubSource — REST methods", () => {
 		expect(typeof result).toBe("string");
 	});
 
+	it("orgHasPropertyDefinitions → GET /orgs/{org}/properties/schema", async () => {
+		const { source, calls } = makeSource([{ status: 200, body: [] }]);
+		expect(await source.orgHasPropertyDefinitions()).toBe(false);
+		expect(calls[0]?.url).toContain("/properties/schema");
+	});
+
 	it("checkPropertyValues → compares with the organization's definitions, read with the org client when there is one", async () => {
 		const SCHEMA = [{ property_name: "holocron_capabilities", value_type: "multi_select", allowed_values: ["ci"] }];
 		const { fetch, calls } = stubFetch([{ status: 200, body: SCHEMA }]);
