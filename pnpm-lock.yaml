@@ -162,8 +162,8 @@ catalogs:
       specifier: ^13.0.1
       version: 13.0.1
     '@semantic-release/release-notes-generator':
-      specifier: ^15.0.0-beta.4
-      version: 15.0.0-beta.4
+      specifier: ^15.0.0
+      version: 15.0.0
     eslint-package-json:
       specifier: ^3.0.0
       version: 3.0.0
@@ -3751,7 +3751,7 @@ importers:
         version: 13.0.1(semantic-release@26.0.1)
       '@semantic-release/release-notes-generator':
         specifier: catalog:configs
-        version: 15.0.0-beta.4(semantic-release@26.0.1)
+        version: 15.0.0(@semantic-release/core@1.0.0-beta.16(semantic-release@26.0.1))
       '@theholocron/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
@@ -9638,11 +9638,11 @@ packages:
     peerDependencies:
       semantic-release: '>=20.1.0'
 
-  '@semantic-release/release-notes-generator@15.0.0-beta.4':
-    resolution: {integrity: sha512-LSyBUHHsrg+1MgzoXD4eBQGNBCBVCJfgFf2oU9L5pZ2B53Xhke6Apwp4IHIKiOONYEFnnzFmBdi5J0vEmipnig==}
+  '@semantic-release/release-notes-generator@15.0.0':
+    resolution: {integrity: sha512-sWZLkV3R7Y4pOncKJZf3JYI3+WdPqBPFAzkDoK7kVvexHvpILJ98lRy0CVK2YAV2idKCId/hp93Y0LFjbR06mg==}
     engines: {node: '>=26.13'}
     peerDependencies:
-      semantic-release: '>=20.1.0'
+      '@semantic-release/core': '>=1.0.0'
 
   '@sentry/browser-utils@10.78.0':
     resolution: {integrity: sha512-zlIrDub15KsHb0CacqDSnXevV0Z67IvfhB/5zb6I/DavIfMHJC4urvIXMkLzSktfAbLB3m7cQpMoqQBhhoB1kQ==}
@@ -22746,8 +22746,9 @@ snapshots:
       semver: 7.8.6
       tempy: 3.2.0
 
-  '@semantic-release/release-notes-generator@15.0.0-beta.4(semantic-release@26.0.1)':
+  '@semantic-release/release-notes-generator@15.0.0(@semantic-release/core@1.0.0-beta.16(semantic-release@26.0.1))':
     dependencies:
+      '@semantic-release/core': 1.0.0-beta.16(semantic-release@26.0.1)
       conventional-changelog-angular: 9.4.0
       conventional-changelog-conventionalcommits: 10.4.1
       conventional-changelog-writer: 9.3.0
@@ -22757,7 +22758,6 @@ snapshots:
       import-from-esm: 2.0.0
       lodash-es: 4.18.1
       read-package-up: 11.0.0
-      semantic-release: 26.0.1
     transitivePeerDependencies:
       - supports-color
 
@@ -33600,7 +33600,7 @@ snapshots:
       '@semantic-release/core': 1.0.0-beta.16(semantic-release@26.0.1)
       '@semantic-release/github': 12.0.9(semantic-release@26.0.1)
       '@semantic-release/npm': 14.0.0-beta.3(semantic-release@26.0.1)
-      '@semantic-release/release-notes-generator': 15.0.0-beta.4(semantic-release@26.0.1)
+      '@semantic-release/release-notes-generator': 15.0.0(@semantic-release/core@1.0.0-beta.16(semantic-release@26.0.1))
       debug: 4.4.3(supports-color@8.1.1)
       execa: 10.2.1
       find-versions: 6.0.0
