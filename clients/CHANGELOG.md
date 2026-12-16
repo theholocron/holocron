@@ -1,3 +1,9 @@
+## [2.10.1](https://github.com/theholocron/holocron/compare/clients-v2.10.0...clients-v2.10.1) (2026-12-16)
+
+### Bug Fixes
+
+* **neon:** 🐛 accept organization and project-scoped API keys ([#3302](https://github.com/theholocron/holocron/issues/3302)) ([2630526](https://github.com/theholocron/holocron/commit/2630526bf57dec4e569b74d61de869278f0c3089)), closes [#3301](https://github.com/theholocron/holocron/issues/3301), references [#3301](https://github.com/theholocron/holocron/issues/3301)
+
 ## [2.10.0](https://github.com/theholocron/holocron/compare/clients-v2.9.0...clients-v2.10.0) (2026-12-15)
 
 ### Features
