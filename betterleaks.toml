@@ -8,22 +8,22 @@ minVersion = "2.0.0"
 
 filter = '''
 (
-  // PostHog public project token: a client-side analytics key, not a secret.
-  // The whole detected secret must match (the bundled copy in dist/cli.mjs is
-  // cut to a different length each time; holocron#1067, #1090).
-  finding["secret"] matches "^phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyf([A-Za-z0-9]{0,12})?$"
+	// PostHog public project token: a client-side analytics key, not a secret.
+	// The whole detected secret must match (the bundled copy in dist/cli.mjs is
+	// cut to a different length each time; holocron#1067, #1090).
+	finding["secret"] matches "^phc_AC4vFCvYzwnzmG7Vg5nEc3PZKZztoPyf([A-Za-z0-9]{0,12})?$"
 ) || (
-  // The tokens page shows a `REDACTED` placeholder in a table cell.
-  finding["rule_id"] == "generic-password" &&
-  attributes["path"] matches "(^|/)docs/src/content/docs/tokens\\.mdx$"
+	// The tokens page shows a `REDACTED` placeholder in a table cell.
+	finding["rule_id"] == "generic-password" &&
+	attributes["path"] matches "(^|/)docs/src/content/docs/tokens\\.mdx$"
 ) || (
-  // A fake PEM (BEGIN RSA PRIVATE KEY and two lines of letters) in a test fixture.
-  finding["rule_id"] == "private-key" &&
-  attributes["path"] matches "(^|/)cli/cli/src/commands/github-app-create/github-app-create\\.test\\.ts$"
+	// A fake PEM (BEGIN RSA PRIVATE KEY and two lines of letters) in a test fixture.
+	finding["rule_id"] == "private-key" &&
+	attributes["path"] matches "(^|/)cli/cli/src/commands/github-app-create/github-app-create\\.test\\.ts$"
 ) || (
-  // An old doc example in a README that was removed since; it is still in the history.
-  finding["rule_id"] == "generic-password" &&
-  attributes["path"] matches "(^|/)clients/confluence/README\\.md$"
+	// An old doc example in a README that was removed since; it is still in the history.
+	finding["rule_id"] == "generic-password" &&
+	attributes["path"] matches "(^|/)clients/confluence/README\\.md$"
 )
 '''
 
