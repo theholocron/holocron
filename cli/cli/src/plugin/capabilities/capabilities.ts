@@ -102,6 +102,15 @@ export class MissingTokenError extends Error {
 	override name = "MissingTokenError";
 }
 
+/**
+ * A version tag is already in a repository at other content, and a version tag is never moved. Not a fault of the
+ * provider: the content changed without a new version, so a caller can wait for the next release instead of failing.
+ */
+export class TagConflictError extends Error {
+	/** Lets a caller tell this error from any other by name, across package copies. */
+	override name = "TagConflictError";
+}
+
 /** A webhook payload failed signature verification, so it must not be trusted. */
 export class WebhookVerificationError extends Error {
 	/** Lets a caller tell this error from any other by name, across package copies. */

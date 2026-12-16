@@ -5,6 +5,7 @@ import {
 	type SourceFile,
 	type SourceFileMode,
 	type SourceTree,
+	TagConflictError,
 } from "@theholocron/cli";
 import type { GitHubClient, GitTreeItem } from "@theholocron/github-client";
 
@@ -235,7 +236,9 @@ export async function ensureRepoTag(client: GitHubClient, repo: string, tag: str
 	if (target === head.commit) return false;
 	const tagged = await client.git.getCommit(repo, target);
 	if (tagged.tree.sha === head.tree) return false;
-	throw new Error(`${repo} already has the tag ${tag} at other content: bump the version instead of moving the tag`);
+	throw new TagConflictError(
+		`${repo} already has the tag ${tag} at other content: bump the version instead of moving the tag`
+	);
 }
 
 /**

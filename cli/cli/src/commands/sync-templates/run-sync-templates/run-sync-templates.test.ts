@@ -8,7 +8,7 @@ const inquirerConfirm = vi.hoisted(() => vi.fn());
 vi.mock("@inquirer/prompts", () => ({ confirm: inquirerConfirm }));
 
 import type { LoadedConfig } from "../../../config/index.js";
-import type { PluginLoader, Source } from "../../../plugin/index.js";
+import { type PluginLoader, type Source, TagConflictError } from "../../../plugin/index.js";
 import { blobSha } from "../blob-sha/index.js";
 import { runSyncTemplates } from "./run-sync-templates.js";
 
@@ -92,7 +92,8 @@ function fakeSource(repos: Record<string, RepoFiles>, tags: Record<string, strin
 				log.push(`tag ${key}`);
 				return true;
 			}
-			if (tags[key] !== content) throw new Error(`${repo} already has the tag ${tag} at other content`);
+			if (tags[key] !== content)
+				throw new TagConflictError(`${repo} already has the tag ${tag} at other content`);
 			return false;
 		}),
 		moveTag: vi.fn(async (tag: string, repo?: string) => {
@@ -238,20 +239,49 @@ describe("runSyncTemplates", () => {
 		expect(lines.join("\n")).toContain("1 ok, 1 fail, 0 skipped");
 	});
 
-	it("fails one template whose tag is at other content and goes on", async () => {
+	it("skips a template whose version tag is at older content, leaves its major tag, and goes on", async () => {
 		put("node/a.md", "A");
 		put("react/x.md", "X");
 		const repos = { [`${ORG}/node-template`]: {}, [`${ORG}/react-template`]: {} };
 		const { source, mock } = fakeSource(repos, { [`${ORG}/node-template@templates-v1.2.0`]: "other" });
-		const report = await run(source).promise;
-		expect(report.status).toBe("fail");
+		const { promise, lines } = run(source);
+		const report = await promise;
+		expect(report.status).toBe("ok");
 		expect(report.templates[0]).toMatchObject({
 			name: "node",
-			status: "fail",
+			status: "skip",
+			created: 1,
 			reason: expect.stringContaining("other content"),
 		});
 		expect(report.templates[1]).toMatchObject({ name: "react", status: "ok" });
 		expect(mock.ensureTag).toHaveBeenCalledTimes(2);
+		// The major tag is moved only for the template that was tagged.
+		expect(mock.moveTag).toHaveBeenCalledTimes(1);
+		expect(lines.join("\n")).toMatch(/published, but templates-v1\.2\.0 is at older content/);
+	});
+
+	it("skips a template that is already up to date when its version tag is at older content", async () => {
+		put("node/a.md", "A");
+		const { source, mock } = fakeSource(
+			{ [`${ORG}/node-template`]: { "a.md": "A" } },
+			{ [`${ORG}/node-template@templates-v1.2.0`]: "other" }
+		);
+		const { promise, lines } = run(source);
+		const report = await promise;
+		expect(report.templates[0]).toMatchObject({ status: "skip", created: 0 });
+		expect(mock.commitFiles).not.toHaveBeenCalled();
+		expect(mock.moveTag).not.toHaveBeenCalled();
+		expect(lines.join("\n")).toMatch(/already up to date, but templates-v1\.2\.0 is at older content/);
+	});
+
+	it("still fails a template whose tag step fails for any other reason", async () => {
+		put("node/a.md", "A");
+		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: {} });
+		mock.ensureTag.mockRejectedValueOnce(new Error("403 Resource not accessible"));
+		const report = await run(source).promise;
+		expect(report.status).toBe("fail");
+		expect(report.templates[0]).toMatchObject({ status: "fail", reason: "403 Resource not accessible" });
+		expect(mock.moveTag).not.toHaveBeenCalled();
 	});
 
 	it("publishes a binary file, a symlink and an executable file in one commit, bytes and modes exact", async () => {
