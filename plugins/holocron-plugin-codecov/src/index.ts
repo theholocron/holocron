@@ -107,7 +107,10 @@ export function createPlugin(options: CodecovPluginOptions = {}) {
 			}),
 			token: tokenProbe({
 				token: () => resolveToken(options),
-				coverage: () => coverage(ctx),
+				coverage: (apiToken) => (apiToken ? coverageWithApiToken(ctx, apiToken) : coverage(ctx)),
+				uploadTokenName: resolveToken.token.envName,
+				apiTokenName: resolveApiToken.token.envName,
+				cliToken: options.cliToken,
 				repo: target ? describeTarget(target) : undefined,
 			}),
 		},
