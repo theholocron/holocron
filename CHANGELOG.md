@@ -1,3 +1,9 @@
+## [6.7.1](https://github.com/theholocron/holocron/compare/v6.7.0...v6.7.1) (2026-12-16)
+
+### Bug Fixes
+
+* **neon:** 🐛 accept organization and project-scoped API keys ([#3302](https://github.com/theholocron/holocron/issues/3302)) ([2630526](https://github.com/theholocron/holocron/commit/2630526bf57dec4e569b74d61de869278f0c3089)), closes [#3301](https://github.com/theholocron/holocron/issues/3301), references [#3301](https://github.com/theholocron/holocron/issues/3301)
+
 ## [6.7.0](https://github.com/theholocron/holocron/compare/v6.6.2...v6.7.0) (2026-12-16)
 
 ### Features
