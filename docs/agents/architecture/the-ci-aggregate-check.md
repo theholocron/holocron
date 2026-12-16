@@ -37,3 +37,7 @@ cutover from data; a repo that leaves it out is unchanged byte for byte (generat
   check", and a row that a status decided says `(commit status)` in its result.
 - **Not done.** `close work` and the board's checks read the ruleset's required names, not the config, so they do not
   pass `taskStatuses` yet; a CircleCI `ci` provider and the cutover command are #3158.
+
+## Leaving the DCO check out (`ci.dco`, #3315)
+
+Sentinel alone posts `validate:dco`, and `requiredChecks()` lists it with or without the aggregate. A repo in an organization with no Sentinel App sets `ci: { dco: false }`: `requiredChecks()` then omits it, so `setup` writes the ruleset without it and `doctor repo` (through `requiredChecksFor()`) does not expect it. Unset or `true` is the old list, byte for byte.

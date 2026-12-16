@@ -61,4 +61,19 @@ describe("requiredChecks", () => {
 	it("lists `DCO` once when an extra repeats it", () => {
 		expect(requiredChecks({ extraRequiredChecks: [DCO_CHECK, "X"] }, false)).toEqual([DCO_CHECK, "X"]);
 	});
+
+	it("leaves the DCO check out with `ci.dco: false`, with and without the aggregate (#3315)", () => {
+		const config = {
+			ci: { dco: false },
+			tasks: [{ name: "typecheck", required: true }],
+			extraRequiredChecks: ["codecov/patch"],
+		};
+		expect(requiredChecks(config, true)).toEqual(["ci / Required checks"]);
+		expect(requiredChecks(config, false)).toEqual(["typecheck / Run tsc --noEmit", "codecov/patch"]);
+	});
+
+	it("keeps the DCO check with `ci.dco: true` or with no `dco` key", () => {
+		expect(requiredChecks({ ci: { dco: true } }, true)).toEqual(["ci / Required checks", DCO_CHECK]);
+		expect(requiredChecks({ ci: { aggregate: "none" } }, false)).toEqual([DCO_CHECK]);
+	});
 });

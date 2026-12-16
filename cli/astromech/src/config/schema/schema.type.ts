@@ -126,6 +126,13 @@ export interface CiConfig {
 	 */
 	aggregate?: CiAggregatePoster;
 	/**
+	 * Whether the ruleset requires Sentinel's DCO check (`validate:dco / Run Developer Certificate of Origin`). On when
+	 * omitted. Set `false` in a repo with no Sentinel App: only the App posts that check, so a ruleset that requires it
+	 * waits on something nothing posts and every pull request stays blocked. `requiredChecks()` leaves it out, `setup`
+	 * writes the ruleset without it and `doctor repo` does not expect it. It does not install or remove anything else.
+	 */
+	dco?: boolean;
+	/**
 	 * Opt in to pinning the required `ci / Required checks` context to one GitHub App. Off when omitted: the ruleset names
 	 * the context only, so any app (or a workflow) can satisfy it. `holocron setup` writes `integration_id` on that one
 	 * entry of a `strict` repo's ruleset; `holocron doctor repo` compares it. Other required checks are never pinned.

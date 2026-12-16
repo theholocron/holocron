@@ -8,7 +8,8 @@
  * to require a check nobody posts.
  *
  * `statusContexts` are the statuses a `coverage` provider reports; its required ones join the list, and the aggregate
- * recognises them as statuses. `@theholocron/cli`'s `holocron setup` calls this. Policy-free — it only knows the manifest.
+ * recognises them as statuses. `ci.dco: false` leaves the DCO check out of both lists: only Sentinel posts it, so a repo without the App
+ * would wait on a check nothing posts (#3315). `@theholocron/cli`'s `holocron setup` calls this. Policy-free — it only knows the manifest.
  */
 
 import { AGGREGATE_CHECK_NAME } from "../../aggregate/post-aggregate/post-aggregate.type.js";
@@ -33,6 +34,7 @@ export function requiredChecks(
 	aggregate: boolean,
 	statusContexts?: readonly StatusContext[]
 ): string[] {
-	if (aggregate) return [AGGREGATE_CHECK, DCO_CHECK];
-	return [...new Set([DCO_CHECK, ...taskCheckContexts(config, statusContexts)])];
+	const dco = config.ci?.dco === false ? [] : [DCO_CHECK];
+	if (aggregate) return [AGGREGATE_CHECK, ...dco];
+	return [...new Set([...dco, ...taskCheckContexts(config, statusContexts)])];
 }

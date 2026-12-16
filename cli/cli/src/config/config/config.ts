@@ -339,6 +339,9 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	}
 
 	validateCircleci(raw.ci?.circleci);
+	if (raw.ci?.dco !== undefined && typeof raw.ci.dco !== "boolean") {
+		throw new ConfigError(`\`ci.dco\` must be true or false, got ${JSON.stringify(raw.ci.dco)}`);
+	}
 	const circleci = raw.ci?.circleci;
 	if (circleci?.aggregateStatuses === true) {
 		// A status cannot satisfy a pinned `ci / Required checks`, and with `report: false` the job posts no status at all.

@@ -37,6 +37,14 @@ describe("requiredChecksFor", () => {
 		expect(checks.length).toBeGreaterThan(1);
 	});
 
+	it("leaves DCO out with `ci.dco: false`, in a repo that hosts the reusables or not (#3315)", () => {
+		const off = { ...REQUIRED, ci: { dco: false } };
+		expect(requiredChecksFor(config(off), repo(false))).not.toContain(DCO_CHECK);
+		expect(requiredChecksFor(config({ ...off, ci: { dco: false, aggregate: "actions" } }), repo(true))).toEqual([
+			"ci / Required checks",
+		]);
+	});
+
 	it("lists extraRequiredChecks itself in a repo that does not host the reusables", () => {
 		const checks = requiredChecksFor(config({ ...REQUIRED, extraRequiredChecks: ["Other / Check"] }), repo(false));
 		expect(checks).toContain("Other / Check");

@@ -278,6 +278,11 @@ describe("resolveConfig", () => {
 		expect(() => resolveConfig({ ...minimal, ci: { pin: null as never } })).toThrow(/ci\.pin\.integrationId/);
 	});
 
+	it("passes ci.dco through and rejects a value that is not a boolean", () => {
+		expect(resolveConfig({ ...minimal, ci: { dco: false } }).ci).toEqual({ dco: false });
+		expect(() => resolveConfig({ ...minimal, ci: { dco: "no" as never } })).toThrow(/ci\.dco.*true or false/);
+	});
+
 	it("passes ci.circleci through and rejects a setting of the wrong kind, naming it", () => {
 		const circleci = { mode: "primary" as const, tasks: ["build"], image: "cimg/node:lts", report: false };
 		expect(resolveConfig({ ...minimal, ci: { circleci } }).ci).toEqual({ circleci });

@@ -472,6 +472,14 @@ posts must match), and the list of checks it waits for at the **base** ref (so a
 Flipping it is one pull request that changes the setting and the generated files together; do it only after
 `holocron doctor ci --shadow` passes. This repository does not set it.
 
+#### Leaving out the DCO check (`ci.dco`)
+
+`ci: { dco: false }` removes Sentinel's DCO check (`validate:dco / Run Developer Certificate of Origin`) from the required
+checks, with or without the aggregate (#3315). Only the Sentinel GitHub App posts that check, so in a repo whose
+organization has no App the default ruleset would wait on a check nothing posts and every pull request would stay blocked.
+Without Sentinel, either set `dco: false` or install the App. `holocron setup` then writes the ruleset without the check
+and `holocron doctor repo` does not expect it. Leaving the key out (or `true`) keeps the check. It must be a boolean.
+
 #### Pinning the check to one App (`ci.pin`)
 
 `ci: { pin: { integrationId: <GitHub App id> } }` is an opt-in, off by default (spec `process-sentinel-posts-ci`, phase 10).
