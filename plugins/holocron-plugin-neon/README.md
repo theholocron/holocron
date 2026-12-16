@@ -39,6 +39,9 @@ Token resolution order:
   capability binds to this project; every method operates within it.
   `holocron provider neon whoami` and `provider neon token` need no project, so
   they run with no Neon block in the config.
+- Key kinds: a personal key (`GET /users/me`), a project-scoped key (`GET /projects/{projectId}`, needs `projectId`) and
+  an organization key (`GET /projects?limit=1`) all pass `whoami`, `new token` and `check token`; `/users/me` answers 404
+  for the last two, and only that status tries the next call. `provider neon token` and `revoke` need a personal key.
 
 ## What's implemented
 

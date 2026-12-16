@@ -41,9 +41,26 @@ Or via env var:
 export HOLOCRON_NEON_TOKEN=<api-key>
 ```
 
+## Which keys work
+
+Neon has three kinds of API key, and `whoami`, `new token` and `check token` accept all three:
+
+| Key            | Accepted through                                                  | Subject shown             |
+| -------------- | ----------------------------------------------------------------- | ------------------------- |
+| Personal       | `GET /users/me`                                                   | `user @ <email>`          |
+| Project-scoped | `GET /projects/{projectId}` (needs the `projectId` option)        | `project @ <id> (<name>)` |
+| Organization   | `GET /projects?limit=1` (no `org_id`: Neon reads it from the key) | `organization @ <id>`     |
+
+`/users/me` answers 404 for a key with no user, so only that status moves on to the next call; a 401 or 403 is a rejected
+key and is reported at once. When every call fails, the `/users/me` message is shown. A project-scoped key is checked
+only with the `projectId` option set (`providers.storage`); without it the organization read is tried, which a
+project-scoped key may not be allowed. The `storage` capability addresses everything by project id in the path
+(`/projects/{projectId}/...`), so it needs no `org_id` and works with any of the three keys. `provider neon token` and
+`revoke` use `/api_keys`, which makes and deletes personal keys, so they need a personal key.
+
 ## Who the key is, and making a new one
 
-`holocron provider neon whoami` shows whose key is in use (`GET /users/me`) and what the plugin declares for it (held in
+`holocron provider neon whoami` shows whose key is in use (see above) and what the plugin declares for it (held in
 `local` and `dev`). Neon has no call that describes the key in use, so the expiry and age rows say the provider does not
 expose them.
 

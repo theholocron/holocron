@@ -70,14 +70,20 @@ export function createPlugin(options: NeonPluginOptions = {}) {
 				url: options.baseUrl ?? "https://console.neon.tech",
 				fetch: options.fetch,
 				token: () => resolveToken(options),
-				verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+				verify: (token) =>
+					verifyToken(token, {
+						baseUrl: options.baseUrl,
+						fetch: options.fetch,
+						projectId: options.projectId,
+					}),
 			}),
 		},
 		// Neon's API has no call that describes the key in use, so there is no `lifetime`: the rotation row says so.
 		whoami: whoamiAction({
 			provider: "neon",
 			token: () => resolveToken(options),
-			verify: (token) => verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch }),
+			verify: (token) =>
+				verifyToken(token, { baseUrl: options.baseUrl, fetch: options.fetch, projectId: options.projectId }),
 			tokens,
 		}),
 		mintToken: (input: MintTokenInput) =>
