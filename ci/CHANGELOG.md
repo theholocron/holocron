@@ -1,3 +1,9 @@
+## [1.7.1](https://github.com/theholocron/holocron/compare/ci-v1.7.0...ci-v1.7.1) (2026-12-16)
+
+### Chores
+
+* **deps:** bump the all-actions group across 5 directories with 10 updates ([#3324](https://github.com/theholocron/holocron/issues/3324)) ([7fb7593](https://github.com/theholocron/holocron/commit/7fb759397169a8cbd5fc67efdb2e29abc7a199eb))
+
 ## [1.7.0](https://github.com/theholocron/holocron/compare/ci-v1.6.0...ci-v1.7.0) (2026-12-16)
 
 ### Features
