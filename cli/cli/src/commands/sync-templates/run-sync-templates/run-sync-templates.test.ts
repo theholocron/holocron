@@ -260,6 +260,20 @@ describe("runSyncTemplates", () => {
 		expect(lines.join("\n")).toMatch(/published, but templates-v1\.2\.0 is at older content/);
 	});
 
+	it("skips a template that is already up to date when its version tag is at older content", async () => {
+		put("node/a.md", "A");
+		const { source, mock } = fakeSource(
+			{ [`${ORG}/node-template`]: { "a.md": "A" } },
+			{ [`${ORG}/node-template@templates-v1.2.0`]: "other" }
+		);
+		const { promise, lines } = run(source);
+		const report = await promise;
+		expect(report.templates[0]).toMatchObject({ status: "skip", created: 0 });
+		expect(mock.commitFiles).not.toHaveBeenCalled();
+		expect(mock.moveTag).not.toHaveBeenCalled();
+		expect(lines.join("\n")).toMatch(/already up to date, but templates-v1\.2\.0 is at older content/);
+	});
+
 	it("still fails a template whose tag step fails for any other reason", async () => {
 		put("node/a.md", "A");
 		const { source, mock } = fakeSource({ [`${ORG}/node-template`]: {} });
