@@ -369,8 +369,24 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		const wf = REUSABLE_WORKFLOWS["scan:code"] ?? REUSABLE_WORKFLOWS["scan-code"] ?? "";
 		expect(wf).toMatch(/config-file:[\s\S]*?type: string[\s\S]*?required: false[\s\S]*?default: ""/);
 		const init = wf.split("github/codeql-action/init@")[1]!.split("\n\n")[0]!;
-		expect(init).toContain("languages: ${{ inputs.language }}");
+		expect(init).toContain("languages: ${{ matrix.language }}");
 		expect(init).toContain("config-file: ${{ inputs.config-file }}");
+	});
+
+	it("the CodeQL scan takes a query suite, a language list and an autobuild switch, defaults unchanged (holocron#3314)", () => {
+		const wf = REUSABLE_WORKFLOWS["scan:code"] ?? REUSABLE_WORKFLOWS["scan-code"] ?? "";
+		expect(wf).toMatch(/queries:[\s\S]*?type: string[\s\S]*?required: false[\s\S]*?default: ""/);
+		expect(wf).toMatch(/languages:[\s\S]*?type: string[\s\S]*?required: false[\s\S]*?default: ""/);
+		expect(wf).toMatch(/autobuild:[\s\S]*?type: boolean[\s\S]*?required: false[\s\S]*?default: true/);
+		expect(wf).toContain("default: javascript-typescript");
+		const init = wf.split("github/codeql-action/init@")[1]!.split("\n\n")[0]!;
+		expect(init).toContain("queries: ${{ inputs.queries }}");
+		// One job per language, named by the matrix, so a single language keeps `Analyze (javascript-typescript)`.
+		expect(wf).toContain("name: Analyze (${{ matrix.language }})");
+		expect(wf).toContain(`format('["{0}"]', inputs.language)`);
+		const autobuild = wf.split("github/codeql-action/autobuild@")[1]!.split("\n\n")[0]!;
+		expect(autobuild).toContain("if: inputs.autobuild");
+		expect(wf).toContain("category: /language:${{ matrix.language }}");
 	});
 
 	it("the Sentry release step uploads the sourcemaps its caller names and never fails a published release (holocron#3138)", () => {
