@@ -1,3 +1,9 @@
+## [6.8.1](https://github.com/theholocron/holocron/compare/v6.8.0...v6.8.1) (2026-12-16)
+
+### Bug Fixes
+
+* **scan:** 🐛 put the betterleaks scope prefilter at the top level ([#3317](https://github.com/theholocron/holocron/issues/3317)) ([2140ef8](https://github.com/theholocron/holocron/commit/2140ef8d88f34aeff84eec27926c8beb9802225f)), closes [#3316](https://github.com/theholocron/holocron/issues/3316)
+
 ## [6.8.0](https://github.com/theholocron/holocron/compare/v6.7.3...v6.8.0) (2026-12-16)
 
 ### Features
