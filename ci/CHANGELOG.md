@@ -1,3 +1,24 @@
+## [1.7.0](https://github.com/theholocron/holocron/compare/ci-v1.6.0...ci-v1.7.0) (2026-12-16)
+
+### Features
+
+* **scan:** ✨ let scan:code take a query suite, more than one language and no autobuild ([#3320](https://github.com/theholocron/holocron/issues/3320)) ([f1dfbd8](https://github.com/theholocron/holocron/commit/f1dfbd81561115c8026e5477fe7c90d5c2a76e64)), closes [#3314](https://github.com/theholocron/holocron/issues/3314)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
+### Chores
+
+* **ci:** build a pull request preview only when it has the preview label ([#3209](https://github.com/theholocron/holocron/issues/3209)) ([5f1f1d8](https://github.com/theholocron/holocron/commit/5f1f1d83fd11e02c55dd0841bdf671c002efc4d4)), closes [#3208](https://github.com/theholocron/holocron/issues/3208), references [#3208](https://github.com/theholocron/holocron/issues/3208)
+* **ci:** build Chromatic with TurboSnap and skip drafts and Dependabot ([#3286](https://github.com/theholocron/holocron/issues/3286)) ([c4dd58c](https://github.com/theholocron/holocron/commit/c4dd58c368490a11dac26792e001667a8958bb34)), closes [#3281](https://github.com/theholocron/holocron/issues/3281), references [#3281](https://github.com/theholocron/holocron/issues/3281)
+
+### CI
+
+* **security:** 👷 🔒️ bump the advisory betterleaks pin to the stable 2.0.2 ([#3307](https://github.com/theholocron/holocron/issues/3307)) ([af58c18](https://github.com/theholocron/holocron/commit/af58c18aad30ddb433033a03215ab9f0e6cb516e)), references [#1573](https://github.com/theholocron/holocron/issues/1573)
+* **security:** make betterleaks the required secret scan and remove gitleaks ([#3308](https://github.com/theholocron/holocron/issues/3308)) ([5159943](https://github.com/theholocron/holocron/commit/5159943d94b814bf009970fb7ccce087a46d59c0)), closes [#1573](https://github.com/theholocron/holocron/issues/1573), references [#1573](https://github.com/theholocron/holocron/issues/1573) [#1573](https://github.com/theholocron/holocron/issues/1573)
+* **tooling:** run the UI folders' browser checks only when they change ([#3220](https://github.com/theholocron/holocron/issues/3220)) ([d4db977](https://github.com/theholocron/holocron/commit/d4db977643fbdca7f3a5513eb6c9fa7ebc5c618f)), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [1.6.0](https://github.com/theholocron/holocron/compare/ci-v1.5.3...ci-v1.6.0) (2026-12-11)
 
 ### Features
