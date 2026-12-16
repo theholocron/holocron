@@ -1,3 +1,10 @@
+## [6.7.2](https://github.com/theholocron/holocron/compare/v6.7.1...v6.7.2) (2026-12-16)
+
+### Bug Fixes
+
+* **codecov:** 🐛 scaffold require_changes false and add the commentRequireChanges option ([#3306](https://github.com/theholocron/holocron/issues/3306)) ([34a6ed5](https://github.com/theholocron/holocron/commit/34a6ed515636208dcfb6bbcf0e2b01fb0999d11e)), closes [#3305](https://github.com/theholocron/holocron/issues/3305), references [#217](https://github.com/theholocron/holocron/issues/217)
+* **plugin-codecov:** 🐛 judge each Codecov token by what it can do ([#3304](https://github.com/theholocron/holocron/issues/3304)) ([edc7d1e](https://github.com/theholocron/holocron/commit/edc7d1e4b81d8dfd20842cf3314e8752ebafd64c)), closes [#3303](https://github.com/theholocron/holocron/issues/3303)
+
 ## [6.7.1](https://github.com/theholocron/holocron/compare/v6.7.0...v6.7.1) (2026-12-16)
 
 ### Bug Fixes
