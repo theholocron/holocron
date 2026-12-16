@@ -2,6 +2,7 @@ import { apiKeys } from "./api-keys/api-keys.js";
 import { branches } from "./branches/branches.js";
 import { connection } from "./connection/connection.js";
 import { databases } from "./databases/databases.js";
+import { projects } from "./projects/projects.js";
 import { users } from "./users/users.js";
 import { createNeonRestClient, type NeonClientOptions } from "./utils.js";
 
@@ -14,6 +15,7 @@ export type {
 } from "./branches/branches.js";
 export type { NeonConnectionUriParams, NeonConnectionUriResponse } from "./connection/connection.js";
 export type { NeonDatabase, NeonDatabasesResponse } from "./databases/databases.js";
+export type { NeonProject, NeonProjectsResponse } from "./projects/projects.js";
 export type { NeonMe } from "./users/users.js";
 export type { NeonClientOptions } from "./utils.js";
 
@@ -25,6 +27,7 @@ export function createNeonClient(opts: NeonClientOptions) {
 		branches: branches(rest),
 		connection: connection(rest),
 		databases: databases(rest),
+		projects: projects(rest),
 		users: users(rest),
 	};
 }
