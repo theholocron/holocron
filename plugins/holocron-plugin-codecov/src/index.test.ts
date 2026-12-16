@@ -61,6 +61,17 @@ describe("resolveToken", () => {
 	});
 });
 
+describe("createPlugin commentRequireChanges", () => {
+	const input = { components: [], flags: [], documentation: "off" as const, existing: () => null };
+	const file = (options: Parameters<typeof createPlugin>[0]) =>
+		createPlugin({ cliToken: "t", env: {}, ...options }).capabilities.coverage().configFiles!(input)["codecov.yml"];
+
+	it("scaffolds false by default and the option's value when it is set", () => {
+		expect(file({})).toContain("require_changes: false");
+		expect(file({ commentRequireChanges: true })).toContain("require_changes: true");
+	});
+});
+
 describe("createPlugin", () => {
 	it("returns a plugin with a coverage capability and token and connection probes", () => {
 		const plugin = createPlugin({ cliToken: "t", env: {} });

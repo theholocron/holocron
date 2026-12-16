@@ -45,11 +45,12 @@ providers: {
 }
 ```
 
-| Option    | Default                         | Description                                                                        |
-| --------- | ------------------------------- | ---------------------------------------------------------------------------------- |
-| `service` | `github`                        | The git service Codecov knows the owner by (`github`, `gitlab`, `bitbucket`, ...). |
-| `owner`   | the active repo's owner, or org | The user or organization.                                                          |
-| `repo`    | the active repo                 | The repository name, or `owner/name`.                                              |
+| Option                  | Default                         | Description                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `service`               | `github`                        | The git service Codecov knows the owner by (`github`, `gitlab`, `bitbucket`, ...).                                                                                                                                                                                                                                                 |
+| `owner`                 | the active repo's owner, or org | The user or organization.                                                                                                                                                                                                                                                                                                          |
+| `repo`                  | the active repo                 | The repository name, or `owner/name`.                                                                                                                                                                                                                                                                                              |
+| `commentRequireChanges` | `false`                         | The value of `comment.require_changes` in the `codecov.yml` that `setup` and `sync` write. `false` (the default) makes Codecov comment on every pull request, as this repository does; `true` comments only when coverage changes. Left out, a `codecov.yml` that already exists keeps its own value; set, it is changed to match. |
 
 ## Authentication
 

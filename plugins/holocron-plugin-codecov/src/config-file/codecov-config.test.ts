@@ -49,7 +49,14 @@ describe("createCodecovConfig", () => {
 		expect(out).toContain("target: auto");
 		expect(out).toContain("target: 80%");
 		expect(out).toContain('layout: "reach,diff,flags"');
-		expect(out).toContain("require_changes: true");
+		expect(out).toContain("require_changes: false");
+	});
+
+	it("writes require_changes true when the option says so, and false otherwise", () => {
+		const opts = { flags: [], documentation: "off" as const };
+		expect(createCodecovConfig([], { ...opts, requireChanges: true })).toContain("  require_changes: true\n");
+		expect(createCodecovConfig([], { ...opts, requireChanges: false })).toContain("  require_changes: false\n");
+		expect(createCodecovConfig([], opts)).toBe(createCodecovConfig([], { ...opts, requireChanges: false }));
 	});
 
 	it("includes the scaffold header", () => {
@@ -141,6 +148,28 @@ describe("mergeCodecovComponents", () => {
 		const out = merge(existing, [{ slug: "new-pkg", name: "@acme/new-pkg" }]);
 		// the component_management default status in the preserved prefix gains the key
 		expect(out).toMatch(/- type: patch\n\s+target: 80%\n\s+if_not_found: success/);
+	});
+});
+
+describe("mergeCodecovComponents and require_changes", () => {
+	const file = "comment:\n  require_changes: true\n\ncomponent_management:\n  individual_components:\n";
+	const opts = { flags: [], documentation: "off" as const };
+
+	it("keeps the value in the file when the option is not set", () => {
+		expect(mergeCodecovComponents(file, [], opts)).toContain("require_changes: true");
+	});
+
+	it("sets the value when the option is set, with or without a component list", () => {
+		expect(mergeCodecovComponents(file, [], { ...opts, requireChanges: false })).toContain(
+			"require_changes: false"
+		);
+		const bare = "comment:\n  require_changes: false\n";
+		expect(mergeCodecovComponents(bare, [], { ...opts, requireChanges: true })).toContain("require_changes: true");
+	});
+
+	it("is idempotent", () => {
+		const once = mergeCodecovComponents(file, [], { ...opts, requireChanges: false });
+		expect(mergeCodecovComponents(once, [], { ...opts, requireChanges: false })).toBe(once);
 	});
 });
 

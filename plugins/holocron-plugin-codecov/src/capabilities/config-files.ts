@@ -8,10 +8,14 @@ export const CODECOV_CONFIG_FILE = "codecov.yml";
 /**
  * The config files Codecov needs, as text by path. `codecov.yml` is merged into the copy already in the repo (every
  * hand edit kept) or, with none, scaffolded. Pure: the existing text comes in through `input.existing`, nothing is read
- * or written here.
+ * or written here. `requireChanges` is the plugin's `commentRequireChanges` option.
  */
-export function configFiles(input: CoverageConfigInput): Record<string, string> {
-	const options = { flags: input.flags, documentation: input.documentation };
+export function configFiles(input: CoverageConfigInput, requireChanges?: boolean): Record<string, string> {
+	const options = {
+		flags: input.flags,
+		documentation: input.documentation,
+		...(requireChanges === undefined ? {} : { requireChanges }),
+	};
 	const existing = input.existing(CODECOV_CONFIG_FILE);
 	return {
 		[CODECOV_CONFIG_FILE]:
