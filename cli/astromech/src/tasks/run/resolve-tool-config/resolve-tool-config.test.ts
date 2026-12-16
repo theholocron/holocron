@@ -30,7 +30,7 @@ const exportsMap = (subpath: string, relativeFile: string) => ({
 
 describe("resolveToolConfig", () => {
 	it("returns [] for a tool with no known resolver mapping", () => {
-		expect(resolveToolConfig("gitleaks", CWD, makeFs({}))).toEqual([]);
+		expect(resolveToolConfig("betterleaks", CWD, makeFs({}))).toEqual([]);
 		expect(resolveToolConfig("yamllint", CWD, makeFs({}))).toEqual([]);
 	});
 

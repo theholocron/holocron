@@ -138,7 +138,7 @@ Set `syncScripts: false` in `holocron.config.ts` to disable the step entirely.
 
 ### `turbo`
 
-Generates `turbo.json` — full ownership, never hand-edited. In a pnpm workspace it also writes each suite (`test`, `lint`, `scan`) as a task with no script that depends on its leaves, and a `//#<task>` root task (uncached) for each task of a suite that runs once at the root, such as `lint:markdown`. Only tasks with real per-workspace fan-out (a build/compile/test step — `build`, `typecheck`, `test:unit`, `lint:code` today) get an entry; whole-repo, single-run tools (prettier, gitleaks, commitlint, yamllint, …) stay off the file and run once, un-fanned-out, the same way they already do. Skipped with no write when nothing in `tasks` is fan-out-eligible.
+Generates `turbo.json` — full ownership, never hand-edited. In a pnpm workspace it also writes each suite (`test`, `lint`, `scan`) as a task with no script that depends on its leaves, and a `//#<task>` root task (uncached) for each task of a suite that runs once at the root, such as `lint:markdown`. Only tasks with real per-workspace fan-out (a build/compile/test step — `build`, `typecheck`, `test:unit`, `lint:code` today) get an entry; whole-repo, single-run tools (prettier, betterleaks, commitlint, yamllint, …) stay off the file and run once, un-fanned-out, the same way they already do. Skipped with no write when nothing in `tasks` is fan-out-eligible.
 
 A task entry's `turbo.passThroughEnv` appends extra env vars to that task's cache-key hashing, on top of the registry default (a no-op on a task with no fan-out config to add onto):
 

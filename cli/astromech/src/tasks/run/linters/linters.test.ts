@@ -11,9 +11,9 @@ describe("LINTERS registry", () => {
 		expect([...LINTER_NAMES].sort()).toEqual(Object.keys(LINTERS).sort());
 	});
 
-	it("gitleaks does not name a config file, so a repo with no .gitleaks.toml still scans (#3005)", () => {
-		// gitleaks finds `.gitleaks.toml` at the scan root itself and uses its default rules without one.
-		expect(LINTERS.gitleaks!.localArgs).toEqual(["dir", "--no-banner"]);
+	it("betterleaks does not name a config file, so a repo with no betterleaks.toml still scans (#3005)", () => {
+		// The config reaches it through `BETTERLEAKS_CONFIG_TOML` when the repo has one; without one the built-in rules run.
+		expect(LINTERS.betterleaks!.localArgs).toEqual(["fs", "--no-banner", "--confidence=medium", "--redact", "."]);
 	});
 
 	it("keys are lower-case linter names", () => {

@@ -444,7 +444,7 @@ export default defineConfig({
 ```
 
 `holocron setup` writes `.husky/pre-push` (runs `holocron run ci` before every
-push) and `.husky/pre-commit` (runs `gitleaks protect --staged` + `lint-staged`
+push) and `.husky/pre-commit` (runs `betterleaks stdin --git-diff` on the staged patch + `lint-staged`
 before every commit — scoped to staged changes, not the whole history, so a
 past false positive can't permanently block future commits) and sets
 `package.json#scripts.prepare` to `husky`. Both on by default for

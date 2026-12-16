@@ -1,13 +1,25 @@
-# Run GitLeaks against staged changes only — a full `gitleaks git` history
+# Run betterleaks against staged changes only — a full `betterleaks git` history
 # scan re-flags every pre-existing (already-merged) finding on every commit,
 # permanently blocking the repo once any false positive lands in history.
-# CI's super-linter GITLEAKS validator is likewise scoped to changed files.
-gitleaks protect --staged --no-banner
+# Betterleaks v2 has no `--staged`: the staged patch is piped into `stdin --git-diff`.
+# The repo's own betterleaks.toml is used when there is one (betterleaks never finds it by itself).
+# With no betterleaks on PATH the scan is skipped here, as `holocron run scan:secrets` does; CI enforces it.
+if command -v betterleaks >/dev/null 2>&1; then
+	if [ -f betterleaks.toml ]; then
+		set -- --config betterleaks.toml
+	else
+		set --
+	fi
+	git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
+		betterleaks stdin --git-diff --no-banner --confidence=medium --redact "$@"
 
-# Exit with non-zero if secrets are detected by GitLeaks
-if [ $? -ne 0 ]; then
-	echo "Secrets detected by GitLeaks, aborting commit!"
-	exit 1
+	# Exit with non-zero if secrets are detected by betterleaks
+	if [ $? -ne 0 ]; then
+		echo "Secrets detected by betterleaks, aborting commit!"
+		exit 1
+	fi
+else
+	echo "betterleaks is not installed, skipping the secret scan (CI runs it): brew install betterleaks"
 fi
 
 # Run lint-staged with a custom config

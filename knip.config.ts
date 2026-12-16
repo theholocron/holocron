@@ -203,7 +203,7 @@ const config: KnipConfig = {
 	// workflow now lives in this repo's .github/workflows (generated from ci/); holocron installs neither tool.
 	// The root lint:data, lint:editorconfig, lint:markdown and scan:secrets scripts run system tools that brew or the CI
 	// setup action put on PATH; pnpm does not install them.
-	ignoreBinaries: ["playwright", "cypress", "yamllint", "editorconfig-checker", "markdownlint-cli2", "gitleaks"],
+	ignoreBinaries: ["playwright", "cypress", "yamllint", "editorconfig-checker", "markdownlint-cli2", "betterleaks"],
 	ignoreDependencies: [
 		// The root tsdown.config.ts builds every package without its own config, so the packages no longer import
 		// the preset themselves. They keep the devDependency anyway: it makes turbo build the preset's dist first

@@ -78,7 +78,7 @@ which is a round trip you would rather not spend.
 | Tool                   | Command                | Check               | Why                                                          |
 | ---------------------- | ---------------------- | ------------------- | ------------------------------------------------------------ |
 | `actionlint`           | `actionlint`           | `lint:code`         | Finds mistakes in GitHub Actions workflow files              |
-| `gitleaks`             | `gitleaks`             | `scan:secrets`      | Fails if a secret is about to be committed                   |
+| `betterleaks`          | `betterleaks`          | `scan:secrets`      | Fails if a secret is about to be committed                   |
 | `yamllint`             | `yamllint`             | `lint:data`         | Keeps YAML (workflows, configs) valid and consistent         |
 | `editorconfig-checker` | `editorconfig-checker` | `lint:editorconfig` | Enforces `.editorconfig` (tabs, line endings, final newline) |
 

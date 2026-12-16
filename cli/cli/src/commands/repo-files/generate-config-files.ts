@@ -98,7 +98,7 @@ export function generateConfigFiles(input: RepoFilesInput): RepoFileEntry[] {
 				createPrePush(config.holocronScript),
 				"runs `holocron run ci` before push — bypass with `git push --no-verify`"
 			),
-			file(".husky/pre-commit", createPreCommit(), "runs GitLeaks (staged-only) + lint-staged before commit")
+			file(".husky/pre-commit", createPreCommit(), "runs betterleaks (staged-only) + lint-staged before commit")
 		);
 	} else {
 		for (const hook of [".husky/pre-push", ".husky/pre-commit"]) {

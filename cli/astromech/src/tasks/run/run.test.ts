@@ -707,7 +707,7 @@ describe("runTask — linterGroup aggregate", () => {
 			listDir: () => {
 				throw new Error("EACCES");
 			},
-			lookPath: onPath("gitleaks"),
+			lookPath: onPath("betterleaks"),
 		});
 		expect(report.status).toBe("fail");
 		expect(report.message).toBe("one or more linters failed");
@@ -724,7 +724,7 @@ describe("runTask — linterGroup aggregate", () => {
 	});
 
 	it("fails when required and a linter with a real localBin just isn't installed", () => {
-		// gitleaks has a localBin — this is an actionable "go install it" gap,
+		// betterleaks has a localBin — this is an actionable "go install it" gap,
 		// not a structurally CI-only task, so --required does fail it.
 		const base = { "package.json": PKG() };
 		const skip = makeRun(base).call("scan:secrets");
@@ -734,15 +734,15 @@ describe("runTask — linterGroup aggregate", () => {
 	});
 
 	it("--dry-run lists every command and runs nothing", () => {
-		const { call, exec, lines } = makeRun({ "package.json": PKG() }, { lookPath: onPath("gitleaks") });
+		const { call, exec, lines } = makeRun({ "package.json": PKG() }, { lookPath: onPath("betterleaks") });
 		const report = call("scan:secrets", { dryRun: true });
 		expect(report.status).toBe("dry-run");
 		expect(exec).not.toHaveBeenCalled();
-		expect(lines.join("\n")).toMatch(/would run: .*gitleaks/);
+		expect(lines.join("\n")).toMatch(/would run: .*betterleaks/);
 	});
 
 	it("forwards passthrough to each linter", () => {
-		const { call, exec } = makeRun({ "package.json": PKG() }, { lookPath: onPath("gitleaks") });
+		const { call, exec } = makeRun({ "package.json": PKG() }, { lookPath: onPath("betterleaks") });
 		call("scan:secrets", { passthrough: ["--verbose"] });
 		expect(exec.mock.calls[0]![1]).toContain("--verbose");
 	});
@@ -750,13 +750,24 @@ describe("runTask — linterGroup aggregate", () => {
 
 describe("runTask scan:secrets scope (#3292)", () => {
 	const files = { "package.json": PKG() };
-	const onPath = (_cwd: string, bin: string) => (bin === "gitleaks" ? "/usr/local/bin/gitleaks" : null);
+	const onPath = (_cwd: string, bin: string) => (bin === "betterleaks" ? "/usr/local/bin/betterleaks" : null);
 	const toml = (c: ReturnType<typeof makeRun>) => (c.exec.mock.calls[0]![2] as { env?: Record<string, string> }).env;
 
-	it("hands gitleaks a config that allowlists what git ignores on a local run", () => {
+	it("hands betterleaks a config that allowlists what git ignores on a local run", () => {
 		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [".next/"] });
 		r.call("scan:secrets");
-		expect(toml(r)?.["GITLEAKS_CONFIG_TOML"]).toContain("^\\\\.next/");
+		expect(toml(r)?.["BETTERLEAKS_CONFIG_TOML"]).toContain("^(\\./)?\\.next/");
+	});
+
+	it("hands betterleaks the repo's betterleaks.toml, ignored paths or not, and skips none in CI", () => {
+		const r = makeRun(
+			{ ...files, "betterleaks.toml": "title = 'x'\n" },
+			{ lookPath: onPath, listIgnored: () => [".next/"], env: { CI: "true" } }
+		);
+		r.call("scan:secrets");
+		const text = toml(r)?.["BETTERLEAKS_CONFIG_TOML"];
+		expect(text).toContain("betterleaks.toml");
+		expect(text).not.toContain("prefilter");
 	});
 
 	it("scans the whole checkout in CI", () => {
@@ -772,7 +783,7 @@ describe("runTask scan:secrets scope (#3292)", () => {
 	});
 
 	it("passes no local args when a linter declares none", () => {
-		const def = LINTERS["gitleaks"]!;
+		const def = LINTERS["betterleaks"]!;
 		const saved = def.localArgs;
 		delete def.localArgs;
 		try {

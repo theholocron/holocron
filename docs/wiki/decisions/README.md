@@ -58,6 +58,7 @@ in CI via `holocron probe specs check` (the `validate:specs` task).
 | [ADR-0027](0027-secret-destinations-fail-closed.md)                       | Secret destinations fail closed: allow-lists for deployments and organization secrets    | accepted   |
 | [ADR-0028](0028-holocron-directory-for-big-declarations.md)               | A `.holocron/` directory of area files for the big declarations                          | accepted   |
 | [ADR-0029](0029-holocron-prefix-for-owned-variables.md)                   | A variable Holocron owns is `HOLOCRON_<NAME>`, with the bare name as a fallback          | accepted   |
-| [ADR-0030](0030-gitleaks-gates-betterleaks-advises.md)                    | Gitleaks gates secret scanning; betterleaks only advises                                 | accepted   |
+| [ADR-0030](0030-gitleaks-gates-betterleaks-advises.md)                    | Gitleaks gates secret scanning; betterleaks only advises                                 | superseded |
 | [ADR-0031](0031-flat-verb-first-task-ids.md)                              | Flat, verb-first task ids                                                                | accepted   |
 | [ADR-0032](0032-github-tokens-rotate-by-expiry.md)                        | GitHub tokens rotate by their 366-day expiry                                             | accepted   |
+| [ADR-0033](0033-betterleaks-is-the-secret-scanner.md)                     | Betterleaks is the secret scanner                                                        | accepted   |

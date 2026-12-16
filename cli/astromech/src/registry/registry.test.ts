@@ -109,7 +109,7 @@ describe("TASKS registry", () => {
 		expect(TASKS["lint:markdown"]!.linterGroup).toEqual(["markdownlint"]);
 		expect(TASKS["lint:data"]!.linterGroup).toEqual(["yamllint"]);
 		expect(TASKS["lint:commits"]!.linterGroup).toEqual(["commitlint"]);
-		expect(TASKS["scan:secrets"]!.linterGroup).toEqual(["gitleaks"]);
+		expect(TASKS["scan:secrets"]!.linterGroup).toEqual(["betterleaks"]);
 	});
 
 	it("format is prettier alone: it writes, --check reads, and it has no workflow of its own", () => {
@@ -174,7 +174,7 @@ describe("TASKS registry", () => {
 
 	it("no tool name (eslint, vitest, tsdown, …) leaks into a task key", () => {
 		for (const key of Object.keys(TASKS)) {
-			expect(key.toLowerCase()).not.toMatch(/eslint|prettier|vitest|tsdown|knip|gitleaks|yamllint/);
+			expect(key.toLowerCase()).not.toMatch(/eslint|prettier|vitest|tsdown|knip|betterleaks|yamllint/);
 		}
 	});
 

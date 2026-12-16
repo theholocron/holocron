@@ -3,7 +3,7 @@ import type { CiConfig } from "@theholocron/astromech/config";
 // CircleCI (spec `tech-circleci-ci-provider`, #3176, #3193). One small job decides what CircleCI is doing and names it:
 // not running (the default), running as backup (`holocron update ci --backup on`: `backupTasks` beside Actions, posting
 // no required check) or running as primary (`holocron cutover ci --to circleci`: `tasks`, posting their checks).
-// `lint:data` and `scan:secrets` are left out of `tasks` on purpose: the image has no yamllint or gitleaks, and
+// `lint:data` and `scan:secrets` are left out of `tasks` on purpose: the image has no yamllint or betterleaks, and
 // `holocron run` passes when a linter is missing, so they would post a green check having checked nothing.
 // The import is type-only on purpose: Sentinel evaluates this file from the default branch.
 export default {

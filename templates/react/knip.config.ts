@@ -51,7 +51,7 @@ const config: KnipConfig = {
 		"tsc-files",
 	],
 	// tools `holocron run` calls from the system path (Brewfile), not from node_modules
-	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "gitleaks"],
+	ignoreBinaries: ["editorconfig-checker", "markdownlint-cli2", "yamllint", "betterleaks"],
 	ignoreExportsUsedInFile: true,
 };
 
