@@ -366,6 +366,12 @@ repo, which has no `ci` caller yet, the list is:
   in CI order, then
 - the top-level `extraRequiredChecks` (codecov gates, a bundle-build check, …).
 
+`ci: { dco: false }` leaves the DCO check out of the list, with or without the aggregate (#3315): only Sentinel posts
+`validate:dco`, so a repo with no Sentinel App (an organization other than `theholocron`) would otherwise wait on a check
+nothing posts and every pull request would stay blocked. A repo with the App leaves the key out (the default is on), and a
+repo with no App should set `dco: false` or install the App. `setup` writes the ruleset without the check and `doctor repo`
+does not expect it; the key is a boolean or the config does not load.
+
 Two settings change that. `ci: { aggregate: "none" }` drops the aggregate even in the repo that holds the reusables: no
 `ci.ci.yml`, no `ci.yml` reusable, and the list above is the one that applies there. And `repo.requiredChecks`
 (usually in `.holocron/repo.ts`) writes the list down: when it is set it is the whole list, `setup` writes exactly those
