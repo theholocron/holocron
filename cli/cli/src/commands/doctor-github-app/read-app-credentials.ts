@@ -26,7 +26,7 @@ export function scrubbed(err: unknown, secrets: string[]): string {
 export async function readAppCredentials(
 	instance: GitHubAppConfig,
 	loader: PluginLoader
-): Promise<{ creds: GitHubAppCredentials } | { reason: string }> {
+): Promise<{ creds: GitHubAppCredentials; values: Record<string, string> } | { reason: string }> {
 	const vault = loader.has("vault") ? loader.get("vault") : undefined;
 	if (!vault?.readEnvironment) {
 		return {
@@ -42,7 +42,9 @@ export async function readAppCredentials(
 	} catch (err) {
 		return { reason: `cannot read the "${environment}" environment: ${errorMessage(err)}` };
 	}
-	return credentialsFromValues(values, environment);
+	const read = credentialsFromValues(values, environment);
+	// The variables come back too, for the `allowed-owners` row of `doctor github-app`, which prints only the logins.
+	return "creds" in read ? { ...read, values } : read;
 }
 
 /**

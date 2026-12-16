@@ -267,6 +267,7 @@ import {
 	WebhookVerificationError,
 } from "../utils/index.js";
 import { servesDefaultBranch } from "../utils/serves-default-branch/index.js";
+import { servesOwner } from "../utils/serves-owner/index.js";
 import type { Env, HandleWebhookOptions, ResolutionContext } from "./handler.type.js";
 
 // Axiom transport config comes from the environment (utils/axiom-config.ts);
@@ -501,6 +502,23 @@ async function handle(request: Request, env: Env, defer?: DeferWork): Promise<Re
 		repo: event.repo ?? event.org,
 		delivery: headers["x-github-delivery"],
 	});
+	// Before anything else, even the installation events: an instance serves only the accounts `SENTINEL_ALLOWED_OWNERS`
+	// names (#3322), so a stranger who installs a public App costs no client, no config read and no check. Unset, all.
+	const owner = servesOwner(env.SENTINEL_ALLOWED_OWNERS, event.raw);
+	if (!owner.serves) {
+		const accounts = owner.owners.join(", ") || "none";
+		const fields = { repo: event.repo ?? event.org, owners: owner.owners, owner: owner.owner, type: event.type };
+		if (event.type === "installation.created") {
+			// The one place a stranger shows up on their own: say who, so the owner can remove the installation.
+			logger.warn(
+				fields,
+				`handleWebhookRequest: installation by ${accounts}, which SENTINEL_ALLOWED_OWNERS does not name`
+			);
+		} else {
+			logger.info(fields, "handleWebhookRequest: the account is not named by SENTINEL_ALLOWED_OWNERS");
+		}
+		return json({ handled: false, reason: `the account ${accounts} is not served by this instance` });
+	}
 	if (event.type === "installation.created" || event.type === "installation.deleted") {
 		return json({ handled: true, type: event.type });
 	}

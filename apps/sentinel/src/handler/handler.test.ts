@@ -1,27 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { fakeFlush, fakeErrorSink, createLoggerCalls, resolveAxiomConfigCalls, FAKE_AXIOM_CONFIG } = vi.hoisted(() => ({
-	fakeFlush: vi.fn().mockResolvedValue(undefined),
-	// What `resolveErrorSink()` returns, so a test can see what the handler reported and flushed.
-	fakeErrorSink: {
-		init: vi.fn(),
-		startSpan: vi.fn(),
-		captureException: vi.fn(),
-		endSession: vi.fn(),
-		flush: vi.fn(),
-	},
-	// Recorded once, at the single static import of ./handler.js below. Plain
-	// arrays (not vi.fn()s) so the per-test mockReset()s can't clear them.
-	createLoggerCalls: [] as unknown[][],
-	resolveAxiomConfigCalls: [] as unknown[][],
-	FAKE_AXIOM_CONFIG: { axiom: { token: "tok_test", dataset: "ds_test" } },
-}));
+const { fakeFlush, fakeErrorSink, createLoggerCalls, loggerWarn, resolveAxiomConfigCalls, FAKE_AXIOM_CONFIG } =
+	vi.hoisted(() => ({
+		fakeFlush: vi.fn().mockResolvedValue(undefined),
+		// What `resolveErrorSink()` returns, so a test can see what the handler reported and flushed.
+		fakeErrorSink: {
+			init: vi.fn(),
+			startSpan: vi.fn(),
+			captureException: vi.fn(),
+			endSession: vi.fn(),
+			flush: vi.fn(),
+		},
+		// Recorded once, at the single static import of ./handler.js below. Plain
+		// arrays (not vi.fn()s) so the per-test mockReset()s can't clear them.
+		createLoggerCalls: [] as unknown[][],
+		loggerWarn: vi.fn(),
+		resolveAxiomConfigCalls: [] as unknown[][],
+		FAKE_AXIOM_CONFIG: { axiom: { token: "tok_test", dataset: "ds_test" } },
+	}));
 
 vi.mock("@theholocron/observability/logger", () => ({
 	createLogger: (...args: unknown[]) => {
 		createLoggerCalls.push(args);
 		return {
-			logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), flush: fakeFlush },
+			logger: { info: vi.fn(), warn: loggerWarn, error: vi.fn(), flush: fakeFlush },
 			runId: "test-run-id",
 		};
 	},
@@ -1928,6 +1930,104 @@ describe("handleWebhookRequest — default branches (spec tech-sentinel-preview-
 			{ ...ENV, SENTINEL_DEFAULT_BRANCH: "alpha" },
 			{ waitUntil: (p) => pending.push(p) }
 		);
+		expect(res.status).toBe(202);
+		await Promise.all(pending);
+	});
+});
+
+describe("handleWebhookRequest — allowed owners (#3322)", () => {
+	const ALLOWED = { ...ENV, SENTINEL_ALLOWED_OWNERS: " TheHolocron, rando-id " };
+	const pullRequestBy = (login: string) => ({
+		handled: true as const,
+		event: {
+			type: "pull_request.opened" as const,
+			repo: `${login}/app`,
+			installationId: 5,
+			raw: { repository: { owner: { login }, default_branch: "main" } },
+		},
+	});
+
+	it("serves an allowed owner whatever the case of the login", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue(pullRequestBy("RANDO-ID") as never);
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		const pending: Promise<unknown>[] = [];
+		const res = await handleWebhookRequest(req(), ALLOWED, { waitUntil: (p) => pending.push(p) });
+		expect(res.status).toBe(202);
+		await Promise.all(pending);
+	});
+
+	it("refuses another owner before any client is built or any work starts", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue(pullRequestBy("stranger") as never);
+		const waitUntil = vi.fn();
+		const res = await handleWebhookRequest(req(), ALLOWED, { waitUntil });
+		expect(await res.json()).toEqual({
+			handled: false,
+			reason: "the account stranger is not served by this instance",
+		});
+		expect(waitUntil).not.toHaveBeenCalled();
+		expect(createInstallationClient).not.toHaveBeenCalled();
+	});
+
+	it("refuses an organization event of another organization, and serves an allowed one", async () => {
+		const orgEvent = (org: string) => ({
+			handled: true as const,
+			event: {
+				type: "team.membership" as const,
+				org,
+				team: "t",
+				installationId: 5,
+				raw: { organization: { login: org } },
+			},
+		});
+		vi.mocked(parseWebhookEvent).mockReturnValue(orgEvent("other") as never);
+		const refused = await handleWebhookRequest(req(), ALLOWED, { waitUntil: vi.fn() });
+		expect(await refused.json()).toMatchObject({ handled: false });
+		vi.mocked(parseWebhookEvent).mockReturnValue(orgEvent("theholocron") as never);
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		vi.mocked(runRoleSync).mockResolvedValue({ status: "skipped", reason: "off" });
+		const pending: Promise<unknown>[] = [];
+		const served = await handleWebhookRequest(req(), ALLOWED, { waitUntil: (p) => pending.push(p) });
+		expect(served.status).toBe(202);
+		await Promise.all(pending);
+	});
+
+	it("warns, with the login, about an installation by an account that is not allowed, and removes nothing", async () => {
+		loggerWarn.mockClear();
+		vi.mocked(parseWebhookEvent).mockReturnValue({
+			handled: true as const,
+			event: {
+				type: "installation.created" as const,
+				installationId: 9,
+				raw: { installation: { id: 9, account: { login: "stranger" } } },
+			},
+		} as never);
+		const res = await handleWebhookRequest(req(), ALLOWED);
+		expect(await res.json()).toMatchObject({ handled: false });
+		expect(loggerWarn).toHaveBeenCalledWith(
+			expect.objectContaining({ owner: "stranger", type: "installation.created" }),
+			expect.stringContaining("stranger")
+		);
+		expect(createInstallationClient).not.toHaveBeenCalled();
+	});
+
+	it("acknowledges an installation by an allowed account", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue({
+			handled: true as const,
+			event: {
+				type: "installation.created" as const,
+				installationId: 9,
+				raw: { installation: { id: 9, account: { login: "theholocron" } } },
+			},
+		} as never);
+		const res = await handleWebhookRequest(req(), ALLOWED);
+		expect(await res.json()).toEqual({ handled: true, type: "installation.created" });
+	});
+
+	it("serves every owner when the list is unset, so an existing deployment keeps working", async () => {
+		vi.mocked(parseWebhookEvent).mockReturnValue(pullRequestBy("stranger") as never);
+		vi.mocked(createInstallationClient).mockResolvedValue(FAKE_CLIENT as never);
+		const pending: Promise<unknown>[] = [];
+		const res = await handleWebhookRequest(req(), ENV, { waitUntil: (p) => pending.push(p) });
 		expect(res.status).toBe(202);
 		await Promise.all(pending);
 	});

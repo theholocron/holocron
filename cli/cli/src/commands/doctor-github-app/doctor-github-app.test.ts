@@ -274,7 +274,7 @@ describe("runDoctorGitHubApp", () => {
 			}),
 		});
 		expect(report.status).toBe("ok");
-		expect(report.summary).toEqual({ ok: 6, fail: 0, skip: 0 });
+		expect(report.summary).toEqual({ ok: 6, fail: 0, skip: 1 });
 		expect(report.rows.find((r) => r.id === "Sentinel:status")?.detail).toBe("1 installation(s) active");
 		expect(text).toContain("info: 1 extra event(s) not in the manifest (star)");
 		expect(text).toContain("info: 1 extra permission(s) not in the manifest (issues)");
@@ -348,6 +348,26 @@ describe("runDoctorGitHubApp", () => {
 		expect(neither.report.reason).toBe(
 			'"Sentinel" does not hold SENTINEL_GITHUB_APP_ID (or GITHUB_APP_ID) or SENTINEL_GITHUB_APP_PRIVATE_KEY (or GITHUB_APP_PRIVATE_KEY)'
 		);
+	});
+
+	it("reports whether SENTINEL_ALLOWED_OWNERS is set, as a skip when it is not and never a failure", async () => {
+		const unset = await run();
+		const row = unset.report.rows.find((r) => r.id === "Sentinel:allowed-owners");
+		expect(row?.status).toBe("skip");
+		expect(row?.detail).toContain("set it before the App is made public");
+		expect(unset.report.status).toBe("ok");
+		const set = await run({
+			vault: {
+				providerName: "1password",
+				readEnvironment: async () => ({
+					GITHUB_APP_ID: "42",
+					GITHUB_APP_PRIVATE_KEY: KEY,
+					SENTINEL_ALLOWED_OWNERS: " theholocron, rando-id ,",
+				}),
+			},
+		});
+		const named = set.report.rows.find((r) => r.id === "Sentinel:allowed-owners");
+		expect(named).toMatchObject({ status: "ok", detail: "serves only theholocron, rando-id" });
 	});
 
 	it("reads the SENTINEL_ names first and the bare ones as the fallback", async () => {

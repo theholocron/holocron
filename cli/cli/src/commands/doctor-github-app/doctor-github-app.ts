@@ -8,7 +8,8 @@
  * memory (never printed, never written), signs the App's own JWT and calls `GET /app` and `GET /app/installations`.
  * Rows per instance: reachable; events (every manifest event is subscribed); permissions (each manifest permission is
  * granted at least at its level, `read < write < admin`); installations (none lags the App, which is a pending
- * update an owner has not accepted); deliveries (no webhook delivery of the last day failed and stayed failed, SPEC-0099;
+ * update an owner has not accepted); allowed-owners (`SENTINEL_ALLOWED_OWNERS` is set, so a public App serves only the
+ * accounts it names, #3322; unset is a skip that says to set it before the App is made public); deliveries (no webhook delivery of the last day failed and stayed failed, SPEC-0099;
  * a log that cannot be read is a skip). Extras on the App are named in a row's detail as `info`, never a failure. A row
  * that fails ends with the settings page that fixes it. An instance whose credentials cannot be read is a skip with
  * the reason; an unreadable manifest, a rejected JWT or a gap is a failure.
@@ -24,6 +25,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 import type { GitHubAppConfig } from "../../config/index.js";
 import { getLogger } from "../../observability/logger/index.js";
 import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
+import { allowedOwnersRow } from "./allowed-owners-row.js";
 import { appRows } from "./app-rows.js";
 import { deliveryRow } from "./delivery-row.js";
 import type {
@@ -130,6 +132,7 @@ async function checkInstance(
 		return [
 			row(name, "reachable", "ok", `${app.slug}${owner}, settings: ${appSettingsUrl(app)}`),
 			...appRows(name, manifest, app, installations),
+			allowedOwnersRow(name, read.values),
 			await deliveryRow(name, read.creds, api, (input.now ?? Date.now)(), secrets),
 		];
 	} catch (err) {
