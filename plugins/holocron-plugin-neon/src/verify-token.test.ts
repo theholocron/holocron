@@ -60,6 +60,21 @@ describe("verifyToken", () => {
 			expect(stub.calls[1]?.url).toMatch(/\/projects\/proj-1$/);
 		});
 
+		it("names a project-scoped key by the bound id when the project has no name or the body is empty", async () => {
+			const unnamed = stubFetch([
+				{ status: 404, body: {} },
+				{ status: 200, body: { project: { id: "proj-1" } } },
+			]);
+			const one = await verifyToken("pk", { fetch: unnamed.fetch, projectId: "proj-1" });
+			expect((one as { subject?: string }).subject).toBe("project @ proj-1");
+			const empty = stubFetch([
+				{ status: 404, body: {} },
+				{ status: 200, body: {} },
+			]);
+			const two = await verifyToken("pk", { fetch: empty.fetch, projectId: "proj-1" });
+			expect((two as { subject?: string }).subject).toBe("project @ proj-1");
+		});
+
 		it("an organization key passes through GET /projects when the project read fails", async () => {
 			const stub = stubFetch([
 				{ status: 404, body: {} },

@@ -42,9 +42,8 @@ export async function verifyToken(token: string, opts: VerifyTokenOptions = {}):
 		if (opts.projectId) {
 			try {
 				const { project } = await client.projects.get(opts.projectId);
-				const label = project?.name
-					? `${project.id ?? opts.projectId} (${project.name})`
-					: (project?.id ?? opts.projectId);
+				const name = project?.name;
+				const label = name ? `${opts.projectId} (${name})` : opts.projectId;
 				return { ok: true, subject: `project @ ${label}` };
 			} catch {
 				// Not a project key, or not this project's: try the organization read.
