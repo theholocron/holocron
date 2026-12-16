@@ -6,9 +6,6 @@ title = "betterleaks config"
 # `attributes["path"]`. Keep each suppression to one rule and one path, never a directory.
 minVersion = "2.0.0"
 
-[extend]
-useDefault = true
-
 filter = '''
 (
   // PostHog public project token: a client-side analytics key, not a secret.
@@ -32,3 +29,6 @@ filter = '''
 
 # Sentry build plugin env file: gitignored, never committed.
 prefilter = '''attributes["path"] matches "\\.env\\.sentry-build-plugin"'''
+
+[extend]
+useDefault = true
