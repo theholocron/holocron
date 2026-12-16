@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-turbo",
-  "version": "6.7.3",
+  "version": "6.8.0",
   "description": "Holocron plugin for Turborepo's Remote Cache. Implements the cache capability against Vercel's artifacts API.",
   "keywords": [
     "cache",

@@ -1,3 +1,9 @@
+## [6.8.0](https://github.com/theholocron/holocron/compare/v6.7.3...v6.8.0) (2026-12-16)
+
+### Features
+
+* **config:** ✨ ⚙️ add repo.properties.sync and skip property sync where the org defines none ([#3313](https://github.com/theholocron/holocron/issues/3313)) ([4d4715e](https://github.com/theholocron/holocron/commit/4d4715ec5a8cdff2d883cc2eda6676bb4177050f)), closes [#3311](https://github.com/theholocron/holocron/issues/3311)
+
 ## [6.7.3](https://github.com/theholocron/holocron/compare/v6.7.2...v6.7.3) (2026-12-16)
 
 ### Bug Fixes
