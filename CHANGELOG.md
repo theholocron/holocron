@@ -1,3 +1,9 @@
+## [6.10.0](https://github.com/theholocron/holocron/compare/v6.9.1...v6.10.0) (2026-12-16)
+
+### Features
+
+* **sentinel:** serve only the accounts SENTINEL_ALLOWED_OWNERS names ([#3323](https://github.com/theholocron/holocron/issues/3323)) ([bf69cca](https://github.com/theholocron/holocron/commit/bf69cca2b6b6e554f636491818646de7ad0ee20c)), closes [#3322](https://github.com/theholocron/holocron/issues/3322), references [#3322](https://github.com/theholocron/holocron/issues/3322)
+
 ## [6.9.1](https://github.com/theholocron/holocron/compare/v6.9.0...v6.9.1) (2026-12-16)
 
 ### Bug Fixes
