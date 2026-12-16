@@ -1,3 +1,9 @@
+## [6.7.0](https://github.com/theholocron/holocron/compare/v6.6.2...v6.7.0) (2026-12-16)
+
+### Features
+
+* **doctor:** ✨ let a repo mark tokens it does not use as skipped ([#3300](https://github.com/theholocron/holocron/issues/3300)) ([47924fe](https://github.com/theholocron/holocron/commit/47924fe27de4b55d8c4ad0c3d665498f2254a86e)), closes [#3299](https://github.com/theholocron/holocron/issues/3299)
+
 ## [6.6.2](https://github.com/theholocron/holocron/compare/v6.6.1...v6.6.2) (2026-12-15)
 
 ### Bug Fixes
