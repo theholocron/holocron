@@ -23,9 +23,12 @@ export function betterleaksScopeConfig(
 	// A backtick would end the raw string below; no real path holds one worth scanning around.
 	const paths = ignored.filter((p) => !p.includes("`")).map((p) => `\`${pathRegex(p)}\``);
 	if (!hasRepoConfig && paths.length === 0) return undefined;
-	const lines = ["[extend]", hasRepoConfig ? `path = ${JSON.stringify(repoConfig)}` : "useDefault = true", ""];
+	// `prefilter` is a top-level key: after the `[extend]` header TOML reads it as `extend.prefilter`, which betterleaks
+	// 2.0.2 rejects in strict mode (#3316). So it comes first.
+	const lines: string[] = [];
 	if (paths.length > 0) {
 		lines.push(`prefilter = '''matchesAny(attributes["path"], [\n\t${paths.join(",\n\t")},\n])'''`, "");
 	}
+	lines.push("[extend]", hasRepoConfig ? `path = ${JSON.stringify(repoConfig)}` : "useDefault = true", "");
 	return lines.join("\n");
 }

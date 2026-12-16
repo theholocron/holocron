@@ -30,6 +30,16 @@ describe("betterleaksScopeConfig", () => {
 		expect(toml).toContain("`^(\\./)?a\\.env$`");
 	});
 
+	it("writes prefilter at the top level, before the [extend] table, so betterleaks reads it as a global key", () => {
+		const toml = betterleaksScopeConfig("/repo", [".next/"], () => true)!;
+		expect(toml.indexOf("prefilter")).toBeGreaterThanOrEqual(0);
+		expect(toml.indexOf("prefilter")).toBeLessThan(toml.indexOf("[extend]"));
+	});
+
+	it("starts with the [extend] table when nothing is ignored", () => {
+		expect(betterleaksScopeConfig("/repo", [], () => true)!.startsWith("[extend]")).toBe(true);
+	});
+
 	it("leaves out a path that would end the raw string", () => {
 		const toml = betterleaksScopeConfig("/repo", ["a`b", "ok/"], () => false)!;
 		expect(toml).not.toContain("a`b");
