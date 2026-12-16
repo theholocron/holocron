@@ -556,6 +556,25 @@ checks' verdicts are unchanged) and is left for its author to fix. A file GitHub
   D10 (org-portability) means installing it on another org/account
   later needs zero code changes.
 
+### Which accounts an instance serves: `SENTINEL_ALLOWED_OWNERS`
+
+> **Set `SENTINEL_ALLOWED_OWNERS` before the App is made public.** Unset, Sentinel serves every account that installs it.
+
+A private App is safe because only the organization can install it. A public App (needed for a second organization such
+as `rando-id` to install it) can be installed by anyone, and Sentinel would then fetch that repository's default-branch
+`holocron.config.ts`, execute it (`loadConfigFromContent()`), post check runs and spend the installation's API quota.
+`SENTINEL_ALLOWED_OWNERS` is a comma-separated list of GitHub logins (`theholocron,rando-id`); entries are trimmed and
+matched case-insensitively. `servesOwner()` (`src/utils/serves-owner/`) runs on the verified delivery right after the
+signature, before `servesDefaultBranch()`, any client, any config read or any check, and answers a delivery that is not
+about a listed account `handled: false`. The account is read from the payload: `repository.owner.login`,
+`organization.login` (organization-level events such as role sync) and `installation.account.login` (installation
+events); **every** account the payload names must be listed, and a payload that names none is refused once a list is set.
+An `installation.created` by an account that is not listed is logged at warn level with its login (nothing is
+uninstalled; remove it by hand). Unset or blank, every account is served, so existing deployments keep working; this is
+fail-open on purpose, because failing closed would stop the preview and dev instances until each is given a list.
+`holocron doctor github-app` has an `allowed-owners` row per instance: `ok` with the logins, or a skip while unset.
+It is a `SENTINEL_` name, so `sync secrets` and `sync sentinel --env <layer>` carry it with the other settings.
+
 ### Which repositories an instance serves: `SENTINEL_DEFAULT_BRANCH`
 
 Every Sentinel instance (production, the preview instance, the dev one) can be installed on every repository, so each

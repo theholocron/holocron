@@ -14,6 +14,14 @@ export interface Env extends RoleSyncEnv, GitHubAppEnv, CiAggregateEnv {
 	 * installed on the same repositories never both judge one. Unset, every repository is served.
 	 */
 	SENTINEL_DEFAULT_BRANCH?: string;
+	/**
+	 * The GitHub accounts this instance serves, a comma-separated list of logins (`theholocron,rando-id`), matched
+	 * without regard to case (#3322). A delivery about any other account (the repository's owner, an organization
+	 * event's organization, an installation's account) is answered `handled: false` and does nothing: no client, no
+	 * config read, no check. **Set it before the App is made public.** Unset, every account is served (an App that is
+	 * private is safe without it).
+	 */
+	SENTINEL_ALLOWED_OWNERS?: string;
 }
 
 /** What a platform adapter can hand `handleWebhookRequest()`. */
