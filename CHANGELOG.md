@@ -1,3 +1,10 @@
+## [6.9.0](https://github.com/theholocron/holocron/compare/v6.8.1...v6.9.0) (2026-12-16)
+
+### Features
+
+* **ci:** ✨ 👷 let a repo without Sentinel leave the DCO check out of its required checks ([#3319](https://github.com/theholocron/holocron/issues/3319)) ([c13b9b3](https://github.com/theholocron/holocron/commit/c13b9b30f0caa129ec3665baa68d3d986531dd92)), closes [#3315](https://github.com/theholocron/holocron/issues/3315)
+* **scan:** ✨ let scan:code take a query suite, more than one language and no autobuild ([#3320](https://github.com/theholocron/holocron/issues/3320)) ([f1dfbd8](https://github.com/theholocron/holocron/commit/f1dfbd81561115c8026e5477fe7c90d5c2a76e64)), closes [#3314](https://github.com/theholocron/holocron/issues/3314)
+
 ## [6.8.1](https://github.com/theholocron/holocron/compare/v6.8.0...v6.8.1) (2026-12-16)
 
 ### Bug Fixes
