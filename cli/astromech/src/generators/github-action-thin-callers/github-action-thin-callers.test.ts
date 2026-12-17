@@ -13,9 +13,20 @@ import {
 	WORKFLOW_TEMPLATES,
 } from "./github-action-thin-callers.js";
 
-describe("the callers that spend a vendor's quota on a pull request (#3214)", () => {
-	it.each(["test:visual", "test:unit"])("%s runs again when a draft pull request is marked ready", (id) => {
-		expect(WORKFLOW_TEMPLATES[id]).toMatch(
+describe("the callers that spend a vendor's quota on a pull request (#3214, #3332)", () => {
+	it("test:visual runs again when a draft pull request is marked ready, because its reusable skips a draft", () => {
+		expect(WORKFLOW_TEMPLATES["test:visual"]).toMatch(
+			/\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n/
+		);
+	});
+
+	it("test:unit does not: its reusable tests a draft in full, so a second run repeats every row", () => {
+		expect(WORKFLOW_TEMPLATES["test:unit"]).toMatch(/\n {2}pull_request:\n(?! {4}types)/);
+		expect(generateThinCallerContent("test:unit", { "run-storybook": true })).not.toContain("ready_for_review");
+	});
+
+	it("test:unit runs on ready_for_review only when the user-flow leg records to Cypress Cloud", () => {
+		expect(generateThinCallerContent("test:unit", { "run-user-flow": true })).toMatch(
 			/\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n/
 		);
 	});
