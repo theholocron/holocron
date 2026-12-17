@@ -152,13 +152,15 @@ tasks: [{ name: "build", turbo: { passThroughEnv: ["SENTRY_AUTH_TOKEN"] } }];
 tasks: [{ name: "lint:code", turbo: { dependsOn: ["@theholocron/eslint-config#build"] } }];
 ```
 
-The `build` task caches `dist/**` for a library, and for a Next app `.next/**` (without `.next/cache`) and, with `output: "export"`, the static site in `out/**`. Its cache key covers `src/**`, the tool configs, `tsconfig.build.json` and what a Next build reads: `app/**`, `pages/**`, `public/**`, `next.config.*` and the `.env` and `.env.production` files. A path the package does not have costs nothing: turbo warns that a task has no output only when none of its outputs exists. A Next app that keeps source in other folders (`components/`, `lib/`, `middleware.ts`) adds them with `turbo.inputs`, or with a `turbo.json` of its own in the package that extends the root and appends to its lists:
+The `build` task caches `dist/**` for a library, and for a Next app `.next/**` (without `.next/cache`) and, with `output: "export"`, the static site in `out/**`. A path the package does not have costs nothing: turbo warns that a task has no output only when none of its outputs exists.
+
+`test:unit`, `typecheck`, `lint:code` and `build` are keyed on every file of the package that git tracks (turbo's `$TURBO_DEFAULT$`), not on `src/**` and `test/**`, so a package keeps its code wherever it likes: a Next app's `app/`, `components/`, `lib/` and `middleware.ts`, tests in `__tests__/`, a flat layout with no `src/`. A narrow list left the task hash unchanged when such a file changed, and CI replayed a cached result (and an old coverage file) for changed code. Files git ignores are not inputs, so the `.env` and `.env.production` files a build reads are listed beside the default. `test:unit` and `typecheck` leave the package's own `README.md` and `CHANGELOG.md` out, so a docs-only edit stays a cache hit; the repo-root vitest, ESLint and tsdown configs are inputs through `$TURBO_ROOT$`. `turbo.inputs` still appends globs, for a file outside the package that a task reads. A package that needs a narrower key, or an extra input, writes a `turbo.json` of its own in the package that extends the root (`$TURBO_EXTENDS$` keeps the root's list; leaving it out replaces the list, as `ci/turbo.json` does):
 
 ```json
 {
   "extends": ["//"],
   "tasks": {
-    "build": { "inputs": ["$TURBO_EXTENDS$", "components/**", "lib/**"] }
+    "build": { "inputs": ["$TURBO_EXTENDS$", "../shared/**"] }
   }
 }
 ```
