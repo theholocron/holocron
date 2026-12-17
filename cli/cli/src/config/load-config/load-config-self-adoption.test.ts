@@ -637,6 +637,9 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		const expectedTasks = (expected as unknown as { tasks: unknown[] }).tasks;
 		expectedTasks.splice(0, expectedTasks.length, ...expectedTasks.filter((task) => task !== "annotate"));
 
+		// And (#3337): the `mark-stale` task is gone from this repo's list; stale automation is switched off here.
+		expectedTasks.splice(0, expectedTasks.length, ...expectedTasks.filter((task) => task !== "mark-stale"));
+
 		// And (#2366): the `sync-incidents` task follows `reconcile-projects` in the list.
 		expectedTasks.splice(expectedTasks.indexOf("reconcile-projects") + 1, 0, "sync-incidents");
 
