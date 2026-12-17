@@ -1,3 +1,9 @@
+## [2.12.0](https://github.com/theholocron/holocron/compare/clients-v2.11.0...clients-v2.12.0) (2026-12-17)
+
+### Features
+
+* **vercel:** branch-assigned domains, sha in git-source deploys and preview metadata ([#3354](https://github.com/theholocron/holocron/issues/3354)) ([b04491e](https://github.com/theholocron/holocron/commit/b04491e314ec6dbcccc95b59456b00232c3c82a3)), closes [#3353](https://github.com/theholocron/holocron/issues/3353)
+
 ## [2.11.0](https://github.com/theholocron/holocron/compare/clients-v2.10.1...clients-v2.11.0) (2026-12-17)
 
 ### Features
