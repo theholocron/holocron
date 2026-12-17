@@ -22,8 +22,8 @@ packages:
 #   - used by one group: that group's named catalog, e.g. `catalog:configs`
 #   - peerDependencies keep their own compatibility ranges and are not in a catalog
 catalog:
-  "@astrojs/react": ^7.1.9
-  "@astrojs/starlight": ^0.43.2
+  "@astrojs/react": ^7.1.10
+  "@astrojs/starlight": ^0.43.3
   "@axiomhq/pino": ^2.0.0
   "@commitlint/cli": ^21.3.0
   "@commitlint/config-conventional": ^21.3.0
@@ -42,40 +42,40 @@ catalog:
   "@vitejs/plugin-react": ^6.3.1
   "@vitest/coverage-v8": ^5.1.2
   "@vitest/eslint-plugin": ^1.6.28
-  astro: ^7.4.14
+  astro: ^7.5.1
   chalk: ^6.0.1
   conventional-changelog-conventionalcommits: 10.4.1
   dotenv: ^18.0.10
   cypress: ^16.5.1
   cypress-vite: ^1.10.2
-  eslint: ^10.16.0
+  eslint: ^10.17.0
   eslint-plugin-n: ^18.6.0
   eslint-plugin-react: ^7.37.5
   eslint-plugin-react-hooks: ^7.1.1
   eslint-plugin-simple-import-sort: ^14.0.0
   globals: ^17.15.0
   husky: ^9.1.7
-  knip: ^6.53.0
+  knip: ^6.56.0
   lint-staged: ^17.7.0
   pino: ^10.4.0
   pino-pretty: ^13.2.0
   playwright: ^1.65.2
   posthog-node: ^6.7.0
-  prettier: ^3.10.2
+  prettier: ^3.10.3
   react: ^19.3.1
   react-dom: ^19.3.1
-  semantic-release: ^26.0.1
+  semantic-release: ^26.0.2
   sort-package-json: ^4.1.0
   starlight-typedoc: ^0.23.3
   tamagui: ^3.3.3
-  tsdown: ^0.23.8
-  tsx: 4.23.15
+  tsdown: ^0.23.10
+  tsx: 4.23.16
   turbo: ^2.11.14
   typedoc: ^0.28.20
   typedoc-plugin-markdown: ^4.14.1
   typescript: ^6.0.3
-  typescript-eslint: ^8.74.0
-  vite: ^8.4.1
+  typescript-eslint: ^8.75.0
+  vite: ^8.4.2
   vitest: ^5.1.2
 
 catalogs:
@@ -89,7 +89,7 @@ catalogs:
     "@theholocron/holocron-config": ^8.8.2
     alex: ^11.0.1
     # Exact on purpose: 4.0.3 requires an ES module (verkit), which crashes Sentinel in production.
-    editorconfig: 4.0.2
+    editorconfig: 4.0.3
     markdownlint: ^0.42.2
     obsidian: ^1.16.0
 
@@ -100,12 +100,12 @@ catalogs:
     "@types/yargs": ^17.0.35
     clipboardy: ^5.3.2
     ora: ^10.0.0
-    yargs: ^18.1.0
+    yargs: ^18.2.1
 
   # clients: dependencies only clients/ uses
   clients:
     "@types/server-destroy": ^1.0.4
-    google-auth-library: ^11.3.4
+    google-auth-library: ^11.4.0
     googleapis: ^191.0.0
     open: ^11.0.0
     server-destroy: ^1.0.1
@@ -125,7 +125,7 @@ catalogs:
     "@storybook/addon-vitest": ^10.6.10
     "@storybook/nextjs-vite": ^10.6.10
     "@storybook/react-vite": ^10.6.10
-    "@tabler/icons-react": ^3.56.0
+    "@tabler/icons-react": ^3.58.0
     "@testing-library/jest-dom": ^6.10.0
     "@testing-library/react": ^16.3.3
     "@testing-library/user-event": ^14.6.14
@@ -148,14 +148,14 @@ catalogs:
     "@eslint/compat": ^2.1.1
     "@eslint/js": ^10.0.0
     "@semantic-release/commit-analyzer": ^13.0.1
-    "@semantic-release/release-notes-generator": ^15.0.0
+    "@semantic-release/release-notes-generator": ^15.0.1
     eslint-package-json: ^3.0.0
 
   # observability: dependencies only observability/ uses (the browser and edge adapters' SDKs)
   observability:
-    "@sentry/browser": ^11.23.0
-    "@sentry/vercel-edge": ^11.23.0
-    posthog-js: ^1.457.11
+    "@sentry/browser": ^11.27.0
+    "@sentry/vercel-edge": ^11.27.0
+    posthog-js: ^1.458.10
 
   # plugins: dependencies only plugins/ uses
   plugins:
@@ -255,5 +255,5 @@ overrides:
   glob@>=13.0.0 <13.0.7: 13.0.7
   posthog-node: 5.52.5
   terser@>=5.0.0 <5.51.3: 5.51.3
-  tsx: 4.23.15
+  tsx: 4.23.16
   ws@>=7.0.0 <7.5.14: 7.5.14
