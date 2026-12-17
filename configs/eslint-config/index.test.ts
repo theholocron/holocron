@@ -7,8 +7,11 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import libraryDefault from "./bundles/library.js";
 import { library } from "./bundles/library.js";
+import { nextApp } from "./bundles/next-app.js";
 import { nodeApp } from "./bundles/node-app.js";
+import { reactApp } from "./bundles/react-app.js";
 import { base } from "./configs/base.js";
+import { next } from "./configs/next.js";
 import { node } from "./configs/node.js";
 import { packageJson } from "./configs/package-json.js";
 import { react } from "./configs/react.js";
@@ -220,6 +223,50 @@ describe("eslint-config — individual configs", () => {
 	it("react() config runs without throwing on ESLint v10 context API", () => {
 		const linter = new Linter({ configType: "flat" });
 		expect(() => linter.verify("const x = 1;", react() as Parameters<Linter["verify"]>[1])).not.toThrow();
+	});
+});
+
+describe("eslint-config — react hooks, React version and next-env.d.ts", () => {
+	const ruleSeverity = (configs: Linter.Config[], rule: string): unknown =>
+		configs.flatMap((c) => (c.rules && rule in c.rules ? [c.rules[rule]] : [])).at(-1);
+
+	it("react() runs rules-of-hooks as an error and exhaustive-deps as a warning", () => {
+		const config = react() as Linter.Config[];
+		expect(config.some((c) => c.plugins && "react-hooks" in c.plugins)).toBe(true);
+		expect(ruleSeverity(config, "react-hooks/rules-of-hooks")).toBe("error");
+		expect(ruleSeverity(config, "react-hooks/exhaustive-deps")).toBe("warn");
+	});
+
+	it("react() does not turn on the React Compiler rules", () => {
+		expect(ruleSeverity(react() as Linter.Config[], "react-hooks/purity")).toBeUndefined();
+	});
+
+	it("react() detects the React version", () => {
+		const settings = (react() as Linter.Config[]).flatMap((c) => (c.settings ? [c.settings] : []));
+		expect(settings.some((s) => (s as { react?: { version?: string } }).react?.version === "detect")).toBe(true);
+	});
+
+	it("react() reports a hook called conditionally", () => {
+		const linter = new Linter({ configType: "flat" });
+		const messages = linter.verify(
+			"export function A({ ok }) { if (ok) { useThing(); } return null; }\n",
+			react() as Parameters<Linter["verify"]>[1],
+			{ filename: "a.jsx" }
+		);
+		expect(messages.some((m) => m.ruleId === "react-hooks/rules-of-hooks" && m.severity === 2)).toBe(true);
+	});
+
+	it("react-app and next-app carry the hooks rules", () => {
+		// the Storybook preset turns rules-of-hooks off for stories only, so look for the first setting, the one react() makes
+		const everywhere = (configs: Linter.Config[], rule: string): unknown =>
+			configs.find((c) => c.rules && rule in c.rules)?.rules?.[rule];
+		expect(everywhere(reactApp() as Linter.Config[], "react-hooks/rules-of-hooks")).toBe("error");
+		expect(everywhere(nextApp() as Linter.Config[], "react-hooks/exhaustive-deps")).toBe("warn");
+	});
+
+	it("next() ignores the generated next-env.d.ts", () => {
+		const ignores = (next() as Linter.Config[]).flatMap((c) => (c.ignores ? c.ignores : []));
+		expect(ignores).toContain("**/next-env.d.ts");
 	});
 });
 

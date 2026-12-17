@@ -59,6 +59,7 @@
     "eslint": "catalog:",
     "eslint-plugin-cypress": "catalog:apps",
     "eslint-plugin-react": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-storybook": "catalog:",
     "msw-storybook-addon": "catalog:apps",
     "playwright": "catalog:",

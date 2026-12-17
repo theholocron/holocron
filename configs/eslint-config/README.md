@@ -18,7 +18,7 @@ pnpm add -D @eslint/js eslint globals
 pnpm add -D typescript-eslint
 
 # React
-pnpm add -D eslint-plugin-react
+pnpm add -D eslint-plugin-react eslint-plugin-react-hooks
 
 # Next.js
 pnpm add -D @next/eslint-plugin-next
@@ -111,8 +111,20 @@ Add project-specific configs after the bundle — they are merged in order:
 import { reactApp } from "@theholocron/eslint-config/bundles/react-app";
 import { cypress } from "@theholocron/eslint-config/cypress";
 
-export default [...reactApp(), ...cypress(), { settings: { react: { version: "detect" } } }];
+export default [...reactApp(), ...cypress(), { settings: { next: { rootDir: "apps/web" } } }];
 ```
+
+## React
+
+`react()` registers `eslint-plugin-react-hooks` and runs `react-hooks/rules-of-hooks` (error) and
+`react-hooks/exhaustive-deps` (warn). It also sets `settings.react.version` to `"detect"`, so `eslint-plugin-react`
+reads the installed React version and no longer warns about it. The React Compiler rules of the hooks plugin are not
+turned on. Upgrading adds these to every repo that uses `react()`, `react-app` or `next-app`, so expect new
+`rules-of-hooks` errors and `exhaustive-deps` warnings.
+
+`next()` ignores `next-env.d.ts`, the file Next generates with a triple-slash reference.
+
+`parserOptions.tsconfigRootDir` and `settings.next.rootDir` stay in your own config: they are paths in your repo.
 
 ## ESLint version
 

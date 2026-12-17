@@ -48,6 +48,7 @@
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-react": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tamagui": "catalog:",

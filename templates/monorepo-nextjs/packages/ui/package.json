@@ -54,6 +54,7 @@
     "@vitest/eslint-plugin": "catalog:",
     "chromatic": "catalog:",
     "eslint-plugin-react": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-storybook": "catalog:",
     "jsdom": "catalog:packages",
     "playwright": "catalog:",

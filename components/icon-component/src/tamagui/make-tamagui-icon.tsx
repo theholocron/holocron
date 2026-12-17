@@ -21,14 +21,14 @@ export type TamaguiIconComponent = {
  */
 export function makeTamaguiIcon(name: string, d: string): TamaguiIconComponent {
 	const Plain = makeIcon(name, d);
-	const component = (props: TamaguiIconBaseProps) => {
+	const Component = (props: TamaguiIconBaseProps) => {
 		const { color, size, ...rest } = props;
 		const resolved = useTamaguiIconProps({ color, size });
 
 		return <Plain {...rest} {...resolved} />;
 	};
 
-	component.displayName = `TamaguiIcon(${name})`;
+	Component.displayName = `TamaguiIcon(${name})`;
 
-	return component;
+	return Component;
 }
