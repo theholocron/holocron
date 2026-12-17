@@ -1,3 +1,13 @@
+## [6.10.4](https://github.com/theholocron/holocron/compare/v6.10.3...v6.10.4) (2026-12-17)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 let a visual build that waits for review pass the job ([#3342](https://github.com/theholocron/holocron/issues/3342)) ([85fd675](https://github.com/theholocron/holocron/commit/85fd67505b7add8e2eeddeee387ff2d8f18396cb)), closes [#3341](https://github.com/theholocron/holocron/issues/3341)
+
+### CI
+
+* **stale:** 👷 🔥 turn off stale automation on this repository ([#3338](https://github.com/theholocron/holocron/issues/3338)) ([eaf46fa](https://github.com/theholocron/holocron/commit/eaf46faa9fa7da9cca5b10d03c28dd98c07d1e72)), closes [#3337](https://github.com/theholocron/holocron/issues/3337)
+
 ## [6.10.3](https://github.com/theholocron/holocron/compare/v6.10.2...v6.10.3) (2026-12-17)
 
 ### Bug Fixes
