@@ -130,7 +130,6 @@ export default defineConfig({
 		{ name: "lint:commits", required: true, sentinel: true },
 		...testTasks(codecovUploads),
 		{ name: "scan:code", with: { "config-file": ".github/codeql/codeql-config.yml" } },
-		"mark-stale",
 		"greet",
 		"update-deps",
 		"label",
