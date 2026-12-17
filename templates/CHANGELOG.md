@@ -1,3 +1,13 @@
+## [1.5.0](https://github.com/theholocron/holocron/compare/templates-v1.4.0...templates-v1.5.0) (2026-12-17)
+
+### Features
+
+* **eslint-config:** ✨ carry react-hooks, the React version setting and the next-env.d.ts ignore ([#3340](https://github.com/theholocron/holocron/issues/3340)) ([ee650ba](https://github.com/theholocron/holocron/commit/ee650bad8b0beb51a779ce3de254350ea1ac085c)), closes [#3339](https://github.com/theholocron/holocron/issues/3339)
+
+### CI
+
+* **security:** make betterleaks the required secret scan and remove gitleaks ([#3308](https://github.com/theholocron/holocron/issues/3308)) ([5159943](https://github.com/theholocron/holocron/commit/5159943d94b814bf009970fb7ccce087a46d59c0)), closes [#1573](https://github.com/theholocron/holocron/issues/1573), references [#1573](https://github.com/theholocron/holocron/issues/1573) [#1573](https://github.com/theholocron/holocron/issues/1573)
+
 ## [1.4.0](https://github.com/theholocron/holocron/compare/templates-v1.3.13...templates-v1.4.0) (2026-12-13)
 
 ### Features
