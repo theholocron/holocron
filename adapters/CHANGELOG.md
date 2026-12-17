@@ -1,3 +1,13 @@
+## [2.1.0](https://github.com/theholocron/holocron/compare/adapters-v2.0.0...adapters-v2.1.0) (2026-12-17)
+
+### Features
+
+* **eslint-config:** ✨ carry react-hooks, the React version setting and the next-env.d.ts ignore ([#3340](https://github.com/theholocron/holocron/issues/3340)) ([ee650ba](https://github.com/theholocron/holocron/commit/ee650bad8b0beb51a779ce3de254350ea1ac085c)), closes [#3339](https://github.com/theholocron/holocron/issues/3339)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [2.0.0](https://github.com/theholocron/holocron/compare/adapters-v1.7.0...adapters-v2.0.0) (2026-12-12)
 
 ### ⚠ BREAKING CHANGES
