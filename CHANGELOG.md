@@ -1,3 +1,9 @@
+## [6.15.0](https://github.com/theholocron/holocron/compare/v6.14.0...v6.15.0) (2026-12-17)
+
+### Features
+
+* **cli:** deploy apps from git source with a generic reusable and approvals ([#3356](https://github.com/theholocron/holocron/issues/3356)) ([19f2608](https://github.com/theholocron/holocron/commit/19f260841fbd07f45d335304c41bcf8dcd082db9)), closes [#3355](https://github.com/theholocron/holocron/issues/3355), references [#3354](https://github.com/theholocron/holocron/issues/3354)
+
 ## [6.14.0](https://github.com/theholocron/holocron/compare/v6.13.0...v6.14.0) (2026-12-17)
 
 ### Features
