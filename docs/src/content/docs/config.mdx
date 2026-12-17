@@ -418,6 +418,29 @@ tasks: [
 ];
 ```
 
+**In another repository, and with several apps.** `deploy-preview` and `check-preview` were written for Sentinel; these
+inputs make them usable elsewhere, each with a default that keeps Sentinel as it was (#3357):
+
+- `environment` is the GitHub Environment the report job's deployment is made in, and the one the cleanup on close marks
+  inactive (default `sentinel-pr-preview`). `check-preview`'s caller runs on the `deployment_status` of that Environment, so
+  a repository using another name lists it in the `if:` of its caller (the generated one names `Preview` and
+  `sentinel-pr-preview`).
+- `app` names the app a caller deploys. Several apps that each have a caller for the same pull request would otherwise
+  find each other's GitHub deployment (the report job reuses one made in the last two minutes for the same branch and
+  Environment) and close each other's on cleanup; with `app` the deployment's description is `Vercel Preview (<app>)` and
+  both lookups match it. Callers per app are hand-maintained (`# HAND-MAINTAINED` on the first line), each with its own
+  `cwd`, `project`, `app` and, for the check, `vercel-project`; one task id writes one generated caller, so the generator
+  cannot write several.
+- `url-suffixes` (both reusables) is the domains the preview URL's host may end in, separated by spaces, each with its
+  leading dot and at least two labels (default `.vercel.app`). Vercel's own branch URL,
+  `<project>-git-<branch>-<team>.vercel.app`, already ends in it; a custom domain bound to a branch
+  (`<app>.preview.example.dev`) is accepted only when listed. The check is on the host the URL parses to, so
+  `https://x.vercel.app@127.0.0.1/` and a lookalike still fail, and a suffix that is a bare top-level domain is refused.
+  The bypass secret is attached only after `vercel-project` verifies the deployment through Vercel's API, whatever the host.
+- The deploy step's environment has `HOLOCRON_PREVIEW_REF`, the pull request's head commit, for a package script that
+  deploys an app the provider builds from git (`--ref` of `holocron deploy <app> --env preview`; the run's own commit is
+  a merge commit the provider cannot build).
+
 `preview` is a cross-cutting feature, not a namespace — npm has staging
 dist-tags, Cloudflare/Vercel do per-PR preview deploys, Fern previews docs.
 None of these earn their own task; it's one capability any
