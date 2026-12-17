@@ -1,3 +1,9 @@
+## [1.7.2](https://github.com/theholocron/holocron/compare/ci-v1.7.1...ci-v1.7.2) (2026-12-17)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 let a visual build that waits for review pass the job ([#3342](https://github.com/theholocron/holocron/issues/3342)) ([85fd675](https://github.com/theholocron/holocron/commit/85fd67505b7add8e2eeddeee387ff2d8f18396cb)), closes [#3341](https://github.com/theholocron/holocron/issues/3341)
+
 ## [1.7.1](https://github.com/theholocron/holocron/compare/ci-v1.7.0...ci-v1.7.1) (2026-12-16)
 
 ### Chores
