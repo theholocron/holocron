@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 describe("formatGeneratedFiles", () => {
-	it("formats the file entries and passes skipped and failed ones through", async () => {
+	it("formats the file entries and passes skipped entries and error entries through", async () => {
 		const file: RepoFileEntry = { kind: "file", path: "a.yml", content: 'a: "x"\n', step: "s", syncStep: "s" };
 		const skip: RepoFileEntry = { kind: "skip", step: "t", syncStep: "t", message: "m" };
 		const error: RepoFileEntry = { kind: "error", step: "u", syncStep: "u", message: "e" };

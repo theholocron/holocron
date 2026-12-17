@@ -37,7 +37,7 @@ describe("formatGeneratedText", () => {
 		expect(await formatGeneratedText({ root, path: ".github/workflows/a.yml", content: CRON })).toBe(CRON);
 	});
 
-	it("lays a quoted YAML scalar out the way a repo with singleQuote does", async () => {
+	it("formats a quoted YAML scalar the way a repo with singleQuote does", async () => {
 		installPrettier();
 		write("package.json", JSON.stringify({ prettier: { singleQuote: true } }));
 		expect(await formatGeneratedText({ root, path: ".github/workflows/a.yml", content: CRON })).toBe(CRON_SINGLE);
@@ -72,8 +72,8 @@ describe("formatGeneratedText", () => {
 
 	it("returns a file with no Prettier parser as it was", async () => {
 		installPrettier();
-		const hook = "#!/usr/bin/env sh\necho   hi\n";
-		expect(await formatGeneratedText({ root, path: ".husky/pre-commit", content: hook })).toBe(hook);
+		const script = "#!/usr/bin/env sh\necho   hi\n";
+		expect(await formatGeneratedText({ root, path: ".husky/pre-commit", content: script })).toBe(script);
 	});
 
 	it("leaves a hand-maintained file alone", async () => {

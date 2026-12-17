@@ -73,7 +73,7 @@ describe("generatePackageWorkflows", () => {
 		expect(result.packages.map((p) => p.path)).toEqual(["apps/b", "tools"]);
 	});
 
-	it("lays each package workflow out with the repo's Prettier, the way the root's are", async () => {
+	it("formats each package workflow with the repo's Prettier, the way the root's are", async () => {
 		mkdirSync(join(root, "node_modules"));
 		symlinkSync(
 			dirname(createRequire(import.meta.url).resolve("prettier/package.json")),

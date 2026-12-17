@@ -19,7 +19,7 @@ const MERGED_PATHS = new Set([
 ]);
 
 /**
- * `content` laid out the way the repo's own Prettier (`prettier --check`) lays it out: the Prettier the repo resolves,
+ * `content` formatted the way the repo's own Prettier (`prettier --check`) formats it: the Prettier the repo resolves,
  * with the config and `.editorconfig` that apply to `path` (overrides included). The text comes back unchanged when
  * the file is a merge into a hand-written one, is marked `# HAND-MAINTAINED`, is in the repo's `.prettierignore` or
  * `.gitignore`, has no Prettier parser, when the repo has no Prettier, or when Prettier cannot format it: nothing

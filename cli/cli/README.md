@@ -496,10 +496,10 @@ opts out entirely.
 
 ### Generated files and the repo's Prettier
 
-`holocron setup` and `holocron sync` lay each generated text file out with the repo's own Prettier before they write it
+`holocron setup` and `holocron sync` format each generated text file with the repo's own Prettier before they write it
 (thin-caller workflows, `.github/dependabot.yml`, `.github/labeler.yml`, lint and editor configs, `codecov.yml`,
 `turbo.json`, the CircleCI config), so a repo with `singleQuote: true`, another `printWidth` or tab settings does not
-see `prettier --check` rewrite a file it has just been given. Prettier is resolved from the repo (the CLI bundles none),
+see `prettier --check` rewrite a file it was given a moment ago. Prettier is resolved from the repo (the CLI bundles none),
 with the config and `.editorconfig` that apply to the file's path, and the repo's `.prettierignore` and `.gitignore`
 are honoured. The generated text is kept as it is when the repo has no Prettier, the file is ignored, has no Prettier
 parser (`.husky/*`, `.editorconfig`) or fails to format, is marked `# HAND-MAINTAINED`, or is a merge into a file you

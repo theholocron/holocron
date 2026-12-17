@@ -1,7 +1,7 @@
 # Generated files and the repo's Prettier
 
 Issue #3335. `holocron setup` and `holocron sync` write files from templates (thin-caller workflows, Dependabot,
-labeler, lint and editor configs, `codecov.yml`, `turbo.json`, `.circleci/config.yml`, the Claude and hook files). They
+labeler, lint and editor configs, `codecov.yml`, `turbo.json`, `.circleci/config.yml`, the Claude settings and the husky files). They
 used to write one fixed layout: double-quoted YAML scalars (`cron: "0 0 * * 1"`), JSON arrays kept on one line up to 120
 columns (`formatJson()`). That passes `prettier --check` in this repo, whose config is `@theholocron/prettier-config`,
 and fails in a repo whose Prettier differs. Example: rando-id/rando.id (`singleQuote: true`, `printWidth: 100`) had 15

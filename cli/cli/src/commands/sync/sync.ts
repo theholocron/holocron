@@ -440,7 +440,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 				repoRoot: input.context.repoRoot,
 				docsCoverage: config.repoValidation?.docsCoverage,
 			});
-			// Laid out by the repo's own Prettier, like every file `setup` writes (`generateRepoFiles`).
+			// Formatted by the repo's own Prettier, like every file `setup` writes (`generateRepoFiles`).
 			const entries = await formatGeneratedFiles(
 				generateWorkflowFiles({
 					loaded: input.loaded,

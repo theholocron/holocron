@@ -259,7 +259,7 @@ apps/` must return **nothing** (source). The CLI's
   order the installs happened to finish in. A test for a new generated file should check Prettier leaves it as it is.
   That holds with our own Prettier config only; a repo with another one (`singleQuote`, a narrower `printWidth`) would
   see its `prettier --check` rewrite quoted YAML scalars and wrapped JSON (#3335). So the files `setup` and `sync` write
-  are laid out by the repo's own Prettier, from the repo's checkout (`formatGeneratedFiles()` over
+  are formatted by the repo's own Prettier, from the repo's checkout (`formatGeneratedFiles()` over
   `formatGeneratedText()`, `cli/cli/src/commands/format-generated-files/`): the Prettier it resolves, its config and
   `.editorconfig` for that path, its `.prettierignore` and `.gitignore`; the generator's text is kept when the repo has no
   Prettier, a file has no parser or is ignored, Prettier fails, or the path is a merge into a hand-written file

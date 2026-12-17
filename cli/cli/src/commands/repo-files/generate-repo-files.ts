@@ -14,7 +14,7 @@ import type { RepoFileEntry, RepoFilesInput } from "./repo-files.type.js";
  * `turbo.json` and its follow-up edits. No provider and no network, so a job without
  * a token can produce them, and `sync` takes the files it shares from here too. What setup reads from a provider
  * (CODEOWNERS, which needs the org, the installed skills, the agent prompts) is not here. Each file's text is then
- * laid out by the repo's own Prettier where it has one (`formatGeneratedFiles`), so the files pass its `prettier --check`.
+ * formatted by the repo's own Prettier where it has one (`formatGeneratedFiles`), so the files pass its `prettier --check`.
  */
 export async function generateRepoFiles(input: RepoFilesInput): Promise<RepoFileEntry[]> {
 	const workflows = generateWorkflowFiles(input);
