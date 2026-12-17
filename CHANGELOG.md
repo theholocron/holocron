@@ -1,3 +1,9 @@
+## [6.15.1](https://github.com/theholocron/holocron/compare/v6.15.0...v6.15.1) (2026-12-17)
+
+### Bug Fixes
+
+* **sentinel:** raise the bundle size limit to 850KB ([#3360](https://github.com/theholocron/holocron/issues/3360)) ([6cf3cec](https://github.com/theholocron/holocron/commit/6cf3cec048bd9e13be810869b1069d1b6c212207))
+
 ## [6.15.0](https://github.com/theholocron/holocron/compare/v6.14.0...v6.15.0) (2026-12-17)
 
 ### Features
