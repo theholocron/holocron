@@ -36,8 +36,14 @@ const INLINED = /^@theholocron\/(?:astromech|datapad|cli)(?:\/|$)/;
  *
  * Raised to 800KB (holocron#3176): the CircleCI config generator that astromech inlines grew a shadow workflow, which
  * with the switch task and the config checks took the bundle to 750.7KB, past 750KB, with nothing inlined by mistake.
+ *
+ * Raised to 850KB (holocron#3356, #3349): the bundle was 786.6KB and is now 795.8KB. Nearly all of the 9.1KB is in the
+ * inlined astromech entry, which embeds every workflow template as a string: the `deploy-app` reusable (6.9KB) and its
+ * two thin callers from #3356, plus the registry entry. Sentinel reads none of them at run time, but astromech ships
+ * them in the one entry Sentinel imports, so they are inlined with it. A build elsewhere measured 800.3KB, past the old
+ * limit, so 850KB leaves room for that spread and for about the same growth again.
  */
-const MAX_BUNDLE_BYTES = 800_000;
+const MAX_BUNDLE_BYTES = 850_000;
 
 /** The commit being built, which `GET /api/health` reports so a deploy can tell its own build is the one served. */
 function commit(): string {
