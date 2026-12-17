@@ -156,6 +156,9 @@ export interface RulesetDismissalActor {
 	actorType: RulesetActorType;
 }
 
+/** A way a pull request can be merged: `merge` (a merge commit), `squash` or `rebase`. */
+export type MergeMethod = "merge" | "squash" | "rebase";
+
 /**
  * The settings of the ruleset `holocron setup` writes (`repo.ruleset`, #3293), each defaulting to what `setup` has
  * always written, so leaving the block out changes nothing. `holocron doctor repo` compares them with the live ruleset.
@@ -185,6 +188,13 @@ export interface RepoRuleset {
 	 * bypassMode: "always" }`), which semantic-release and other automation need. `[]` allows no bypass.
 	 */
 	bypassActors?: RulesetBypassActor[];
+	/**
+	 * The ways a pull request may be merged (#3348): the pull request rule's `allowed_merge_methods` and, to match, the
+	 * repository's `allow_squash_merge`, `allow_merge_commit` and `allow_rebase_merge`. Default `["squash"]`, Holocron's
+	 * policy (the pull request title becomes the squashed commit subject semantic-release reads). List more only for a repo
+	 * that really needs a merge commit or a rebase merge; at least one, each once.
+	 */
+	mergeMethods?: MergeMethod[];
 }
 
 /**

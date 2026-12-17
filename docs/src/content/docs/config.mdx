@@ -84,6 +84,10 @@ export default defineConfig({
       strictRequiredStatusChecks: false, // default false (a branch need not be up to date)
       dismissalRestriction: { enabled: false, allowedActors: [] }, // default: not written
       bypassActors: [{ actorId: 4, actorType: "RepositoryRole", bypassMode: "always" }], // default: repository admins; [] = none
+      // How a pull request may be merged (#3348): the ruleset's `allowed_merge_methods` and, to match, the repository's
+      // `allow_squash_merge`, `allow_merge_commit` and `allow_rebase_merge`. Default ["squash"]: the pull request title
+      // becomes the squashed commit subject that semantic-release reads. List "merge" or "rebase" only if the repo needs them.
+      mergeMethods: ["squash"],
     },
 
     // GitHub teams granted repo access. String shorthand → push (Write) permission.

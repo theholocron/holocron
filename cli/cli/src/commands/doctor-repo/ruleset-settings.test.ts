@@ -21,6 +21,24 @@ describe("compareRulesetSettings", () => {
 		expect(compareRulesetSettings({ strictRequiredStatusChecks: true, bypassActors: [] }, base)).toEqual([]);
 	});
 
+	it("compares the merge methods against squash only by default (#3348)", () => {
+		const live = (allowedMergeMethods: string[]): SourceRulesetDetail => ({
+			...today,
+			pullRequest: { ...today.pullRequest, allowedMergeMethods },
+		});
+		expect(compareRulesetSettings(undefined, live(["squash"]))).toEqual([]);
+		expect(compareRulesetSettings(undefined, live(["merge", "squash", "rebase"]))).toEqual([
+			"ruleset allowed merge methods are merge, rebase, squash, declared squash",
+		]);
+		expect(compareRulesetSettings(undefined, live([]))).toEqual([
+			"ruleset allowed merge methods are none, declared squash",
+		]);
+		expect(compareRulesetSettings({ mergeMethods: ["rebase", "squash"] }, live(["squash", "rebase"]))).toEqual([]);
+		expect(compareRulesetSettings({ mergeMethods: ["squash", "merge"] }, live(["squash"]))).toEqual([
+			"ruleset allowed merge methods are squash, declared merge, squash",
+		]);
+	});
+
 	it("reports a live bypass actor when none are declared", () => {
 		expect(compareRulesetSettings({ bypassActors: [] }, today)).toEqual([
 			"ruleset bypass actors are RepositoryRole:4/always, declared none",

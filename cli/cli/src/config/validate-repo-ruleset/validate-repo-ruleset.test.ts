@@ -24,6 +24,16 @@ describe("validateRepoRuleset", () => {
 		expect(() => validateRepoRuleset({ bypassActors: [] })).not.toThrow();
 	});
 
+	it("accepts a list of merge methods and refuses a bad one (#3348)", () => {
+		expect(() => validateRepoRuleset({ mergeMethods: ["squash"] })).not.toThrow();
+		expect(() => validateRepoRuleset({ mergeMethods: ["merge", "squash", "rebase"] })).not.toThrow();
+		expect(bad({ mergeMethods: "squash" })).toThrow(/mergeMethods` must be a list of at least one of/);
+		expect(bad({ mergeMethods: [] })).toThrow(/mergeMethods` must be a list of at least one of/);
+		expect(bad({ mergeMethods: ["squash", "fast-forward"] })).toThrow(/mergeMethods`\[1\] must be one of/);
+		expect(bad({ mergeMethods: [1] })).toThrow(/mergeMethods`\[0\] must be one of/);
+		expect(bad({ mergeMethods: ["squash", "squash"] })).toThrow(/lists a method twice/);
+	});
+
 	it("refuses what is not an object or a known key", () => {
 		expect(bad("x")).toThrow(/`repo.ruleset` must be an object/);
 		expect(bad({ dismissStale: true })).toThrow(/`repo.ruleset.dismissStale` is not a ruleset setting/);

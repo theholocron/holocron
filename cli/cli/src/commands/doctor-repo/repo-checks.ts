@@ -11,7 +11,7 @@ import { requiredChecksFor } from "../required-checks-for/index.js";
 import { branchRulesetName, RULESET_NAME } from "../setup/branch-protection.js";
 import { deriveCapabilities } from "../setup/derived-properties/index.js";
 import { CANONICAL_LABELS, STALE_LABELS } from "../setup/labels.js";
-import { BALANCED_REPO_SETTINGS } from "../setup/repo-settings.js";
+import { repoSettingsFor } from "../setup/repo-settings-for/index.js";
 import type { RepoCheck } from "./doctor-repo.type.js";
 import { comparePinnedSources } from "./pinned-sources.js";
 import { compareRequiredContexts } from "./required-contexts.js";
@@ -68,7 +68,7 @@ export function repoChecks(
 				const info = await source.getRepoInfo!();
 				// `setup` applies the balanced settings only when a protection preset is set.
 				const declared = new Map(
-					Object.entries(preset ? BALANCED_REPO_SETTINGS : {}) as Array<[string, boolean | string]>
+					Object.entries(preset ? repoSettingsFor(repo?.ruleset) : {}) as Array<[string, boolean | string]>
 				);
 				if (repo?.defaultBranch) declared.set("default_branch", repo.defaultBranch);
 				const actual = new Map(Object.entries(info.settings) as Array<[string, boolean | string]>);

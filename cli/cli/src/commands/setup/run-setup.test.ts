@@ -1548,7 +1548,18 @@ describe("runSetup", () => {
 
 		expect(settingsApplied).not.toBeNull();
 		expect(settingsApplied).toMatchObject({ allow_squash_merge: true, allow_auto_merge: true, has_wiki: false });
+		// squash only, and the squash commit is the pull request title and body (#3348)
+		expect(settingsApplied).toMatchObject({
+			allow_merge_commit: false,
+			allow_rebase_merge: false,
+			squash_merge_commit_title: "PR_TITLE",
+			squash_merge_commit_message: "PR_BODY",
+		});
 		expect(rulesetCreated).not.toBeNull();
+		const pullRequest = (
+			rulesetCreated as unknown as { rules: Array<{ type: string; parameters: Record<string, unknown> }> }
+		).rules.find((r) => r.type === "pull_request");
+		expect(pullRequest?.parameters.allowed_merge_methods).toEqual(["squash"]);
 		expect(rulesetCreated).toMatchObject({ name: "holocron-default-branch", enforcement: "active" });
 		// balanced has no required_status_checks rule
 		const rules = (rulesetCreated as unknown as { rules: Array<{ type: string }> }).rules;

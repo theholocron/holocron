@@ -7,6 +7,8 @@ const SETTING_KEYS = [
 	"allow_squash_merge",
 	"allow_merge_commit",
 	"allow_rebase_merge",
+	"squash_merge_commit_title",
+	"squash_merge_commit_message",
 	"allow_auto_merge",
 	"allow_update_branch",
 	"delete_branch_on_merge",
@@ -22,7 +24,7 @@ export async function readRepoInfo(client: GitHubClient, repo: string): Promise<
 	const settings: RepoSettings = { default_branch: data.default_branch };
 	for (const key of SETTING_KEYS) {
 		const value = data[key];
-		if (value !== undefined) settings[key] = value;
+		if (value !== undefined) (settings as Record<string, boolean | string>)[key] = value;
 	}
 	return {
 		description: data.description ?? null,
@@ -53,6 +55,9 @@ export function toRulesetDetail(data: GitHubRulesetDetail): SourceRulesetDetail 
 	}
 	if (typeof pr?.dismiss_stale_reviews_on_push === "boolean") {
 		pullRequest.dismissStaleReviewsOnPush = pr.dismiss_stale_reviews_on_push;
+	}
+	if (Array.isArray(pr?.allowed_merge_methods)) {
+		pullRequest.allowedMergeMethods = (pr.allowed_merge_methods as unknown[]).map(String);
 	}
 	if (restriction && typeof restriction === "object") {
 		pullRequest.dismissalRestriction = {

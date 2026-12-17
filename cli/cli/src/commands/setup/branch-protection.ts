@@ -2,6 +2,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 
 import type { RepoRuleset } from "../../config/config/index.js";
 import { ProviderApiError, type Source } from "../../plugin/index.js";
+import { DEFAULT_MERGE_METHODS } from "./repo-settings-for/index.js";
 import type { SetupStepResult } from "./run-step/index.js";
 
 /** The name of the ruleset `holocron setup` makes for the default branch. */
@@ -46,6 +47,8 @@ export function buildRulesetPayload(
 			type: "pull_request",
 			parameters: {
 				required_approving_review_count: 0,
+				// Holocron squash-merges: the pull request title becomes the commit subject semantic-release reads (#3348).
+				allowed_merge_methods: [...(settings.mergeMethods ?? DEFAULT_MERGE_METHODS)],
 				dismiss_stale_reviews_on_push: settings.dismissStaleReviewsOnPush ?? false,
 				require_code_owner_review: false,
 				require_last_push_approval: false,

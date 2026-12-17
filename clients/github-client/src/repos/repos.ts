@@ -25,6 +25,10 @@ export interface GitHubRepo {
 	allow_merge_commit?: boolean;
 	/** Whether rebase merging is allowed. */
 	allow_rebase_merge?: boolean;
+	/** What a squash commit's subject is made from (`PR_TITLE`, `COMMIT_OR_PR_TITLE`, ...). */
+	squash_merge_commit_title?: string;
+	/** What a squash commit's body is made from (`PR_BODY`, `COMMIT_MESSAGES`, `BLANK`). */
+	squash_merge_commit_message?: string;
 	/** Whether auto-merge is allowed. */
 	allow_auto_merge?: boolean;
 	/** Whether a pull request branch can be updated from its base. */

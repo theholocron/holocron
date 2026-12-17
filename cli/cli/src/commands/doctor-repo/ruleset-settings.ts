@@ -1,5 +1,6 @@
 import type { RepoRuleset } from "../../config/config/index.js";
 import type { SourceRulesetDetail } from "../../plugin/index.js";
+import { DEFAULT_MERGE_METHODS } from "../setup/repo-settings-for/index.js";
 
 type Actor = { actorId?: number; actorType: string };
 
@@ -33,6 +34,13 @@ export function compareRulesetSettings(settings: RepoRuleset | undefined, detail
 		const declared = settings?.dismissStaleReviewsOnPush ?? false;
 		if (pr.dismissStaleReviewsOnPush !== declared) {
 			differs("dismissStaleReviewsOnPush", declared, pr.dismissStaleReviewsOnPush);
+		}
+	}
+	if (pr?.allowedMergeMethods !== undefined) {
+		const declared = [...(settings?.mergeMethods ?? DEFAULT_MERGE_METHODS)].sort().join(", ");
+		const live = [...pr.allowedMergeMethods].sort().join(", ");
+		if (declared !== live) {
+			problems.push(`ruleset allowed merge methods are ${live || "none"}, declared ${declared}`);
 		}
 	}
 	if (detail.pullRequest !== undefined) {
