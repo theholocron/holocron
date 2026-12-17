@@ -32,6 +32,6 @@
   `runTask()` passes the inputs from the manifest (`RunTaskInput.with`, filled by `runWords()`, `runGroup()` and
   `runCi()`); no `spec` is a skip, never a failure. The script and the reusable are two copies of one command, so a change
   to one is a change to the other.
-- **`yamlScalar()`** double-quotes a `with:` value YAML would misread (a `prepare` command with `: `, ` #`, a line break
+- **`yamlScalar()`** double-quotes a `with:` value YAML would misread (a `prepare` command with `:`, `#`, a line break
   or a leading indicator), so the caller stays valid YAML.
 - Not run in this repo: it has no OpenAPI spec, so its `tasks` do not list it.
