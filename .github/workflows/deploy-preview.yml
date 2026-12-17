@@ -40,6 +40,32 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: ""
+      environment:
+        description: >
+          The GitHub Environment the report job's deployment is made in, and the one the cleanup on close marks
+          inactive. The default is Sentinel's; another repository names its own (`pr-preview`), which the
+          `check-preview` caller then lists in the `deployment_status` filter it runs on.
+        required: false
+        type: string
+        default: sentinel-pr-preview
+      app:
+        description: >
+          Which app this caller deploys, for a repository with several apps that each have a caller of their own
+          for the same pull request. Named in the GitHub deployment's description and used to find the deployment of an
+          earlier attempt of this run and to mark only this app's deployments inactive, so one app never reuses or
+          closes another's. Empty (the default): the one preview of the repository, as before.
+        required: false
+        type: string
+        default: ""
+      url-suffixes:
+        description: >
+          The domains the preview URL's host may end in, separated by spaces, each with its leading dot and at least
+          two labels (`.vercel.app .preview.example.dev`). The default is Vercel's own. A project's branch URL is
+          `<project>-git-<branch>-<team>.vercel.app`, so it needs nothing more; a custom domain bound to a branch does.
+          The host is the parsed one, so a userinfo trick in the URL still fails.
+        required: false
+        type: string
+        default: ".vercel.app"
     secrets:
       HOLOCRON_VERCEL_TOKEN:
         description: The Vercel token. Read first; the vendor-native VERCEL_TOKEN secret is the fallback.
@@ -219,6 +245,10 @@ jobs:
           # Tags the preview with the PR it belongs to (`<repo>-pr-<number>`, the alias `deploy cleanup-preview` derives from
           # a PR), so the cleanup on close finds it without depending on anything this workflow records afterwards.
           HOLOCRON_PREVIEW_KEY: ${{ github.event.repository.name }}-pr-${{ github.event.pull_request.number }}
+          # The pull request's head commit, for a package script that deploys an app the provider builds from git
+          # (`holocron deploy <app> --env preview --ref "$HOLOCRON_PREVIEW_REF"`): the run's own commit is the merge commit,
+          # which the provider cannot build.
+          HOLOCRON_PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: run deploy-preview
@@ -231,11 +261,12 @@ jobs:
         if: ${{ steps.deploy.outcome == 'success' }}
         env:
           LOG_FILE: ${{ steps.deploy.outputs.log-file }}
+          SUFFIXES: ${{ inputs.url-suffixes }}
         run: |
           # A loose https://\S+ grab would match whatever text follows an
           # attacker-chosen URL this log happens to contain; grabbing
           # candidate text here and separately requiring the PARSED
-          # hostname end in .vercel.app (below) closes that regardless of
+          # hostname end in an allowed domain (below, .vercel.app by default) closes that regardless of
           # how the candidate text is shaped — e.g. a userinfo trick like
           # "https://x.vercel.app@127.0.0.1/" would satisfy almost any
           # hand-written regex character class while actually parsing to
@@ -247,8 +278,14 @@ jobs:
             exit 1
           fi
           host=$(node -e 'try { process.stdout.write(new URL(process.argv[1]).hostname) } catch { process.exit(1) }' "$candidate") || host=""
-          if [[ "$host" != *.vercel.app ]]; then
-            echo "::error::extracted URL '$candidate' does not parse to a *.vercel.app host (parsed host: '${host:-<unparseable>}')"
+          # `url-suffixes` is the caller's own list, each entry a dot and at least two labels, so it can never be just a TLD.
+          allowed=false
+          for suffix in $SUFFIXES; do
+            [[ "$suffix" =~ ^(\.[a-z0-9-]+){2,}$ ]] || { echo "::error::url-suffixes entry '$suffix' is not a domain like .vercel.app"; exit 1; }
+            [[ "$host" == *"$suffix" ]] && allowed=true
+          done
+          if [ "$allowed" != "true" ]; then
+            echo "::error::extracted URL '$candidate' does not parse to a host ending in one of: $SUFFIXES (parsed host: '${host:-<unparseable>}')"
             exit 1
           fi
           echo "url=$candidate" >> "$GITHUB_OUTPUT"
@@ -283,6 +320,8 @@ jobs:
           # even if the PR branch itself moves while this job is running.
           SHA: ${{ github.event.pull_request.head.sha }}
           URL: ${{ needs.deploy.outputs.url }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          APP: ${{ inputs.app }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::HOLOCRON_DEPLOYMENTS_TOKEN secret is not set -- posting this status with the default GITHUB_TOKEN would not trigger a deployment_status-triggered check"
@@ -304,9 +343,12 @@ jobs:
           # to the last 2 minutes so an OLDER deployment for the same
           # ref/environment (a previous, unrelated run) is never
           # mistaken for this one.
+          # Sentinel's wording when no `app` is named; an app's own description keeps one app from reusing another's.
+          DESCRIPTION="Vercel Preview (file deploy)"
+          if [ -n "$APP" ]; then DESCRIPTION="Vercel Preview ($APP)"; fi
           find_recent_deployment() {
-            gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET -f ref="$REF" -f environment=sentinel-pr-preview --jq '
-              [.[] | select((now - (.created_at | fromdateiso8601)) < 120)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null
+            gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET -f ref="$REF" -f environment="$ENVIRONMENT" 2>/dev/null | jq -r --arg desc "$DESCRIPTION" '
+              [.[] | select((now - (.created_at | fromdateiso8601)) < 120 and .description == $desc)] | sort_by(.created_at) | last | .id // empty'
           }
 
           # jq, not a hand-built string -- a branch name containing a
@@ -314,10 +356,10 @@ jobs:
           # rules don't forbid it either) would otherwise break out of a
           # printf-constructed JSON string and produce an invalid payload
           # gh api can't send.
-          payload=$(jq -n --arg ref "$REF" '{
+          payload=$(jq -n --arg ref "$REF" --arg environment "$ENVIRONMENT" --arg description "$DESCRIPTION" '{
             ref: $ref,
-            environment: "sentinel-pr-preview",
-            description: "Vercel Preview (file deploy)",
+            environment: $environment,
+            description: $description,
             production_environment: false,
             auto_merge: false,
             required_contexts: []
@@ -442,8 +484,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # The PR's head branch: how the "report" job named the GitHub deployments it made.
           REF: ${{ github.event.pull_request.head.ref }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          APP: ${{ inputs.app }}
         run: |
-          deploy_ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment=sentinel-pr-preview --jq '.[].id') || {
+          # An `app` closes only its own deployments (found by the description the report job gave them); none closes
+          # every one of the Environment's, as before.
+          DESCRIPTION="Vercel Preview (file deploy)"
+          if [ -n "$APP" ]; then DESCRIPTION="Vercel Preview ($APP)"; fi
+          deploy_ids=$(gh api "repos/${GITHUB_REPOSITORY}/deployments" --method GET --paginate -f ref="$REF" -f environment="$ENVIRONMENT" | jq -r --arg desc "$DESCRIPTION" --arg app "$APP" '.[] | select($app == "" or .description == $desc) | .id') || {
             echo "::error::could not list the GitHub deployments for ${REF}"
             exit 1
           }

@@ -28,6 +28,16 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: ""
+      url-suffixes:
+        description: >
+          The domains the preview URL's host may end in, separated by spaces, each with its leading dot and at least
+          two labels (`.vercel.app .preview.example.dev`). The default is Vercel's own, which a project's branch URL
+          (`<project>-git-<branch>-<team>.vercel.app`) ends in too. A custom domain bound to a branch is accepted only
+          when listed. The host is the parsed one, so a userinfo trick still fails, and the bypass secret is still
+          attached only after `vercel-project` verifies the deployment through Vercel's API.
+        required: false
+        type: string
+        default: ".vercel.app"
     secrets:
       VERCEL_TOKEN:
         description: >
@@ -64,6 +74,7 @@ jobs:
         id: validate
         env:
           CANDIDATE: ${{ inputs.preview-url }}
+          SUFFIXES: ${{ inputs.url-suffixes }}
         run: |
           # `preview-url` comes from the triggering deployment_status
           # event's environment_url -- set by whoever created that
@@ -80,8 +91,14 @@ jobs:
           # or shell metacharacters -- a string that parses can't carry
           # either.
           host=$(node -e 'try { process.stdout.write(new URL(process.argv[1]).hostname) } catch { process.exit(1) }' "$CANDIDATE") || host=""
-          if [[ "$host" != *.vercel.app ]]; then
-            echo "::error::preview-url '$CANDIDATE' does not parse to a *.vercel.app host (parsed host: '${host:-<unparseable>}')"
+          # `url-suffixes` is the caller's own list, each entry a dot and at least two labels, so it can never be just a TLD.
+          allowed=false
+          for suffix in $SUFFIXES; do
+            [[ "$suffix" =~ ^(\.[a-z0-9-]+){2,}$ ]] || { echo "::error::url-suffixes entry '$suffix' is not a domain like .vercel.app"; exit 1; }
+            [[ "$host" == *"$suffix" ]] && allowed=true
+          done
+          if [ "$allowed" != "true" ]; then
+            echo "::error::preview-url '$CANDIDATE' does not parse to a host ending in one of: $SUFFIXES (parsed host: '${host:-<unparseable>}')"
             exit 1
           fi
           url=$(node -e 'const u = new URL(process.argv[1]); if (u.protocol !== "https:") process.exit(1); process.stdout.write(u.href)' "$CANDIDATE") || {
