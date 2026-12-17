@@ -596,3 +596,35 @@ describe("WORKFLOW_TEMPLATES['check-tokens']", () => {
 		expect(yaml).toContain("secrets: inherit");
 	});
 });
+
+describe("the lint:openapi caller (#3346)", () => {
+	it("is in no default and passes the task's inputs to the reusable, a command and a path list included", () => {
+		const caller = generateThinCallerContent(
+			"lint:openapi",
+			normalizeWorkflowWith({
+				prepare: "pnpm exec tsx scripts/render-spec.ts",
+				spec: "apps/api/.openapi-rendered.json",
+				ruleset: ".spectral.yaml",
+				paths: ["apps/api/", ".spectral.yaml"],
+			})
+		);
+		expect(caller).toContain("uses: theholocron/holocron/.github/workflows/lint-openapi.yml@ci-v1");
+		expect(caller).toContain("      prepare: pnpm exec tsx scripts/render-spec.ts\n");
+		expect(caller).toContain("      spec: apps/api/.openapi-rendered.json\n");
+		expect(caller).toContain("      ruleset: .spectral.yaml\n");
+		expect(caller).toContain(`      paths: '["apps/api/",".spectral.yaml"]'\n`);
+		expect(caller).toMatch(/with:[\s\S]*secrets: inherit/);
+	});
+
+	it("quotes a prepare command YAML would misread", () => {
+		const caller = generateThinCallerContent("lint:openapi", {
+			prepare: 'echo "a: b" && pnpm render',
+			spec: "a.json",
+		});
+		expect(caller).toContain(String.raw`      prepare: "echo \"a: b\" && pnpm render"`);
+	});
+
+	it("names its check lint:openapi / Run spectral", () => {
+		expect(WORKFLOW_CHECK_CONTEXTS["lint:openapi"]).toBe("lint:openapi / Run spectral");
+	});
+});

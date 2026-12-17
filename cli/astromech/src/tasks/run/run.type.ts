@@ -48,6 +48,8 @@ export interface RunTaskInput extends RunDeps {
 	passthrough?: string[];
 	/** Print the resolved command without running it. */
 	dryRun?: boolean;
+	/** The task's `with:` inputs from the manifest, for a task that plans its command from them (`lint:openapi`). */
+	with?: Record<string, unknown>;
 	/** Turn "no such task for this repo" (normally exit 0) into a failure. */
 	required?: boolean;
 	/** `turbo --filter=<pkg>` passthrough (monorepo). Ignored when the repo has no `turbo.json`. */

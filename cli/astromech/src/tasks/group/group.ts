@@ -39,6 +39,7 @@ export function runGroup(input: GroupInput): GroupReport {
 			...(input.listIgnored ? { listIgnored: input.listIgnored } : {}),
 			task,
 			...(member.passthrough ? { passthrough: member.passthrough } : {}),
+			...(member.with ? { with: member.with } : {}),
 			cwd: input.cwd,
 			dryRun: input.dryRun ?? false,
 			...(input.filter ? { filter: input.filter } : {}),
@@ -48,7 +49,11 @@ export function runGroup(input: GroupInput): GroupReport {
 		});
 		// `runTask` only returns "unknown" for an unrecognised task name; every
 		// task here came from the registry, so its status is a GroupJobReport status.
-		const ciOnly = r.status === "skip" && TASKS[task]?.local === null && !TASKS[task]?.linterGroup;
+		const ciOnly =
+			r.status === "skip" &&
+			TASKS[task]?.local === null &&
+			!TASKS[task]?.linterGroup &&
+			!TASKS[task]?.localFromWith;
 		jobs.push({
 			task,
 			status: r.status as GroupJobReport["status"],

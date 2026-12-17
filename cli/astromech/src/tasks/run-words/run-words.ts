@@ -39,6 +39,11 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 		...(input.base ? { base: input.base } : {}),
 		...(input.env ? { env: input.env } : {}),
 	};
+	// The `with:` inputs the manifest gives a task, for one that plans its command from them.
+	const withOf = (id: string): { with?: Record<string, unknown> } => {
+		const inputs = entries.find((e) => resolveTaskName(e.name) === id)?.with;
+		return inputs ? { with: inputs } : {};
+	};
 	const resolved = resolveWords(words);
 
 	if (resolved.kind === "unknown") {
@@ -64,6 +69,7 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 			passthrough: [...rest, ...passthrough, ...(input.check ? ["--check"] : [])],
 			dryRun,
 			required,
+			...withOf(id),
 			...scope,
 		});
 	}
@@ -98,6 +104,7 @@ export function runWords(input: RunWordsInput): RunTaskReport | GroupReport {
 	const members: GroupMember[] = chosen.map((task) => ({
 		task,
 		...(extra.length > 0 ? { passthrough: extra } : {}),
+		...withOf(task),
 	}));
 	return runGroup({ ...deps, cwd, label: suite, members, skipped, dryRun, ...scope });
 }

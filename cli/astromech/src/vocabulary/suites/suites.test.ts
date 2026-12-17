@@ -6,7 +6,7 @@ import { suiteMembers, SUITES } from "./suites.js";
 describe("suiteMembers", () => {
 	it("lists a suite's leaves in registry order", () => {
 		expect(suiteMembers("test")).toEqual(["test:unit", "test:visual", "test:perf"]);
-		expect(suiteMembers("lint")).toHaveLength(6);
+		expect(suiteMembers("lint")).toHaveLength(7);
 		expect(suiteMembers("validate")).toEqual([
 			"validate:specs",
 			"validate:docs",

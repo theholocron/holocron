@@ -1,0 +1,153 @@
+name: OpenAPI Spec Validation
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      spec:
+        description: >
+          Path to the OpenAPI spec file, from the repository root. Required: the job fails, and says so, when it is empty
+          or the file does not exist.
+        type: string
+        required: false
+        default: ""
+      ruleset:
+        description: >
+          Path to a Spectral ruleset. Empty (the default): `.spectral.yaml` when the repository has it, else Spectral's
+          built-in `spectral:oas` ruleset.
+        type: string
+        required: false
+        default: ""
+      prepare:
+        description: >
+          A shell command run first from the repository root, with the repository's dependencies installed, for a spec
+          that is rendered from code. A failing command fails the job.
+        type: string
+        required: false
+        default: ""
+      fail-severity:
+        description: The lowest severity that fails the job, Spectral's `--fail-severity` (error, warn, info or hint).
+        type: string
+        required: false
+        default: error
+      paths:
+        description: >
+          JSON array of repo-relative path prefixes. With some, a pull request runs the lint only when it changes a file
+          under one of them (list the spec's sources and the ruleset). Empty (the default): it runs for every change.
+        type: string
+        required: false
+        default: "[]"
+    secrets:
+      HOLOCRON_TURBO_TOKEN:
+        description: The Turbo remote cache token. Read first; the TURBO_TOKEN secret is the fallback.
+        required: false
+      TURBO_TOKEN:
+        required: false
+
+jobs:
+  # Whether the pull request reaches the folders `paths` names. A push, an empty `paths` and anything unclear count as
+  # relevant. It reads the diff from a checkout, so the caller grants nothing beyond `contents: read`.
+  relevance:
+    name: Check whether the change reaches the watched paths
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        if: ${{ github.event_name == 'pull_request' && inputs.paths != '[]' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - id: filter
+        name: Compare the changed files with the watched paths
+        env:
+          PATHS: ${{ inputs.paths }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          paths=$(echo "$PATHS" | jq -e 'if type != "array" then error("paths input is not a JSON array") else . end') || {
+            echo "::error::the paths input is not a valid JSON array: $PATHS"
+            exit 1
+          }
+          if [ "$EVENT" != "pull_request" ] || [ "$(echo "$paths" | jq 'length')" = "0" ]; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # The merge commit against the base: the files the pull request changes, renames from a watched path included.
+          if ! files=$(git diff --name-only --no-renames "$BASE" HEAD); then
+            echo "::warning::could not list the changed files, treating the change as relevant"
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          relevant=false
+          while IFS= read -r prefix; do
+            [ -z "$prefix" ] && continue
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              case "$file" in
+                "$prefix"*) relevant=true; break 2 ;;
+              esac
+            done <<< "$files"
+          done < <(echo "$paths" | jq -r '.[]')
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+
+  lint-openapi:
+    name: Run spectral
+    needs: relevance
+    if: ${{ needs.relevance.outputs.relevant == 'true' }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_TOKEN: ${{ secrets.HOLOCRON_TURBO_TOKEN || secrets.TURBO_TOKEN }}
+      TURBO_TEAM: ${{ vars.HOLOCRON_TURBO_TEAM || vars.TURBO_TEAM }}
+      # Spectral is pinned to a release at least two weeks old. The repository's own copy, if it has one, is not used:
+      # every repository is linted by the same version.
+      SPECTRAL_VERSION: 6.17.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
+        name: Setup
+
+      - name: Install Spectral
+        run: npm install -g "@stoplight/spectral-cli@${SPECTRAL_VERSION}"
+
+      # The spec may be rendered from code. Fail closed: a command that fails fails the job, and the next step still
+      # checks the file exists.
+      - name: Prepare the spec
+        if: ${{ inputs.prepare != '' }}
+        env:
+          PREPARE: ${{ inputs.prepare }}
+        run: bash -e -o pipefail -c "$PREPARE"
+
+      - name: Run spectral
+        env:
+          SPEC: ${{ inputs.spec }}
+          RULESET: ${{ inputs.ruleset }}
+          FAIL_SEVERITY: ${{ inputs.fail-severity || 'error' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SPEC" ] || [ ! -f "$SPEC" ]; then
+            echo "::error::the OpenAPI spec '$SPEC' does not exist (the spec input, after the prepare command)"
+            exit 1
+          fi
+          case "$FAIL_SEVERITY" in
+            error|warn|info|hint) ;;
+            *) echo "::error::fail-severity must be error, warn, info or hint, not '$FAIL_SEVERITY'"; exit 1 ;;
+          esac
+          ruleset="$RULESET"
+          if [ -z "$ruleset" ] && [ -f .spectral.yaml ]; then ruleset=.spectral.yaml; fi
+          if [ -z "$ruleset" ]; then
+            ruleset="$RUNNER_TEMP/spectral-oas.yaml"
+            printf 'extends: ["spectral:oas"]\n' > "$ruleset"
+          elif [ ! -f "$ruleset" ]; then
+            echo "::error::the Spectral ruleset '$ruleset' does not exist"
+            exit 1
+          fi
+          spectral lint --ruleset "$ruleset" --fail-severity "$FAIL_SEVERITY" "$SPEC"

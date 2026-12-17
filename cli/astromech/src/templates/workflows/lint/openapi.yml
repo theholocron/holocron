@@ -1,0 +1,19 @@
+name: lint:openapi
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches: [main, alpha]
+  pull_request:
+
+concurrency:
+  group: source-quality-openapi-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-openapi:
+    name: lint:openapi
+    uses: theholocron/holocron/.github/workflows/lint-openapi.yml@ci-v1
+    secrets: inherit

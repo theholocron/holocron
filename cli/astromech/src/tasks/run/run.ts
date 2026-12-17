@@ -25,9 +25,11 @@
  * task is a normal turbo-delegatable task like any other.
  */
 
+import { delimiter, dirname, join } from "node:path";
+
 import { detectPackageManager, readPackageJsonSync } from "@theholocron/pkg-utils";
 
-import { TASKS } from "../../registry/index.js";
+import { type TaskDef, TASKS } from "../../registry/index.js";
 import { scriptName } from "../../vocabulary/index.js";
 import { betterleaksScopeConfig } from "./betterleaks-scope/index.js";
 import { resolveLinters } from "./linters/index.js";
@@ -115,6 +117,9 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 		return run(pm, args);
 	}
 
+	// ── 3a. a command planned from the task's `with:` inputs (`lint:openapi`) ─
+	if (def?.localFromWith) return runFromWith(input, def.localFromWith, run);
+
 	// ── 3. registry local runner ───────────────────────────────────────
 	if (def?.local) {
 		if (def.local.command) {
@@ -166,6 +171,37 @@ export function runTask(input: RunTaskInput): RunTaskReport {
 	print(`✗ ${message}`);
 	logger.warn({ task, status: "unknown" }, `run: ${task}`);
 	return { status: "unknown", message };
+}
+
+/**
+ * `holocron run <task>` for a task whose command comes from its `with:` inputs: no spec configured is a skip, an
+ * unusable input a failure, and a tool that is not installed a note (CI installs it). The command runs through `sh -c`.
+ */
+function runFromWith(
+	input: RunTaskInput,
+	plan: NonNullable<TaskDef["localFromWith"]>,
+	run: ReturnType<typeof makeRunOne>
+): RunTaskReport {
+	const { print, logger, lookPath, fileExists, task, cwd } = input;
+	const planned = plan(input.with ?? {}, fileExists(join(cwd, ".spectral.yaml")));
+	if (planned.status !== "ready") {
+		const failed = planned.status === "invalid";
+		print(`${failed ? "✗" : "·"} ${planned.message}`);
+		logger[failed ? "warn" : "debug"]({ task, status: failed ? "fail" : "skip" }, `run: ${task}`);
+		return { status: failed ? "fail" : "skip", message: planned.message };
+	}
+	const found = lookPath(cwd, planned.tool);
+	if (!found) {
+		const message = `${planned.tool} not on PATH (enforced in CI)`;
+		print(`! ${message}`);
+		logger.debug({ task, status: "skip" }, `run: ${task}`);
+		return { status: "skip", message };
+	}
+	// The tool as found (the repo's `node_modules/.bin` first) leads the script's PATH, so the repo's own copy wins.
+	const path = [dirname(found), input.env?.["PATH"] ?? process.env["PATH"]]
+		.filter((entry): entry is string => Boolean(entry))
+		.join(delimiter);
+	return run("sh", ["-c", planned.script], { PATH: path });
 }
 
 /**

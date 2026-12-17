@@ -1,4 +1,5 @@
 import type { TaskDef } from "./registry.type.js";
+import { spectralPlan } from "./spectral-plan/index.js";
 /**
  * The task registry — how each task runs *locally*, without GitHub
  * Actions. `holocron run <task>` and `holocron run ci` resolve against this;
@@ -129,6 +130,16 @@ export const TASKS: Record<string, TaskDef> = {
 		suite: "lint",
 		local: null,
 		linterGroup: ["yamllint"],
+	},
+	// Opt-in (no preset lists it): Spectral over an OpenAPI spec the repo names in `with: { spec }`. The workflow is
+	// `ci/workflows/lint/openapi.yml`; a local run plans the same command from the same inputs (`spectralPlan()`) and is
+	// a skip while no spec is configured.
+	"lint:openapi": {
+		group: "Source Quality",
+		scope: "repo",
+		suite: "lint",
+		local: null,
+		localFromWith: spectralPlan,
 	},
 	// knip reports unused files, exports and dependencies, hence `unused` and not "dead code".
 	"lint:unused": { group: "Source Quality", scope: "repo", suite: "lint", local: { tool: "knip" } },
@@ -335,6 +346,7 @@ export const CI_ORDER: string[] = [
 	"lint:markdown",
 	"format",
 	"lint:data",
+	"lint:openapi",
 	"scan:secrets",
 	"lint:commits",
 	"validate:specs",
