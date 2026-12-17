@@ -12,6 +12,7 @@ import { reusableWorkflowRef } from "../ci-ref/index.js";
 import type { OrgContext, PreviewConfig } from "./github-action-thin-callers.type.js";
 import { groupedPublishCaller } from "./grouped-publish/index.js";
 import { yamlScalar } from "./grouped-publish/yaml-scalar.js";
+import { withPullRequestTypes } from "./with-pull-request-types/index.js";
 import { withRunName } from "./with-run-name/index.js";
 
 /** The thin-caller template sources by their path from this file (`../../templates/workflows/lint/code.yml`). */
@@ -171,7 +172,8 @@ export function generateThinCallerContent(
 		return comments?.[k] ? `      # ${comments[k]}\n${line}` : line;
 	};
 
-	let result = base;
+	// A draft pull request is tested when it opens, so only a task that depends on the draft state runs again on ready.
+	let result = withPullRequestTypes(base, name, withOverrides);
 
 	// Append extra push.paths entries after an existing paths: block (deduplicating), or
 	// insert a fresh paths: block after `branches: [main]` when the template has none.
