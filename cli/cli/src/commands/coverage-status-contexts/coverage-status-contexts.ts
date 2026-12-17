@@ -1,3 +1,6 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { CoverageStatusContext } from "../../plugin/capabilities/index.js";
 import { coverageExpectations } from "../coverage-expectations/index.js";
 import type { CoverageStatusContextsInput } from "./coverage-status-contexts.type.js";
@@ -13,8 +16,10 @@ export function coverageStatusContexts(input: CoverageStatusContextsInput): Cove
 	const provider = input.loader.get("coverage");
 	if (provider.statusContexts === undefined) return undefined;
 	const documentation = input.docsCoverage ?? "off";
+	const codecovYml = join(input.repoRoot, "codecov.yml");
 	return provider.statusContexts({
 		components: coverageExpectations(input.repoRoot, documentation).components,
 		documentation,
+		...(existsSync(codecovYml) ? { codecovYml: readFileSync(codecovYml, "utf8") } : {}),
 	});
 }
