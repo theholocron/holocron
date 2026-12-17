@@ -18,7 +18,10 @@ const indentOf = (line: string): number => line.length - line.trimStart().length
 function contentLines(text: string): string[] {
 	return text
 		.split(/\r?\n/)
-		.map((line) => line.replace(/\s+#.*$/, "").trimEnd())
+		.map((line) => {
+			const hash = line.search(/[ \t]#/);
+			return (hash < 0 ? line : line.slice(0, hash)).trimEnd();
+		})
 		.filter((line) => line.trim() !== "" && !line.trimStart().startsWith("#"));
 }
 
@@ -34,8 +37,14 @@ function childrenOf(lines: string[], index: number): string[] {
 }
 
 function keyOf(line: string): { key: string; value: string } | undefined {
-	const match = /^\s*["']?([^:"'\s][^:"']*?)["']?\s*:\s*(.*)$/.exec(line);
-	return match ? { key: match[1], value: match[2].trim() } : undefined;
+	const colon = line.indexOf(":");
+	if (colon < 0) return undefined;
+	const key = line
+		.slice(0, colon)
+		.trim()
+		.replace(/^["']|["']$/g, "");
+	if (key === "" || key.startsWith("-")) return undefined;
+	return { key, value: line.slice(colon + 1).trim() };
 }
 
 /** The keys of a block at its own first indent, each with the lines nested below it. */
