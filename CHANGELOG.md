@@ -1,3 +1,9 @@
+## [6.12.0](https://github.com/theholocron/holocron/compare/v6.11.1...v6.12.0) (2026-12-17)
+
+### Features
+
+* **ci:** lint:openapi task, an OpenAPI spec lint with Spectral ([#3347](https://github.com/theholocron/holocron/issues/3347)) ([18a5369](https://github.com/theholocron/holocron/commit/18a5369105886d8dc9db7b411dc8faccc8ab0e6f))
+
 ## [6.11.1](https://github.com/theholocron/holocron/compare/v6.11.0...v6.11.1) (2026-12-17)
 
 ### Bug Fixes
