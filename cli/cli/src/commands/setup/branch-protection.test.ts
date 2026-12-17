@@ -218,6 +218,31 @@ describe("upsertBranchProtection", () => {
 	});
 });
 
+describe("buildRulesetPayload merge methods (#3348)", () => {
+	const methods = (payload: Record<string, unknown>): unknown =>
+		(payload.rules as Array<{ type: string; parameters?: Record<string, unknown> }>).find(
+			(r) => r.type === "pull_request"
+		)?.parameters?.allowed_merge_methods;
+
+	it("allows squash only by default, on the default branch and a protected one", () => {
+		expect(methods(buildRulesetPayload([]))).toEqual(["squash"]);
+		expect(methods(buildRulesetPayload([], {}, "alpha"))).toEqual(["squash"]);
+		expect(methods(buildRulesetPayload([], {}, undefined, {}))).toEqual(["squash"]);
+	});
+
+	it("writes the declared list on both", () => {
+		const settings = { mergeMethods: ["squash", "rebase"] as Array<"squash" | "rebase"> };
+		expect(methods(buildRulesetPayload([], {}, undefined, settings))).toEqual(["squash", "rebase"]);
+		expect(methods(buildRulesetPayload([], {}, "alpha", settings))).toEqual(["squash", "rebase"]);
+	});
+
+	it("does not share the default list between payloads", () => {
+		const first = methods(buildRulesetPayload([])) as string[];
+		first.push("merge");
+		expect(methods(buildRulesetPayload([]))).toEqual(["squash"]);
+	});
+});
+
 describe("buildRulesetPayload for a protected branch", () => {
 	it("is the default branch's ruleset aimed at the one branch under its own name", () => {
 		const base = buildRulesetPayload(["DCO"], { DCO: 3 });
@@ -232,7 +257,7 @@ describe("buildRulesetPayload for a protected branch", () => {
 });
 
 describe("buildRulesetPayload settings (repo.ruleset, #3293)", () => {
-	// The payload as it was written before the settings existed, kept as literal text so the comparison is byte for byte.
+	// The payload as it was written before the settings existed plus squash-only merging (#3348), kept as literal text so the comparison is byte for byte.
 	const BEFORE = (checks: boolean, branch?: string): string =>
 		JSON.stringify({
 			name: branch === undefined ? "holocron-default-branch" : `holocron-branch-${branch}`,
@@ -249,6 +274,7 @@ describe("buildRulesetPayload settings (repo.ruleset, #3293)", () => {
 					type: "pull_request",
 					parameters: {
 						required_approving_review_count: 0,
+						allowed_merge_methods: ["squash"],
 						dismiss_stale_reviews_on_push: false,
 						require_code_owner_review: false,
 						require_last_push_approval: false,
@@ -270,7 +296,7 @@ describe("buildRulesetPayload settings (repo.ruleset, #3293)", () => {
 			],
 		});
 
-	it("is byte for byte the old payload with no settings, on the default branch and another", () => {
+	it("is byte for byte the old payload (squash only) with no settings, on the default branch and another", () => {
 		expect(JSON.stringify(buildRulesetPayload([]))).toBe(BEFORE(false));
 		expect(JSON.stringify(buildRulesetPayload([], {}, undefined, {}))).toBe(BEFORE(false));
 		expect(JSON.stringify(buildRulesetPayload(["DCO", "ci"], { ci: 9 }))).toBe(BEFORE(true));

@@ -67,7 +67,7 @@ import { errorsEnvKeys } from "./errors-env-keys/index.js";
 import { issueTypesStep } from "./issue-types-step/index.js";
 import { CANONICAL_LABELS, STALE_LABELS } from "./labels.js";
 import { previewConfigOf } from "./preview-config-of.js";
-import { BALANCED_REPO_SETTINGS } from "./repo-settings.js";
+import { repoSettingsFor } from "./repo-settings-for/index.js";
 import { formatStep, type RunSetupInput, runStep, type SetupReport, type SetupStepResult } from "./run-step/index.js";
 import { secretGrantsStep } from "./secret-grants-step/index.js";
 import { AGENT_SYMLINK_PATHS, installSkills } from "./skills/index.js";
@@ -162,7 +162,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			steps.push(
 				await runStep("source", "updateRepoSettings", dryRun, async () => {
 					await source.updateRepoSettings({
-						...BALANCED_REPO_SETTINGS,
+						...repoSettingsFor(repo?.ruleset),
 						...(repo?.defaultBranch ? { default_branch: repo.defaultBranch } : {}),
 					});
 				})

@@ -4,6 +4,10 @@ export const BALANCED_REPO_SETTINGS: RepoSettings = {
 	allow_squash_merge: true,
 	allow_merge_commit: false,
 	allow_rebase_merge: false,
+	// The squash commit's subject is the pull request title and its body the pull request body, so the subject
+	// semantic-release reads is the title a person reviewed (#3348).
+	squash_merge_commit_title: "PR_TITLE",
+	squash_merge_commit_message: "PR_BODY",
 	allow_auto_merge: true,
 	allow_update_branch: true,
 	delete_branch_on_merge: true,

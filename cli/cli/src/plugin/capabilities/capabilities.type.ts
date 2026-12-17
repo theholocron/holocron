@@ -80,6 +80,10 @@ export interface RepoSettings {
 	allow_merge_commit?: boolean;
 	/** Allow merging a pull request by rebasing its commits. */
 	allow_rebase_merge?: boolean;
+	/** What a squash commit's subject is made from: `PR_TITLE` (the pull request title), `COMMIT_OR_PR_TITLE` or others. */
+	squash_merge_commit_title?: string;
+	/** What a squash commit's body is made from: `PR_BODY` (the pull request body), `COMMIT_MESSAGES` or `BLANK`. */
+	squash_merge_commit_message?: string;
 	/** Allow a pull request to be set to merge itself once its checks pass. */
 	allow_auto_merge?: boolean;
 	/** Always suggest updating PR branches when the base branch has new commits. */
@@ -161,6 +165,8 @@ export interface SourceRulesetDetail {
 		requireExtraApprovalForUnattributedChanges?: boolean;
 		/** `dismiss_stale_reviews_on_push`. */
 		dismissStaleReviewsOnPush?: boolean;
+		/** `allowed_merge_methods` (#3348): `merge`, `squash` and `rebase`, as the provider lists them. */
+		allowedMergeMethods?: string[];
 		/** `dismissal_restriction`; left out when the rule has none. */
 		dismissalRestriction?: {
 			/** Whether only the allowed actors may dismiss a review. */

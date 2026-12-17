@@ -20,6 +20,8 @@ describe("readRepoInfo", () => {
 						homepage: "https://x.dev",
 						topics: ["a"],
 						allow_squash_merge: true,
+						squash_merge_commit_title: "PR_TITLE",
+						squash_merge_commit_message: "PR_BODY",
 						has_wiki: false,
 					},
 				},
@@ -31,7 +33,13 @@ describe("readRepoInfo", () => {
 			homepage: "https://x.dev",
 			defaultBranch: "alpha",
 			topics: ["a"],
-			settings: { default_branch: "alpha", allow_squash_merge: true, has_wiki: false },
+			settings: {
+				default_branch: "alpha",
+				allow_squash_merge: true,
+				squash_merge_commit_title: "PR_TITLE",
+				squash_merge_commit_message: "PR_BODY",
+				has_wiki: false,
+			},
 		});
 	});
 
@@ -88,6 +96,19 @@ describe("toRulesetDetail", () => {
 				{ actorType: "OrganizationAdmin", bypassMode: "pull_request" },
 			],
 		});
+	});
+
+	it("reads the allowed merge methods, and leaves them out when the rule has none (#3348)", () => {
+		const rule = (parameters: Record<string, unknown>) => ({
+			id: 1,
+			name: "r",
+			enforcement: "active",
+			rules: [{ type: "pull_request", parameters }],
+		});
+		expect(toRulesetDetail(rule({ allowed_merge_methods: ["squash"] })).pullRequest).toEqual({
+			allowedMergeMethods: ["squash"],
+		});
+		expect(toRulesetDetail(rule({})).pullRequest).toBeUndefined();
 	});
 
 	it("reads a dismissal restriction with no actors and an actor with no id", () => {

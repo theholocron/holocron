@@ -10,7 +10,9 @@ const KNOWN = [
 	"strictRequiredStatusChecks",
 	"dismissStaleReviewsOnPush",
 	"bypassActors",
+	"mergeMethods",
 ];
+const MERGE_METHODS = ["merge", "squash", "rebase"];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -32,7 +34,7 @@ function checkOneOf(value: unknown, allowed: readonly string[], at: string): voi
 /**
  * Checks `repo.ruleset` when the config loads (#3293): the booleans are booleans, `dismissalRestriction` has `enabled`
  * and a list of `allowedActors`, and each bypass actor has a known type and mode (and an id, except an organization
- * admin's), once. No key outside the list is accepted, so a misspelling is not silently ignored.
+ * admin's), once, and `mergeMethods` is a non-empty list of `merge`, `squash` and `rebase`, each once (#3348). No key outside the list is accepted, so a misspelling is not silently ignored.
  *
  * @param ruleset - `repo.ruleset`, if the config has it.
  * @throws {ConfigError} Naming the path of the first problem found.
@@ -72,6 +74,19 @@ export function validateRepoRuleset(ruleset: RepoRuleset | undefined): void {
 			checkId(actor.actorId, `${where}.actorId`);
 			checkOneOf(actor.actorType, ACTOR_TYPES, `${where}.actorType`);
 		});
+	}
+	const methods = value.mergeMethods;
+	if (methods !== undefined) {
+		const at = "`repo.ruleset.mergeMethods`";
+		if (!Array.isArray(methods) || methods.length === 0) {
+			throw new ConfigError(
+				`${at} must be a list of at least one of ${MERGE_METHODS.map((m) => JSON.stringify(m)).join(", ")}`
+			);
+		}
+		(methods as unknown[]).forEach((method, index) => {
+			checkOneOf(method, MERGE_METHODS, `${at}[${index}]`);
+		});
+		if (new Set(methods).size !== methods.length) throw new ConfigError(`${at} lists a method twice`);
 	}
 	const bypass = value.bypassActors;
 	if (bypass !== undefined) {

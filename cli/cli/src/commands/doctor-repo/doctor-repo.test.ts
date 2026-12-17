@@ -184,6 +184,32 @@ describe("doctor repo — description, settings and topics", () => {
 		expect(report.status).toBe("fail");
 	});
 
+	it("names a repository that still allows a merge commit or a rebase merge, and follows mergeMethods (#3348)", async () => {
+		const wide = {
+			getRepoInfo: async () =>
+				info({ settings: { ...BALANCED_REPO_SETTINGS, allow_merge_commit: true, default_branch: "alpha" } }),
+			getProperties: async () => ({}),
+			listLabels: async () => labels(),
+			getSecurity: async () => ALL_ON,
+			listRulesets: async () => [],
+		};
+		const squash = await run(loadedWith({ repo: { protection: "balanced", defaultBranch: "alpha" } }), wide);
+		expect(byId(squash.report.rows, "repo-settings").problems).toEqual([
+			"repository setting allow_merge_commit: declared false, found true",
+		]);
+		const merge = await run(
+			loadedWith({
+				repo: {
+					protection: "balanced",
+					defaultBranch: "alpha",
+					ruleset: { mergeMethods: ["squash", "merge"] },
+				},
+			}),
+			wide
+		);
+		expect(byId(merge.report.rows, "repo-settings").problems).toEqual([]);
+	});
+
 	it("checks the default branch alone when there is no protection preset, and only the declared description", async () => {
 		const { report } = await run(loadedWith({ description: "A demo", repo: { defaultBranch: "alpha" } }), {
 			getRepoInfo: async () => info({ description: null, settings: { default_branch: "alpha" } }),
@@ -1160,6 +1186,32 @@ describe("doctor repo — the ruleset's settings (#3293)", () => {
 		const problems = byId(report.rows, "repo-protection").problems;
 		expect(problems).toContain("ruleset requireExtraApprovalForUnattributedChanges is true, declared false");
 		expect(problems.some((p) => p.includes("dismissalRestriction") && p.includes("does not declare"))).toBe(true);
+	});
+
+	it("names a ruleset that allows more merge methods than declared, and passes once it declares them (#3348)", async () => {
+		const open = {
+			...live,
+			pullRequest: { ...live.pullRequest, allowedMergeMethods: ["merge", "squash", "rebase"] },
+		};
+		const wide = { ...source, getRulesetDetail: async () => open };
+		const { report } = await run(loadedWith({ repo: { protection: "balanced" } }), wide);
+		expect(byId(report.rows, "repo-protection").problems).toContain(
+			"ruleset allowed merge methods are merge, rebase, squash, declared squash"
+		);
+		const { report: declared } = await run(
+			loadedWith({
+				repo: {
+					protection: "balanced",
+					ruleset: {
+						mergeMethods: ["merge", "squash", "rebase"],
+						requireExtraApprovalForUnattributedChanges: true,
+						dismissalRestriction: { enabled: false, allowedActors: [] },
+					},
+				},
+			}),
+			wide
+		);
+		expect(byId(declared.rows, "repo-protection").problems).toEqual([]);
 	});
 
 	it("passes once the repo declares what it has", async () => {
