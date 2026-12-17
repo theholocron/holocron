@@ -2,7 +2,7 @@ import { stubFetch } from "@theholocron/http-client/testing";
 import { describe, expect, it } from "vitest";
 
 import { AuthError, resolveApiToken, resolveToken, tokens } from "./auth.js";
-import { createPlugin } from "./index.js";
+import { coverageWithApiToken, createContext, createPlugin } from "./index.js";
 
 describe("tokens export", () => {
 	it("declares the upload token and the optional API token for the ci layer only", () => {
@@ -69,6 +69,26 @@ describe("createPlugin commentRequireChanges", () => {
 	it("scaffolds false by default and the option's value when it is set", () => {
 		expect(file({})).toContain("require_changes: false");
 		expect(file({ commentRequireChanges: true })).toContain("require_changes: true");
+	});
+});
+
+describe("createPlugin requiredStatuses", () => {
+	const input = { components: [], documentation: "off" as const };
+	const required = (options: Parameters<typeof createPlugin>[0]) =>
+		createPlugin({ cliToken: "t", env: {}, ...options }).capabilities.coverage().statusContexts!(input)
+			.filter((context) => context.required)
+			.map((context) => context.name);
+
+	it("requires both defaults when the option is left out and exactly the named contexts when it is set", () => {
+		expect(required({})).toEqual(["codecov/patch", "codecov/project"]);
+		expect(required({ requiredStatuses: ["codecov/patch"] })).toEqual(["codecov/patch"]);
+	});
+
+	it("reaches the capability built with an API token as well", () => {
+		const plugin = createPlugin({ cliToken: "t", env: {}, requiredStatuses: ["codecov/patch"] });
+		expect(
+			coverageWithApiToken(createContext({ requiredStatuses: ["codecov/patch"] }), "x").statusContexts!(input)
+		).toEqual(plugin.capabilities.coverage().statusContexts!(input));
 	});
 });
 

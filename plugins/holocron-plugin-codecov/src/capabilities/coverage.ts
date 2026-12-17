@@ -51,7 +51,8 @@ export class CodecovCoverage implements Coverage {
 		private readonly target: CodecovTarget | undefined,
 		private readonly apiClient?: () => CodecovClient,
 		private readonly uploadDeps: () => UploadDeps = defaultUploadDeps,
-		private readonly commentRequireChanges?: boolean
+		private readonly commentRequireChanges?: boolean,
+		private readonly requiredStatuses?: string[]
 	) {}
 
 	async checkRepo(expected: CoverageExpectations): Promise<CoverageRepoReport> {
@@ -141,7 +142,7 @@ export class CodecovCoverage implements Coverage {
 
 	/** The commit statuses Codecov posts, by name: see `statusContexts()`. Offline, so it needs no token and no repository. */
 	statusContexts(input: CoverageStatusInput): CoverageStatusContext[] {
-		return statusContexts(input);
+		return statusContexts(input, this.requiredStatuses);
 	}
 
 	/** The files Codecov reads its config from (`codecov.yml`): see `configFiles()`. Offline, so it needs no token and no repository. */

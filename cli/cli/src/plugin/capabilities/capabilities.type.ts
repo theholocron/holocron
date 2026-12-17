@@ -4991,6 +4991,11 @@ export interface CoverageStatusInput {
 	components: string[];
 	/** `repoValidation.docsCoverage`: whether the documentation statuses exist (`warn`, `required`) and gate (`required`). */
 	documentation: "off" | "warn" | "required";
+	/**
+	 * The text of the repository's `codecov.yml` when there is one: the statuses it declares are the ones the service posts,
+	 * so only those can be required (#3331). Left out when the file is absent, which keeps the two default statuses.
+	 */
+	codecovYml?: string;
 }
 
 /** One commit status the service posts, as {@link Coverage.statusContexts} lists it. */

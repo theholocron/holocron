@@ -52,4 +52,92 @@ describe("statusContexts", () => {
 			)
 		).toEqual({ name: "codecov/patch/documentation", required: true });
 	});
+
+	describe("from codecov.yml (#3331)", () => {
+		const status = (body: string) => `coverage:\n  status:\n${body}`;
+		const required = (codecovYml: string, requiredStatuses?: string[]) =>
+			statusContexts({ components: [], documentation: "off", codecovYml }, requiredStatuses)
+				.filter((context) => context.required)
+				.map((context) => context.name);
+
+		it("keeps the two defaults for a file that declares no project or patch status", () => {
+			expect(required("codecov:\n  require_ci_to_pass: true\n")).toEqual(["codecov/patch", "codecov/project"]);
+		});
+
+		it("requires the bare contexts of the default blocks the file declares", () => {
+			const yaml = status(
+				"    project:\n      default:\n        target: auto\n    patch:\n      default:\n        target: 80%\n"
+			);
+			expect(required(yaml)).toEqual(["codecov/patch", "codecov/project"]);
+		});
+
+		it("lists a project status the file does not mention as the default, required", () => {
+			expect(required(status("    patch:\n      default:\n        target: 80%\n"))).toEqual([
+				"codecov/patch",
+				"codecov/project",
+			]);
+		});
+
+		it("lists no bare context for a kind that has only named blocks, and none of the named ones gate", () => {
+			const yaml = status(
+				"    project:\n      web:\n        target: auto\n    patch:\n      default:\n        target: 80%\n"
+			);
+			const all = statusContexts({ components: [], documentation: "off", codecovYml: yaml });
+			expect(all).toEqual([
+				{ name: "codecov/patch", required: true },
+				{ name: "codecov/project/web", required: false },
+			]);
+		});
+
+		it("lists nothing for a kind that is off", () => {
+			const yaml = status("    project: off\n    patch:\n      default:\n        target: 80%\n");
+			expect(statusContexts({ components: [], documentation: "off", codecovYml: yaml })).toEqual([
+				{ name: "codecov/patch", required: true },
+			]);
+		});
+
+		it("does not require an informational default", () => {
+			const yaml = status("    project:\n      default:\n        informational: true\n");
+			expect(required(yaml)).toEqual(["codecov/patch"]);
+		});
+
+		it("keeps this repository's required set: named documentation blocks, gated only by the docs mode", () => {
+			const yaml = status(
+				"    project:\n      default:\n        target: auto\n      documentation:\n        target: auto\n    patch:\n      default:\n        target: 80%\n      documentation:\n        target: 100%\n"
+			);
+			const names = (documentation: "warn" | "required") =>
+				statusContexts({ components: ["a"], documentation, codecovYml: yaml })
+					.filter((c) => c.required)
+					.map((c) => c.name);
+			expect(names("required")).toEqual(["codecov/patch", "codecov/patch/documentation", "codecov/project"]);
+			expect(names("warn")).toEqual(["codecov/patch", "codecov/project"]);
+		});
+	});
+
+	describe("requiredStatuses", () => {
+		const input = { components: ["a"], documentation: "off" as const };
+
+		it("requires exactly the named contexts and lists the rest as not required", () => {
+			expect(statusContexts(input, ["codecov/patch"])).toEqual([
+				{ name: "codecov/patch", required: true },
+				{ name: "codecov/patch/a", required: false },
+				{ name: "codecov/project", required: false },
+			]);
+		});
+
+		it("adds a named context the rest does not know", () => {
+			expect(
+				statusContexts(input, ["codecov/patch", "codecov/project/web"]).find(
+					(c) => c.name === "codecov/project/web"
+				)
+			).toEqual({
+				name: "codecov/project/web",
+				required: true,
+			});
+		});
+
+		it("an empty list requires nothing", () => {
+			expect(statusContexts(input, []).some((context) => context.required)).toBe(false);
+		});
+	});
 });

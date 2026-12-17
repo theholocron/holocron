@@ -32,6 +32,13 @@ export interface CodecovPluginOptions extends ResolveTokenInput, CodecovTargetOp
 	 * set, the file says it (`true`: a comment only when coverage changes).
 	 */
 	commentRequireChanges?: boolean;
+	/**
+	 * The commit statuses a pull request must see succeed before it merges, by name (`["codecov/patch"]`). Left out, they are
+	 * derived from the repository's `codecov.yml` (the `project` and `patch` statuses it declares; `codecov/project` and
+	 * `codecov/patch` when it declares none). Set, exactly these gate and the rest are listed as not required: for a repo
+	 * whose file looks right but whose service does not post a status (#3331), so it is never made to wait on one.
+	 */
+	requiredStatuses?: string[];
 	/** Override the flags and components the repo check expects (tests); default: what `holocron sync` writes. */
 	expected?: () => CoverageExpectations;
 }
@@ -80,7 +87,8 @@ export function coverageWithApiToken(ctx: PluginContext, apiToken: string): Cove
 		resolveTarget(ctx.options),
 		() => createCodecovClient({ token: apiToken, baseUrl: ctx.options.baseUrl, fetch: ctx.options.fetch }),
 		undefined,
-		ctx.options.commentRequireChanges
+		ctx.options.commentRequireChanges,
+		ctx.options.requiredStatuses
 	);
 }
 
@@ -91,7 +99,8 @@ export function coverage(ctx: PluginContext): Coverage {
 		resolveTarget(ctx.options),
 		ctx.apiClient,
 		undefined,
-		ctx.options.commentRequireChanges
+		ctx.options.commentRequireChanges,
+		ctx.options.requiredStatuses
 	);
 }
 

@@ -51,4 +51,18 @@ describe("coverageStatusContexts", () => {
 			{ components: ["a-client", "b-client"], documentation: "required" },
 		]);
 	});
+
+	it("hands the provider the text of the repo's codecov.yml when there is one (#3331)", () => {
+		const seen: CoverageStatusInput[] = [];
+		const provider = {
+			statusContexts: (input: CoverageStatusInput) => {
+				seen.push(input);
+				return [];
+			},
+		};
+		const root = workspace();
+		writeFileSync(join(root, "codecov.yml"), "coverage:\n  status:\n    project: off\n");
+		coverageStatusContexts({ loader: loaderWith(provider), repoRoot: root });
+		expect(seen[0]?.codecovYml).toBe("coverage:\n  status:\n    project: off\n");
+	});
 });
