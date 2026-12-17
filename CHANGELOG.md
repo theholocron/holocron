@@ -1,3 +1,9 @@
+## [6.13.0](https://github.com/theholocron/holocron/compare/v6.12.0...v6.13.0) (2026-12-17)
+
+### Features
+
+* **cli:** squash-only merge policy on generated rulesets and repository settings ([#3349](https://github.com/theholocron/holocron/issues/3349)) ([2a90347](https://github.com/theholocron/holocron/commit/2a903474208cace4509c851151e5b228ba2dfd0f)), closes [#3348](https://github.com/theholocron/holocron/issues/3348), references [#3348](https://github.com/theholocron/holocron/issues/3348)
+
 ## [6.12.0](https://github.com/theholocron/holocron/compare/v6.11.1...v6.12.0) (2026-12-17)
 
 ### Features
