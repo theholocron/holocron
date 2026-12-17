@@ -1,3 +1,9 @@
+## [6.10.3](https://github.com/theholocron/holocron/compare/v6.10.2...v6.10.3) (2026-12-17)
+
+### Bug Fixes
+
+* **codecov:** require only the statuses codecov.yml posts ([#3334](https://github.com/theholocron/holocron/issues/3334)) ([4b27817](https://github.com/theholocron/holocron/commit/4b27817001f1de74b33d960f9c858b988bb19923)), closes [#3331](https://github.com/theholocron/holocron/issues/3331)
+
 ## [6.10.2](https://github.com/theholocron/holocron/compare/v6.10.1...v6.10.2) (2026-12-17)
 
 ### Bug Fixes
