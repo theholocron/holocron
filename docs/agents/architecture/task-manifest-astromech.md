@@ -77,3 +77,7 @@ configured without `CLOUDFLARE_ACCOUNT_ID`. Account-specific values deliberately
 their `.github/workflows/*`, `.github/actions/*` and `workflow-templates/*`
 are generated from `cli/astromech/src/templates/` and pushed by
 `holocron sync github`; edit the source here, never those repos directly.
+
+## Turbo inputs are every file of the package
+
+The `turbo.inputs` of `test:unit`, `typecheck`, `lint:code` and `build` in `registry/registry.ts` start with `$TURBO_DEFAULT$` (every git-tracked file of the package), not `src/**` and `test/**`. A Next app keeps code in `app/` and tests in `__tests__/`, so a narrow list left the task hash unchanged and CI replayed a cached result and an old coverage file for changed code. A cache that can replay a result for changed code is a bug, so the default favors correctness over hit rate: `test:unit` and `typecheck` negate only the package's `README.md` and `CHANGELOG.md`, and `build` negates nothing because a build can read content. The `$TURBO_ROOT$` tool configs and the `.env` files stay listed. A repo that wants a narrower key writes a package `turbo.json` that replaces `inputs`. Tests: `generators/turbo/turbo.test.ts`.

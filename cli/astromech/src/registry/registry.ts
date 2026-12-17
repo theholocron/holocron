@@ -37,17 +37,17 @@ export const TASKS: Record<string, TaskDef> = {
 		// Unit tests always run with coverage: it is in the command, not a flag anyone passes (spec decision 10).
 		local: { tool: "vitest", args: ["run", "--coverage"] },
 		turbo: {
+			// Every tracked file of the package, not `src/**` and `test/**`: a Next app keeps its code in `app/` and its
+			// tests in `__tests__/`, and a narrow list left the hash unchanged, so CI replayed a cached result for changed
+			// code. Only the package's own README and CHANGELOG (a release edits the latter) are left out.
 			inputs: [
-				"src/**",
-				"test/**",
-				"vitest.config.ts",
-				"vitest.config.js",
-				"vitest.config.mjs",
+				"$TURBO_DEFAULT$",
+				"!README.md",
+				"!CHANGELOG.md",
 				// A repo-root vitest config shared by every package without its own.
 				"$TURBO_ROOT$/vitest.config.ts",
 				"$TURBO_ROOT$/vitest.config.js",
 				"$TURBO_ROOT$/vitest.config.mjs",
-				"package.json",
 			],
 			outputs: ["test-report.junit.xml", "coverage/**"],
 			// Own package's build first (tests may import from dist) + every
@@ -80,7 +80,8 @@ export const TASKS: Record<string, TaskDef> = {
 		scope: "package",
 		local: { tool: "tsc", args: ["--noEmit"] },
 		turbo: {
-			inputs: ["src/**", "test/**", "tsconfig.json"],
+			// Every tracked file, for the same reason as `test:unit`.
+			inputs: ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md"],
 			outputs: [],
 			dependsOn: ["^build"],
 		},
@@ -98,11 +99,7 @@ export const TASKS: Record<string, TaskDef> = {
 			// lints with the repo root's: that file is an input too, or editing it would serve stale
 			// cached results for every such package.
 			inputs: [
-				"src/**",
-				"eslint.config.ts",
-				"eslint.config.js",
-				"eslint.config.mjs",
-				"eslint.config.cjs",
+				"$TURBO_DEFAULT$",
 				"$TURBO_ROOT$/eslint.config.ts",
 				"$TURBO_ROOT$/eslint.config.js",
 				"$TURBO_ROOT$/eslint.config.mjs",
@@ -186,27 +183,15 @@ export const TASKS: Record<string, TaskDef> = {
 			],
 		},
 		turbo: {
-			// Covers every `local.detect` build tool above, and a Next app's own `next build` —
-			// turbo doesn't mind listing a config filename or a folder a given package doesn't have.
+			// Every tracked file of the package (a Next app's `app/`, `components/`, `lib/`, `middleware.ts`, a docs site's
+			// content), whichever build tool reads it, and no markdown negation: a build may read content. The `.env` files a
+			// Next build reads are often git-ignored, so they are listed as well (holocron#3155).
 			inputs: [
-				"src/**",
-				"package.json",
-				"tsdown.config.ts",
-				// A repo-root tsdown config shared by every package without its own.
-				"$TURBO_ROOT$/tsdown.config.ts",
-				"vite.config.ts",
-				"rollup.config.ts",
-				"tsconfig.json",
-				// A build that runs `tsc --project tsconfig.build.json` reads it, and `tsconfig.json` does not name it.
-				"tsconfig.build.json",
-				// What a Next build reads that `src/**` does not cover (holocron#3155). Other folders a Next app keeps
-				// (`components/`, `lib/`, `middleware.ts`) are a package's own `turbo.json` to append, with `$TURBO_EXTENDS$`.
-				"app/**",
-				"pages/**",
-				"public/**",
-				"next.config.*",
+				"$TURBO_DEFAULT$",
 				".env",
 				".env.production",
+				// A repo-root tsdown config shared by every package without its own.
+				"$TURBO_ROOT$/tsdown.config.ts",
 			],
 			// `dist/**` for a library; for a Next app `.next/**` (without its cache, which is large and not an output)
 			// and, with `output: "export"`, the static site in `out/` (holocron#3155). Turbo warns only when none of a

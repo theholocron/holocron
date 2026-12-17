@@ -10,11 +10,7 @@
   "tasks": {
     "lint:code": {
       "inputs": [
-        "src/**",
-        "eslint.config.ts",
-        "eslint.config.js",
-        "eslint.config.mjs",
-        "eslint.config.cjs",
+        "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/eslint.config.ts",
         "$TURBO_ROOT$/eslint.config.js",
         "$TURBO_ROOT$/eslint.config.mjs",
@@ -25,41 +21,23 @@
     },
     "test:unit": {
       "inputs": [
-        "src/**",
-        "test/**",
-        "vitest.config.ts",
-        "vitest.config.js",
-        "vitest.config.mjs",
+        "$TURBO_DEFAULT$",
+        "!README.md",
+        "!CHANGELOG.md",
         "$TURBO_ROOT$/vitest.config.ts",
         "$TURBO_ROOT$/vitest.config.js",
-        "$TURBO_ROOT$/vitest.config.mjs",
-        "package.json"
+        "$TURBO_ROOT$/vitest.config.mjs"
       ],
       "outputs": ["test-report.junit.xml", "coverage/**"],
       "dependsOn": ["build", "^build"]
     },
     "typecheck": {
-      "inputs": ["src/**", "test/**", "tsconfig.json"],
+      "inputs": ["$TURBO_DEFAULT$", "!README.md", "!CHANGELOG.md"],
       "outputs": [],
       "dependsOn": ["^build"]
     },
     "build": {
-      "inputs": [
-        "src/**",
-        "package.json",
-        "tsdown.config.ts",
-        "$TURBO_ROOT$/tsdown.config.ts",
-        "vite.config.ts",
-        "rollup.config.ts",
-        "tsconfig.json",
-        "tsconfig.build.json",
-        "app/**",
-        "pages/**",
-        "public/**",
-        "next.config.*",
-        ".env",
-        ".env.production"
-      ],
+      "inputs": ["$TURBO_DEFAULT$", ".env", ".env.production", "$TURBO_ROOT$/tsdown.config.ts"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**"],
       "dependsOn": ["^build"],
       "passThroughEnv": ["SENTRY_AUTH_TOKEN"]

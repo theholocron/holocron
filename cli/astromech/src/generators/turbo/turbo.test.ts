@@ -3,23 +3,14 @@ import { describe, expect, it } from "vitest";
 import { ensureRootWorkspaceMember, ensureTurboDependency, turboConfig } from "./turbo.js";
 
 /** The `build` task's inputs and outputs as the registry gives them, written out once so a change to them is one edit. */
-const BUILD_INPUTS = [
-	"src/**",
-	"package.json",
-	"tsdown.config.ts",
-	"$TURBO_ROOT$/tsdown.config.ts",
-	"vite.config.ts",
-	"rollup.config.ts",
-	"tsconfig.json",
-	"tsconfig.build.json",
-	"app/**",
-	"pages/**",
-	"public/**",
-	"next.config.*",
-	".env",
-	".env.production",
-];
+const BUILD_INPUTS = ["$TURBO_DEFAULT$", ".env", ".env.production", "$TURBO_ROOT$/tsdown.config.ts"];
 const BUILD_OUTPUTS = ["dist/**", ".next/**", "!.next/cache/**", "out/**"];
+
+/** The generated `inputs` of one task. */
+function taskInputs(task: string): string[] {
+	const parsed = JSON.parse(turboConfig({ tasks: [task] })!) as { tasks: Record<string, { inputs: string[] }> };
+	return parsed.tasks[task]!.inputs;
+}
 
 describe("turboConfig", () => {
 	it("returns null with no config", () => {
@@ -66,14 +57,37 @@ describe("turboConfig", () => {
 		expect(outputs.indexOf("!.next/cache/**")).toBeGreaterThan(outputs.indexOf(".next/**"));
 	});
 
-	it("keys a Next app's build on its sources, not only src (holocron#3155)", () => {
-		const inputs = (
-			JSON.parse(turboConfig({ tasks: ["build"] })!) as { tasks: Record<string, { inputs: string[] }> }
-		).tasks["build"]!.inputs;
-		for (const glob of ["app/**", "pages/**", "public/**", "next.config.*", ".env", ".env.production"]) {
-			expect(inputs).toContain(glob);
+	it("keys a build on every tracked file of the package, and on the env files a Next build reads", () => {
+		const inputs = taskInputs("build");
+		expect(inputs).toContain("$TURBO_DEFAULT$");
+		expect(inputs).toContain(".env");
+		expect(inputs).toContain(".env.production");
+	});
+
+	// A package whose code is in `app/` (Next App Router) or whose tests are in `__tests__/` must not replay a cached
+	// result for changed code: a narrow `src/**` list left the hash unchanged.
+	it.each(["test:unit", "typecheck", "lint:code", "build"])(
+		"%s is keyed on every file of the package, not on src and test only",
+		(task) => {
+			const inputs = taskInputs(task);
+			expect(inputs).toContain("$TURBO_DEFAULT$");
+			for (const narrow of ["src/**", "test/**", "app/**", "pages/**"]) {
+				expect(inputs).not.toContain(narrow);
+			}
 		}
-		expect(inputs).toContain("tsconfig.build.json");
+	);
+
+	it.each(["test:unit", "typecheck"])("%s leaves the package README and CHANGELOG out of its key", (task) => {
+		const inputs = taskInputs(task);
+		expect(inputs).toContain("!README.md");
+		expect(inputs).toContain("!CHANGELOG.md");
+		// a negation only subtracts: it comes after the default it subtracts from
+		expect(inputs.indexOf("!README.md")).toBeGreaterThan(inputs.indexOf("$TURBO_DEFAULT$"));
+	});
+
+	it("keeps the repo-root tool configs of test:unit and lint:code in the key", () => {
+		expect(taskInputs("test:unit")).toContain("$TURBO_ROOT$/vitest.config.ts");
+		expect(taskInputs("lint:code")).toContain("$TURBO_ROOT$/eslint.config.ts");
 	});
 
 	it("includes the always-on globalDependencies + $schema", () => {
@@ -257,8 +271,8 @@ describe("turboConfig", () => {
 	it("appends a per-repo turbo.inputs override to the registry default, not replacing it (holocron#845)", () => {
 		// theholocron/configs is entirely flat-layout (index.ts, presets/*.ts,
 		// … directly under the package root, no src/ directory anywhere) —
-		// the registry's "src/**" default matches nothing there, so turbo's
-		// content hash never changes when real source changes.
+		// a narrow default would match nothing there, so an extra glob is how a
+		// package adds a file the registry default does not name.
 		const content = turboConfig({
 			tasks: [{ name: "build", turbo: { inputs: ["**/*.ts"] } }],
 		});
