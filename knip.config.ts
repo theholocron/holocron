@@ -145,6 +145,7 @@ const config: KnipConfig = {
 			"eslint-plugin-cypress",
 			"eslint-plugin-jsdoc",
 			"eslint-plugin-react",
+			"eslint-plugin-react-hooks",
 			"eslint-plugin-storybook",
 		]),
 		// the stock plugins folderScoped() loads at release time, which its tests and the notes test run for real

@@ -76,6 +76,7 @@
     "eslint": "catalog:",
     "eslint-plugin-cypress": "catalog:components",
     "eslint-plugin-react": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
     "eslint-plugin-storybook": "catalog:components",
     "playwright": "catalog:",
     "prettier": "catalog:",

@@ -139,6 +139,7 @@
     "eslint-plugin-jsdoc": "^50.0.0",
     "eslint-plugin-n": "^18",
     "eslint-plugin-react": "^7",
+    "eslint-plugin-react-hooks": "^7",
     "eslint-plugin-simple-import-sort": "^14",
     "eslint-plugin-storybook": "^10",
     "globals": "^17",
@@ -155,6 +156,9 @@
       "optional": true
     },
     "eslint-plugin-react": {
+      "optional": true
+    },
+    "eslint-plugin-react-hooks": {
       "optional": true
     },
     "eslint-plugin-storybook": {

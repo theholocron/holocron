@@ -67,6 +67,7 @@
     "cypress": "catalog:",
     "eslint-plugin-cypress": "catalog:packages",
     "eslint-plugin-react": "catalog:packages",
+    "eslint-plugin-react-hooks": "catalog:packages",
     "eslint-plugin-storybook": "catalog:packages",
     "jsdom": "catalog:packages",
     "playwright": "catalog:packages",
