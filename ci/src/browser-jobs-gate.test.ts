@@ -142,6 +142,21 @@ describe("test:visual's path filter and missing tokens (#3214)", () => {
 		expect(text).toContain("!(inputs.skip-dependabot && github.actor == 'dependabot[bot]')");
 	});
 
+	it("exits zero on unreviewed changes unless a project sets exitZeroOnChanges to false (#3341)", () => {
+		const text = job(source, "visual-and-composition");
+		const expression = /exitZeroOnChanges: \$\{\{ (.*) \}\}/.exec(text)?.[1] ?? "";
+		// An absent key is null and `null == false` is true in an expression, so the key is compared as text.
+		expect(expression).toBe("format('{0}', matrix.project.exitZeroOnChanges) == 'false' && 'false' || 'true'");
+		expect(expression).not.toMatch(/exitZeroOnChanges\s*==\s*false/);
+		// What GitHub gives format() for each value, and so the input chromaui/action reads.
+		const input = (value: unknown): string =>
+			(value === undefined || value === null ? "" : String(value)) === "false" ? "false" : "true";
+		expect(input(undefined)).toBe("true");
+		expect(input(true)).toBe("true");
+		expect(input(false)).toBe("false");
+		expect(source).toMatch(/`exitZeroOnChanges` defaults to true/);
+	});
+
 	it("fetches the whole history, which TurboSnap needs to find the baseline", () => {
 		const text = job(source, "visual-and-composition");
 		expect(text).toMatch(/actions\/checkout[\s\S]*?fetch-depth: 0/);
