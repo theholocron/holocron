@@ -1,3 +1,9 @@
+## [6.16.0](https://github.com/theholocron/holocron/compare/v6.15.1...v6.16.0) (2026-12-17)
+
+### Features
+
+* **ci:** make the PR preview reusables usable by another repository ([#3361](https://github.com/theholocron/holocron/issues/3361)) ([c5b2a53](https://github.com/theholocron/holocron/commit/c5b2a536a697baab4ed05a231de834c71236c977)), closes [#3357](https://github.com/theholocron/holocron/issues/3357), references [#3356](https://github.com/theholocron/holocron/issues/3356) [#3356](https://github.com/theholocron/holocron/issues/3356) [#3358](https://github.com/theholocron/holocron/issues/3358) [#3356](https://github.com/theholocron/holocron/issues/3356) [#3360](https://github.com/theholocron/holocron/issues/3360)
+
 ## [6.15.1](https://github.com/theholocron/holocron/compare/v6.15.0...v6.15.1) (2026-12-17)
 
 ### Bug Fixes
