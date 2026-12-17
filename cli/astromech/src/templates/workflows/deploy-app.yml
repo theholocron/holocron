@@ -1,0 +1,32 @@
+name: deploy-app
+
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('Deploy App (manual {0})', inputs.ref) || 'Deploy App (release)' }}"
+
+on: # yamllint disable-line rule:truthy
+  # By hand, from the Actions tab or `gh workflow run`: the commit to deploy is required.
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The commit SHA to deploy.
+        required: true
+        type: string
+  # After the `release` workflow finished a push to `main`. The reusable's `plan` job deploys only when that release added a
+  # `chore(release)` commit, and the deploy job then waits for a reviewer of the Environment.
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-app:
+    name: deploy-app
+    # A dry run is a manual run of the release workflow, and a failed release has nothing to deploy.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    uses: theholocron/holocron/.github/workflows/deploy-app.yml@ci-v1
+    with:
+      ref: ${{ inputs.ref }}
+      release-sha: ${{ github.event.workflow_run.head_sha }}
+    secrets: inherit

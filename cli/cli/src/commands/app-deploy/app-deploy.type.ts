@@ -2,7 +2,7 @@ import type { LoadedConfig } from "../../config/index.js";
 import type { PluginLoader, RuntimeContext } from "../../plugin/index.js";
 import type { AppEnv } from "../app-env/index.js";
 import type { BuildAppResult } from "../build-app/index.js";
-import type { runDeployFromFiles } from "../deploy/index.js";
+import type { runDeploy, runDeployFromFiles } from "../deploy/index.js";
 import type { StageDeployInput, StageDeployReport } from "../deploy-stage/deploy-stage.type.js";
 import type { WorkspaceApp } from "../resolve-app/index.js";
 
@@ -31,6 +31,15 @@ export interface RunAppDeployInput {
 	stage: (input: StageDeployInput) => StageDeployReport;
 	/** Deploys the staged files (`runDeployFromFiles`). */
 	deployFiles: typeof runDeployFromFiles;
+	/** Triggers a git-source deployment of a ref and waits for it (`runDeploy`), for an app whose `source` is `git`. */
+	deployGit: typeof runDeploy;
+	/**
+	 * The commit SHA or branch a `source: "git"` app is deployed from (`--ref`). Required for such an app and refused
+	 * for any other, which builds the checkout it runs in.
+	 */
+	ref?: string;
+	/** What a git-source preview is tagged with (`HOLOCRON_PREVIEW_KEY`), so `deploy cleanup-preview` finds it. */
+	previewKey?: string;
 }
 
 /** What {@link runAppDeploy} did. */

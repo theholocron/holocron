@@ -9,6 +9,19 @@ export const deployArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			describe: "Git branch to deploy, or a workspace app's name with --env (omit when using --files)",
 		})
+		.positional("more", {
+			type: "string",
+			array: true,
+			describe:
+				"More workspace apps to deploy in the same run (`deploy api web admin --env production --ref <sha>`)",
+		})
+		.option("ref", {
+			type: "string",
+			// Not global: `deploy on-release` and its siblings must not inherit it.
+			global: false,
+			describe:
+				"The commit SHA (or branch) a workspace app is deployed from, for an app whose `deployment` option `source` is `git`: the provider builds it from the linked repository, with no build or stage here",
+		})
 		// Not `demandOption`: yargs would make every nested subcommand
 		// (`deploy on-release`, `deploy cleanup-preview`) inherit it. The
 		// handler below enforces it for the trigger itself.

@@ -3,7 +3,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 import { runAppDeploy } from "../../app-deploy/index.js";
 import { parseAppEnv } from "../../app-env/index.js";
 import { buildApp } from "../../build-app/index.js";
-import { runDeployFromFiles } from "../../deploy/index.js";
+import { runDeploy, runDeployFromFiles } from "../../deploy/index.js";
 import { stageDeploy } from "../../deploy-stage/deploy-stage.js";
 import { appRunOutcome } from "../app-run-outcome/app-run-outcome.js";
 import { loadAppSeam } from "../load-app-seam/load-app-seam.js";
@@ -18,6 +18,7 @@ const REAL: DeploySeamDeps = {
 	buildApp,
 	stageDeploy,
 	runDeployFromFiles,
+	runDeploy,
 };
 
 /**
@@ -41,6 +42,7 @@ export async function deploySeam(
 			build: real.buildApp,
 			stage: real.stageDeploy,
 			deployFiles: real.runDeployFromFiles,
+			deployGit: real.runDeploy,
 		});
 		return appRunOutcome(report);
 	} catch (err) {

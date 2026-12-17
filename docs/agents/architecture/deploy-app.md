@@ -1,0 +1,49 @@
+# Deploying apps from git source (`deploy-app`)
+
+**Git-source deploys and the `deploy-app` / `deploy-main` tasks** (#3355; the repository that needed them is
+rando-id/rando.id, three Next.js apps on Vercel that Vercel builds from git, not bare functions). Two halves.
+
+**The CLI.** `holocron deploy <app>... --env production|preview --ref <sha|branch>`. `deploy` takes more than one app
+(`deploy [branch] [more..]`; `deployApp()` in `commands/deploy/deploy-app.ts` looks every name up first, so a misspelt one
+deploys nothing, then deploys the apps one after the other and does not stop at a failing one; exit 1 if any failed). An
+app's `deployment` entry may set the option `source` (`appSource()`, `commands/app-source/`; `"files"` is the default and
+Sentinel's build, stage and file upload are untouched, `"git"` is the new one, a `ConfigError` for any other value).
+`runAppDeploy()` reads it after the app's plan: `git` with no `--ref` fails, and `files` with a `--ref` fails (a ref cannot
+change what a checkout builds), both before the config is loaded. For `git` it still checks the project serves the
+configured `domain` and then calls `runAppDeployGit()` (`commands/app-deploy-git/`): no build, no stage, one `runDeploy()`
+per target (the existing git-source path: `Deployment.triggerDeployment`, which sends a full 40-character SHA as
+`gitSource.sha` as well as `ref`, waits for `ready`, prints the URL). The target is `production` where `appInstance()` says
+the instance is a production target (always for `--env production`, and for `--env preview` only with a declared
+`instances.preview` project) and none for a preview of the app's one project; `previewKey` is `HOLOCRON_PREVIEW_KEY`, which
+the provider tags a preview with (ignored for a named target). A re-run deploys the same commit again (the provider makes a
+new deployment each time; the capability cannot list by commit). Not verified against live Vercel: that a SHA ref deploys
+the commit with a rando-shaped project, and that a `gitBranch` domain serves an API-triggered deployment.
+
+**The workflow.** One reusable, `ci/workflows/deploy-app.yml`, two jobs. `plan` (no Environment, so no approval is asked
+for) decides whether there is anything to deploy and which commit: with no `release-sha` it deploys `ref` (else the caller's
+commit); with `release-sha` (the `head_sha` of a finished `release` run) it checks out `release-branch` (default `main`) in
+full and walks `git rev-list --first-parent --reverse <release-sha>..HEAD`, taking the unbroken run of commits whose subject
+starts `chore(release):` at the front and deploying the last. The reason: the `release` reusable posts nothing a caller
+can read, and a release that released pushes its `chore(release)` commits right on top of the commit it ran on, so "the
+commit after it is a release commit" is "this run released". No release commit (nothing to release, the branch moved on, the
+commit is no longer on the branch) is `deploy=false` with a notice and the deploy job is skipped. Inputs are checked
+(`apps` plain names separated by single spaces, `target` `production` or `preview`, `ref` a SHA or branch name) and reach the
+shell only through `env`. The logic is tested by running the step's script in temporary git repositories
+(`ci/src/deploy-app.test.ts`). `deploy` is the job in `environment: ${{ inputs.environment }}`: that Environment's required
+reviewers approve it once for every app, and its secret (`HOLOCRON_VERCEL_TOKEN`, `VERCEL_TOKEN` as the fallback) is the
+job's alone. One deploy at a time per Environment (`deploy-app-<environment>`, never cancelled), 45 minutes for the apps one
+after the other, `pnpm exec holocron deploy $APPS --env "$TARGET" --ref "$REF"` (so the CLI must be a dependency of the
+repository).
+
+**The tasks.** Two registry entries (`scope: repo`, `local: null`, group Delivery), because a repository has one caller file
+per task (`generateWorkflowFiles()` keys files by task id) and flat ids are `<verb>-<object>`:
+`deploy-app` (production: `workflow_dispatch` with a required `ref`, and `workflow_run` of `release` on `main`, success
+and push only, the same guard as `deploy-sentinel-production.yml`) and `deploy-main` (`push` to `main`, and by hand;
+`environment: preview`, `target: preview`). Their templates are `cli/astromech/src/templates/workflows/deploy-app.yml` and
+`deploy-main.yml`; `deploy-app` is a `workflow_run` caller, so `withCacheMode()` caps its cache. A consumer writes
+`{ name: "deploy-app", with: { apps: "api web admin", environment: "production" } }` and
+`{ name: "deploy-main", with: { apps: "api web admin" } }` in `tasks`. The consumer creates, by hand, the GitHub
+Environments (`production` with the maintainer as required reviewer and the Vercel token as its secret; `preview` with no
+reviewer and the `preview` layer's token), or declares them in `repo.environments` and runs its own `setup`. The workflow
+`name:` of the release caller must be `release` (it is, for the generated caller), because the `workflow_run` trigger
+names it.

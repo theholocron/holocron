@@ -19,7 +19,7 @@ import { runDeploy, runDeployFromFiles } from "./index.js";
 const env = createEnvLookup();
 
 export const deployCommand: CommandModule<GlobalArgs, DeployArgs> = {
-	command: "deploy [branch]",
+	command: "deploy [branch] [more..]",
 	describe: "Trigger a deployment via the configured `deployment` capability",
 	builder: (y: Argv<GlobalArgs>) =>
 		deployArgs(y)

@@ -3,15 +3,18 @@ import { join } from "node:path";
 import { style } from "@theholocron/kyber/ui";
 import { errorMessage } from "@theholocron/misc-utils";
 
+import { runAppDeployGit } from "../app-deploy-git/index.js";
 import { checkProjectDomain } from "../app-domain-check/index.js";
 import type { AppTarget } from "../app-env/index.js";
 import { type AppInstance, appInstance } from "../app-instance/index.js";
 import { appPlan } from "../app-plan/index.js";
+import { appSource } from "../app-source/index.js";
 import type { AppDeployReport, RunAppDeployInput } from "./app-deploy.type.js";
 
 /**
  * `holocron deploy <app> --env <env>`: builds the app, stages it and deploys the staged files, once for each environment
- * `--env` names (production, then preview). Production goes to the project that takes the app folder's name; preview goes
+ * `--env` names (production, then preview). An app whose `deployment` option `source` is `git` is neither built nor staged:
+ * the provider builds `--ref` from the linked repository (`runAppDeployGit()`). Production goes to the project that takes the app folder's name; preview goes
  * to the instance the app declares (`appInstance()`: a project of its own, its crons left out), or to a preview deployment
  * of the same project when it declares none. Before anything is written every project must serve its configured `domain`. An app with no `deployment` provider has nothing to deploy and is
  * reported, not failed (Comlink's Worker is made by `setup notifications`; Council is installed by hand).
@@ -36,6 +39,21 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 		return { status: "nothing", message };
 	}
 
+	let source;
+	try {
+		source = appSource(app.name, plan.deployment.options);
+	} catch (err) {
+		return fail(errorMessage(err));
+	}
+	if (source === "git" && !input.ref) {
+		return fail(
+			`${app.name}: its \`deployment\` option \`source\` is "git", so pass --ref <commit sha or branch> to say what to deploy`
+		);
+	}
+	if (source === "files" && input.ref) {
+		return fail(`${app.name}: --ref applies only to an app whose \`deployment\` option \`source\` is "git"`);
+	}
+
 	const { loaded, context, loader } = await input.load();
 	const dryRun = Boolean(context.dryRun);
 	print(style.header(`Holocron deploy ${app.name} → ${env.targets.join(" + ")}${dryRun ? " (dry-run)" : ""}`));
@@ -56,6 +74,19 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 		const checked = await checkProjectDomain(loader.get("deployment"), instance.project, instance.domain);
 		if (checked.status === "fail") return fail(checked.message);
 		print(`  ${style.dim(checked.message)}`);
+	}
+
+	// The provider builds the commit itself: nothing to build or stage, and `runDeploy` handles a dry run.
+	if (source === "git") {
+		return runAppDeployGit({
+			appName: app.name,
+			instances,
+			ref: input.ref!,
+			loaded: { loaded, context, loader },
+			print,
+			deploy: input.deployGit,
+			...(input.previewKey ? { previewKey: input.previewKey } : {}),
+		});
 	}
 
 	if (dryRun) {

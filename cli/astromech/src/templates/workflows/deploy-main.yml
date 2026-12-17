@@ -1,0 +1,18 @@
+name: deploy-main
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-main:
+    name: deploy-main
+    uses: theholocron/holocron/.github/workflows/deploy-app.yml@ci-v1
+    with:
+      environment: preview
+      target: preview
+    secrets: inherit
