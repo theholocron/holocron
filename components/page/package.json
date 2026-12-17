@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/page-component",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "A component to display pages.",
   "keywords": [
     "react",

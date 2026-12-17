@@ -1,3 +1,9 @@
+## [2.6.1](https://github.com/theholocron/holocron/compare/components-v2.6.0...components-v2.6.1) (2026-12-17)
+
+### Bug Fixes
+
+* **sentinel:** raise the bundle size limit to 850KB ([#3360](https://github.com/theholocron/holocron/issues/3360)) ([6cf3cec](https://github.com/theholocron/holocron/commit/6cf3cec048bd9e13be810869b1069d1b6c212207))
+
 ## [2.6.0](https://github.com/theholocron/holocron/compare/components-v2.5.0...components-v2.6.0) (2026-12-17)
 
 ### Features
