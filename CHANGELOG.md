@@ -1,3 +1,9 @@
+## [6.10.2](https://github.com/theholocron/holocron/compare/v6.10.1...v6.10.2) (2026-12-17)
+
+### Bug Fixes
+
+* **ci:** 🐛 👷 run test:unit again on ready_for_review only when it needs it ([#3333](https://github.com/theholocron/holocron/issues/3333)) ([c28378a](https://github.com/theholocron/holocron/commit/c28378a3b869454dd666886436b615aeb9a6f4c7)), references [#3332](https://github.com/theholocron/holocron/issues/3332)
+
 ## [6.10.1](https://github.com/theholocron/holocron/compare/v6.10.0...v6.10.1) (2026-12-16)
 
 ### Chores
