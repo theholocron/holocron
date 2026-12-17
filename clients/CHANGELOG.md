@@ -1,3 +1,13 @@
+## [2.11.0](https://github.com/theholocron/holocron/compare/clients-v2.10.1...clients-v2.11.0) (2026-12-17)
+
+### Features
+
+* **cli:** squash-only merge policy on generated rulesets and repository settings ([#3349](https://github.com/theholocron/holocron/issues/3349)) ([2a90347](https://github.com/theholocron/holocron/commit/2a903474208cace4509c851151e5b228ba2dfd0f)), closes [#3348](https://github.com/theholocron/holocron/issues/3348), references [#3348](https://github.com/theholocron/holocron/issues/3348)
+
+### CI
+
+* **security:** make betterleaks the required secret scan and remove gitleaks ([#3308](https://github.com/theholocron/holocron/issues/3308)) ([5159943](https://github.com/theholocron/holocron/commit/5159943d94b814bf009970fb7ccce087a46d59c0)), closes [#1573](https://github.com/theholocron/holocron/issues/1573), references [#1573](https://github.com/theholocron/holocron/issues/1573) [#1573](https://github.com/theholocron/holocron/issues/1573)
+
 ## [2.10.1](https://github.com/theholocron/holocron/compare/clients-v2.10.0...clients-v2.10.1) (2026-12-16)
 
 ### Bug Fixes
