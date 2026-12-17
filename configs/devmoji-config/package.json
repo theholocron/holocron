@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/devmoji-config",
-  "version": "9.1.3",
+  "version": "9.2.0",
   "description": "Shared devmoji configuration for conventional commit emojis.",
   "keywords": [
     "devmoji",
