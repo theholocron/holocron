@@ -18,6 +18,8 @@ on: # yamllint disable-line rule:truthy
           (or omit for the legacy empty-string form) to use the bare CHROMATIC_PROJECT_TOKEN
           secret for single-project repos.
           buildScript defaults to "build:storybook" when omitted.
+          `exitZeroOnChanges` defaults to true: a build that only waits for review passes the job and Chromatic's
+          "UI Tests" status tracks the review. Set it to false on a project to fail the job on unreviewed changes.
           Required -- this task only exists in a repo's workflow list when it
           opts into Chromatic at all (holocron#394/#1062): GitHub evaluates a
           job's `if:` before expanding its `strategy.matrix`, so no default
@@ -167,4 +169,8 @@ jobs:
           externals: ${{ matrix.project.externals || '' }}
           untraced: ${{ matrix.project.untraced || '' }}
           onlyStoryFiles: ${{ matrix.project.onlyStoryFiles || '' }}
-          exitZeroOnChanges: ${{ matrix.project.exitZeroOnChanges || false }}
+          # A build waiting for review passes the job: Chromatic's own "UI Tests" status (one per project) tracks the
+          # review. Only an explicit `exitZeroOnChanges: false` on the project turns that off; an absent key is null,
+          # and `null == false` is true in an expression, so the key is compared as text (null is '', false is 'false').
+          # A build or upload error, a missing token or a quota stop still exits non-zero.
+          exitZeroOnChanges: ${{ format('{0}', matrix.project.exitZeroOnChanges) == 'false' && 'false' || 'true' }}

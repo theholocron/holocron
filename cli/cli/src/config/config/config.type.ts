@@ -881,9 +881,9 @@ export interface ChromaticProjectConfig {
 	 */
 	onlyStoryFiles?: string;
 	/**
-	 * Exit with code 0 even when visual changes are detected.
-	 * Useful during initial setup before baselines are approved.
-	 * Corresponds to `--exit-zero-on-changes`.
+	 * Exit with code 0 even when visual changes are detected, so a build that only waits for review does not fail
+	 * the job (Chromatic's own "UI Tests" status tracks the review). The `test:visual` reusable treats an absent
+	 * value as `true`; set `false` to fail the job on unreviewed changes. Corresponds to `--exit-zero-on-changes`.
 	 */
 	exitZeroOnChanges?: boolean;
 }
