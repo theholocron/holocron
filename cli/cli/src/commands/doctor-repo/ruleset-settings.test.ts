@@ -30,6 +30,9 @@ describe("compareRulesetSettings", () => {
 		expect(compareRulesetSettings(undefined, live(["merge", "squash", "rebase"]))).toEqual([
 			"ruleset allowed merge methods are merge, rebase, squash, declared squash",
 		]);
+		expect(compareRulesetSettings(undefined, live([]))).toEqual([
+			"ruleset allowed merge methods are none, declared squash",
+		]);
 		expect(compareRulesetSettings({ mergeMethods: ["rebase", "squash"] }, live(["squash", "rebase"]))).toEqual([]);
 		expect(compareRulesetSettings({ mergeMethods: ["squash", "merge"] }, live(["squash"]))).toEqual([
 			"ruleset allowed merge methods are squash, declared merge, squash",
