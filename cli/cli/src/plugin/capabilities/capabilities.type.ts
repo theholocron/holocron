@@ -1657,6 +1657,12 @@ export interface DeploymentRecord {
 	errorMessage?: string;
 }
 
+/** Options of {@link Deployment.ensureCustomDomain}. */
+export interface EnsureCustomDomainOptions {
+	/** The git branch the domain serves the preview of; without it the domain serves production. */
+	gitBranch?: string;
+}
+
 /** Config for `Deployment.deployFunction()` — source files, not a Git ref. */
 export interface DeployFunctionConfig {
 	/**
@@ -1728,8 +1734,15 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 */
 	triggerDeployment(input: {
 		projectId: string;
+		/** A branch name, or a full commit SHA (a provider that takes one pins the deployment to that commit). */
 		branch: string;
 		target?: DeploymentTrigger;
+		/**
+		 * What a preview is tagged with (`<repo>-pr-<number>`) so {@link Deployment.listPreviewDeployments} finds it
+		 * again, as a file deploy's `meta.holocronPreview` does. Only a preview is tagged: a provider ignores it when
+		 * `target` is set.
+		 */
+		previewKey?: string;
 	}): Promise<DeploymentRecord>;
 
 	/** One deployment by its id. */
@@ -1770,8 +1783,16 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 * handshake Vercel's does). Callers hand a non-null result straight
 	 * to `dns.upsertRecord(result.zone, result.record)` — the exact
 	 * pattern `setup` already uses for `Wiki.dnsRecord()`.
+	 *
+	 * With `options.gitBranch` the domain is assigned to that git branch and serves its latest preview deployment; a
+	 * domain added without it serves production. An existing domain assigned to another branch is corrected, and with
+	 * no `gitBranch` an existing domain is left as it is.
 	 */
-	ensureCustomDomain?(projectId: string, hostname: string): Promise<DnsRecordRequest | null>;
+	ensureCustomDomain?(
+		projectId: string,
+		hostname: string,
+		options?: EnsureCustomDomainOptions
+	): Promise<DnsRecordRequest | null>;
 	/**
 	 * The DNS record that points `hostname` at the project, read without changing anything: the read-only half of
 	 * {@link Deployment.ensureCustomDomain}, which attaches the domain. Unlike `ensureCustomDomain` it returns the

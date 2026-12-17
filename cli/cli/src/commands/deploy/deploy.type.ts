@@ -39,6 +39,11 @@ export interface RunDeployInput {
 	branch: string;
 	/** Named target — `undefined` means branch preview. */
 	target?: DeploymentTrigger;
+	/**
+	 * What a branch preview is tagged with so `deploy cleanup-preview` finds it again: `<repo>-pr-<number>`. Only a
+	 * preview is tagged. CI sets it through `HOLOCRON_PREVIEW_KEY`, as for `--files`.
+	 */
+	previewKey?: string;
 	loader?: PluginLoader;
 	print?: DeployPrintLine;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */

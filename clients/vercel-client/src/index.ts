@@ -19,6 +19,7 @@ export type {
 	VercelDomain,
 	VercelDomainConfig,
 	VercelDomainConfigRecommendation,
+	VercelDomainOptions,
 	VercelDomainsResponse,
 	VercelDomainVerification,
 } from "./domains/domains.js";

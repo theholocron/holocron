@@ -71,6 +71,7 @@ export const deployCommand: CommandModule<GlobalArgs, DeployArgs> = {
 			projectId: argv.projectId,
 			branch: branch,
 			...(argv.target ? { target: argv.target } : {}),
+			...(env.get("HOLOCRON_PREVIEW_KEY") ? { previewKey: env.get("HOLOCRON_PREVIEW_KEY") } : {}),
 		});
 		if (report.status === "fail") {
 			process.exitCode = 1;

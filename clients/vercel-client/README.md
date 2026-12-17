@@ -73,6 +73,12 @@ const added = await vercel.domains.add("project-id", "sentinel.example.com");
 if (!added.verified) {
   console.log(added.verification); // [{ type: "CNAME", domain, value }]
 }
+
+// Assign a domain to a git branch: it then serves that branch's latest preview
+// deployment. A domain added WITHOUT gitBranch serves production.
+await vercel.domains.add("project-id", "preview-api.example.com", { gitBranch: "main" });
+// Move an attached domain to another branch (gitBranch: null serves production again)
+await vercel.domains.update("project-id", "preview-api.example.com", { gitBranch: "release" });
 ```
 
 ## Status
