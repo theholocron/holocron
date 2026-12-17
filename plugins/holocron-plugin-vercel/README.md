@@ -57,7 +57,10 @@ Capability covers:
 - `updateProjectSettings()` — toggle preview deploys, git-creates-deploys
 - `setEnvVar()` / `listEnvVars()` — per-target env vars
 - `triggerDeployment()` — branch deploys with optional named target
-  (requires a project already linked to a Git repo)
+  (requires a project already linked to a Git repo). A full 40-character
+  commit SHA as the ref is also sent as `gitSource.sha`. A preview given a
+  `previewKey` (`HOLOCRON_PREVIEW_KEY`, `<repo>-pr-<number>`) is tagged
+  `meta.holocronPreview`, as a file deploy is, so `cleanup-preview` finds it.
 - `deployFunction()` — deploy directly from source files, bypassing Git
   entirely: `POST /v13/deployments` with an inline `files` array, no
   linked repo required. For a consumer with no repo to deploy from — a
@@ -69,6 +72,11 @@ Capability covers:
   because a deployment made from uploaded files takes that setting from
   the project, not from the uploaded file.
 - `getDeployment()` — fetch a deployment by id
+- `ensureCustomDomain(projectId, hostname, { gitBranch? })` — with a
+  `gitBranch` the domain serves that branch's preview (a domain added
+  without one serves production); an attached domain on another branch is
+  moved with `PATCH /v9/projects/{id}/domains/{domain}`. Without a
+  `gitBranch` an existing domain is left as it is.
 - `ensureCustomDomain()` — idempotent add (list → add-if-missing →
   check DNS routing). Ownership (`verified`) and DNS routing are
   separate: once a team already owns a domain's apex, every new

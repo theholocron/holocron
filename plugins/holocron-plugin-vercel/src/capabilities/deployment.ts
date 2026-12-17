@@ -27,6 +27,7 @@ import type {
 	DeploymentTarget,
 	DeploymentTrigger,
 	DnsRecordRequest,
+	EnsureCustomDomainOptions,
 	EnsureRelaySourceInput,
 	EnsureRelaySourceResult,
 	InspectRelaySourceInput,
@@ -147,6 +148,7 @@ export class VercelDeployment implements Deployment {
 		projectId: string;
 		branch: string;
 		target?: DeploymentTrigger;
+		previewKey?: string;
 	}): Promise<DeploymentRecord> {
 		const project = await this.client().projects.get(input.projectId);
 		const repoId = project.link?.repoId;
@@ -162,6 +164,8 @@ export class VercelDeployment implements Deployment {
 			branch: input.branch,
 			repoId,
 			target: input.target,
+			// The tag a file deploy puts on a preview, so a git-source preview is found by `listPreviewDeployments` too.
+			...(input.previewKey && !input.target ? { meta: { [PREVIEW_META_KEY]: input.previewKey } } : {}),
 		});
 		return mapDeployment(raw, input.branch);
 	}
@@ -267,19 +271,32 @@ export class VercelDeployment implements Deployment {
 	 * `dns.upsertRecord()`, same as `Wiki.dnsRecord()` already does for
 	 * the wiki's own domain.
 	 */
-	async ensureCustomDomain(projectId: string, hostname: string): Promise<DnsRecordRequest | null> {
+	async ensureCustomDomain(
+		projectId: string,
+		hostname: string,
+		options?: EnsureCustomDomainOptions
+	): Promise<DnsRecordRequest | null> {
+		const gitBranch = options?.gitBranch;
 		const { domains: existing } = await this.client().domains.list(projectId);
-		let apexName = existing.find((d) => d.name === hostname)?.apexName;
+		let attached = existing.find((d) => d.name === hostname);
+		let apexName = attached?.apexName;
 		if (!apexName) {
 			try {
-				apexName = (await this.client().domains.add(projectId, hostname)).apexName;
+				apexName = (await this.client().domains.add(projectId, hostname, gitBranch ? { gitBranch } : undefined))
+					.apexName;
+				attached = undefined;
 			} catch (err) {
 				if (!(err instanceof ProviderApiError && err.status === 409)) throw err;
 				const { domains: refreshed } = await this.client().domains.list(projectId);
-				apexName = refreshed.find((d) => d.name === hostname)?.apexName;
+				attached = refreshed.find((d) => d.name === hostname);
+				apexName = attached?.apexName;
 			}
 		}
 		if (!apexName) return null;
+		// An existing domain on another branch (or on none, which serves production) is moved to the declared one.
+		if (attached && gitBranch && (attached.gitBranch ?? null) !== gitBranch) {
+			await this.client().domains.update(projectId, hostname, { gitBranch });
+		}
 
 		const config = await this.client().domains.config(hostname, projectId);
 		if (!config.misconfigured) return null;

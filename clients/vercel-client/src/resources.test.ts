@@ -207,6 +207,35 @@ describe("deployments.trigger", () => {
 		expect(result.id).toBe("d1");
 	});
 
+	it("sends a full commit SHA as sha as well as ref", async () => {
+		const sha = "0123456789abcdef0123456789abcdef01234567";
+		const { client, calls } = makeClient([{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } }]);
+		await client.deployments.trigger({ projectName: "my-app", branch: sha, repoId: 1 });
+		expect((calls[0]?.body as { gitSource: unknown }).gitSource).toEqual({
+			type: "github",
+			ref: sha,
+			sha,
+			repoId: 1,
+		});
+	});
+
+	it("sends no sha for a branch name, even a hex-looking short one", async () => {
+		const { client, calls } = makeClient([{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } }]);
+		await client.deployments.trigger({ projectName: "my-app", branch: "deadbeef", repoId: 1 });
+		expect((calls[0]?.body as { gitSource: object }).gitSource).not.toHaveProperty("sha");
+	});
+
+	it("sends meta when given", async () => {
+		const { client, calls } = makeClient([{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } }]);
+		await client.deployments.trigger({
+			projectName: "my-app",
+			branch: "b",
+			repoId: 1,
+			meta: { holocronPreview: "r-pr-1" },
+		});
+		expect((calls[0]?.body as { meta: unknown }).meta).toEqual({ holocronPreview: "r-pr-1" });
+	});
+
 	it("includes target when provided", async () => {
 		const { client, calls } = makeClient([
 			{
@@ -443,6 +472,37 @@ describe("domains.add", () => {
 		expect(calls[0]?.body).toEqual({ name: "sentinel.theholocron.dev" });
 		expect(result.verified).toBe(false);
 		expect(result.verification?.[0]?.value).toBe("d1d4fc829fe7bc7c.vercel-dns-017.com");
+	});
+});
+
+describe("domains.add with a git branch", () => {
+	it("sends gitBranch in the body", async () => {
+		const { client, calls } = makeClient([
+			{ body: { name: "preview-api.rando-id.dev", apexName: "rando-id.dev", verified: true } },
+		]);
+		await client.domains.add("prj_123", "preview-api.rando-id.dev", { gitBranch: "main" });
+		expect(calls[0]?.body).toEqual({ name: "preview-api.rando-id.dev", gitBranch: "main" });
+	});
+});
+
+describe("domains.update", () => {
+	it("PATCH /v9/projects/{id}/domains/{domain} with the git branch", async () => {
+		const { client, calls } = makeClient([
+			{ body: { name: "preview-api.rando-id.dev", apexName: "rando-id.dev", verified: true, gitBranch: "main" } },
+		]);
+		const result = await client.domains.update("prj_123", "preview-api.rando-id.dev", { gitBranch: "main" });
+		expect(calls[0]?.method).toBe("PATCH");
+		expect(calls[0]?.url).toContain("/v9/projects/prj_123/domains/preview-api.rando-id.dev");
+		expect(calls[0]?.body).toEqual({ gitBranch: "main" });
+		expect(result.gitBranch).toBe("main");
+	});
+
+	it("sends null to take a domain off its branch", async () => {
+		const { client, calls } = makeClient([
+			{ body: { name: "a.example.com", apexName: "example.com", verified: true } },
+		]);
+		await client.domains.update("prj_123", "a.example.com", { gitBranch: null });
+		expect(calls[0]?.body).toEqual({ gitBranch: null });
 	});
 });
 

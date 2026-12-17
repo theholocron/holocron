@@ -58,6 +58,8 @@ export interface VercelTriggerDeploymentInput {
 	repoId: number;
 	/** The environment to deploy to; omitted, Vercel decides. */
 	target?: VercelDeploymentTarget;
+	/** Key-value metadata stored on the deployment, as `deployments.create()` takes it. */
+	meta?: Record<string, string>;
 }
 
 /** One file for `deployments.create()` — content is sent inline, base64-encoded. */
@@ -93,6 +95,9 @@ export interface VercelCreateDeploymentInput {
 	meta?: Record<string, string>;
 }
 
+/** A full 40-character git commit SHA. */
+const COMMIT_SHA = /^[0-9a-f]{40}$/i;
+
 export function deployments(rest: RestClient) {
 	return {
 		trigger: (input: VercelTriggerDeploymentInput): Promise<VercelDeployment> =>
@@ -103,9 +108,12 @@ export function deployments(rest: RestClient) {
 					gitSource: {
 						type: "github",
 						ref: input.branch,
+						// A full commit SHA is also sent as `sha`, the field Vercel pins a git deployment to a commit with.
+						...(COMMIT_SHA.test(input.branch) ? { sha: input.branch } : {}),
 						repoId: input.repoId,
 					},
 					...(input.target ? { target: input.target } : {}),
+					...(input.meta ? { meta: input.meta } : {}),
 				},
 			}),
 

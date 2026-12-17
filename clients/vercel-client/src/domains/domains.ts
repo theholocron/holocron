@@ -8,6 +8,11 @@ export interface VercelDomain {
 	apexName: string;
 	/** Whether Vercel has verified ownership of the domain. */
 	verified: boolean;
+	/**
+	 * The git branch the domain is assigned to: it then serves that branch's latest preview deployment. `null` or
+	 * absent means the domain is not tied to a branch and serves production.
+	 */
+	gitBranch?: string | null;
 }
 
 /** The response of `domains.list()`. */
@@ -75,16 +80,36 @@ export interface VercelDomainConfig {
 	recommendedIPv4: VercelDomainConfigRecommendation<string[]>[];
 }
 
+/** Optional settings of a project domain. */
+export interface VercelDomainOptions {
+	/** The git branch to assign the domain to; `null` (on `update`) clears it. */
+	gitBranch?: string | null;
+}
+
 export function domains(rest: RestClient) {
 	return {
 		list: (projectId: string): Promise<VercelDomainsResponse> =>
 			rest.request<VercelDomainsResponse>(`/v9/projects/${encodeURIComponent(projectId)}/domains`),
 
-		add: (projectId: string, name: string): Promise<VercelAddDomainResult> =>
+		/**
+		 * Attach `name` to the project. With `options.gitBranch` the domain is assigned to that git branch and serves its
+		 * latest preview deployment; without it the domain serves production.
+		 */
+		add: (projectId: string, name: string, options?: VercelDomainOptions): Promise<VercelAddDomainResult> =>
 			rest.request<VercelAddDomainResult>(`/v10/projects/${encodeURIComponent(projectId)}/domains`, {
 				method: "POST",
-				body: { name },
+				body: { name, ...(options?.gitBranch ? { gitBranch: options.gitBranch } : {}) },
 			}),
+
+		/**
+		 * Change an attached domain's git branch (`PATCH /v9/projects/{id}/domains/{domain}`). `gitBranch: null` takes
+		 * the domain off a branch, so it serves production again.
+		 */
+		update: (projectId: string, name: string, options: Required<VercelDomainOptions>): Promise<VercelDomain> =>
+			rest.request<VercelDomain>(
+				`/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(name)}`,
+				{ method: "PATCH", body: { gitBranch: options.gitBranch } }
+			),
 
 		/**
 		 * DNS routing status for `domain` — works regardless of whether the

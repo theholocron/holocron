@@ -209,6 +209,38 @@ describe("runDeploy", () => {
 		expect(triggerCalls[0]?.target).toBe("production");
 	});
 
+	it("hands previewKey to a preview trigger and never to a named target", async () => {
+		const triggerCalls: Array<{ target?: string; previewKey?: string }> = [];
+		const loaded = loadedFrom({ name: "demo", providers: { vault: "1password", deployment: "vercel" } });
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: {} }),
+			"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+				deployment: {
+					providerName: "vercel",
+					getDeployment: readyDeployment,
+					triggerDeployment: async (input: { target?: string; previewKey?: string }) => {
+						triggerCalls.push(input);
+						return { id: "dpl_1", url: "demo.vercel.app", branch: "main", status: "queued" as const };
+					},
+				},
+			}),
+		});
+		const base = {
+			loaded,
+			context: { repoRoot: "/tmp/test" },
+			projectId: "prj_123",
+			branch: "main",
+			loader,
+			print: () => {},
+		};
+
+		await runDeploy({ ...base, previewKey: "demo-pr-3" });
+		await runDeploy({ ...base, previewKey: "demo-pr-3", target: "production" });
+
+		expect(triggerCalls[0]?.previewKey).toBe("demo-pr-3");
+		expect(triggerCalls[1]).not.toHaveProperty("previewKey");
+	});
+
 	it("errors when deployment capability is not configured", async () => {
 		const loaded = loadedFrom({
 			name: "demo",

@@ -87,6 +87,18 @@ describe("deploy", () => {
 		expect("previewKey" in runDeployFromFiles.mock.calls[1]![0]).toBe(false);
 	});
 
+	it("tags a branch preview with HOLOCRON_PREVIEW_KEY when CI sets it, and tags nothing otherwise", async () => {
+		vi.stubEnv("HOLOCRON_PREVIEW_KEY", "holocron-pr-7");
+		try {
+			await go(["deploy", "feat/x", "--project-id", "p1"]);
+			expect(runDeploy.mock.calls[0]![0]).toMatchObject({ previewKey: "holocron-pr-7" });
+		} finally {
+			vi.unstubAllEnvs();
+		}
+		await go(["deploy", "feat/x", "--project-id", "p1"]);
+		expect("previewKey" in runDeploy.mock.calls[1]![0]).toBe(false);
+	});
+
 	it("exits 1 when a deploy failed, from a branch or from files", async () => {
 		runDeploy.mockResolvedValue({ status: "fail" });
 		await go(["deploy", "main", "--project-id", "p1"]);

@@ -262,6 +262,33 @@ describe("VercelDeployment.triggerDeployment", () => {
 		expect(result.branch).toBe("feat/x");
 	});
 
+	it("tags a preview with previewKey as meta.holocronPreview", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_1", url: "x", readyState: "QUEUED" } },
+		]);
+		await deployment.triggerDeployment({ projectId: "prj_123", branch: "feat/x", previewKey: "r-pr-7" });
+		expect((calls[1]?.body as { meta: unknown }).meta).toEqual({ holocronPreview: "r-pr-7" });
+	});
+
+	it("never tags a named target, and sends no meta without a key", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_1", url: "x", readyState: "QUEUED", target: "production" } },
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_2", url: "x", readyState: "QUEUED" } },
+		]);
+		await deployment.triggerDeployment({
+			projectId: "prj_123",
+			branch: "main",
+			target: "production",
+			previewKey: "r-pr-7",
+		});
+		await deployment.triggerDeployment({ projectId: "prj_123", branch: "main" });
+		expect(calls[1]?.body).not.toHaveProperty("meta");
+		expect(calls[3]?.body).not.toHaveProperty("meta");
+	});
+
 	it("passes named `target` through to the deploy body", async () => {
 		const { deployment, calls } = makeDeployment([
 			{ status: 200, body: project({ link: { repoId: 42 } }) },
@@ -424,6 +451,72 @@ describe("VercelDeployment.deployFunction", () => {
 		]);
 		await deployment.deployFunction("sentinel", { files });
 		expect((calls[0]?.body as { projectSettings: unknown }).projectSettings).toEqual({ framework: null });
+	});
+});
+
+describe("VercelDeployment.ensureCustomDomain with a git branch", () => {
+	const host = "preview-api.rando-id.dev";
+	const attached = (gitBranch?: string | null) => ({
+		status: 200,
+		body: {
+			domains: [
+				{
+					name: host,
+					apexName: "rando-id.dev",
+					verified: true,
+					...(gitBranch !== undefined ? { gitBranch } : {}),
+				},
+			],
+		},
+	});
+	const configOk = {
+		status: 200,
+		body: { configuredBy: "CNAME", misconfigured: false, recommendedCNAME: [], recommendedIPv4: [] },
+	};
+
+	it("adds a new domain with the branch", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: { domains: [] } },
+			{ status: 200, body: { name: host, apexName: "rando-id.dev", verified: true } },
+			configOk,
+		]);
+		await deployment.ensureCustomDomain("prj_123", host, { gitBranch: "main" });
+		expect(calls[1]?.method).toBe("POST");
+		expect(calls[1]?.body).toEqual({ name: host, gitBranch: "main" });
+	});
+
+	it("leaves a domain already on the branch alone", async () => {
+		const { deployment, calls } = makeDeployment([attached("main"), configOk]);
+		await deployment.ensureCustomDomain("prj_123", host, { gitBranch: "main" });
+		expect(calls.map((c) => c.method)).toEqual(["GET", "GET"]);
+	});
+
+	it("moves a domain on another branch, or on none, to the branch", async () => {
+		for (const current of ["other", null, undefined]) {
+			const { deployment, calls } = makeDeployment([attached(current), { status: 200, body: {} }, configOk]);
+			await deployment.ensureCustomDomain("prj_123", host, { gitBranch: "main" });
+			expect(calls[1]?.method).toBe("PATCH");
+			expect(calls[1]?.url).toContain(`/v9/projects/prj_123/domains/${host}`);
+			expect(calls[1]?.body).toEqual({ gitBranch: "main" });
+		}
+	});
+
+	it("with no branch asked, never changes an existing domain's branch", async () => {
+		const { deployment, calls } = makeDeployment([attached("other"), configOk]);
+		await deployment.ensureCustomDomain("prj_123", host);
+		expect(calls.every((c) => c.method === "GET")).toBe(true);
+	});
+
+	it("on a 409 at add, corrects the branch of the domain that is there", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: { domains: [] } },
+			{ status: 409, body: { error: { message: "exists" } } },
+			attached(null),
+			{ status: 200, body: {} },
+			configOk,
+		]);
+		await deployment.ensureCustomDomain("prj_123", host, { gitBranch: "main" });
+		expect(calls[3]?.method).toBe("PATCH");
 	});
 });
 
