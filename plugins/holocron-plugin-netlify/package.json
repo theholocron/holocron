@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-netlify",
-  "version": "6.10.4",
+  "version": "6.11.0",
   "description": "Holocron plugin for Netlify. Implements the deployment capability against Netlify's REST API, plus exports verifyToken + AUTH_HINT for `holocron auth`.",
   "keywords": [
     "deployment",

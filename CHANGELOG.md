@@ -1,3 +1,9 @@
+## [6.11.0](https://github.com/theholocron/holocron/compare/v6.10.4...v6.11.0) (2026-12-17)
+
+### Features
+
+* **eslint-config:** ✨ carry react-hooks, the React version setting and the next-env.d.ts ignore ([#3340](https://github.com/theholocron/holocron/issues/3340)) ([ee650ba](https://github.com/theholocron/holocron/commit/ee650bad8b0beb51a779ce3de254350ea1ac085c)), closes [#3339](https://github.com/theholocron/holocron/issues/3339)
+
 ## [6.10.4](https://github.com/theholocron/holocron/compare/v6.10.3...v6.10.4) (2026-12-17)
 
 ### Bug Fixes
