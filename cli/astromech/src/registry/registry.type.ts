@@ -11,6 +11,15 @@ export interface LocalRunner {
 }
 
 /**
+ * What a task that runs from its `with:` inputs plans for this repo: not configured (a skip), unusable inputs (a
+ * failure), or the tool to look for and the shell script that runs it.
+ */
+export type WithRunnerPlan =
+	| { status: "unconfigured"; message: string }
+	| { status: "invalid"; message: string }
+	| { status: "ready"; tool: string; script: string };
+
+/**
  * How a task fans out across every workspace via Turborepo — content-hash
  * caching + `^`-prefixed cross-package ordering, epic #672 D9 (#681).
  * Present only on tasks that genuinely run *per workspace* (a real build/
@@ -80,6 +89,12 @@ export interface TaskDef {
 	 * as any other task. See `linters.ts` / `run.ts`.
 	 */
 	linterGroup?: string[];
+	/**
+	 * For a task whose command depends on its `with:` inputs (`lint:openapi`: the spec, the ruleset, the prepare
+	 * command): plans the local run from them. Runs after a turbo task or `package.json` script had their chance, and
+	 * before `local`. `hasDefaultRuleset` is whether `.spectral.yaml` exists at the repo root.
+	 */
+	localFromWith?: (inputs: Record<string, unknown>, hasDefaultRuleset: boolean) => WithRunnerPlan;
 	/** Carries a `preview` mode (Cloudflare/Vercel deploy, npm dist-tag, Fern preview docs, …). Cross-cutting, not its own task. */
 	preview?: boolean;
 	/** Turborepo fan-out config for this task — see {@link TurboTaskConfig}. Omitted for whole-repo, non-fan-out tasks. */

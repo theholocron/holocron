@@ -161,3 +161,21 @@ describe("runGroup", () => {
 		expect(lines[0]).toBe("holocron run sourceQuality — 2 task(s)");
 	});
 });
+
+describe("runGroup: the with: inputs of a member", () => {
+	it("runs a member's planned command from its inputs, and reports a skip as a skip, not as CI only", () => {
+		const lookPath = (_cwd: string, bin: string) =>
+			bin === "spectral" ? "/repo/node_modules/.bin/spectral" : null;
+		const withSpec = makeGroup({ "package.json": PKG }, { lookPath });
+		const ran = withSpec.run([{ task: "lint:openapi", with: { spec: "api/openapi.json" } }], "lint");
+		expect(ran.jobs[0]).toMatchObject({ task: "lint:openapi", status: "ok" });
+		expect(withSpec.exec.mock.calls[0]![0]).toBe("sh");
+
+		const without = makeGroup({ "package.json": PKG }, { lookPath });
+		const skipped = without.run(members("lint:openapi"), "lint");
+		expect(skipped.jobs[0]).toMatchObject({
+			status: "skip",
+			message: "no spec configured (the task's with: spec)",
+		});
+	});
+});

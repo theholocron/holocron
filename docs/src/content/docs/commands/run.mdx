@@ -91,6 +91,15 @@ A third leaf, `validate:plugin`, is the plugin packages' own live check
 
 The old hyphen ids `measure-docs` and `measure-bundle` are no longer accepted; use the colon ids.
 
+## Tasks that run from their `with:` inputs
+
+`lint:openapi` has no fixed command: it lints the OpenAPI spec its `with:` names, so the runner plans the command from
+the manifest (a registry `localFromWith`, after steps 1 and 2). With `with: { spec: "openapi.json" }` it runs
+`spectral lint --ruleset .spectral.yaml --fail-severity error openapi.json` through `sh -c` (the ruleset is
+`.spectral.yaml` when the repo has it, else Spectral's `spectral:oas`), after the `prepare` command when there is one.
+With no `spec` the task is skipped, never failed, even when required; a `fail-severity` Spectral does not take fails. A
+`spectral` that is neither in `node_modules/.bin` nor on `PATH` is a note (CI installs a pinned one).
+
 ## `linterGroup` tasks
 
 `lint:code` bundles more than one tool under a single required check — it doesn't map to a single

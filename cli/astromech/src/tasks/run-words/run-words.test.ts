@@ -200,3 +200,26 @@ describe("runWords — a task", () => {
 		expect(run(["lint:commits"], { required: true, config: undefined }).status).toBe("skip");
 	});
 });
+
+describe("runWords: the with: inputs of a task that plans its command from them", () => {
+	const lookPath = (_cwd: string, bin: string) => (bin === "spectral" ? "/repo/node_modules/.bin/spectral" : null);
+	const config = { tasks: [{ name: "lint:openapi", with: { spec: "api/openapi.json" } }, "lint:data"] };
+
+	it("hands a named task its inputs", () => {
+		const { run, exec } = setup({ "package.json": PKG }, { lookPath });
+		expect(run(["lint", "openapi"], { config }).status).toBe("ok");
+		expect(exec.mock.calls[0]![0]).toBe("sh");
+		expect(exec.mock.calls[0]![1][1]).toContain("'api/openapi.json'");
+	});
+
+	it("hands a suite's leaf its inputs, and skips it with none", () => {
+		const { run, exec } = setup({ "package.json": PKG }, { lookPath });
+		run(["lint"], { config });
+		expect(exec.mock.calls.some((c) => c[0] === "sh")).toBe(true);
+		const bare = setup({ "package.json": PKG }, { lookPath });
+		expect(bare.run(["lint", "openapi"], { config: { tasks: ["lint:openapi"] } })).toMatchObject({
+			status: "skip",
+		});
+		expect(bare.exec).not.toHaveBeenCalled();
+	});
+});

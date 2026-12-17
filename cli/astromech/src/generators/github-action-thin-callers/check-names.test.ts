@@ -92,6 +92,10 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"lint:data": ["lint:data / Run yamllint"],
 	"lint:editorconfig": ["lint:editorconfig / Run editorconfig-checker"],
 	"lint:markdown": ["lint:markdown / Run markdownlint"],
+	"lint:openapi": [
+		"lint:openapi / Check whether the change reaches the watched paths",
+		"lint:openapi / Run spectral",
+	],
 	"lint:unused": ["lint:unused / Run knip"],
 	"mark-stale": ["mark-stale / Mark stale issues and pull requests"],
 	"measure:bundle": ["measure:bundle / Upload bundle stats to Codecov"],

@@ -311,3 +311,29 @@ describe("runCi", () => {
 		expect(lines).toContain("  ✗ format");
 	});
 });
+
+describe("runCi: a task with with: inputs", () => {
+	it("runs lint:openapi from its inputs, after lint:data, under its check name", () => {
+		const { run, exec } = makeCi(
+			{ "package.json": PKG },
+			{
+				lookPath: (_cwd: string, bin: string) =>
+					bin === "spectral" ? "/repo/node_modules/.bin/spectral" : null,
+			}
+		);
+		const report = run({
+			tasks: [{ name: "lint:openapi", required: true, with: { spec: "api/openapi.json" } }],
+		});
+		expect(report.status).toBe("ok");
+		expect(report.jobs.map((j) => j.checkContext)).toEqual(["lint:openapi / Run spectral"]);
+		expect(exec.mock.calls[0]![0]).toBe("sh");
+	});
+
+	it("skips it, even when required, while no spec is configured", () => {
+		const { run, exec } = makeCi({ "package.json": PKG });
+		const report = run({ tasks: [{ name: "lint:openapi", required: true }] });
+		expect(report.status).toBe("ok");
+		expect(report.jobs[0]).toMatchObject({ task: "lint:openapi", status: "skip" });
+		expect(exec).not.toHaveBeenCalled();
+	});
+});

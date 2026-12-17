@@ -121,7 +121,7 @@ describe("TASKS registry", () => {
 		expect(format.workflow).toBe(false);
 	});
 
-	it("lint and scan hold the six and two leaves of the spec, check-tokens stays outside scan", () => {
+	it("lint and scan hold the seven and two leaves of the spec, check-tokens stays outside scan", () => {
 		const leaves = (suite: string) =>
 			Object.entries(TASKS)
 				.filter(([, def]) => def.suite === suite)
@@ -131,6 +131,7 @@ describe("TASKS registry", () => {
 			"lint:editorconfig",
 			"lint:markdown",
 			"lint:data",
+			"lint:openapi",
 			"lint:unused",
 			"lint:commits",
 		]);

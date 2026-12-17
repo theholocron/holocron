@@ -20,6 +20,8 @@ export interface GroupMember {
 	task: string;
 	/** Args the task is run with (`--check` for `format`). */
 	passthrough?: string[];
+	/** The task's `with:` inputs from the manifest, for a task that plans its command from them. */
+	with?: Record<string, unknown>;
 }
 
 /** The result of one task in a group run. */

@@ -774,6 +774,13 @@ describe("REUSABLE_WORKFLOWS — the CI suite runs `holocron run`", () => {
 		// prettier is the `format` action, called by the static analysis workflow
 		expect(REUSABLE_WORKFLOWS["lint:code"]).toContain("uses: theholocron/holocron/ci/actions/format@ci-v1");
 		expect(REUSABLE_WORKFLOWS["lint:data"]).toMatch(/task: lint:data/);
+		// the OpenAPI lint runs Spectral itself, from its inputs, and fails closed (#3346)
+		const openapi = REUSABLE_WORKFLOWS["lint:openapi"]!;
+		expect(openapi).toContain('npm install -g "@stoplight/spectral-cli@${SPECTRAL_VERSION}"');
+		expect(openapi).toContain('spectral lint --ruleset "$ruleset" --fail-severity "$FAIL_SEVERITY" "$SPEC"');
+		expect(openapi).toContain('bash -e -o pipefail -c "$PREPARE"');
+		expect(openapi).toMatch(/SPECTRAL_VERSION: \d+\.\d+\.\d+\n/);
+		expect(openapi).not.toMatch(/continue-on-error/);
 		// the secret scan runs betterleaks itself over the whole history (#1573), not through the holocron action
 		expect(REUSABLE_WORKFLOWS["scan:secrets"]).toContain("betterleaks git");
 		// commitlint and the repo-validation scripts have no local runner — they

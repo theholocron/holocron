@@ -76,6 +76,7 @@ export function runCi(input: CiInput): CiReport {
 			cwd: input.cwd,
 			dryRun: input.dryRun ?? false,
 			required: entry.required === true,
+			...(entry.with ? { with: entry.with } : {}),
 			...(input.filter ? { filter: input.filter } : {}),
 			...(input.affected ? { affected: true } : {}),
 			...(input.base ? { base: input.base } : {}),

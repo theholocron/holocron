@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
@@ -799,5 +799,60 @@ describe("runTask scan:secrets scope (#3292)", () => {
 		const r = makeRun(files, { lookPath: onPath, listIgnored: () => [] });
 		r.call("scan:secrets");
 		expect(toml(r)).toBeUndefined();
+	});
+});
+
+describe("runTask: a command planned from the task's with: inputs (lint:openapi)", () => {
+	const spectral = (_cwd: string, bin: string): string | null =>
+		bin === "spectral" ? "/repo/node_modules/.bin/spectral" : null;
+	const inputs = { spec: "api/openapi.json", ruleset: ".spectral.yaml", prepare: "pnpm exec tsx scripts/render.ts" };
+
+	it("skips, never fails, when no spec is configured", () => {
+		const r = makeRun({}, { lookPath: spectral });
+		const report = r.call("lint:openapi");
+		expect(report).toEqual({ status: "skip", message: "no spec configured (the task's with: spec)" });
+		expect(r.exec).not.toHaveBeenCalled();
+	});
+
+	it("fails on a fail-severity Spectral does not take", () => {
+		const r = makeRun({}, { lookPath: spectral });
+		const report = r.call("lint:openapi", { with: { spec: "a.json", "fail-severity": "fatal" } });
+		expect(report.status).toBe("fail");
+		expect(report.message).toMatch(/fail-severity must be/);
+		expect(r.exec).not.toHaveBeenCalled();
+	});
+
+	it("notes a missing spectral and skips", () => {
+		const r = makeRun({});
+		const report = r.call("lint:openapi", { with: inputs });
+		expect(report).toEqual({ status: "skip", message: "spectral not on PATH (enforced in CI)" });
+		expect(r.lines.join("\n")).toContain("spectral not on PATH");
+	});
+
+	it("runs the prepare command and spectral through sh, with the repo's own bin first on PATH", () => {
+		const r = makeRun({}, { lookPath: spectral, env: { PATH: "/usr/bin" } });
+		const report = r.call("lint:openapi", { with: inputs });
+		expect(report.status).toBe("ok");
+		const [cmd, args, opts] = r.exec.mock.calls[0] as unknown as [string, string[], { env: { PATH: string } }];
+		expect(cmd).toBe("sh");
+		expect(args[0]).toBe("-c");
+		expect(args[1]).toContain("pnpm exec tsx scripts/render.ts");
+		expect(args[1]).toContain("spectral lint --ruleset '.spectral.yaml' --fail-severity error 'api/openapi.json'");
+		expect(opts.env.PATH).toBe(["/repo/node_modules/.bin", "/usr/bin"].join(delimiter));
+	});
+
+	it("falls back to the process PATH, and to the repo's .spectral.yaml, when no env or ruleset is given", () => {
+		const r = makeRun({ ".spectral.yaml": "extends: []" }, { lookPath: spectral });
+		r.call("lint:openapi", { with: { spec: "a.json" } });
+		const [, args, opts] = r.exec.mock.calls[0] as unknown as [string, string[], { env: { PATH: string } }];
+		expect(args[1]).toContain("--ruleset '.spectral.yaml'");
+		expect(opts.env.PATH.startsWith("/repo/node_modules/.bin")).toBe(true);
+	});
+
+	it("reports a failing command as a failure and a dry run as a plan", () => {
+		const r = makeRun({}, { lookPath: spectral });
+		r.exec.mockReturnValueOnce({ exitCode: 1 });
+		expect(r.call("lint:openapi", { with: inputs }).status).toBe("fail");
+		expect(r.call("lint:openapi", { with: inputs, dryRun: true }).status).toBe("dry-run");
 	});
 });
