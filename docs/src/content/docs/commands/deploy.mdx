@@ -80,6 +80,29 @@ Council is an Obsidian plugin installed by hand. `--dry-run` runs the domain che
 
 A first value that is not an app's name is a branch, exactly as before.
 
+### An app the provider builds from git
+
+An app that is not a bare function (a Next.js app Vercel builds itself) sets the `source` option of its `deployment`
+entry: `deployment: ["vercel", { project: "rando-api", source: "git" }]`. The default, `"files"`, is the build, stage and
+upload above (Sentinel). With `source: "git"` nothing is built or staged here: `--ref` names the commit (a full 40-character
+SHA pins the deployment to it, a branch name deploys that branch's tip) and the provider builds it from the repository
+the project is linked to. `--env production` makes a production deployment; `--env preview` makes a preview one (no
+target, tagged with `HOLOCRON_PREVIEW_KEY` when it is set). The command waits for the deployment to be ready, prints its
+URL and exits 1 if it ended in an error. The project's `domain` is still checked first.
+
+```bash
+holocron deploy api web admin --env production --ref 0123456789abcdef0123456789abcdef01234567
+```
+
+Several apps may be named in one run. Every name is looked up before anything is deployed, the apps then deploy one after
+the other, and a failing app does not stop the rest (the exit code is 1 if any failed). `--ref` without `source: "git"`
+is refused, and `source: "git"` without `--ref` is refused. Running it again deploys the same commit again; the provider
+makes a new deployment each time.
+
+| Option  | Description                                                                                  |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `--ref` | The commit SHA (or branch) a `source: "git"` app is deployed from. Required for such an app. |
+
 ## Authentication
 
 Uses the configured `deployment` plugin's token. For Vercel: `HOLOCRON_VERCEL_TOKEN` / `vercel` keyring entry.

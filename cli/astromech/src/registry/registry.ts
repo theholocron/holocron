@@ -234,6 +234,13 @@ export const TASKS: Record<string, TaskDef> = {
 	// Sentinel's own deploy from CI (#800): `pnpm run deploy` in `apps/sentinel`, on a push to `main` that touches it and
 	// on demand. It needs the Vercel token and has no local runner (a person runs `pnpm run deploy` from a checkout).
 	"deploy-sentinel": { group: "Delivery", scope: "repo", local: null },
+	// Apps the provider builds from git (a Next.js app on Vercel; `deployment` option `source: "git"`), deployed with
+	// `holocron deploy <apps> --env <target> --ref <commit>` in a GitHub Environment (spec `tool-app-deploy-sync`, #3355).
+	// `deploy-app` is production: on demand with a required `ref`, and after a `release` run that released, behind the
+	// Environment's reviewers (`with: { apps, environment }`). `deploy-main` is every push to `main`, in an Environment
+	// with no reviewer. Both need the Vercel token and have no local runner (a person runs `holocron deploy`).
+	"deploy-app": { group: "Delivery", scope: "repo", local: null },
+	"deploy-main": { group: "Delivery", scope: "repo", local: null },
 
 	// ── Platform — operating the repo itself ──────────────────────────────
 	// Process/governance checks that rode inside the old monolithic `lint` task with no linter connection at all.

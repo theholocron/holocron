@@ -136,6 +136,17 @@ describe("deploy <app>", () => {
 		expect(reportError).not.toHaveBeenCalled();
 	});
 
+	it("takes several apps and a --ref, which an app of the git source is deployed from", async () => {
+		deployApp.mockResolvedValue(true);
+		await go(["deploy", "api", "web", "admin", "--env", "production", "--ref", "abc123"]);
+		expect(deployApp.mock.calls[0]![0]).toMatchObject({
+			branch: "api",
+			more: ["web", "admin"],
+			env: ["production"],
+			ref: "abc123",
+		});
+	});
+
 	it("goes on to deploy the branch when the value is not an app", async () => {
 		await go(["deploy", "main", "--project-id", "p1"]);
 		expect(deployApp).not.toHaveBeenCalled();

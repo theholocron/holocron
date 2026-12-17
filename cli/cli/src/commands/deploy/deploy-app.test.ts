@@ -48,6 +48,57 @@ describe("deployApp", () => {
 		expect(process.exitCode).toBeUndefined();
 	});
 
+	describe("several apps in one run", () => {
+		const apps: Record<string, object> = {
+			api: { name: "api", path: "apps/api", dir: "/r/apps/api" },
+			web: { name: "web", path: "apps/web", dir: "/r/apps/web" },
+		};
+		beforeEach(() => {
+			resolveApp.mockImplementation(async (name: string) => ({
+				repoRoot: "/r",
+				names: ["api", "web"],
+				...(apps[name] ? { app: apps[name] } : {}),
+			}));
+		});
+
+		it("deploys each named app with the same ref, in order", async () => {
+			await deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }));
+			expect(runAppDeploy).toHaveBeenCalledTimes(2);
+			expect(runAppDeploy.mock.calls.map((c) => c[0].app.name)).toEqual(["api", "web"]);
+			expect(runAppDeploy.mock.calls[1]![0]).toMatchObject({ ref: "abc", env: { targets: ["production"] } });
+			expect(process.exitCode).toBeUndefined();
+		});
+
+		it("looks every name up first, so a misspelt one deploys nothing", async () => {
+			expect(await deployApp(argv({ branch: "api", more: ["nope"], env: "production", ref: "abc" }))).toBe(true);
+			expect(runAppDeploy).not.toHaveBeenCalled();
+			expect(reportError).toHaveBeenCalledWith(expect.stringContaining('no app named "nope"'));
+			expect(process.exitCode).toBe(1);
+		});
+
+		it("deploys the rest when one fails, and exits 1", async () => {
+			runAppDeploy.mockResolvedValueOnce({ status: "fail", message: "x" });
+			await deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }));
+			expect(runAppDeploy).toHaveBeenCalledTimes(2);
+			expect(process.exitCode).toBe(1);
+		});
+
+		it("hands the ref, the preview key and both deploy seams to each app", async () => {
+			vi.stubEnv("HOLOCRON_PREVIEW_KEY", "r-pr-1");
+			try {
+				await deployApp(argv({ branch: "api", env: "preview", ref: "abc" }));
+			} finally {
+				vi.unstubAllEnvs();
+			}
+			const input = runAppDeploy.mock.calls[0]![0];
+			expect(input).toMatchObject({ ref: "abc", previewKey: "r-pr-1" });
+			expect(typeof input.deployGit).toBe("function");
+			await deployApp(argv({ branch: "api", env: "preview" }));
+			expect(runAppDeploy.mock.calls[1]![0]).not.toHaveProperty("ref");
+			expect(runAppDeploy.mock.calls[1]![0]).not.toHaveProperty("previewKey");
+		});
+	});
+
 	it("finds the app from the working folder when no name is given", async () => {
 		await deployApp(argv({ env: ["production", "preview"] }));
 		expect(resolveApp).toHaveBeenCalledWith(undefined, "/r");

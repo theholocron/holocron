@@ -1,0 +1,153 @@
+name: Deploy App
+
+# Deploys workspace apps that the provider builds from git (`deployment` option `source: "git"`, a Next.js app on Vercel)
+# with `holocron deploy <apps> --env <target> --ref <commit>`, in the GitHub Environment the caller names. The deploy job
+# declares that Environment, so its required reviewers approve a production deploy once for every app, and its secret
+# holds the Vercel token, which no other job can read. A preview Environment with no reviewer deploys at once.
+#
+# Two callers use it: `deploy-app` (production: on demand with a required `ref`, and after a release that released) and
+# `deploy-main` (every push to the default branch). The job `plan` decides, before any approval is asked for,
+# whether there is anything to deploy and which commit it is:
+#
+# - `release-sha` empty: deploy `ref`, else the commit the caller ran on.
+# - `release-sha` set (the caller was started by a `release` workflow run on that commit): the release workflow posts
+#   nothing a caller can read, so the run is judged by the branch. A release pushes its `chore(release)` commits on top of
+#   the commit it ran on, so something was released when the commit right after it on the branch's first-parent line is
+#   one. The commit to deploy is the last of those release commits in an unbroken run, which carries the released
+#   versions. A release that had nothing to release adds no commit and deploys nothing, and so does a branch that has moved
+#   on without one. A repository that releases from another branch than `main` sets `release-branch`.
+
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      apps:
+        description: The apps to deploy, by folder name under `apps/`, separated by spaces (`api web admin`).
+        required: true
+        type: string
+      environment:
+        description: The GitHub Environment the deploy job runs in. Its required reviewers approve the run and its secrets are the job's.
+        required: false
+        default: production
+        type: string
+      target:
+        description: Where the apps are deployed, `production` or `preview` (`holocron deploy --env`).
+        required: false
+        default: production
+        type: string
+      ref:
+        description: The commit to deploy, a full SHA or a branch. Empty means the commit the calling workflow ran on.
+        required: false
+        default: ""
+        type: string
+      release-sha:
+        description: The commit a finished `release` run was made for. When set, the run deploys only if that release added commits (see above) and `ref` is ignored.
+        required: false
+        default: ""
+        type: string
+      release-branch:
+        description: The branch a release pushes to, read for `release-sha`.
+        required: false
+        default: main
+        type: string
+    secrets:
+      HOLOCRON_VERCEL_TOKEN:
+        description: The Vercel token the deploy uses. `VERCEL_TOKEN` is the fallback. Put it in the Environment, not the repository.
+        required: false
+      VERCEL_TOKEN:
+        required: false
+
+jobs:
+  plan:
+    name: Decide what to deploy
+    # No Environment here, so nothing asks for an approval until there is something to deploy.
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+      ref: ${{ steps.plan.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        if: ${{ inputs.release-sha != '' }}
+        with:
+          ref: ${{ inputs.release-branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide the commit
+        id: plan
+        env:
+          APPS: ${{ inputs.apps }}
+          TARGET: ${{ inputs.target }}
+          INPUT_REF: ${{ inputs.ref }}
+          RELEASE_SHA: ${{ inputs.release-sha }}
+          CALLER_SHA: ${{ github.sha }}
+        run: |
+          fail() { echo "::error title=deploy-app::$1"; exit 1; }
+          [[ "$TARGET" == "production" || "$TARGET" == "preview" ]] || fail "target is production or preview, got \"$TARGET\""
+          [[ "$APPS" =~ ^[A-Za-z0-9._-]+( [A-Za-z0-9._-]+)*$ ]] || fail "apps is a list of app names separated by spaces"
+          deploy=true
+          if [ -z "$RELEASE_SHA" ]; then
+            ref="${INPUT_REF:-$CALLER_SHA}"
+          else
+            deploy=false
+            ref=""
+            if ! git merge-base --is-ancestor "$RELEASE_SHA" HEAD 2>/dev/null; then
+              echo "::notice title=deploy-app::$RELEASE_SHA is not on the release branch any more; nothing to deploy"
+            else
+              while read -r commit; do
+                case "$(git log -1 --format=%s "$commit")" in
+                  "chore(release):"*) ref="$commit"; deploy=true ;;
+                  *) break ;;
+                esac
+              done < <(git rev-list --first-parent --reverse "$RELEASE_SHA..HEAD")
+              [ "$deploy" = "true" ] || echo "::notice title=deploy-app::the release added no chore(release) commit after $RELEASE_SHA; nothing was released, nothing to deploy"
+            fi
+          fi
+          if [ "$deploy" = "true" ]; then
+            [[ "$ref" =~ ^[A-Za-z0-9._/-]+$ ]] || fail "ref is a commit SHA or a branch name"
+            echo "Deploying $APPS ($TARGET) from $ref"
+          fi
+          {
+            echo "deploy=$deploy"
+            echo "ref=$ref"
+          } >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy the apps
+    needs: plan
+    if: ${{ needs.plan.outputs.deploy == 'true' }}
+    # Waits for a reviewer of the Environment before it starts, one approval for every app in `apps`.
+    environment: ${{ inputs.environment }}
+    # One deploy at a time per Environment, and a running one is never cancelled halfway.
+    concurrency:
+      group: deploy-app-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    # The apps deploy one after the other and each waits for its build.
+    timeout-minutes: 45
+    env:
+      VERCEL_TOKEN: ${{ secrets.HOLOCRON_VERCEL_TOKEN || secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        name: Checkout repository
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+
+      - uses: theholocron/holocron/ci/actions/setup@ci-v1
+        name: Setup
+
+      - name: Deploy
+        env:
+          APPS: ${{ inputs.apps }}
+          TARGET: ${{ inputs.target }}
+          REF: ${{ needs.plan.outputs.ref }}
+        run: |
+          # `$APPS` is split on spaces on purpose: `plan` accepted only app names separated by spaces.
+          # shellcheck disable=SC2086
+          pnpm exec holocron deploy $APPS --env "$TARGET" --ref "$REF"

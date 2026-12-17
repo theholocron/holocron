@@ -1,0 +1,69 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { runAppDeployGit } from "./app-deploy-git.js";
+import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
+
+const sha = "0123456789abcdef0123456789abcdef01234567";
+const loaded = { loaded: {}, context: {}, loader: {} } as unknown as RunAppDeployGitInput["loaded"];
+const production = { target: "production" as const, instance: { project: "api", production: true, omitCrons: false } };
+const preview = { target: "preview" as const, instance: { project: "api", production: false, omitCrons: false } };
+
+function setup(...results: object[]) {
+	const deploy = vi.fn();
+	for (const result of results) deploy.mockResolvedValueOnce(result);
+	const print = vi.fn();
+	const run = (over: Partial<RunAppDeployGitInput> = {}) =>
+		runAppDeployGit({
+			appName: "api",
+			instances: [production],
+			ref: sha,
+			loaded,
+			print,
+			deploy: deploy as never,
+			...over,
+		});
+	return { deploy, print, run };
+}
+
+describe("runAppDeployGit", () => {
+	it("deploys the ref to a named target with the app's loader and no preview tag", async () => {
+		const s = setup({ status: "ok" });
+		expect(await s.run({ previewKey: "ignored" })).toEqual({
+			status: "ok",
+			message: `api deployed to production from ${sha}`,
+		});
+		expect(s.deploy).toHaveBeenCalledWith(
+			expect.objectContaining({ projectId: "api", branch: sha, target: "production", loader: loaded.loader })
+		);
+	});
+
+	it("leaves the target off for a preview, and hands the key on", async () => {
+		const s = setup({ status: "ok" });
+		await s.run({ instances: [preview], previewKey: "rando-pr-1" });
+		const call = s.deploy.mock.calls[0]![0];
+		expect(call).not.toHaveProperty("target");
+		expect(call.previewKey).toBe("rando-pr-1");
+	});
+
+	it("keeps going after a failed target and names each failure", async () => {
+		const s = setup({ status: "fail", message: "boom" }, { status: "fail" });
+		const report = await s.run({ instances: [production, preview] });
+		expect(s.deploy).toHaveBeenCalledTimes(2);
+		expect(report).toEqual({ status: "fail", message: "production: boom; preview: the deployment failed" });
+		expect(s.print).toHaveBeenCalledWith(expect.stringContaining("api: production: boom"));
+	});
+
+	it("is a dry run only when every target was", async () => {
+		const both = setup({ status: "dry-run" }, { status: "dry-run" });
+		expect((await both.run({ instances: [production, preview] })).status).toBe("dry-run");
+		const mixed = setup({ status: "dry-run" }, { status: "ok" });
+		expect((await mixed.run({ instances: [production, preview] })).status).toBe("ok");
+	});
+
+	it("passes a logger on when it has one", async () => {
+		const s = setup({ status: "ok" });
+		const logger = {} as never;
+		await s.run({ logger });
+		expect(s.deploy.mock.calls[0]![0].logger).toBe(logger);
+	});
+});

@@ -25,6 +25,7 @@ function deps(report: { status: string; message: string } | Error) {
 		buildApp: vi.fn(),
 		stageDeploy: vi.fn(),
 		runDeployFromFiles: vi.fn(),
+		runDeploy: vi.fn(),
 	};
 }
 
@@ -40,6 +41,7 @@ describe("deploySeam", () => {
 			build: unknown;
 			stage: unknown;
 			deployFiles: unknown;
+			deployGit: unknown;
 			load: () => Promise<unknown>;
 		};
 		expect(input.app).toBe(APP);
@@ -48,6 +50,7 @@ describe("deploySeam", () => {
 		expect(input.build).toBe(d.buildApp);
 		expect(input.stage).toBe(d.stageDeploy);
 		expect(input.deployFiles).toBe(d.runDeployFromFiles);
+		expect(input.deployGit).toBe(d.runDeploy);
 		expect(await input.load()).toEqual({
 			loaded: LOADED_APP.loaded,
 			context: LOADED_APP.context,

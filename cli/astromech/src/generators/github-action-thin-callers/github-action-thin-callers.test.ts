@@ -63,6 +63,59 @@ describe("the deploy-sentinel caller", () => {
 	});
 });
 
+describe("the deploy-app callers (#3355)", () => {
+	const production = WORKFLOW_TEMPLATES["deploy-app"]!;
+	const main = WORKFLOW_TEMPLATES["deploy-main"]!;
+
+	it("production runs by hand with a required ref, and after a release run on main", () => {
+		expect(production).toMatch(/workflow_dispatch:\n {4}inputs:\n {6}ref:\n[\s\S]*?required: true\n/);
+		expect(production).toMatch(
+			/workflow_run:\n {4}workflows: \[release\]\n {4}types: \[completed\]\n {4}branches: \[main\]\n/
+		);
+	});
+
+	it("production judges the release in the reusable, and deploys one that failed or was a dry run never", () => {
+		expect(production).toContain(
+			"github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'"
+		);
+		expect(production).toContain("release-sha: ${{ github.event.workflow_run.head_sha }}");
+		expect(production).toContain("ref: ${{ inputs.ref }}");
+		expect(production).toContain("uses: theholocron/holocron/.github/workflows/deploy-app.yml@ci-v1");
+	});
+
+	it("production takes the apps and the Environment from the manifest's with, and keeps its own inputs", () => {
+		const out = generateThinCallerContent("deploy-app", { apps: "api web admin", environment: "production" });
+		expect(out).toContain("      apps: api web admin\n");
+		expect(out).toContain("      environment: production\n");
+		expect(out).toContain("      release-sha: ${{ github.event.workflow_run.head_sha }}\n");
+		expect(out).toContain("      ref: ${{ inputs.ref }}\n");
+		expect(out).toContain("cache-mode: read");
+	});
+
+	it("the main preview runs on every push to main with no approval of its own, in its own Environment and target", () => {
+		expect(main).toMatch(/\n {2}push:\n {4}branches: \[main\]\n/);
+		expect(main).not.toContain("workflow_run");
+		const out = generateThinCallerContent("deploy-main", { apps: "api web admin" });
+		expect(out).toContain("      environment: preview\n");
+		expect(out).toContain("      target: preview\n");
+		expect(out).toContain("      apps: api web admin\n");
+		expect(out).not.toContain("cache-mode");
+	});
+
+	it("a consumer may point the main preview at another Environment", () => {
+		const out = generateThinCallerContent("deploy-main", { apps: "api", environment: "staging" });
+		expect(out).toContain("      environment: staging\n");
+		expect(out).not.toContain("environment: preview");
+	});
+
+	it("both are named for their ids and title their runs", () => {
+		expect(production).toContain("name: deploy-app\n\nrun-name: ");
+		expect(main).toContain(
+			"run-name: \"${{ github.event_name == 'workflow_dispatch' && 'Deploy Main (manual)' || 'Deploy Main' }}\""
+		);
+	});
+});
+
 describe("every thin caller", () => {
 	it("has exactly one run-name, after its name", () => {
 		const bad = Object.entries(WORKFLOW_TEMPLATES)
@@ -561,7 +614,8 @@ describe("withCacheMode", () => {
 			.filter(([n]) => generateThinCallerContent(n).includes("cache-mode"))
 			.map(([n]) => n)
 			.sort();
-		expect(capped).toEqual(["check-preview", "greet"]);
+		// `deploy-app` starts on `workflow_run`, which GitHub treats as low trust.
+		expect(capped).toEqual(["check-preview", "deploy-app", "greet"]);
 	});
 });
 

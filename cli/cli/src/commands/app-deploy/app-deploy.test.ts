@@ -45,6 +45,7 @@ function setup({ domains = ["sentinel.example"], hasDeployment = true, dryRun = 
 		build: vi.fn(() => ({ status: "built" as const })),
 		stage: vi.fn((_input: object) => ({ status: "ok" as const, outDir: "/r/apps/sentinel/.vercel-deploy" })),
 		deployFiles: vi.fn(async (_input: object) => ({ deployment: null, status: "ok" as const })),
+		deployGit: vi.fn(async (_input: object) => ({ deployment: null, status: "ok" as const })),
 	};
 	const run = (over: Partial<RunAppDeployInput> = {}) =>
 		runAppDeploy({ app: app(), env: production, ...fakes, ...over } as RunAppDeployInput);
@@ -238,6 +239,98 @@ describe("runAppDeploy", () => {
 
 		s.deployFiles.mockResolvedValueOnce({ deployment: null, status: "fail" } as never);
 		expect((await s.run()).message).toBe("production: the deployment failed");
+	});
+
+	describe("an app whose deployment source is git", () => {
+		const git = (options: Record<string, unknown> = {}) =>
+			app({
+				name: "api",
+				config: configOf({
+					deployment: {
+						cardinality: "single",
+						tuple: tuple("vercel", {
+							project: "rando-api",
+							source: "git",
+							domain: "api.example",
+							...options,
+						}),
+					},
+				}),
+			});
+		const sha = "0123456789abcdef0123456789abcdef01234567";
+
+		it("triggers the commit on production without building or staging, and says where it went", async () => {
+			const s = setup({ domains: ["api.example"] });
+			const report = await s.run({ app: git(), ref: sha });
+			expect(report).toEqual({ status: "ok", message: `api deployed to production from ${sha}` });
+			expect(s.deployGit).toHaveBeenCalledTimes(1);
+			expect(s.deployGit.mock.calls[0]![0]).toMatchObject({
+				projectId: "rando-api",
+				branch: sha,
+				target: "production",
+			});
+			expect(s.deployGit.mock.calls[0]![0]).not.toHaveProperty("previewKey");
+			expect(s.build).not.toHaveBeenCalled();
+			expect(s.stage).not.toHaveBeenCalled();
+			expect(s.deployFiles).not.toHaveBeenCalled();
+		});
+
+		it("deploys a preview with no target and the preview key", async () => {
+			const s = setup({ domains: ["api.example"] });
+			await s.run({ app: git(), ref: "main", env: { targets: ["preview"] }, previewKey: "rando-pr-4" });
+			expect(s.deployGit.mock.calls[0]![0]).toMatchObject({
+				projectId: "rando-api",
+				branch: "main",
+				previewKey: "rando-pr-4",
+			});
+			expect(s.deployGit.mock.calls[0]![0]).not.toHaveProperty("target");
+		});
+
+		it("deploys both targets and reports every failed one", async () => {
+			const s = setup({ domains: ["api.example"] });
+			s.deployGit.mockResolvedValue({ deployment: null, status: "fail", message: "boom" } as never);
+			const report = await s.run({ app: git(), ref: sha, env: everything });
+			expect(s.deployGit).toHaveBeenCalledTimes(2);
+			expect(report).toEqual({ status: "fail", message: "production: boom; preview: boom" });
+			s.deployGit.mockResolvedValue({ deployment: null, status: "fail" } as never);
+			expect((await s.run({ app: git(), ref: sha })).message).toBe("production: the deployment failed");
+		});
+
+		it("reports a dry run when the provider call was not made", async () => {
+			const s = setup({ domains: ["api.example"], dryRun: true });
+			s.deployGit.mockResolvedValue({ deployment: null, status: "dry-run" } as never);
+			const report = await s.run({ app: git(), ref: sha });
+			expect(report).toEqual({ status: "dry-run", message: `would: deploy ${sha} of api to production` });
+		});
+
+		it("still checks the project's domain first", async () => {
+			const s = setup({ domains: ["other.example"] });
+			const report = await s.run({ app: git(), ref: sha });
+			expect(report.status).toBe("fail");
+			expect(s.deployGit).not.toHaveBeenCalled();
+		});
+
+		it("asks for --ref before anything is loaded", async () => {
+			const s = setup();
+			const report = await s.run({ app: git() });
+			expect(report.status).toBe("fail");
+			expect(report.message).toMatch(/pass --ref/);
+			expect(s.load).not.toHaveBeenCalled();
+		});
+
+		it("refuses a source it does not know", async () => {
+			const report = await setup().run({ app: git({ source: "ftp" }), ref: sha });
+			expect(report.message).toMatch(/"files" or "git", got "ftp"/);
+		});
+	});
+
+	it("refuses --ref for an app that builds and uploads its own files, so Sentinel is never deployed from a ref", async () => {
+		const s = setup();
+		const report = await s.run({ ref: "main" });
+		expect(report.status).toBe("fail");
+		expect(report.message).toMatch(/--ref applies only to an app whose/);
+		expect(s.load).not.toHaveBeenCalled();
+		expect(s.deployFiles).not.toHaveBeenCalled();
 	});
 
 	it("prints to the console when no print is given", async () => {

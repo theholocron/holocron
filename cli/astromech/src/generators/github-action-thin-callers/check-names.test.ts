@@ -80,6 +80,8 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"check-tokens": ["check-tokens / Run holocron doctor secrets --verify"],
 	"doctor-tokens": ["doctor-tokens / Run holocron doctor tokens"],
 	deploy: ["deploy / Deploy"],
+	"deploy-app": ["deploy-app / Decide what to deploy", "deploy-app / Deploy the apps"],
+	"deploy-main": ["deploy-main / Decide what to deploy", "deploy-main / Deploy the apps"],
 	"deploy-preview": [
 		"deploy-preview / Deploy preview",
 		"deploy-preview / Report deployment status",
