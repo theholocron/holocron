@@ -13,6 +13,7 @@ import { getLogger } from "../../observability/logger/index.js";
 import { PluginLoader } from "../../plugin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
+import { formatGeneratedFiles } from "../format-generated-files/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import { propertySyncSkip } from "../property-sync-skip/index.js";
 import {
@@ -439,12 +440,16 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 				repoRoot: input.context.repoRoot,
 				docsCoverage: config.repoValidation?.docsCoverage,
 			});
-			const entries = generateWorkflowFiles({
-				loaded: input.loaded,
-				repoRoot: input.context.repoRoot,
-				...(statusContexts ? { statusContexts } : {}),
-				logger,
-			});
+			// Laid out by the repo's own Prettier, like every file `setup` writes (`generateRepoFiles`).
+			const entries = await formatGeneratedFiles(
+				generateWorkflowFiles({
+					loaded: input.loaded,
+					repoRoot: input.context.repoRoot,
+					...(statusContexts ? { statusContexts } : {}),
+					logger,
+				}),
+				gitRoot
+			);
 			if ((config.tasks ?? []).length === 0) {
 				steps.push({
 					capability: "local",
@@ -472,7 +477,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 			}
 			// `.github/actionlint.yaml` goes with the callers that need it (#3006): `setup` writes it, and a repo that is
 			// only synced would fail `lint:code` on `cache-mode` without it.
-			for (const entry of generateActionlintFiles(entries)) {
+			for (const entry of await formatGeneratedFiles(generateActionlintFiles(entries), gitRoot)) {
 				steps.push(
 					await runSyncStep("local", entry.syncStep, dryRun, async () => {
 						await mkdir(dirname(join(gitRoot, entry.path)), { recursive: true });
@@ -539,12 +544,15 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 				repoRoot: input.context.repoRoot,
 				docsCoverage: config.repoValidation?.docsCoverage,
 			});
-			for (const entry of generateConfigFiles({
-				loaded: input.loaded,
-				repoRoot: input.context.repoRoot,
-				...(coverageFiles ? { coverageConfigFiles: coverageFiles } : {}),
-				logger,
-			})) {
+			for (const entry of await formatGeneratedFiles(
+				generateConfigFiles({
+					loaded: input.loaded,
+					repoRoot: input.context.repoRoot,
+					...(coverageFiles ? { coverageConfigFiles: coverageFiles } : {}),
+					logger,
+				}),
+				gitRoot
+			)) {
 				if (entry.kind === "skip") {
 					steps.push({ capability: "local", step: entry.syncStep, status: "skip", message: entry.message });
 				} else if (entry.kind === "error") {
@@ -623,11 +631,14 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 
 			// turbo.json and the two edits that go with it (pnpm-workspace.yaml, the root package.json) come from the
 			// same function `setup` uses (`generateTurboFiles`), see there for why the edits exist.
-			for (const entry of await generateTurboFiles({
-				loaded: input.loaded,
-				repoRoot: input.context.repoRoot,
-				logger,
-			})) {
+			for (const entry of await formatGeneratedFiles(
+				await generateTurboFiles({
+					loaded: input.loaded,
+					repoRoot: input.context.repoRoot,
+					logger,
+				}),
+				gitRoot
+			)) {
 				if (entry.kind === "skip") {
 					steps.push({ capability: "local", step: entry.syncStep, status: "skip", message: entry.message });
 				} else {

@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -608,6 +609,43 @@ describe("generateRepoFiles", () => {
 		const steps = entries.map((e) => e.step);
 		expect(steps.indexOf("write workflow typecheck")).toBeLessThan(steps.indexOf("write .yamllint.yml"));
 		expect(steps.indexOf("write .yamllint.yml")).toBeLessThan(steps.indexOf("write turbo.json"));
+	});
+});
+
+describe("generateRepoFiles and the repo's Prettier (#3335)", () => {
+	const generate = async () =>
+		(await generateRepoFiles({ loaded: loadedFrom({ name: "x", tasks: ["scan:code"] }), repoRoot: root }))
+			.filter((e) => e.kind === "file")
+			.map((e) => [e.path, e.content] as const);
+
+	function installPrettier(config: object) {
+		mkdirSync(join(root, "node_modules"));
+		symlinkSync(
+			dirname(createRequire(import.meta.url).resolve("prettier/package.json")),
+			join(root, "node_modules", "prettier"),
+			"dir"
+		);
+		writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x", prettier: config }));
+	}
+
+	it("writes the generator's own text when the repo has no Prettier", async () => {
+		const cron = (await generate()).find(([path]) => path === ".github/workflows/scan-code.yml")?.[1];
+		expect(cron).toContain('- cron: "0 0 * * 1"');
+	});
+
+	it("writes a repo with singleQuote the single-quoted text its prettier --check wants, the same on every run", async () => {
+		installPrettier({ singleQuote: true });
+		const first = await generate();
+		const workflow = first.find(([path]) => path === ".github/workflows/scan-code.yml")?.[1];
+		expect(workflow).toContain("- cron: '0 0 * * 1'");
+		expect(first.find(([path]) => path === ".github/dependabot.yml")?.[1]).not.toContain('"');
+		expect(await generate()).toEqual(first);
+	});
+
+	it("leaves the generator's text for a repo whose Prettier already agrees with it", async () => {
+		installPrettier({ semi: false });
+		const workflow = (await generate()).find(([path]) => path === ".github/workflows/scan-code.yml")?.[1];
+		expect(workflow).toContain('- cron: "0 0 * * 1"');
 	});
 });
 

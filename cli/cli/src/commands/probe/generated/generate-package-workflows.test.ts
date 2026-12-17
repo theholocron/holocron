@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -70,5 +71,22 @@ describe("generatePackageWorkflows", () => {
 		const result = await generatePackageWorkflows(root);
 		expect(result.errors).toEqual(["apps/a: could not generate its workflows: bad config"]);
 		expect(result.packages.map((p) => p.path)).toEqual(["apps/b", "tools"]);
+	});
+
+	it("lays each package workflow out with the repo's Prettier, the way the root's are", async () => {
+		mkdirSync(join(root, "node_modules"));
+		symlinkSync(
+			dirname(createRequire(import.meta.url).resolve("prettier/package.json")),
+			join(root, "node_modules", "prettier"),
+			"dir"
+		);
+		writeFileSync(join(root, "package.json"), JSON.stringify({ prettier: { singleQuote: true } }));
+		vi.mocked(loadConfig).mockImplementation(async (dir) => ({ filepath: join(dir, "x"), resolved: {} }) as never);
+		vi.mocked(generateWorkflowFiles).mockReturnValue([
+			{ ...workflow(".github/workflows/ci.x.yml"), content: 'cron: "0 0 * * 1"\n' },
+		]);
+		const result = await generatePackageWorkflows(root);
+		expect(result.packages[0]?.files[0]?.content).toBe("cron: '0 0 * * 1'\n");
+		expect(result.packages[0]?.again[0]?.content).toBe("cron: '0 0 * * 1'\n");
 	});
 });

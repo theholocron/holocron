@@ -257,6 +257,14 @@ apps/` must return **nothing** (source). The CLI's
   which lays the file out the way Prettier does (an array that fits in 120 columns stays on one line), not
   `JSON.stringify`; and a managed block (`.gitignore` skills) lists its entries in the configured order, not the
   order the installs happened to finish in. A test for a new generated file should check Prettier leaves it as it is.
+  That holds with our own Prettier config only; a repo with another one (`singleQuote`, a narrower `printWidth`) would
+  see its `prettier --check` rewrite quoted YAML scalars and wrapped JSON (#3335). So the files `setup` and `sync` write
+  are laid out by the repo's own Prettier, from the repo's checkout (`formatGeneratedFiles()` over
+  `formatGeneratedText()`, `cli/cli/src/commands/format-generated-files/`): the Prettier it resolves, its config and
+  `.editorconfig` for that path, its `.prettierignore` and `.gitignore`; the generator's text is kept when the repo has no
+  Prettier, a file has no parser or is ignored, Prettier fails, or the path is a merge into a hand-written file
+  (`AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore`, `.claude/settings.json`). Details:
+  [generated-files-and-prettier](docs/agents/architecture/generated-files-and-prettier.md).
   The files `setup` writes from the config alone come from `generateRepoFiles()`
   (`cli/cli/src/commands/repo-files/`), which needs no provider (the `coverage` provider's `codecov.yml` comes in through an optional `coverageConfigFiles` argument; with none it is a skipped step): `setup` writes what it returns through the
   source, `sync` takes its workflows, its `config` step's files (hooks, Dependabot, lint and editor configs, #3009) and `turbo.json` from the same functions, and `holocron probe generated

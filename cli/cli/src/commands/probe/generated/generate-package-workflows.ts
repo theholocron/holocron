@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { readWorkspacePackages } from "@theholocron/astromech";
 
 import { loadConfig } from "../../../config/index.js";
+import { formatGeneratedFiles } from "../../format-generated-files/index.js";
 import { type GeneratedWorkflowFile, generateWorkflowFiles } from "../../repo-files/index.js";
 import type { PackageGenerated } from "./check-generated.js";
 
@@ -36,10 +37,11 @@ export async function generatePackageWorkflows(repoRoot: string): Promise<Packag
 		try {
 			const loaded = await loadConfig(dir);
 			const input = { loaded, repoRoot: dir };
+			// Written into the repo's `.github/workflows`, so the repo's Prettier decides their layout, as for the root's.
 			result.packages.push({
 				path,
-				files: files(generateWorkflowFiles(input)),
-				again: files(generateWorkflowFiles(input)),
+				files: files(await formatGeneratedFiles(generateWorkflowFiles(input), repoRoot)),
+				again: files(await formatGeneratedFiles(generateWorkflowFiles(input), repoRoot)),
 			});
 		} catch (error) {
 			result.errors.push(`${path}: could not generate its workflows: ${(error as Error).message}`);

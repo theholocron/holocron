@@ -494,6 +494,20 @@ Writes `"holocron": "<holocronScript ?? 'holocron'>"` plus one script per runnab
 `holocron probe generated check` fails on a root script that differs from what is generated. `syncScripts: false`
 opts out entirely.
 
+### Generated files and the repo's Prettier
+
+`holocron setup` and `holocron sync` lay each generated text file out with the repo's own Prettier before they write it
+(thin-caller workflows, `.github/dependabot.yml`, `.github/labeler.yml`, lint and editor configs, `codecov.yml`,
+`turbo.json`, the CircleCI config), so a repo with `singleQuote: true`, another `printWidth` or tab settings does not
+see `prettier --check` rewrite a file it has just been given. Prettier is resolved from the repo (the CLI bundles none),
+with the config and `.editorconfig` that apply to the file's path, and the repo's `.prettierignore` and `.gitignore`
+are honoured. The generated text is kept as it is when the repo has no Prettier, the file is ignored, has no Prettier
+parser (`.husky/*`, `.editorconfig`) or fails to format, is marked `# HAND-MAINTAINED`, or is a merge into a file you
+write too (`AGENTS.md`, `package.json`, `pnpm-workspace.yaml`, `.gitignore`, `.claude/settings.json`). `holocron probe
+generated check` generates the same way, so a committed file that Prettier formatted is not drift, and a real
+difference still is. Run it where the repo's dependencies are installed: without Prettier it compares the unformatted
+text.
+
 ### Splitting the task manifest — `astromech.config.ts`
 
 The `tasks` key (plus `syncScripts` / `holocronScript` / `hooks` /
