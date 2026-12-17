@@ -1,3 +1,9 @@
+## [6.11.1](https://github.com/theholocron/holocron/compare/v6.11.0...v6.11.1) (2026-12-17)
+
+### Bug Fixes
+
+* **astromech:** 🐛 key test:unit, typecheck, lint:code and build on every file of the package ([#3345](https://github.com/theholocron/holocron/issues/3345)) ([54133fb](https://github.com/theholocron/holocron/commit/54133fbded94734a8e410982a09acd921d617a8b)), closes [#3344](https://github.com/theholocron/holocron/issues/3344)
+
 ## [6.11.0](https://github.com/theholocron/holocron/compare/v6.10.4...v6.11.0) (2026-12-17)
 
 ### Features
