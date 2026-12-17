@@ -11,6 +11,12 @@ describe("declaredStatuses", () => {
 		expect(declaredStatuses("coverage:\n  precision: 2\n")).toBeUndefined();
 	});
 
+	it("skips a line whose key is empty", () => {
+		expect(
+			declaredStatuses("coverage:\n  status:\n    : x\n    project:\n      default:\n        target: auto\n")
+		).toEqual({ project: [{ name: "default", informational: false }] });
+	});
+
 	it("is undefined when status is empty", () => {
 		expect(declaredStatuses("coverage:\n  status:\ncomment:\n  layout: x\n")).toBeUndefined();
 	});
