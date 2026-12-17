@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/theholocron/holocron/compare/ci-v1.8.0...ci-v1.9.0) (2026-12-17)
+
+### Features
+
+* **cli:** deploy apps from git source with a generic reusable and approvals ([#3356](https://github.com/theholocron/holocron/issues/3356)) ([19f2608](https://github.com/theholocron/holocron/commit/19f260841fbd07f45d335304c41bcf8dcd082db9)), closes [#3355](https://github.com/theholocron/holocron/issues/3355), references [#3354](https://github.com/theholocron/holocron/issues/3354)
+
 ## [1.8.0](https://github.com/theholocron/holocron/compare/ci-v1.7.2...ci-v1.8.0) (2026-12-17)
 
 ### Features
