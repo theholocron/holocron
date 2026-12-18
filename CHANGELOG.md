@@ -1,3 +1,13 @@
+## [6.19.0](https://github.com/theholocron/holocron/compare/v6.18.2...v6.19.0) (2026-12-18)
+
+### Features
+
+* **setup:** ✨ let repo.dependabot.ignore hold versions to skip ([#3374](https://github.com/theholocron/holocron/issues/3374)) ([9de8e70](https://github.com/theholocron/holocron/commit/9de8e7015c7b65349205b24a7263708c8cb9bb74)), closes [#3373](https://github.com/theholocron/holocron/issues/3373), references [#3351](https://github.com/theholocron/holocron/issues/3351)
+
+### Chores
+
+* **deps:** bump storybook from 10.6.10 to 11.0.5 ([#3327](https://github.com/theholocron/holocron/issues/3327)) ([d44da8a](https://github.com/theholocron/holocron/commit/d44da8a0aeb8aab59cb0dd3dcbcf6f732f25e228))
+
 ## [6.18.2](https://github.com/theholocron/holocron/compare/v6.18.1...v6.18.2) (2026-12-18)
 
 ### Bug Fixes
