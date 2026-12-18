@@ -4,23 +4,27 @@ Everything a person needs to work on this repo on a fresh clone. It is the count
 holds what a coding agent needs.
 
 ```bash
-./.humans/setup.sh           # set everything up (safe to run again)
-./.humans/setup.sh doctor    # change nothing, report what is missing
+./.humans/setup.sh                # set everything up, and upgrade what is already installed (safe to run again)
+./.humans/setup.sh --no-upgrade  # the same, but leave installed tools at their version
+./.humans/setup.sh doctor        # change nothing, report what is missing
 ```
 
 | File                     | What it is                                                                          |
 | ------------------------ | ----------------------------------------------------------------------------------- |
 | [`setup.sh`](./setup.sh) | The setup script. Bash, because Node may not exist yet; it runs on macOS's bash 3.2 |
 | [`Brewfile`](./Brewfile) | The one list of the tools the repo needs besides Node and pnpm                      |
+| [`figxit/`](./figxit/)   | Makes the completion spec that lets Figxit autocomplete `holocron` (see below)      |
 
 ## What the script does
 
 It runs these steps in order, prints a line for each, and ends with a list of what failed (exit 1) and what only you can
-do. Running it again only changes what is missing.
+do. Running it again installs only what is missing and upgrades what Homebrew and `gh` already manage.
 
 <!-- alex ignore postman-postwoman -->
 
-1. **Installs the tools in the Brewfile** that are not already on your `PATH` (see below).
+1. **Installs the tools in the Brewfile** that are not already on your `PATH` (see below), then **upgrades** the ones
+   Homebrew installed (`brew upgrade`, which skips what is current) and the `gh-stack` extension. `--no-upgrade` skips
+   the upgrades.
 2. **Installs the Postman CLI** (`postman`, the Homebrew cask `postman-cli`) when it is missing, in a step of its own
    rather than the Brewfile. See below.
 3. **Checks the destructive command guard** (`dcg`), only in a repo whose `.claude/settings.json` runs it. See below.
@@ -28,7 +32,8 @@ do. Running it again only changes what is missing.
 5. **Checks your git identity.**
 6. **Checks `gh` and `op` are signed in.** It reports; it never signs in for you.
 7. **Runs `pnpm install` and `pnpm build`.**
-8. **Sets up agent access** (`agent-access.sh`), on a machine with `op`: the private directory and file for the agent's
+8. **Makes the Figxit completion spec** for `holocron`, only on a machine that has Figxit. See below.
+9. **Sets up agent access** (`agent-access.sh`), on a machine with `op`: the private directory and file for the agent's
    Service Account token, taken with a hidden prompt and never echoed, then `holocron doctor agent`. See below.
 
 `doctor` does the same checks and installs, enables and builds nothing.
@@ -98,13 +103,24 @@ which is a round trip you would rather not spend.
 - **`pnpm build`.** The `holocron` CLI is built from this repo, so on a fresh clone the command does not exist until the
   build has run. After it, `pnpm exec holocron --help` works.
 
+## Figxit completion
+
+[Figxit](https://figxit.dev) reads one spec per command from `~/.config/figxit/specs/<command>.js`.
+[`figxit/gen-holocron-spec.mjs`](./figxit/gen-holocron-spec.mjs) builds `holocron.js` by walking `holocron --help` three
+levels deep (commands, their descriptions and options), so the completions follow the CLI. `setup.sh` runs it after the
+build, when Figxit is installed and the spec is missing or older than `cli/cli/dist/cli.mjs`; it takes about a minute, so
+it is skipped otherwise. Run it by hand with `node .humans/figxit/gen-holocron-spec.mjs [path-to-cli]`. Positional values
+(`run <task>`, `probe <provider> <probe>`) are not completed, and `probe` and `provider` list no subcommands, because their
+names come from the config at run time.
+
 ## Why it installs only what is missing
 
 `brew bundle` installs every line of a Brewfile, even a tool you already have from somewhere else (the 1Password
 installer, an older Homebrew prefix), which leaves two copies and an unclear winner on your `PATH`. The script instead
 looks for each tool's command and runs `brew install` only for the ones it cannot find. A line in the Brewfile names its
 command when that differs from the package: `cask "1password-cli" # bin: op`. `brew bundle --file .humans/Brewfile` still
-works on its own if you prefer it.
+works on its own if you prefer it. Once a tool is there, the script upgrades it only when Homebrew installed it (`brew list`
+shows it), so a copy from somewhere else is never touched.
 
 ## What it will not do
 

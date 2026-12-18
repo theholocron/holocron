@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
 # Sets up a development environment for this repo on a fresh clone: Homebrew packages, Node, pnpm, git identity, the
 # dependency install and the build that makes the `holocron` CLI exist, and, on a machine that runs agents, the private
-# file for the agent's Service Account token. Safe to run again; it only changes what is missing. `doctor` changes
-# nothing and reports what is missing.
+# file for the agent's Service Account token. Safe to run again: it installs only what is missing and upgrades what
+# Homebrew and gh already manage. `doctor` changes nothing and reports what is missing.
 #
-#   ./.humans/setup.sh           set everything up
-#   ./.humans/setup.sh doctor    report only
+#   ./.humans/setup.sh                  set everything up, upgrading what is already installed
+#   ./.humans/setup.sh --no-upgrade     the same, but leave installed tools at their version
+#   ./.humans/setup.sh doctor           report only
 set -uo pipefail
 
 CHECK=0
-case "${1:-}" in
-	"") ;;
-	doctor) CHECK=1 ;;
-	-h | --help)
-		sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
-		exit 0
-		;;
-	*)
-		echo "unknown command: $1 (try --help)" >&2
-		exit 2
-		;;
-esac
+UPGRADE=1
+for arg in "$@"; do
+	case "$arg" in
+		doctor) CHECK=1 ;;
+		--no-upgrade) UPGRADE=0 ;;
+		-h | --help)
+			sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+			exit 0
+			;;
+		*)
+			echo "unknown argument: $arg (try --help)" >&2
+			exit 2
+			;;
+	esac
+done
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
@@ -54,6 +58,7 @@ step "Homebrew packages"
 # `brew bundle` would install a second copy of a tool that is already on the PATH from somewhere else, so a Brewfile line
 # is installed only when its command is missing: `brew "gh"` is the command gh, `cask "x" # bin: y` is the command y.
 missing=()
+present=()
 while IFS= read -r line; do
 	case "$line" in
 		brew\ \"* | cask\ \"*) ;;
@@ -64,7 +69,12 @@ while IFS= read -r line; do
 	name="${name%%\"*}"
 	bin="$name"
 	case "$line" in *"# bin: "*) bin="${line##*# bin: }" ;; esac
-	if have "$bin"; then ok "$bin"; else missing+=("$kind:$name"); fi
+	if have "$bin"; then
+		ok "$bin"
+		present+=("$kind:$name")
+	else
+		missing+=("$kind:$name")
+	fi
 done <.humans/Brewfile
 
 if [ "${#missing[@]}" -eq 0 ]; then
@@ -83,12 +93,42 @@ else
 	done
 fi
 
+# Upgrade what Homebrew itself installed. A tool on the PATH from somewhere else (the 1Password installer, an older prefix)
+# is not Homebrew's to upgrade, so only the names `brew list` shows are touched, and `brew upgrade` skips what is current.
+# A failed upgrade is reported but never stops the run.
+brew_upgrade() {
+	local kind_flag="$1" label="$2"
+	shift 2
+	[ "$#" -gt 0 ] || return 0
+	if brew upgrade "$kind_flag" "$@"; then ok "upgraded $label (if newer)"; else todo "brew upgrade $kind_flag $* failed; run it by hand"; fi
+}
+if [ "$CHECK" -eq 0 ] && [ "$UPGRADE" -eq 1 ] && [ "$(uname -s)" = "Darwin" ] && have brew; then
+	formulae=()
+	casks=()
+	installed_formulae="$(brew list --formula -1 2>/dev/null)"
+	installed_casks="$(brew list --cask -1 2>/dev/null)"
+	for entry in ${present[@]+"${present[@]}"}; do
+		name="${entry#*:}"
+		short="${name##*/}"
+		if [ "${entry%%:*}" = "cask" ]; then
+			printf '%s\n' "$installed_casks" | grep -qx "$short" && casks+=("$name")
+		else
+			printf '%s\n' "$installed_formulae" | grep -qx "$short" && formulae+=("$name")
+		fi
+	done
+	brew_upgrade --formula "Homebrew formulae" ${formulae[@]+"${formulae[@]}"}
+	brew_upgrade --cask "Homebrew casks" ${casks[@]+"${casks[@]}"}
+fi
+
 step "GitHub CLI extensions"
 # gh-stack manages stacked PRs (`gh stack`); it is a gh extension, so it needs gh first.
 if ! have gh; then
 	bad "gh is not installed, so the gh-stack extension cannot be checked (see .humans/Brewfile)"
 elif gh extension list 2>/dev/null | grep -q 'github/gh-stack'; then
 	ok "gh-stack"
+	if [ "$CHECK" -eq 0 ] && [ "$UPGRADE" -eq 1 ]; then
+		if gh extension upgrade gh-stack >/dev/null 2>&1; then ok "gh-stack is up to date"; else todo "gh extension upgrade gh-stack failed; run it by hand"; fi
+	fi
 elif [ "$CHECK" -eq 1 ]; then
 	bad "gh-stack is not installed (run ./.humans/setup.sh to install it)"
 elif gh extension install github/gh-stack; then
@@ -102,6 +142,9 @@ step "Postman CLI"
 # cask, installed here (not in the Brewfile) so that a machine that never exports the collections is not asked for it.
 if have postman; then
 	ok "postman"
+	if [ "$CHECK" -eq 0 ] && [ "$UPGRADE" -eq 1 ] && have brew && brew list --cask -1 2>/dev/null | grep -qx postman-cli; then
+		brew_upgrade --cask "postman-cli" postman-cli
+	fi
 elif [ "$CHECK" -eq 1 ]; then
 	bad "postman is not installed (run ./.humans/setup.sh to install it)"
 elif [ "$(uname -s)" = "Darwin" ] && have brew; then
@@ -189,6 +232,27 @@ elif pnpm install --frozen-lockfile && pnpm build; then
 	fi
 else
 	bad "pnpm install or pnpm build failed"
+fi
+
+step "Figxit completion"
+# Figxit (the terminal autocomplete app) reads a spec per command from ~/.config/figxit/specs. `figxit/gen-holocron-spec.mjs`
+# builds the one for `holocron` from the CLI's own `--help`, so it needs the build above, and it takes about a minute, so it
+# runs only when the spec is missing or older than the built CLI. A machine without Figxit is not asked for it.
+figxit_specs="${FIGXIT_USER_SPECS:-${XDG_CONFIG_HOME:-$HOME/.config}/figxit/specs}"
+if [ ! -d /Applications/Figxit.app ] && [ ! -d "$HOME/Applications/Figxit.app" ] && [ ! -d "$(dirname "$figxit_specs")" ]; then
+	ok "Figxit is not installed; no completion spec needed"
+elif [ ! -e cli/cli/dist/cli.mjs ]; then
+	if [ "$CHECK" -eq 1 ]; then bad "the CLI is not built, so the Figxit spec cannot be made"; else bad "skipped: the CLI is not built"; fi
+elif [ -e "$figxit_specs/holocron.js" ] && [ "$figxit_specs/holocron.js" -nt cli/cli/dist/cli.mjs ]; then
+	ok "Figxit spec is current ($figxit_specs/holocron.js)"
+elif [ "$CHECK" -eq 1 ]; then
+	bad "the Figxit spec for holocron is missing or older than the CLI (run ./.humans/setup.sh)"
+elif ! have node; then
+	bad "skipped: node is not available"
+elif node .humans/figxit/gen-holocron-spec.mjs; then
+	ok "wrote the Figxit spec; open a new shell tab to use it"
+else
+	bad "the Figxit spec could not be generated"
 fi
 
 step "Agent access"
