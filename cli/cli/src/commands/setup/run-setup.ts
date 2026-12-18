@@ -36,6 +36,7 @@ import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
+import { deploymentProject } from "../deployment-project/index.js";
 import { handOffHeartbeats, type HeartbeatPing } from "../heartbeat-handoff/index.js";
 import { findObsoleteWorkflows } from "../obsolete-workflows/index.js";
 import { previewInstance } from "../preview-instance/index.js";
@@ -636,14 +637,16 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			ensureProjectDomain({ deploy, dns: getDns, project, hostname, dryRun, report });
 
 		if (!previewCfg) {
+			// The `project` option, else the app's name: the project `deploy` and `sync` send to (`appInstance()`).
+			const project = deploymentProject(config);
 			steps.push(
-				await runStep("deployment", `ensureProject ${config.name}`, dryRun, async () => {
-					await deploy.ensureProject({ name: config.name });
+				await runStep("deployment", `ensureProject ${project}`, dryRun, async () => {
+					await deploy.ensureProject({ name: project });
 				})
 			);
 			print(formatStep(steps[steps.length - 1]));
 			if (deploy.domain) {
-				await ensureCustomDomain(config.name, deploy.domain);
+				await ensureCustomDomain(project, deploy.domain);
 			}
 		}
 

@@ -784,6 +784,61 @@ describe("runSetup", () => {
 		});
 	});
 
+	describe("the production project of the deployment step", () => {
+		const setupWith = async (options: Record<string, unknown>, dryRun = false) => {
+			const projects: string[] = [];
+			const domains: Array<[string, string]> = [];
+			const loaded = loadedFrom({
+				name: "api",
+				providers: { deployment: ["vercel", options] },
+			});
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+					deployment: {
+						providerName: "vercel",
+						domain: "api.example.dev",
+						ensureProject: async (input: { name: string }) => {
+							projects.push(input.name);
+							return { id: input.name, name: input.name };
+						},
+						ensureCustomDomain: async (project: string, hostname: string) => {
+							domains.push([project, hostname]);
+						},
+					},
+				}),
+			});
+			const report = await runSetup({
+				loaded,
+				context: { repoRoot: "/tmp/test", dryRun },
+				loader,
+				print: () => {},
+			});
+			return { projects, domains, steps: report.steps.map((s) => s.step) };
+		};
+
+		it("is the project option, for ensureProject, ensureCustomDomain and the step name", async () => {
+			const { projects, domains, steps } = await setupWith({ project: "rando-api" });
+			expect(projects).toEqual(["rando-api"]);
+			expect(domains).toEqual([["rando-api", "api.example.dev"]]);
+			expect(steps).toContain("ensureProject rando-api");
+			expect(steps).not.toContain("ensureProject api");
+		});
+
+		it("is the app's name when the option is not set", async () => {
+			const { projects, domains, steps } = await setupWith({});
+			expect(projects).toEqual(["api"]);
+			expect(domains).toEqual([["api", "api.example.dev"]]);
+			expect(steps).toContain("ensureProject api");
+		});
+
+		it("names the project in a dry run, and writes nothing", async () => {
+			const { projects, domains, steps } = await setupWith({ project: "rando-api" }, true);
+			expect(projects).toEqual([]);
+			expect(domains).toEqual([]);
+			expect(steps).toContain("ensureProject rando-api");
+		});
+	});
+
 	it("calls ensureCustomDomain and dns.upsertRecord when deploy has preview.domain", async () => {
 		const customDomainCalls: Array<[string, string]> = [];
 		const dnsCalls: Array<{ type: string; name: string; content: string }> = [];

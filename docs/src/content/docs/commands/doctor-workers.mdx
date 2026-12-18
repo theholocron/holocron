@@ -12,7 +12,7 @@ A Worker or a Pages or Vercel project can be declared and still be missing its r
 ## What is declared
 
 - **Workers**: the relay Worker of a notifications layout that feeds an error tracker (its `relay.script`, default `comlink`, serving `relay.host`), and the reverse proxy of a wiki that has a custom domain behind one. The relay's answers, webhook and tracker rows stay in [`doctor notifications`](/holocron/commands/doctor-notifications/).
-- **Deployment projects**: the project `holocron setup` makes, which is the preview project when the config carries a preview, otherwise one named like the repo, with the provider's own `domain`.
+- **Deployment projects**: the project `holocron setup` makes, which is the preview project when the config carries a preview, otherwise the project the `deployment` option `project` names or, with none, one named like the repo, with the provider's own `domain`.
 
 ## The rows
 
