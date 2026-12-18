@@ -1,3 +1,13 @@
+## [6.18.0](https://github.com/theholocron/holocron/compare/v6.17.0...v6.18.0) (2026-12-18)
+
+### Features
+
+* **ci:** 👷 write a task's workflow into a repository outside the organization ([#3369](https://github.com/theholocron/holocron/issues/3369)) ([5cb78e5](https://github.com/theholocron/holocron/commit/5cb78e5761d72b7a9cb5fc6f2ad401ec72807efd)), closes [#3368](https://github.com/theholocron/holocron/issues/3368)
+
+### Chores
+
+* **deps:** bump @storybook/react-vite from 10.6.10 to 11.0.5 ([#3328](https://github.com/theholocron/holocron/issues/3328)) ([7aadd93](https://github.com/theholocron/holocron/commit/7aadd93464e51eba0ae96775d8cb75c3ec1b3608))
+
 ## [6.17.0](https://github.com/theholocron/holocron/compare/v6.16.1...v6.17.0) (2026-12-18)
 
 ### Features
