@@ -1,6 +1,7 @@
 import { workflowFile, WORKFLOWS } from "@theholocron/ci";
 
 import { inlineWorkflow } from "../inline-workflow/index.js";
+import { usesRefs } from "../uses-refs/index.js";
 
 /**
  * The thin caller of a task as one standalone workflow (`inline: true`, #3368): finds the reusable the caller's `uses:`
@@ -11,7 +12,9 @@ import { inlineWorkflow } from "../inline-workflow/index.js";
  * @throws When the caller names no hosted reusable workflow.
  */
 export function inlineCaller(caller: string, key: string): string {
-	const file = /^\s+uses: [^\s]+\/\.github\/workflows\/([^@\s]+)@/m.exec(caller)?.[1];
+	const marker = "/.github/workflows/";
+	const ref = usesRefs(caller).find((candidate) => candidate.includes(marker));
+	const file = ref?.slice(ref.indexOf(marker) + marker.length).split("@")[0];
 	const id =
 		file === undefined ? undefined : Object.keys(WORKFLOWS).find((candidate) => workflowFile(candidate) === file);
 	if (file === undefined || id === undefined) {

@@ -29,6 +29,7 @@ const CALLER =
 		"      count: 3",
 		"      debug: true",
 		"      ref: ${{ github.sha }}",
+		"      # a comment inside the block",
 		"      slug: plain value",
 		"    secrets: inherit",
 	].join("\n") + "\n";
@@ -52,6 +53,7 @@ const REUSABLE =
 		"      ref:",
 		'        default: ""',
 		"        type: string",
+		"",
 		"      slug:",
 		"        default: x",
 		"        type: string",
@@ -138,6 +140,13 @@ describe("inlineWorkflow", () => {
 		const merged = inlineWorkflow(CALLER, own, "build.yml");
 		expect(merged).not.toContain("contents: read");
 		expect(merged).not.toContain("group: build");
+	});
+
+	it("reads a double-quoted value with its escapes, and leaves an expression that never closes", () => {
+		const caller = CALLER.replace("slug: plain value", 'slug: "say \\"hi\\""');
+		const text = inlineWorkflow(caller, `${REUSABLE}# end \${{ inputs.slug\n`, "build.yml");
+		expect(text).toContain("# end ${{ inputs.slug");
+		expect(text).toContain("SLUG: ${{ 'say \"hi\"' }}");
 	});
 
 	it("takes a caller with a comment at the top and no with, and a reusable with no inputs", () => {

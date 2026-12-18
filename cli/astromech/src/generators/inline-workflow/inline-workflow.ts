@@ -1,3 +1,5 @@
+import { usesRefs } from "../uses-refs/index.js";
+
 /**
  * One standalone workflow made of a thin caller and the reusable it calls (`inline: true` on a task, #3368).
  *
@@ -20,7 +22,7 @@ export function inlineWorkflow(caller: string, reusable: string, reusableFile: s
 	const parts = splitCaller(caller, reusableFile);
 	const inputs = reusableInputs(reusable);
 	const body = reusable.slice(reusable.search(/^jobs:\n/m));
-	if (/^\s+(?:- )?uses: (\.\/|[^\s]+\/\.github\/workflows\/)/m.test(body)) {
+	if (usesRefs(body).some((ref) => ref.startsWith("./") || ref.includes("/.github/workflows/"))) {
 		throw new Error(`inline: ${reusableFile} calls another workflow or a local action, which cannot be inlined`);
 	}
 	const values = new Map<string, Value>();
@@ -66,7 +68,7 @@ function splitCaller(caller: string, reusableFile: string): CallerParts {
 	const at = caller.search(/^jobs:\n/m);
 	const head = caller.slice(0, at);
 	const jobsText = caller.slice(at + "jobs:\n".length);
-	if ((jobsText.match(/^ {2}[A-Za-z0-9_-]+:\s*$/gm) ?? []).length !== 1) {
+	if (jobsText.split("\n").filter((line) => /^ {2}[A-Za-z0-9_-]+:[ \t]*$/.test(line)).length !== 1) {
 		throw new Error(`inline: the caller of ${reusableFile} has more than one job`);
 	}
 	const top: Record<string, string> = {};
@@ -75,9 +77,10 @@ function splitCaller(caller: string, reusableFile: string): CallerParts {
 		if (key) top[key] = block.trimEnd();
 	}
 	const withEntries = new Map<string, string>();
-	const withBlock = /^ {4}with:\n((?: {6}[^\n]*\n?)+)/m.exec(jobsText)?.[1] ?? "";
-	for (const line of withBlock.split("\n")) {
-		const entry = /^ {6}([A-Za-z0-9_-]+): (.*)$/.exec(line);
+	const jobLines = jobsText.split("\n");
+	const withAt = jobLines.indexOf("    with:");
+	for (let i = withAt + 1; withAt !== -1 && i < jobLines.length && jobLines[i].startsWith("      "); i++) {
+		const entry = /^ {6}([A-Za-z0-9_-]+): (.*)$/.exec(jobLines[i]);
 		if (entry) withEntries.set(entry[1], entry[2]);
 	}
 	const jobIf = /^ {4}if: (.*)$/m.exec(jobsText)?.[1];
@@ -87,49 +90,70 @@ function splitCaller(caller: string, reusableFile: string): CallerParts {
 /** The reusable's `workflow_call` inputs: each name with its default, raw (an empty string when it has none). */
 function reusableInputs(reusable: string): Map<string, string> {
 	const inputs = new Map<string, string>();
-	const block = /^ {4}inputs:\n((?: {6,}[^\n]*\n|\n)+)/m.exec(reusable)?.[1] ?? "";
-	for (const match of block.matchAll(/^ {6}([A-Za-z0-9_-]+):\n((?: {8,}[^\n]*\n?)*)/gm)) {
-		inputs.set(match[1], /^ {8}default: (.*)$/m.exec(match[2])?.[1] ?? '""');
+	const lines = reusable.split("\n");
+	const start = lines.indexOf("    inputs:");
+	let current: string | undefined;
+	for (let i = start + 1; start !== -1 && i < lines.length; i++) {
+		const line = lines[i];
+		if (line !== "" && !line.startsWith("      ")) break;
+		const name = /^ {6}([A-Za-z0-9_-]+):$/.exec(line)?.[1];
+		if (name !== undefined) {
+			current = name;
+			inputs.set(name, '""');
+			continue;
+		}
+		const fallback = /^ {8}default: (.*)$/.exec(line)?.[1];
+		if (current !== undefined && fallback !== undefined) inputs.set(current, fallback);
 	}
 	return inputs;
 }
 
 function stripExpression(text: string): string {
 	const trimmed = text.trim();
-	const inner = /^\$\{\{\s*([\s\S]*?)\s*\}\}$/.exec(trimmed);
-	return inner ? inner[1] : trimmed;
+	return trimmed.startsWith("${{") && trimmed.endsWith("}}") ? trimmed.slice(3, -2).trim() : trimmed;
 }
 
 function parseValue(raw: string): Value {
 	const text = raw.trim();
 	if (text.startsWith("${{")) return { kind: "expr", text: stripExpression(text) };
-	const unquoted = /^(["'])([\s\S]*)\1$/.exec(text);
+	const quote = text[0];
+	const quoted = text.length >= 2 && (quote === '"' || quote === "'") && text.endsWith(quote);
 	// A YAML single-quoted scalar writes a quote as two; a double-quoted one escapes it and the backslash.
-	const literal = !unquoted
+	const literal = !quoted
 		? text
-		: unquoted[1] === "'"
-			? unquoted[2].replace(/''/g, "'")
-			: unquoted[2].replace(/\\(["\\])/g, "$1");
-	const expr =
-		/^(true|false|-?\d+(\.\d+)?)$/.test(literal) && !unquoted ? literal : `'${literal.replace(/'/g, "''")}'`;
+		: quote === "'"
+			? text.slice(1, -1).replace(/''/g, "'")
+			: text.slice(1, -1).replace(/\\(["\\])/g, "$1");
+	const expr = /^(true|false|-?\d+(\.\d+)?)$/.test(literal) && !quoted ? literal : `'${literal.replace(/'/g, "''")}'`;
 	return { kind: "literal", raw: literal, expr };
 }
 
 /** Replaces `inputs.<name>` in every `${{ }}` of the text; a whole expression that is one plain literal becomes the text itself. */
 function substitute(text: string, values: Map<string, Value>): string {
-	return text.replace(/\$\{\{\s*([\s\S]*?)\s*\}\}/g, (whole, expression: string) => {
-		const only = /^inputs\.([A-Za-z0-9_-]+)$/.exec(expression)?.[1];
-		const value = only === undefined ? undefined : values.get(only);
-		if (value?.kind === "literal" && /^[A-Za-z0-9._/ -]+$/.test(value.raw)) return value.raw;
-		return whole.replace(/\binputs\.([A-Za-z0-9_-]+)/g, (token: string, name: string) => {
-			const found = values.get(name);
-			if (!found) return token;
-			return found.kind === "expr"
-				? /^[A-Za-z0-9_.-]+$/.test(found.text)
-					? found.text
-					: `(${found.text})`
-				: found.expr;
-		});
+	let out = "";
+	let at = 0;
+	for (;;) {
+		const open = text.indexOf("${{", at);
+		const close = open === -1 ? -1 : text.indexOf("}}", open + 3);
+		if (close === -1) return out + text.slice(at);
+		out += text.slice(at, open) + fill(text.slice(open, close + 2), text.slice(open + 3, close).trim(), values);
+		at = close + 2;
+	}
+}
+
+/** One `${{ }}` with its `inputs.<name>` replaced; `whole` is the expression as written. */
+function fill(whole: string, expression: string, values: Map<string, Value>): string {
+	const only = /^inputs\.([A-Za-z0-9_-]+)$/.exec(expression)?.[1];
+	const value = only === undefined ? undefined : values.get(only);
+	if (value?.kind === "literal" && /^[A-Za-z0-9._/ -]+$/.test(value.raw)) return value.raw;
+	return whole.replace(/\binputs\.([A-Za-z0-9_-]+)/g, (token: string, name: string) => {
+		const found = values.get(name);
+		if (!found) return token;
+		return found.kind === "expr"
+			? /^[A-Za-z0-9_.-]+$/.test(found.text)
+				? found.text
+				: `(${found.text})`
+			: found.expr;
 	});
 }
 
@@ -141,7 +165,7 @@ interface Job {
 function splitJobs(body: string): Job[] {
 	const rest = body.slice("jobs:\n".length);
 	return rest
-		.split(/\n(?= {2}[A-Za-z0-9_-]+:\s*\n)/)
+		.split(/\n(?= {2}[A-Za-z0-9_-]+:[ \t]*\n)/)
 		.map((text) => ({ text: text.endsWith("\n") ? text : `${text}\n` }));
 }
 
