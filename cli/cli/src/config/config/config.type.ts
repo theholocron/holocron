@@ -953,6 +953,14 @@ export interface TaskEntryConfig {
 	 * in `holocron run ci` and, with `required: true`, in the `ci` aggregate's expected checks. Default `false`.
 	 */
 	sentinel?: boolean;
+	/**
+	 * Write the whole workflow into this repository instead of a thin caller of Holocron's reusable (#3368): the reusable's
+	 * jobs with the task's `with:` values filled in, kept in step by `holocron sync` and checked by `probe generated check`.
+	 * For a repository outside the `theholocron` organization, where GitHub passes a reusable workflow no secrets (`secrets:
+	 * inherit` carries nothing, and the called job's `environment:` secrets arrive empty); the jobs then run here and read
+	 * this repository's own secrets and Environments. Default `false`.
+	 */
+	inline?: boolean;
 	/** Write a `package.json` script + let `holocron run <name>` resolve the task. Default `true`. */
 	local?: boolean;
 	/** The task's CI check context is a required status check + part of `holocron run ci`'s default run. */

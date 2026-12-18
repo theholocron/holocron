@@ -229,6 +229,12 @@ from the Actions job (`SENTINEL_CHECK_CONTEXTS`: `lint:editorconfig` is `lint:ed
 `… / Run editorconfig-checker`), because a required check that never posts blocks the merge for good. `holocron setup`
 applies the list for `protection: "strict"` repos. Policy-free — manifest only.
 
+A task entry with `inline: true` (#3368) gets the reusable's whole workflow written into the repository instead of a thin
+caller: for a repository outside the `theholocron` organization, where GitHub passes a reusable workflow no secrets. The
+jobs keep Holocron's composite actions, take the task's `with:` values in place of `inputs.<name>`, and run with the
+repository's own secrets and Environments. It is generated like a thin caller and checked by `probe generated check`
+(`inlineWorkflow()`, `inlineCaller()`).
+
 ### The `ci` aggregate
 
 `aggregateChecks(config, statusContexts?)` derives what the reusable `ci.yml` (in `ci/workflows/`) waits on, from the same list: the
