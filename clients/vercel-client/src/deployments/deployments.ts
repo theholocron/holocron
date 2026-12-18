@@ -52,8 +52,13 @@ export interface VercelDeletedDeployment {
 export interface VercelTriggerDeploymentInput {
 	/** The Vercel project to deploy. */
 	projectName: string;
-	/** The Git branch (ref) to deploy. */
+	/** The Git branch (ref) to deploy, or a full commit SHA to pin the deployment to. */
 	branch: string;
+	/**
+	 * The branch the deployment is labelled with when `branch` is a commit SHA, so a domain assigned to that branch serves
+	 * it. The branch must exist in the repository (Vercel answers 400 otherwise). Ignored when `branch` is a name.
+	 */
+	gitBranch?: string;
 	/** The numeric GitHub repository id. */
 	repoId: number;
 	/** The environment to deploy to; omitted, Vercel decides. */
@@ -107,8 +112,8 @@ export function deployments(rest: RestClient) {
 					name: input.projectName,
 					gitSource: {
 						type: "github",
-						ref: input.branch,
-						// A full commit SHA is also sent as `sha`, the field Vercel pins a git deployment to a commit with.
+						// A full commit SHA is the `sha` Vercel pins a git deployment to; its `ref` is then the branch it is labelled with.
+						ref: COMMIT_SHA.test(input.branch) && input.gitBranch ? input.gitBranch : input.branch,
 						...(COMMIT_SHA.test(input.branch) ? { sha: input.branch } : {}),
 						repoId: input.repoId,
 					},

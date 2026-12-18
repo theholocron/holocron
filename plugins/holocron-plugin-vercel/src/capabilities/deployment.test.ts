@@ -262,6 +262,21 @@ describe("VercelDeployment.triggerDeployment", () => {
 		expect(result.branch).toBe("feat/x");
 	});
 
+	it("labels a pinned commit with gitBranch, the ref the branch domains match (#3378)", async () => {
+		const sha = "0123456789abcdef0123456789abcdef01234567";
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_1", url: "x", readyState: "QUEUED" } },
+		]);
+		await deployment.triggerDeployment({ projectId: "prj_123", branch: sha, gitBranch: "preview" });
+		expect((calls[1]?.body as { gitSource: unknown }).gitSource).toEqual({
+			type: "github",
+			ref: "preview",
+			sha,
+			repoId: 42,
+		});
+	});
+
 	it("tags a preview with previewKey as meta.holocronPreview", async () => {
 		const { deployment, calls } = makeDeployment([
 			{ status: 200, body: project({ link: { repoId: 42 } }) },

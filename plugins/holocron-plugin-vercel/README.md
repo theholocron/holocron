@@ -101,14 +101,14 @@ providers: {
 
 `branchDomains` lists domains that serve one git branch's latest preview, such as a stable address for the preview of
 `main`. `holocron setup` attaches each to the project with its `gitBranch` (an attached domain on another branch is moved) and
-upserts the record Vercel recommends, and `holocron doctor dns` expects that record:
+upserts the record Vercel recommends, and `holocron doctor dns` expects that record. A host assigned to a branch is served by a preview deployment of that branch: the branch must exist in the repository, and it cannot be the project's Production Branch (Vercel answers 400 for either). `holocron deploy <app> --env preview --ref <sha>` of an app whose `source` is `git` labels the deployment with the first branch domain's `gitBranch`, so a stable host can serve the latest commit of `main` by way of a `preview` branch kept level with it (#3378).
 
 ```ts
 deployment: [
 	"vercel",
 	{
 		domain: "sentinel.example.com",
-		branchDomains: [{ domain: "sentinel.preview.example.dev", gitBranch: "main" }],
+		branchDomains: [{ domain: "sentinel.preview.example.dev", gitBranch: "preview" }],
 	},
 ],
 ```
