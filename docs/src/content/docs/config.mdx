@@ -487,6 +487,27 @@ tasks: [{ name: "lint:commits", required: true, sentinel: true }];
 
 `sentinel: true` writes no thin caller, but the task stays in the manifest: `holocron run ci` still runs it locally, and with `required: true` the `ci / Required checks` aggregate still waits for a check named `lint:commits / ...`, which Sentinel posts under the bare task id. `ci: false` is different: it also takes the task out of `holocron run ci`. Sentinel posts `lint:commits`, `lint:editorconfig`, `lint:markdown`, `validate:specs`, `validate:docs`, `format`, `validate:config`, `validate:dco` and `lint:language`; `lint:code` and `typecheck` stay with Actions. A repo that sets `sentinel: true` needs Sentinel installed on it. See `process-sentinel-and-actions-roles`.
 
+### Workflows written into a repository outside the organization
+
+Holocron's workflows are reusable workflows hosted in `theholocron/holocron`, and a generated thin caller calls them with
+`secrets: inherit`. GitHub passes a reusable workflow of **another organization** no secrets: `inherit` carries nothing,
+and the called job's own `environment:` secrets arrive empty. A repository outside `theholocron` that needs a secret in
+such a workflow (a release token, a deploy token kept per Environment) asks for the whole workflow instead:
+
+```ts
+tasks: [
+  { name: "deploy-app", inline: true, with: { apps: "api web admin", environment: "production" } },
+  { name: "release", inline: true },
+];
+```
+
+With `inline: true`, `holocron sync` and `holocron setup` write the reusable's jobs into `.github/workflows/<task>.yml`
+with the caller's triggers and `with:` values filled in (`inputs.apps` becomes `api web admin`). The jobs run in the
+repository, so its own repository secrets and its Environments (`environment: production`, a `HOLOCRON_VERCEL_TOKEN`
+with a different value in each) are theirs. The steps still call Holocron's composite actions, which work across
+organizations. The file is generated: `holocron probe generated check` fails when it differs from what the task asks
+for. A task that needs no secret keeps its thin caller.
+
 ### Switching docs presence off
 
 `validate:specs` and `validate:docs` are two tasks of the `validate` suite, each with its own workflow and its own check.

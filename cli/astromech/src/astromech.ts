@@ -27,6 +27,7 @@ import {
 	scriptsFor,
 	turboConfig as resolveTurboConfig,
 } from "./generators/index.js";
+import { inlineCaller } from "./generators/inline-caller/index.js";
 import { TASKS } from "./registry/index.js";
 import { runCi, type RunDeps, runWords } from "./tasks/index.js";
 import { noopLogger, realExec, realListIgnored, realLookPath } from "./utils/index.js";
@@ -206,7 +207,8 @@ export function createAstromech(options: AstromechOptions): Astromech {
 						continue;
 					}
 				}
-				out.set(`${key}.yml`, generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger));
+				const caller = generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger);
+				out.set(`${key}.yml`, entry.inline === true ? inlineCaller(caller, key) : caller);
 			}
 			return out;
 		},
