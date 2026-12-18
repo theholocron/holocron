@@ -134,13 +134,13 @@ catalogs:
     "@vitest/browser-playwright": ^5.1.2
     button-sounds: ^1.0.2
     eslint-plugin-cypress: ^6.4.4
-    eslint-plugin-storybook: ^10.6.10
+    eslint-plugin-storybook: ^11.0.5
     jsdom: ^26.1.0
     mockdate: ^3.0.5
     msw: ^2.15.0
     msw-storybook-addon: ^2.0.7
     next: ^16.5.1
-    storybook: ^10.6.10
+    storybook: ^11.0.5
     vite-plugin-dts: ^5.1.2
   # configs: dependencies only configs/ uses
   configs:
