@@ -90,7 +90,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@storybook/addon-vitest": "^10",
+    "@storybook/addon-vitest": "^10 || ^11",
     "@testing-library/jest-dom": "^6",
     "@testing-library/react": "^16",
     "@testing-library/user-event": "^14",
@@ -99,7 +99,7 @@
     "@vitest/coverage-v8": "^4 || ^5",
     "jsdom": "^26",
     "playwright": "^1",
-    "storybook": "^10",
+    "storybook": "^10 || ^11",
     "vitest": "^4 || ^5"
   },
   "peerDependenciesMeta": {

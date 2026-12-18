@@ -21,7 +21,6 @@ export default defineConfig(async () => ({
 			{
 				...((await storybook(".storybook", {
 					globals: true,
-					setupFiles: ["./vitest.setup.ts"],
 				})) as object),
 				resolve: { dedupe: ["react", "react-dom"] },
 			} as never,

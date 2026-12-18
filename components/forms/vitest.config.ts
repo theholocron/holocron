@@ -25,7 +25,7 @@ export default defineConfig(async () => ({
 		},
 		// The shared preset types its plugin list as a promise, which `projects` does not accept; it is a plugin list at run time.
 		projects: [
-			(await storybook(".storybook", { globals: true, setupFiles: ["./vitest.setup.ts"] })) as never,
+			(await storybook(".storybook", { globals: true })) as never,
 			// Component tests that the stories do not cover, in jsdom (fast, and no browser needed).
 			{
 				define: tamaguiDefine,
