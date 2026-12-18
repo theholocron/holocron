@@ -125,11 +125,15 @@ describe("inlineWorkflow", () => {
 		expect(out).toContain("    if: ${{ (github.event_name == 'push') && (true) }}\n");
 	});
 
-	it("settles a condition the caller's values made constant, so no `if:` is a comparison of two literals", () => {
-		const reusable = `${REUSABLE}  fourth:\n    runs-on: ubuntu-latest\n    if: \${{ inputs.count == 1 }}\n    steps:\n      - if: \${{ inputs.slug == 'plain value' }}\n        run: echo kept\n`;
+	it("settles a condition the caller's values made constant: a job or step that can never run is gone, a true condition is dropped", () => {
+		const reusable = `${REUSABLE}  fourth:\n    runs-on: ubuntu-latest\n    if: \${{ inputs.count == 1 }}\n    steps:\n      - run: echo never\n\n  fifth:\n    runs-on: ubuntu-latest\n    steps:\n      - if: \${{ inputs.slug == 'plain value' }}\n        run: echo kept\n      - if: \${{ inputs.debug == false }}\n        run: echo dead\n`;
 		const text = inlineWorkflow(CALLER, reusable, "build.yml");
-		expect(text).toContain("&& (false) }}");
-		expect(text).toContain("    steps:\n      - run: echo kept\n");
+		expect(text).not.toContain("fourth:");
+		expect(text).not.toContain("echo never");
+		expect(text).not.toContain("echo dead");
+		expect(text).toContain(
+			"  fifth:\n    if: ${{ github.event_name == 'push' }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo kept\n"
+		);
 		expect(text).not.toContain("'plain value' == 'plain value'");
 	});
 
