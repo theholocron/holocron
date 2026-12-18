@@ -11,7 +11,8 @@ interface Options {
 	branches?: Array<string | Record<string, unknown>>;
 	exec?: ExecOptions;
 	npm?: boolean | NpmOptions;
-	assets?: string[];
+	/** Files for the release commit; an array is one group of globs, where a `!` pattern filters the others. */
+	assets?: Array<string | string[]>;
 }
 
 const releaseRules = [

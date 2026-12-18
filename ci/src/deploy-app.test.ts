@@ -58,7 +58,9 @@ describe("the plan step's decision (#3355)", () => {
 		.join("\n");
 
 	const git = (cwd: string, ...args: string[]) => {
-		const out = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
+		// Hermetic: the machine's own git config (commit signing, a global hooks directory) must not reach this repository.
+		const hermetic = ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"];
+		const out = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...hermetic, ...args], {
 			cwd,
 			encoding: "utf8",
 		});

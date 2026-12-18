@@ -60,9 +60,8 @@ describe("groupReleaseConfig", () => {
 		const [, git] = find(build({ group: "clients" }), "@semantic-release/git") as [string, Record<string, unknown>];
 		expect(git["assets"]).toEqual([
 			"clients/CHANGELOG.md",
-			"clients/**/package.json",
-			"!**/node_modules/**",
-			"!**/.next/**",
+			// One group: a negated pattern alone in the list is skipped by `@semantic-release/git`.
+			["clients/**/package.json", "!**/node_modules/**", "!**/.next/**"],
 		]);
 		expect(git["message"]).toMatch(/^chore\(release\): clients \$\{nextRelease\.version\} \[skip ci\]/);
 	});

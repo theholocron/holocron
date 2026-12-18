@@ -30,8 +30,11 @@ export function groupReleaseConfig(options: GroupReleaseOptions): object {
 
 	const base = defineConfig({
 		...rest,
-		// `.next` is a build output (`next build` writes a `package.json` there); a release must never commit it.
-		assets: assets ?? [changelogFile, `${group}/**/package.json`, "!**/node_modules/**", "!**/.next/**"],
+		// `.next` is a build output (`next build` writes a `package.json` there); a release must never commit it. The
+		// negations sit in one group with the glob they filter: `@semantic-release/git` skips a negated pattern that
+		// stands alone in the list, so as separate entries they excluded nothing (#3267 did that, and a release committed
+		// `components/bootstrap/.next/package.json`).
+		assets: assets ?? [changelogFile, [`${group}/**/package.json`, "!**/node_modules/**", "!**/.next/**"]],
 	}) as { plugins: PluginEntry[] };
 
 	const scope = (entry: PluginEntry): (PluginEntry | [object, unknown])[] => {
