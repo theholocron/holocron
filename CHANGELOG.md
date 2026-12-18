@@ -1,3 +1,9 @@
+## [6.18.1](https://github.com/theholocron/holocron/compare/v6.18.0...v6.18.1) (2026-12-18)
+
+### Bug Fixes
+
+* **ci:** 🐛 settle the conditions an inline workflow makes constant ([#3370](https://github.com/theholocron/holocron/issues/3370)) ([556a091](https://github.com/theholocron/holocron/commit/556a0916ea5df4d65b622471609eda92cc7701c6)), references [#3369](https://github.com/theholocron/holocron/issues/3369) [#3369](https://github.com/theholocron/holocron/issues/3369) [#3368](https://github.com/theholocron/holocron/issues/3368)
+
 ## [6.18.0](https://github.com/theholocron/holocron/compare/v6.17.0...v6.18.0) (2026-12-18)
 
 ### Features
