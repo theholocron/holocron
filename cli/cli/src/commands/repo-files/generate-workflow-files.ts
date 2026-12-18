@@ -62,9 +62,10 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 		const name = typeof entry === "string" ? entry : entry.name;
 		const id = resolveTaskName(name);
 		if (id !== undefined && TASKS[id]?.workflow === false) return [];
-		return [{ name, key: workflowKey(name) }];
+		const callerId = typeof entry === "string" ? undefined : entry.id;
+		return [{ name, key: workflowKey(name), file: callerId ?? workflowKey(name) }];
 	});
-	for (const { name, key } of wanted) {
+	for (const { name, key, file } of wanted) {
 		// deploy-docs / deploy-components have no static template: their content is always generated.
 		const isCombinedContentOnly = key === "deploy-docs" || key === "deploy-components";
 		if (!KNOWN_WORKFLOWS.has(key) && !isCombinedContentOnly) {
@@ -78,9 +79,9 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 		}
 
 		// Keyed by task id alone, whichever package's config generated it.
-		const content = files.get(`${key}.yml`);
+		const content = files.get(`${file}.yml`);
 		if (content === undefined) continue; // ci: false, or no workflow of its own — nothing to write
-		const filename = hosting ? `${HOSTED_CALLER_PREFIX}${workflowFile(key)}` : workflowFile(key);
+		const filename = hosting ? `${HOSTED_CALLER_PREFIX}${workflowFile(file)}` : workflowFile(file);
 
 		const preview = content.includes("workflows/preview.yml@") ? " (with preview)" : "";
 		entries.push({
@@ -89,7 +90,7 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 			content: thinCallerFile(pkgRelPath, hosting ? localize(content) : content),
 			step: `write workflow ${name}${preview}`,
 			syncStep: `sync workflow ${name}${preview}`,
-			workflow: { task: key, filename },
+			workflow: { task: file, filename },
 		});
 	}
 
@@ -98,7 +99,7 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 	// names instead (a repo that wants fewer runs, or a package's own tasks, which this config cannot see).
 	// `notifications.workflow: false` writes none.
 	if (pkgRelPath === "." && config.notifications?.workflow !== false) {
-		const watched = config.notifications?.workflows ?? wanted.map(({ key }) => key);
+		const watched = config.notifications?.workflows ?? wanted.map(({ file }) => file);
 		const content = renderNotificationsWorkflow({ workflows: watched });
 		if (content !== undefined) {
 			entries.push({

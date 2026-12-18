@@ -508,6 +508,33 @@ with a different value in each) are theirs. The steps still call Holocron's comp
 organizations. The file is generated: `holocron probe generated check` fails when it differs from what the task asks
 for. A task that needs no secret keeps its thin caller.
 
+### One task, several workflows
+
+A task entry may carry its own `id` (#3375): the file is `.github/workflows/<id>.yml`, the workflow is named `<id>`, and
+its concurrency group starts with it. Several entries of one task can then sit side by side, each with its own `with:`,
+which a repository with several apps needs for a pull request preview of each (`inline: true` works on each):
+
+```ts
+tasks: [
+  {
+    name: "deploy-preview",
+    id: "deploy-preview-api",
+    inline: true,
+    with: { app: "api", cwd: "apps/api", project: "rando-api" },
+  },
+  {
+    name: "deploy-preview",
+    id: "deploy-preview-web",
+    inline: true,
+    with: { app: "web", cwd: "apps/web", project: "rando-web" },
+  },
+];
+```
+
+An id is lowercase letters, digits and hyphens. Two entries that write one file are an error, and `compose()` merges
+entries by id, so a preset's entry and yours merge only when they share one. The job keeps the task's name, so the check
+context is the task's.
+
 ### Switching docs presence off
 
 `validate:specs` and `validate:docs` are two tasks of the `validate` suite, each with its own workflow and its own check.

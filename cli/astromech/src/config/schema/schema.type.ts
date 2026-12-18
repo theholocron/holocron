@@ -26,6 +26,12 @@ export interface TaskEntry {
 	 */
 	inline?: boolean;
 	/**
+	 * The caller's own name (#3375): the file is `<id>.yml` and the workflow is named `<id>`, so one task can have several
+	 * callers (a pull request preview for each app of a repository, each with its own `with:`). Lowercase letters, digits and
+	 * hyphens; it must differ from every other entry's id and file. Default: the task's own name.
+	 */
+	id?: string;
+	/**
 	 * Write a `"<name>": "holocron run <name>"` script to `package.json` and
 	 * let `holocron run <name>` resolve the task. Default `true`.
 	 * `false` → `holocron run <name>` prints "CI-only task" and exits 0.

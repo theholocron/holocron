@@ -56,6 +56,25 @@ describe("compose()", () => {
 		expect(preset.tasks.filter((w) => (typeof w === "string" ? w : w.name) === "test:unit")).toHaveLength(1);
 	});
 
+	it("keeps entries of one task that carry different ids, and merges those with the same id (#3375)", () => {
+		const apps: Capability = {
+			id: "apps",
+			tasks: [
+				{ name: "deploy-preview", id: "deploy-preview-api", with: { app: "api" } },
+				{ name: "deploy-preview", id: "deploy-preview-web", with: { app: "web" } },
+			],
+		};
+		const again: Capability = {
+			id: "again",
+			tasks: [{ name: "deploy-preview", id: "deploy-preview-web", with: { app: "site" } }],
+		};
+		const { tasks } = compose(apps, again);
+		expect(tasks).toEqual([
+			{ name: "deploy-preview", id: "deploy-preview-api", with: { app: "api" } },
+			{ name: "deploy-preview", id: "deploy-preview-web", with: { app: "site" } },
+		]);
+	});
+
 	it("lets an old dotted name override the flat id it became, and the reverse", () => {
 		const flat: Capability = { id: "flat", tasks: [{ name: "test:unit", required: true }] };
 		const dotted: Capability = {
