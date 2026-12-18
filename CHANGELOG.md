@@ -1,3 +1,13 @@
+## [6.20.0](https://github.com/theholocron/holocron/compare/v6.19.0...v6.20.0) (2026-12-18)
+
+### Features
+
+* **astromech:** ✨ let a task entry carry its own id so one task has several callers ([#3377](https://github.com/theholocron/holocron/issues/3377)) ([1592c0d](https://github.com/theholocron/holocron/commit/1592c0d973f798db6055641d1f0405ce2cadae28)), closes [#3375](https://github.com/theholocron/holocron/issues/3375)
+
+### Chores
+
+* **deps:** bump the all-actions group across 3 directories with 4 updates ([#3376](https://github.com/theholocron/holocron/issues/3376)) ([f322023](https://github.com/theholocron/holocron/commit/f322023e3d3ad3c430a92e0ea7669889b6147067))
+
 ## [6.19.0](https://github.com/theholocron/holocron/compare/v6.18.2...v6.19.0) (2026-12-18)
 
 ### Features
