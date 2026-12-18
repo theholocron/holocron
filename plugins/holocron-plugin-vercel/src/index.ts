@@ -5,7 +5,7 @@
  * See README for auth + config docs.
  */
 
-import type { Deployment, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
+import type { BranchDomain, Deployment, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
 import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
@@ -30,6 +30,8 @@ export interface VercelPluginOptions extends ResolveTokenInput {
 	defaultFramework?: string;
 	/** Custom domain that `holocron setup` should attach to the Vercel project. */
 	domain?: string;
+	/** Hosts that serve one git branch's latest preview (`{ domain, gitBranch }`); `holocron setup` assigns each to the project. */
+	branchDomains?: BranchDomain[];
 	/** Override base URL for tests. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
@@ -67,6 +69,9 @@ export function deployment(ctx: PluginContext): Deployment {
 	}
 	if (ctx.options.domain !== undefined) {
 		opts.domain = ctx.options.domain;
+	}
+	if (ctx.options.branchDomains !== undefined) {
+		opts.branchDomains = ctx.options.branchDomains;
 	}
 	return new VercelDeployment(ctx.client, opts);
 }

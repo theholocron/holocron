@@ -99,6 +99,20 @@ providers: {
 }
 ```
 
+`branchDomains` lists domains that serve one git branch's latest preview, such as a stable address for the preview of
+`main`. `holocron setup` attaches each to the project with its `gitBranch` (an attached domain on another branch is moved) and
+upserts the record Vercel recommends, and `holocron doctor dns` expects that record:
+
+```ts
+deployment: [
+	"vercel",
+	{
+		domain: "sentinel.example.com",
+		branchDomains: [{ domain: "sentinel.preview.example.dev", gitBranch: "main" }],
+	},
+],
+```
+
 Out of scope for alpha.0 (file a follow-up if needed):
 
 - Domain removal (`removeDomain`)

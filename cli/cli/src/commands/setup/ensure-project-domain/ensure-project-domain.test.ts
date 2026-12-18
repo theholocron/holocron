@@ -37,6 +37,22 @@ describe("ensureProjectDomain", () => {
 		]);
 	});
 
+	it("assigns the domain to a git branch, and names the branch in the step", async () => {
+		const ensureCustomDomain = vi.fn(async () => null);
+		const { steps, deploy, dns, report } = setup({ ensureCustomDomain });
+		await ensureProjectDomain({
+			deploy,
+			dns,
+			project: "p",
+			hostname: "a.example.dev",
+			gitBranch: "main",
+			dryRun: false,
+			report,
+		});
+		expect(ensureCustomDomain).toHaveBeenCalledWith("p", "a.example.dev", { gitBranch: "main" });
+		expect(steps.map((step) => step.step)).toEqual(["ensureCustomDomain a.example.dev (branch main)"]);
+	});
+
 	it("makes no record when the provider hands none back, and does not ask for the dns provider", async () => {
 		const { steps, deploy, dns, report } = setup({ ensureCustomDomain: async () => null });
 		await ensureProjectDomain({ deploy, dns, project: "p", hostname: "a.example.dev", dryRun: false, report });

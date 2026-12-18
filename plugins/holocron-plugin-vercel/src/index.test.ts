@@ -27,6 +27,13 @@ describe("createPlugin", () => {
 		expect(deployment.domain).toBe("sentinel.holocron.dev");
 	});
 
+	it("passes the branch domains to the deployment capability", () => {
+		const branchDomains = [{ domain: "web.preview.example.dev", gitBranch: "main" }];
+		const deployment = createPlugin({ cliToken: "pat-test", branchDomains }).capabilities.deployment();
+		expect(deployment.branchDomains).toEqual(branchDomains);
+		expect(createPlugin({ cliToken: "pat-test" }).capabilities.deployment().branchDomains).toBeUndefined();
+	});
+
 	it("passes teamId + fetch through to the REST client", async () => {
 		let captured: string | null = null;
 		const fakeFetch: typeof fetch = async (input) => {

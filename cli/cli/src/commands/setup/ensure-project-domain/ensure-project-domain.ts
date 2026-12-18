@@ -9,13 +9,20 @@ import type { EnsureProjectDomainInput } from "./ensure-project-domain.type.js";
  * instance's domain is made the way an app's is (spec `tech-new-instance-command`).
  */
 export async function ensureProjectDomain(input: EnsureProjectDomainInput): Promise<void> {
-	const { deploy, project, hostname, dryRun, report } = input;
+	const { deploy, project, hostname, gitBranch, dryRun, report } = input;
 	if (!deploy.ensureCustomDomain) return;
 	const made: { record: DnsRecordRequest | null } = { record: null };
 	report(
-		await runStep("deployment", `ensureCustomDomain ${hostname}`, dryRun, async () => {
-			made.record = await deploy.ensureCustomDomain!(project, hostname);
-		})
+		await runStep(
+			"deployment",
+			`ensureCustomDomain ${hostname}${gitBranch ? ` (branch ${gitBranch})` : ""}`,
+			dryRun,
+			async () => {
+				made.record = gitBranch
+					? await deploy.ensureCustomDomain!(project, hostname, { gitBranch })
+					: await deploy.ensureCustomDomain!(project, hostname);
+			}
+		)
 	);
 
 	const dns = made.record ? input.dns() : undefined;

@@ -831,6 +831,30 @@ describe("runSetup", () => {
 			expect(steps).toContain("ensureProject api");
 		});
 
+		it("attaches each branch domain to the project with its branch", async () => {
+			const calls: Array<[string, string, unknown]> = [];
+			const loaded = loadedFrom({ name: "web", providers: { deployment: ["vercel", { project: "rando-web" }] } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+					deployment: {
+						providerName: "vercel",
+						domain: "rando.id",
+						branchDomains: [{ domain: "web.preview.example.dev", gitBranch: "main" }],
+						ensureProject: async (input: { name: string }) => ({ id: input.name, name: input.name }),
+						ensureCustomDomain: async (project: string, hostname: string, options?: unknown) => {
+							calls.push([project, hostname, options]);
+							return null;
+						},
+					},
+				}),
+			});
+			await runSetup({ loaded, context: { repoRoot: "/tmp/test", dryRun: false }, loader, print: () => {} });
+			expect(calls).toEqual([
+				["rando-web", "rando.id", undefined],
+				["rando-web", "web.preview.example.dev", { gitBranch: "main" }],
+			]);
+		});
+
 		it("names the project in a dry run, and writes nothing", async () => {
 			const { projects, domains, steps } = await setupWith({ project: "rando-api" }, true);
 			expect(projects).toEqual([]);

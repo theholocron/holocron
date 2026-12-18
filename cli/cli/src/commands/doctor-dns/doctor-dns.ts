@@ -50,6 +50,11 @@ function deploymentDomains(
 	const preview = previewConfigOf(config);
 	const domains: { project: string; hostname: string }[] = [];
 	if (!preview && deploy.domain) domains.push({ project: deploymentProject(config), hostname: deploy.domain });
+	// The branch-assigned hosts `setup` attaches beside it: the same project, a record of their own each.
+	if (!preview) {
+		for (const { domain } of deploy.branchDomains ?? [])
+			domains.push({ project: deploymentProject(config), hostname: domain });
+	}
 	if (preview?.domain) domains.push({ project: preview.project, hostname: preview.domain });
 	return domains;
 }

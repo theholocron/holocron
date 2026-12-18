@@ -1663,6 +1663,14 @@ export interface EnsureCustomDomainOptions {
 	gitBranch?: string;
 }
 
+/** A host the project serves from one git branch's latest preview deployment (see {@link Deployment.branchDomains}). */
+export interface BranchDomain {
+	/** The hostname, for example `web.preview.example.dev`. */
+	domain: string;
+	/** The git branch whose latest preview the host serves. */
+	gitBranch: string;
+}
+
 /** Config for `Deployment.deployFunction()` — source files, not a Git ref. */
 export interface DeployFunctionConfig {
 	/**
@@ -1701,6 +1709,13 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 * returned verification record to the `dns` capability.
 	 */
 	readonly domain?: string;
+	/**
+	 * Hosts declared in the provider's configuration that serve one git branch's latest preview, such as a stable
+	 * address for the preview of `main`. `holocron setup` attaches each to the configured project with its branch
+	 * (`ensureCustomDomain()` with `gitBranch`) and hands any record to the `dns` capability; `holocron doctor dns`
+	 * expects that record.
+	 */
+	readonly branchDomains?: readonly BranchDomain[];
 
 	/** Every project the account can see. */
 	listProjects(): Promise<DeploymentProject[]>;
