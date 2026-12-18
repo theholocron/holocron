@@ -1,3 +1,9 @@
+## [2.6.2](https://github.com/theholocron/holocron/compare/components-v2.6.1...components-v2.6.2) (2026-12-18)
+
+### Bug Fixes
+
+* **release:** 🐛 stop a release committing .next and make the deploy-app tests hermetic ([#3365](https://github.com/theholocron/holocron/issues/3365)) ([e87e7cd](https://github.com/theholocron/holocron/commit/e87e7cdf1d8dd39dde605a9661a556b26250228a)), references [#3267](https://github.com/theholocron/holocron/issues/3267) [#3267](https://github.com/theholocron/holocron/issues/3267)
+
 ## [2.6.1](https://github.com/theholocron/holocron/compare/components-v2.6.0...components-v2.6.1) (2026-12-17)
 
 ### Bug Fixes

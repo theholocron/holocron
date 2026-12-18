@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/interaction-component",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "A component to handle interactions.",
   "keywords": [
     "react",
