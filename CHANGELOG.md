@@ -1,3 +1,14 @@
+## [6.18.2](https://github.com/theholocron/holocron/compare/v6.18.1...v6.18.2) (2026-12-18)
+
+### Bug Fixes
+
+* **ci:** 🐛 remove the steps and jobs an inline workflow can never run ([#3371](https://github.com/theholocron/holocron/issues/3371)) ([b9fa724](https://github.com/theholocron/holocron/commit/b9fa724b9590ad37269160aaeb84108f7ab359ac)), references [#3370](https://github.com/theholocron/holocron/issues/3370) [#3368](https://github.com/theholocron/holocron/issues/3368)
+
+### Chores
+
+* **deps:** bump @storybook/nextjs-vite from 10.6.10 to 11.0.5 ([#3329](https://github.com/theholocron/holocron/issues/3329)) ([233aa90](https://github.com/theholocron/holocron/commit/233aa90a77fbcc2e96cb8fdef854d85073dde8d8))
+* **humans:** upgrade installed tools and add the Figxit completion spec ([#3372](https://github.com/theholocron/holocron/issues/3372)) ([37f4559](https://github.com/theholocron/holocron/commit/37f4559816dd546a0738f95d6471467ecd5a6e8e)), references [#3367](https://github.com/theholocron/holocron/issues/3367)
+
 ## [6.18.1](https://github.com/theholocron/holocron/compare/v6.18.0...v6.18.1) (2026-12-18)
 
 ### Bug Fixes
