@@ -1,3 +1,9 @@
+## [2.6.3](https://github.com/theholocron/holocron/compare/components-v2.6.2...components-v2.6.3) (2026-12-18)
+
+### Chores
+
+* **deps:** bump storybook from 10.6.10 to 11.0.5 ([#3327](https://github.com/theholocron/holocron/issues/3327)) ([d44da8a](https://github.com/theholocron/holocron/commit/d44da8a0aeb8aab59cb0dd3dcbcf6f732f25e228))
+
 ## [2.6.2](https://github.com/theholocron/holocron/compare/components-v2.6.1...components-v2.6.2) (2026-12-18)
 
 ### Bug Fixes
