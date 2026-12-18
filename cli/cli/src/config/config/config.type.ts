@@ -617,6 +617,8 @@ export interface RepoConfig {
 	views?: Record<string, RepoView>;
 	/** The deployment Environments `holocron setup` makes, with their reviewers (#2674). */
 	environments?: RepoEnvironment[];
+	/** What the generated `.github/dependabot.yml` is told (#3373). */
+	dependabot?: RepoDependabot;
 	/**
 	 * Branches other than the default one that `holocron setup` protects (#2894, spec `tech-protected-branches`): the
 	 * prerelease branch of a `main`/`alpha` split, a long-lived release branch. Plain branch names, none by default, each
@@ -625,6 +627,23 @@ export interface RepoConfig {
 	 * leaving it out: setup deletes no ruleset.
 	 */
 	protectedBranches?: string[];
+}
+
+/** One package Dependabot must not raise version updates for (`repo.dependabot.ignore`, #3373). */
+export interface RepoDependabotIgnore {
+	/** The exact npm package name. */
+	name: string;
+	/** Versions to skip, as Dependabot writes them (`"4.0.3"`, `">=4"`); none ignores every update of the package. */
+	versions?: string[];
+}
+
+/** `repo.dependabot` (#3373): settings for the generated `.github/dependabot.yml`. */
+export interface RepoDependabot {
+	/**
+	 * Packages to ignore on the npm ecosystem, beside the name-only entries written for the workspace's own catalog
+	 * packages. A name-only entry for a package wins over a versioned one. Written in sorted order, with no repeats.
+	 */
+	ignore?: RepoDependabotIgnore[];
 }
 
 /** An application in the repo. */

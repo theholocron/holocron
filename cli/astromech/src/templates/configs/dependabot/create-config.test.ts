@@ -52,9 +52,43 @@ describe("dependabot createConfig", () => {
 		expect(out.indexOf("ignore:")).toBeLessThan(out.indexOf("package-ecosystem: github-actions"));
 	});
 
-	it("ignores by name only, so security updates are still raised", () => {
+	it("ignores a plain name by name only, so security updates are still raised", () => {
 		const out = createConfig({ ignore: ["@x/a-client"] });
 		expect(out).not.toContain("versions:");
+	});
+
+	it("writes a versions list for an entry that has versions, sorted, merged and without repeats", () => {
+		const out = createConfig({
+			ignore: [
+				"@x/a-client",
+				{ name: "editorconfig", versions: ["4.0.3"] },
+				{ name: "editorconfig", versions: ["4.0.3", "4.0.1"] },
+			],
+		});
+		expect(out).toContain(
+			[
+				"    ignore:",
+				'      - dependency-name: "@x/a-client"',
+				'      - dependency-name: "editorconfig"',
+				"        versions:",
+				'          - "4.0.1"',
+				'          - "4.0.3"',
+				"    groups:",
+			].join("\n")
+		);
+	});
+
+	it("lets a name-only entry win over a versioned one for the same package", () => {
+		const out = createConfig({
+			ignore: [{ name: "zod", versions: ["4.0.0"] }, "zod", { name: "zod", versions: [] }],
+		});
+		expect(out).toContain('      - dependency-name: "zod"\n    groups:');
+		expect(out).not.toContain("versions:");
+		expect(out.match(/dependency-name/g)).toHaveLength(1);
+	});
+
+	it("is unchanged by an empty list of objects", () => {
+		expect(createConfig({ ignore: [] })).toBe(createConfig());
 	});
 
 	it("watches the sources next to .github/workflows in the github-actions entry only", () => {

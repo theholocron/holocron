@@ -153,7 +153,7 @@ export type { GroupJobReport, GroupOptions, GroupReport } from "./tasks/group/in
 export { runGroup } from "./tasks/group/index.js";
 export { type ExecFn, type RunLogger, runTask, type RunTaskInput, type RunTaskReport } from "./tasks/run/index.js";
 export { createConfig as createCommitMsg } from "./templates/configs/commit-msg/index.js";
-export type { DependabotConfigOptions } from "./templates/configs/dependabot/index.js";
+export type { DependabotConfigOptions, DependabotIgnore } from "./templates/configs/dependabot/index.js";
 export { createConfig as createDependabot } from "./templates/configs/dependabot/index.js";
 export { createConfig as createDevmoji } from "./templates/configs/devmoji/index.js";
 export { createConfig as createEditorconfig } from "./templates/configs/editorconfig/index.js";

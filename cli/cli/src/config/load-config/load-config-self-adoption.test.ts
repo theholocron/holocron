@@ -693,6 +693,10 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 		expect(resolved.repo?.protectedBranches).toEqual(["alpha"]);
 		(expected as { repo: { protectedBranches?: unknown } }).repo.protectedBranches =
 			resolved.repo?.protectedBranches;
+		// And (#3373): Dependabot skips editorconfig 4.0.3, which the snapshot does not know.
+		expect((expected as { repo: { dependabot?: unknown } }).repo.dependabot).toBeUndefined();
+		expect(resolved.repo?.dependabot?.ignore).toEqual([{ name: "editorconfig", versions: ["4.0.3"] }]);
+		(expected as { repo: { dependabot?: unknown } }).repo.dependabot = resolved.repo?.dependabot;
 		// And (#2733): the saved views of the Issues page are new since the snapshot.
 		expect(Object.keys(resolved.repo?.views ?? {})).toContain("blocked");
 		expect(Object.keys(resolved.repo?.views ?? {})).toEqual(

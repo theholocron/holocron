@@ -74,7 +74,7 @@ export function generateConfigFiles(input: RepoFilesInput): RepoFileEntry[] {
 			file(
 				".github/dependabot.yml",
 				createDependabot({
-					ignore: ownCatalogPackages(input.repoRoot),
+					ignore: [...ownCatalogPackages(input.repoRoot), ...(config.repo?.dependabot?.ignore ?? [])],
 					sources: hostsReusables(input.repoRoot) ? HOSTED_SOURCES : [],
 				})
 			)
