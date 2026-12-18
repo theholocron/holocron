@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/stylelint-config",
-  "version": "9.2.1",
+  "version": "9.2.2",
   "description": "A StyleLint configuration for writing well-formed CSS within the Galaxy.",
   "keywords": [
     "stylelint",

@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/tsconfig",
-  "version": "9.2.1",
+  "version": "9.2.2",
   "description": "TypeScript base configurations for theholocron projects.",
   "keywords": [
     "typescript",

@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/commitlint-config",
-  "version": "9.2.1",
+  "version": "9.2.2",
   "description": "A CommitLint configuration for writing well-formatted and consistent Git commits.",
   "keywords": [
     "commitlint",
