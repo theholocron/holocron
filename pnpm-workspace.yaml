@@ -116,15 +116,15 @@ catalogs:
     "@fullstory/browser": ^2.1.2
     "@next/bundle-analyzer": ^16.5.1
     "@next/eslint-plugin-next": ^16.5.1
-    "@storybook/addon-a11y": ^10.6.10
+    "@storybook/addon-a11y": ^11.0.7
     "@storybook/addon-coverage": ^3.0.2
-    "@storybook/addon-designs": ^11.1.4
-    "@storybook/addon-docs": ^10.6.10
-    "@storybook/addon-links": ^10.6.10
-    "@storybook/addon-themes": ^10.6.10
-    "@storybook/addon-vitest": ^10.6.10
-    "@storybook/nextjs-vite": ^11.0.5
-    "@storybook/react-vite": ^11.0.5
+    "@storybook/addon-designs": ^13.0.0
+    "@storybook/addon-docs": ^11.0.7
+    "@storybook/addon-links": ^11.0.7
+    "@storybook/addon-themes": ^11.0.7
+    "@storybook/addon-vitest": ^11.0.7
+    "@storybook/nextjs-vite": ^11.0.7
+    "@storybook/react-vite": ^11.0.7
     "@tabler/icons-react": ^3.56.0
     "@testing-library/jest-dom": ^6.10.0
     "@testing-library/react": ^16.3.3
@@ -134,13 +134,13 @@ catalogs:
     "@vitest/browser-playwright": ^5.1.2
     button-sounds: ^1.0.2
     eslint-plugin-cypress: ^6.4.4
-    eslint-plugin-storybook: ^10.6.10
+    eslint-plugin-storybook: ^11.0.7
     jsdom: ^26.1.0
     mockdate: ^3.0.5
     msw: ^2.15.0
     msw-storybook-addon: ^2.0.7
     next: ^16.5.1
-    storybook: ^10.6.10
+    storybook: ^11.0.7
     vite-plugin-dts: ^5.1.2
   # configs: dependencies only configs/ uses
   configs:

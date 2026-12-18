@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 
 // The stories are the component tests (`@storybook/addon-vitest`); `src/**/*.test.*` holds the unit tests of the logic
 // the stories do not assert. Both run in a real browser.
-const storybookProject = await storybook(".storybook", { globals: true, setupFiles: ["./vitest.setup.ts"] });
+const storybookProject = await storybook(".storybook", { globals: true });
 
 export default defineConfig({
 	test: {

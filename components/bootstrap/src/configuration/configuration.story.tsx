@@ -9,7 +9,6 @@ const meta = {
 	argTypes: {
 		conf: {
 			control: "object",
-			defaultValue: MockConfiguration.mockConf,
 			description: "The applications configuration.",
 		},
 	},

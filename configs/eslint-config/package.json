@@ -141,7 +141,7 @@
     "eslint-plugin-react": "^7",
     "eslint-plugin-react-hooks": "^7",
     "eslint-plugin-simple-import-sort": "^14",
-    "eslint-plugin-storybook": "^10",
+    "eslint-plugin-storybook": "^10 || ^11",
     "globals": "^17",
     "typescript-eslint": "^8"
   },
