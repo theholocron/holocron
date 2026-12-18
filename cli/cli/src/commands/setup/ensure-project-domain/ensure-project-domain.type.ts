@@ -11,6 +11,8 @@ export interface EnsureProjectDomainInput {
 	project: string;
 	/** The domain the project serves. */
 	hostname: string;
+	/** The git branch whose latest preview the host serves; without it the host serves production. */
+	gitBranch?: string;
 	/** Read and report only: a step is a `dry-run` row and nothing is written. */
 	dryRun: boolean;
 	/** Called with each step as soon as it has run, so the caller can print it and keep it in its report. */

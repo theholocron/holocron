@@ -633,8 +633,16 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			print(formatStep(step));
 		};
 		const getDns = () => (loader.has("dns") ? loader.get("dns") : undefined);
-		const ensureCustomDomain = (project: string, hostname: string) =>
-			ensureProjectDomain({ deploy, dns: getDns, project, hostname, dryRun, report });
+		const ensureCustomDomain = (project: string, hostname: string, gitBranch?: string) =>
+			ensureProjectDomain({
+				deploy,
+				dns: getDns,
+				project,
+				hostname,
+				...(gitBranch ? { gitBranch } : {}),
+				dryRun,
+				report,
+			});
 
 		if (!previewCfg) {
 			// The `project` option, else the app's name: the project `deploy` and `sync` send to (`appInstance()`).
@@ -647,6 +655,9 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 			print(formatStep(steps[steps.length - 1]));
 			if (deploy.domain) {
 				await ensureCustomDomain(project, deploy.domain);
+			}
+			for (const { domain, gitBranch } of deploy.branchDomains ?? []) {
+				await ensureCustomDomain(project, domain, gitBranch);
 			}
 		}
 

@@ -204,6 +204,18 @@ describe("doctor dns", () => {
 			expect(provider.expectedDomainRecord).toHaveBeenCalledWith("rando-demo", HOST);
 		});
 
+		it("expects the record of each branch domain too, for the same project", async () => {
+			const named = loadedWith({ dns: "cloudflare", deployment: ["cloudflare", { project: "rando-demo" }] });
+			const provider = {
+				...deployment(),
+				branchDomains: [{ domain: "web.preview.example.dev", gitBranch: "main" }],
+			};
+			await run(named, { dns: dns([cname()]), deployment: provider });
+			expect(provider.expectedDomainRecord).toHaveBeenCalledWith("rando-demo", HOST);
+			expect(provider.expectedDomainRecord).toHaveBeenCalledWith("rando-demo", "web.preview.example.dev");
+			expect(provider.expectedDomainRecord).toHaveBeenCalledTimes(2);
+		});
+
 		it("passes when the record points at the target Vercel recommends and is DNS-only, without creating anything", async () => {
 			const provider = deployment();
 			const records = dns([cname({ proxied: false })]);

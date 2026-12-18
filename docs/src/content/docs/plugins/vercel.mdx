@@ -22,6 +22,10 @@ providers: {
     teamId: "team_xxx",
     // Default framework for new project creates (default: "nextjs")
     defaultFramework: "nextjs",
+    // Production domain `holocron setup` attaches to the project
+    domain: "app.example.com",
+    // Hosts that serve one git branch's latest preview (setup assigns them; doctor dns checks their records)
+    branchDomains: [{ domain: "app.preview.example.dev", gitBranch: "main" }],
   }],
 }
 ```

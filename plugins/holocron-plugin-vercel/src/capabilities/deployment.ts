@@ -18,6 +18,7 @@
  */
 
 import type {
+	BranchDomain,
 	DeployFunctionConfig,
 	DeployFunctionResult,
 	Deployment,
@@ -49,6 +50,8 @@ export interface DeploymentOptions {
 	defaultFramework?: string;
 	/** Custom domain that `holocron setup` should attach to this project. */
 	domain?: string;
+	/** Hosts that serve one git branch's latest preview; `holocron setup` assigns each to the project. */
+	branchDomains?: BranchDomain[];
 }
 
 /** The `deployment` capability for Vercel: projects, environment variables, deployments, functions and custom domains. */
@@ -58,6 +61,7 @@ export class VercelDeployment implements Deployment {
 	/** The provider name, `vercel`. */
 	readonly providerName = "vercel";
 	readonly domain?: string;
+	readonly branchDomains?: readonly BranchDomain[];
 
 	private readonly defaultFramework: string;
 
@@ -67,6 +71,7 @@ export class VercelDeployment implements Deployment {
 	) {
 		this.defaultFramework = opts.defaultFramework ?? "nextjs";
 		this.domain = opts.domain;
+		if (opts.branchDomains) this.branchDomains = opts.branchDomains;
 	}
 
 	// ── projects ────────────────────────────────────────────────────────
