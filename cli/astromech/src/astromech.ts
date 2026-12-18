@@ -215,8 +215,8 @@ export function createAstromech(options: AstromechOptions): Astromech {
 					);
 				}
 				const file = `${callerId ?? key}.yml`;
-				if (out.has(file))
-					throw new Error(`task "${entry.name}": two entries write ${file}; give one an \`id\``);
+				if (callerId !== undefined && out.has(file))
+					throw new Error(`task "${entry.name}": two entries write ${file}; give each its own \`id\``);
 				const generated = generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger);
 				const caller = callerId === undefined ? generated : renameCaller(generated, key, callerId);
 				out.set(file, entry.inline === true ? inlineCaller(caller, key) : caller);

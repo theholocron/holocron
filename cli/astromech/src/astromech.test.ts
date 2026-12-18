@@ -320,8 +320,16 @@ describe("createAstromech().thinCallers", () => {
 	});
 
 	it("refuses two entries that write one file, and an id that is no file stem (#3375)", () => {
-		const two = createAstromech({ cwd: "/repo", config: { tasks: ["lint:code", "lint:code"] } });
-		expect(() => two.thinCallers()).toThrow(/two entries write lint:code\.yml/);
+		const two = createAstromech({
+			cwd: "/repo",
+			config: {
+				tasks: [
+					{ name: "lint:code", id: "twice" },
+					{ name: "lint:data", id: "twice" },
+				],
+			},
+		});
+		expect(() => two.thinCallers()).toThrow(/two entries write twice\.yml/);
 		const bad = createAstromech({ cwd: "/repo", config: { tasks: [{ name: "lint:code", id: "../x" }] } });
 		expect(() => bad.thinCallers()).toThrow(/must be lowercase/);
 	});
