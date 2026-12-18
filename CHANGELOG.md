@@ -1,3 +1,9 @@
+## [6.17.0](https://github.com/theholocron/holocron/compare/v6.16.1...v6.17.0) (2026-12-18)
+
+### Features
+
+* **vercel:** 🌐 declare branch-assigned domains in the deployment option ([#3366](https://github.com/theholocron/holocron/issues/3366)) ([2c57d15](https://github.com/theholocron/holocron/commit/2c57d1507ee3e8033ebfac92503d171e7d8372b4)), closes [#3364](https://github.com/theholocron/holocron/issues/3364), references [#3354](https://github.com/theholocron/holocron/issues/3354) [#3352](https://github.com/theholocron/holocron/issues/3352) [rando-id/rando.id#470](https://github.com/rando-id/rando.id/issues/470)
+
 ## [6.16.1](https://github.com/theholocron/holocron/compare/v6.16.0...v6.16.1) (2026-12-18)
 
 ### Bug Fixes
