@@ -1,3 +1,4 @@
+import { foldConstantConditions } from "../fold-constant-conditions/index.js";
 import { usesRefs } from "../uses-refs/index.js";
 
 /**
@@ -30,7 +31,7 @@ export function inlineWorkflow(caller: string, reusable: string, reusableFile: s
 	for (const name of parts.with.keys()) {
 		if (!inputs.has(name)) throw new Error(`inline: ${reusableFile} has no input "${name}"`);
 	}
-	const jobs = splitJobs(substitute(body, values));
+	const jobs = splitJobs(foldConstantConditions(substitute(body, values)));
 	const rooted = jobs.map((job) => (/^ {4}needs:/m.test(job.text) ? job.text : withIf(job.text, parts.jobIf)));
 
 	// A top-level `permissions` or `concurrency` of the reusable stays; otherwise the caller's applies to the jobs.

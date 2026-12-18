@@ -125,6 +125,14 @@ describe("inlineWorkflow", () => {
 		expect(out).toContain("    if: ${{ (github.event_name == 'push') && (true) }}\n");
 	});
 
+	it("settles a condition the caller's values made constant, so no `if:` is a comparison of two literals", () => {
+		const reusable = `${REUSABLE}  fourth:\n    runs-on: ubuntu-latest\n    if: \${{ inputs.count == 1 }}\n    steps:\n      - if: \${{ inputs.slug == 'plain value' }}\n        run: echo kept\n`;
+		const text = inlineWorkflow(CALLER, reusable, "build.yml");
+		expect(text).toContain("&& (false) }}");
+		expect(text).toContain("    steps:\n      - run: echo kept\n");
+		expect(text).not.toContain("'plain value' == 'plain value'");
+	});
+
 	it("puts no if on a job when the caller has none, and keeps a trailing newline", () => {
 		const bare = inlineWorkflow(CALLER.replace(/ {4}if: [^\n]*\n/, ""), REUSABLE, "build.yml");
 		expect(bare).not.toContain("github.event_name == 'push' }}\n    runs-on");
