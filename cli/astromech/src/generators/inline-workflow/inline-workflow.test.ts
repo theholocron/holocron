@@ -2,88 +2,92 @@ import { describe, expect, it } from "vitest";
 
 import { inlineWorkflow } from "./inline-workflow.js";
 
-const CALLER = `name: build
+const CALLER =
+	[
+		"name: build",
+		"",
+		"run-name: Build",
+		"",
+		"on: # yamllint disable-line rule:truthy",
+		"  push:",
+		"    branches: [main]",
+		"",
+		"permissions:",
+		"  contents: read",
+		"",
+		"concurrency:",
+		"  group: build",
+		"  cancel-in-progress: false",
+		"",
+		"jobs:",
+		"  build:",
+		"    name: build",
+		"    if: ${{ github.event_name == 'push' }}",
+		"    uses: theholocron/holocron/.github/workflows/build.yml@ci-v1",
+		"    with:",
+		"      target: 'it''s'",
+		"      count: 3",
+		"      debug: true",
+		"      ref: ${{ github.sha }}",
+		"      slug: plain value",
+		"    secrets: inherit",
+	].join("\n") + "\n";
 
-run-name: Build
-
-on: # yamllint disable-line rule:truthy
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-concurrency:
-  group: build
-  cancel-in-progress: false
-
-jobs:
-  build:
-    name: build
-    if: \${{ github.event_name == 'push' }}
-    uses: theholocron/holocron/.github/workflows/build.yml@ci-v1
-    with:
-      target: 'it''s'
-      count: 3
-      debug: true
-      ref: \${{ github.sha }}
-      slug: plain value
-    secrets: inherit
-`;
-
-const REUSABLE = `name: Build
-
-on: # yamllint disable-line rule:truthy
-  workflow_call:
-    inputs:
-      target:
-        required: true
-        type: string
-      count:
-        default: 1
-        type: number
-      debug:
-        default: false
-        type: boolean
-      ref:
-        default: ""
-        type: string
-      slug:
-        default: x
-        type: string
-      environment:
-        default: preview
-        type: string
-      note:
-        type: string
-
-jobs:
-  first:
-    name: First
-    runs-on: ubuntu-latest
-    environment: \${{ inputs.environment }}
-    env:
-      SLUG: \${{ inputs.slug }}
-      TARGET: \${{ inputs.target }}
-      REF: \${{ inputs.ref }}
-      MIXED: \${{ inputs.count > 2 && inputs.debug }}
-      GONE: \${{ inputs.unknown }}
-      NOTE: \${{ inputs.note }}
-    steps:
-      - run: echo hi
-
-  second:
-    needs: first
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo second
-
-  third:
-    runs-on: ubuntu-latest
-    if: \${{ inputs.debug }}
-    steps:
-      - run: echo third
-`;
+const REUSABLE =
+	[
+		"name: Build",
+		"",
+		"on: # yamllint disable-line rule:truthy",
+		"  workflow_call:",
+		"    inputs:",
+		"      target:",
+		"        required: true",
+		"        type: string",
+		"      count:",
+		"        default: 1",
+		"        type: number",
+		"      debug:",
+		"        default: false",
+		"        type: boolean",
+		"      ref:",
+		'        default: ""',
+		"        type: string",
+		"      slug:",
+		"        default: x",
+		"        type: string",
+		"      environment:",
+		"        default: preview",
+		"        type: string",
+		"      note:",
+		"        type: string",
+		"",
+		"jobs:",
+		"  first:",
+		"    name: First",
+		"    runs-on: ubuntu-latest",
+		"    environment: ${{ inputs.environment }}",
+		"    env:",
+		"      SLUG: ${{ inputs.slug }}",
+		"      TARGET: ${{ inputs.target }}",
+		"      REF: ${{ inputs.ref }}",
+		"      MIXED: ${{ inputs.count > 2 && inputs.debug }}",
+		"      GONE: ${{ inputs.unknown }}",
+		"      NOTE: ${{ inputs.note }}",
+		"    steps:",
+		"      - run: echo hi",
+		"",
+		"  second:",
+		"    needs: first",
+		"    runs-on: ubuntu-latest",
+		"    steps:",
+		"      - run: echo second",
+		"",
+		"  third:",
+		"    runs-on: ubuntu-latest",
+		"    if: ${{ inputs.debug }}",
+		"    steps:",
+		"      - run: echo third",
+	].join("\n") + "\n";
 
 describe("inlineWorkflow", () => {
 	const out = inlineWorkflow(CALLER, REUSABLE, "build.yml");
