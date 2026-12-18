@@ -221,3 +221,15 @@ describe("declaredWorkers — relay sources", () => {
 		]);
 	});
 });
+
+describe("declaredProjects with a project option", () => {
+	it("names the project the deployment option sets, not the config's name", () => {
+		const config = resolveConfig({
+			name: "api",
+			providers: { deployment: ["vercel", { project: "rando-api" }] },
+		} as never);
+		expect(declaredProjects(config, { domain: "api.example.dev" })).toEqual([
+			{ project: "rando-api", hostname: "api.example.dev" },
+		]);
+	});
+});

@@ -197,6 +197,13 @@ describe("doctor dns", () => {
 			...extra,
 		});
 
+		it("asks for the project the deployment option names, as setup does, and the app's name with none", async () => {
+			const named = loadedWith({ dns: "cloudflare", deployment: ["cloudflare", { project: "rando-demo" }] });
+			const provider = deployment();
+			await run(named, { dns: dns([cname()]), deployment: provider });
+			expect(provider.expectedDomainRecord).toHaveBeenCalledWith("rando-demo", HOST);
+		});
+
 		it("passes when the record points at the target Vercel recommends and is DNS-only, without creating anything", async () => {
 			const provider = deployment();
 			const records = dns([cname({ proxied: false })]);

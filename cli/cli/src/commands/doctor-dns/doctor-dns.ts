@@ -32,6 +32,7 @@ import {
 	type DnsRecord,
 	PluginLoader,
 } from "../../plugin/index.js";
+import { deploymentProject } from "../deployment-project/index.js";
 import { missingTokenReason } from "../missing-token/index.js";
 import { whyMissing } from "../notifications-channel-add/index.js";
 import { previewConfigOf } from "../setup/preview-config-of.js";
@@ -48,7 +49,7 @@ function deploymentDomains(
 ): { project: string; hostname: string }[] {
 	const preview = previewConfigOf(config);
 	const domains: { project: string; hostname: string }[] = [];
-	if (!preview && deploy.domain) domains.push({ project: config.name, hostname: deploy.domain });
+	if (!preview && deploy.domain) domains.push({ project: deploymentProject(config), hostname: deploy.domain });
 	if (preview?.domain) domains.push({ project: preview.project, hostname: preview.domain });
 	return domains;
 }
