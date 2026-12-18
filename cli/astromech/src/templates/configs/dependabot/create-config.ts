@@ -1,5 +1,5 @@
 import { createHeader } from "../../../utils/index.js";
-import type { DependabotConfigOptions } from "./create-config.type.js";
+import type { DependabotConfigOptions, DependabotIgnore } from "./create-config.type.js";
 import dependabotBody from "./dependabot.yml";
 
 const { workflowHeader } = createHeader({
@@ -9,9 +9,27 @@ const { workflowHeader } = createHeader({
 /** Where the npm entry's `groups:` begins. The `ignore:` block goes right before it (the first `groups:` is npm's). */
 const NPM_GROUPS = "    groups:\n";
 
-function ignoreBlock(names: readonly string[]): string {
-	const entries = [...new Set(names)].sort().map((name) => `      - dependency-name: "${name}"\n`);
-	return `    ignore:\n${entries.join("")}`;
+function ignoreBlock(ignore: readonly (string | DependabotIgnore)[]): string {
+	const whole = new Set<string>();
+	const versioned = new Map<string, Set<string>>();
+	for (const entry of ignore) {
+		const { name, versions = [] } = typeof entry === "string" ? { name: entry } : entry;
+		if (versions.length === 0) whole.add(name);
+		else versioned.set(name, new Set([...(versioned.get(name) ?? []), ...versions]));
+	}
+	for (const name of whole) versioned.delete(name);
+	const lines = [...whole, ...versioned.keys()].sort().map((name) => {
+		const versions = versioned.get(name);
+		const list =
+			versions === undefined
+				? ""
+				: `        versions:\n${[...versions]
+						.sort()
+						.map((version) => `          - "${version}"\n`)
+						.join("")}`;
+		return `      - dependency-name: "${name}"\n${list}`;
+	});
+	return `    ignore:\n${lines.join("")}`;
 }
 
 /** The github-actions entry's one directory line, which `sources` widens to a list. */
@@ -24,8 +42,8 @@ function directoriesBlock(sources: readonly string[]): string {
 }
 
 /**
- * The content of `.github/dependabot.yml`, with its generated-file header. Names in `ignore` get a name-only
- * `ignore` entry on the npm ecosystem, and `sources` are watched next to `/` (`.github/workflows`) by the
+ * The content of `.github/dependabot.yml`, with its generated-file header. Names in `ignore` get an
+ * `ignore` entry on the npm ecosystem (with a `versions:` list when versions are given), and `sources` are watched next to `/` (`.github/workflows`) by the
  * github-actions one; with neither, the file is the shared body unchanged.
  */
 export function createConfig({ ignore = [], sources = [] }: DependabotConfigOptions = {}): string {

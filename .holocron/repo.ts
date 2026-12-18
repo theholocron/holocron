@@ -62,6 +62,9 @@ export default {
 			preventSelfReview: false,
 		},
 	],
+	// Dependabot must not propose these versions (#3373). editorconfig 4.0.3 `require()`s the ESM-only `verkit` and fails
+	// Sentinel's `dependencies-load` test (#3351); drop the entry once upstream fixes it.
+	dependabot: { ignore: [{ name: "editorconfig", versions: ["4.0.3"] }] },
 	// Organization Actions variables the reusable workflows read as `vars.NAME`. Their values are edited in the
 	// `ci` layer of the 1Password Environments (`theholocron/holocron - ci`) and written by `holocron sync secrets --env ci`. Names only; a key blank or
 	// missing in the Environment is skipped, so GitHub keeps its value.

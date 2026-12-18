@@ -112,6 +112,8 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 		expect(Object.keys(after?.views ?? {})).toContain("blocked");
 		// And (#2894): `alpha` is protected beside the default branch; the old text had no such list.
 		expect(after?.protectedBranches).toEqual(["alpha"]);
+		// And (#3373): `dependabot.ignore` skips editorconfig 4.0.3; the old text had none.
+		expect(after?.dependabot?.ignore).toEqual([{ name: "editorconfig", versions: ["4.0.3"] }]);
 		const {
 			protectedBranches: _protectedBranches,
 			variables: _movedVariables,
@@ -119,6 +121,7 @@ describe("the repo block moved to .holocron/repo.ts (#1787)", () => {
 			views: _views,
 			requiredChecks: _requiredChecks,
 			environments: _environments,
+			dependabot: _dependabot,
 			...afterRest
 		} = after!;
 		const { variables: _inlineVariables, ...beforeRest } = before!;

@@ -35,6 +35,9 @@ updates:
       - dependency-name: "@theholocron/slack-client"
       - dependency-name: "@theholocron/turbo-client"
       - dependency-name: "@theholocron/vercel-client"
+      - dependency-name: "editorconfig"
+        versions:
+          - "4.0.3"
     groups:
       security-patches:
         applies-to: security-updates
