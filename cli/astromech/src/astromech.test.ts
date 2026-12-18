@@ -281,6 +281,51 @@ describe("createAstromech().thinCallers", () => {
 		expect(callers.get("release.yml")).toContain("run-build: false");
 	});
 
+	it("writes one caller per entry of a task that carries its own id (#3375)", () => {
+		const astromech = createAstromech({
+			cwd: "/repo",
+			config: {
+				tasks: [
+					{ name: "deploy-preview", id: "deploy-preview-api", with: { cwd: "apps/api", app: "api" } },
+					{ name: "deploy-preview", id: "deploy-preview-web", with: { cwd: "apps/web", app: "web" } },
+				],
+			},
+		});
+		const callers = astromech.thinCallers();
+		expect([...callers.keys()].sort()).toEqual(["deploy-preview-api.yml", "deploy-preview-web.yml"]);
+		expect(callers.get("deploy-preview-api.yml")).toContain("name: deploy-preview-api\n");
+		expect(callers.get("deploy-preview-api.yml")).toContain("cwd: apps/api");
+		expect(callers.get("deploy-preview-web.yml")).toContain("group: deploy-preview-web-");
+	});
+
+	it("inlines a caller that carries its own id (#3375)", () => {
+		const astromech = createAstromech({
+			cwd: "/repo",
+			config: {
+				tasks: [
+					{
+						name: "deploy-preview",
+						id: "deploy-preview-api",
+						inline: true,
+						with: { cwd: "apps/api", app: "api", project: "rando-api", environment: "preview" },
+					},
+				],
+			},
+		});
+		const text = astromech.thinCallers().get("deploy-preview-api.yml") ?? "";
+		expect(text).toContain("name: deploy-preview-api\n");
+		expect(text).toContain("group: deploy-preview-api-");
+		expect(text).not.toContain("/.github/workflows/deploy-preview.yml@");
+		expect(text).toContain("apps/api");
+	});
+
+	it("refuses two entries that write one file, and an id that is no file stem (#3375)", () => {
+		const two = createAstromech({ cwd: "/repo", config: { tasks: ["lint:code", "lint:code"] } });
+		expect(() => two.thinCallers()).toThrow(/two entries write lint:code\.yml/);
+		const bad = createAstromech({ cwd: "/repo", config: { tasks: [{ name: "lint:code", id: "../x" }] } });
+		expect(() => bad.thinCallers()).toThrow(/must be lowercase/);
+	});
+
 	it("skips tasks with ci: false and tasks with no template", () => {
 		const astromech = createAstromech({
 			cwd: "/repo",

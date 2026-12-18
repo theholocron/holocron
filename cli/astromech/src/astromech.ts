@@ -28,6 +28,7 @@ import {
 	turboConfig as resolveTurboConfig,
 } from "./generators/index.js";
 import { inlineCaller } from "./generators/inline-caller/index.js";
+import { renameCaller } from "./generators/rename-caller/index.js";
 import { TASKS } from "./registry/index.js";
 import { runCi, type RunDeps, runWords } from "./tasks/index.js";
 import { noopLogger, realExec, realListIgnored, realLookPath } from "./utils/index.js";
@@ -207,8 +208,18 @@ export function createAstromech(options: AstromechOptions): Astromech {
 						continue;
 					}
 				}
-				const caller = generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger);
-				out.set(`${key}.yml`, entry.inline === true ? inlineCaller(caller, key) : caller);
+				const callerId = entry.id;
+				if (callerId !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(callerId)) {
+					throw new Error(
+						`task "${entry.name}": id "${callerId}" must be lowercase letters, digits and hyphens`
+					);
+				}
+				const file = `${callerId ?? key}.yml`;
+				if (out.has(file))
+					throw new Error(`task "${entry.name}": two entries write ${file}; give one an \`id\``);
+				const generated = generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger);
+				const caller = callerId === undefined ? generated : renameCaller(generated, key, callerId);
+				out.set(file, entry.inline === true ? inlineCaller(caller, key) : caller);
 			}
 			return out;
 		},

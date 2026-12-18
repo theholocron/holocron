@@ -235,6 +235,10 @@ jobs keep Holocron's composite actions, take the task's `with:` values in place 
 repository's own secrets and Environments. It is generated like a thin caller and checked by `probe generated check`
 (`inlineWorkflow()`, `inlineCaller()`).
 
+A task entry may carry its own `id` (#3375): the caller is `<id>.yml`, named `<id>`, with a concurrency group that
+starts with it (`renameCaller()`), so one task can have several callers, each with its own `with:`. Two entries that
+write one file are an error.
+
 ### The `ci` aggregate
 
 `aggregateChecks(config, statusContexts?)` derives what the reusable `ci.yml` (in `ci/workflows/`) waits on, from the same list: the
