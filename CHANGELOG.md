@@ -1,3 +1,9 @@
+## [6.16.1](https://github.com/theholocron/holocron/compare/v6.16.0...v6.16.1) (2026-12-18)
+
+### Bug Fixes
+
+* **cli:** use the deployment option project for the Vercel project in setup and the doctors ([#3363](https://github.com/theholocron/holocron/issues/3363)) ([729f547](https://github.com/theholocron/holocron/commit/729f547e9b4f7a0a91f1b90e6d8940bdeb0abba6)), closes [#3362](https://github.com/theholocron/holocron/issues/3362)
+
 ## [6.16.0](https://github.com/theholocron/holocron/compare/v6.15.1...v6.16.0) (2026-12-17)
 
 ### Features
