@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/lighthouse-config",
-  "version": "9.2.0",
+  "version": "9.2.1",
   "description": "A Lighthouse CI configuration for auditing performance and accessibility within the Galaxy.",
   "keywords": [
     "lighthouse",

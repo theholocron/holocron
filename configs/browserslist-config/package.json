@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/browserslist-config",
-  "version": "9.2.0",
+  "version": "9.2.1",
   "description": "A Browserslist configuration for all browsers and devices supported in the Galaxy.",
   "keywords": [
     "browserslist",

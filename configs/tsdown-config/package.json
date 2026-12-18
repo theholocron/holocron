@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/tsdown-config",
-  "version": "9.2.0",
+  "version": "9.2.1",
   "description": "Shared tsdown configurations for @theholocron packages.",
   "keywords": [
     "tsdown",
