@@ -1,3 +1,4 @@
+import { createEnvLookup } from "@theholocron/env-utils/lookup";
 import { promptForPositionals } from "@theholocron/kyber/prompts";
 import type { CommandModule } from "yargs";
 
@@ -9,6 +10,8 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { type CleanupPreviewArgs, cleanupPreviewArgs } from "./cleanup-preview.args.js";
 import { runCleanupPreview } from "./index.js";
+
+const env = createEnvLookup();
 
 export const cleanupPreviewCommand: CommandModule<DeployArgs, CleanupPreviewArgs> = {
 	command: "cleanup-preview [pr]",
@@ -33,6 +36,9 @@ export const cleanupPreviewCommand: CommandModule<DeployArgs, CleanupPreviewArgs
 			...(argv.repo ? { repo: argv.repo } : {}),
 			...(argv.yes ? { yes: true } : {}),
 			...(argv.closed ? { closed: true } : {}),
+			...(argv.app ? { app: argv.app } : {}),
+			// The head branch the preview host was made for; a workflow passes it in the environment, not as an argument.
+			...(env.get("HOLOCRON_PREVIEW_BRANCH") ? { headBranch: env.get("HOLOCRON_PREVIEW_BRANCH") } : {}),
 		});
 		if (report.status === "fail") {
 			process.exitCode = 1;

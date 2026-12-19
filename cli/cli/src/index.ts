@@ -60,6 +60,8 @@ export { ignoreAdvice, PRIVATE_CREDENTIALS_FILE, resolveCredentialsFile } from "
 // Sentinel loads a repo's `.holocron/` from the GitHub API and applies it with the same rules `loadConfig` uses.
 export * from "./config/load-config/holocron-areas/index.js";
 export * from "./config/load-config/place-areas/index.js";
+// The Vercel plugin checks a `previewDomain` pattern when it loads, with the rule the deploy and the cleanup use.
+export { previewDomainPattern } from "./commands/preview-domain-pattern/index.js";
 export * from "./plugin/capabilities/index.js";
 export * from "./plugin/issues-provider/index.js";
 export type * from "./plugin/mint-token/index.js";

@@ -18,6 +18,11 @@ export const cleanupPreviewArgs = (y: Argv<DeployArgs>) =>
 			type: "string",
 			describe: "GitHub repo as owner/name — defaults to the repo in holocron.config",
 		})
+		.option("app", {
+			type: "string",
+			describe:
+				"The app folder's name, for a deployment `previewDomain` with <app>: the pull request's preview host is removed with its previews.",
+		})
 		.option("closed", {
 			type: "boolean",
 			default: false,

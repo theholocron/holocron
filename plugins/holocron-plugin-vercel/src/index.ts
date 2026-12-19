@@ -6,7 +6,7 @@
  */
 
 import type { BranchDomain, Deployment, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
-import { connectionProbe, resolveValue, whoamiAction } from "@theholocron/cli";
+import { connectionProbe, previewDomainPattern, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
@@ -32,6 +32,8 @@ export interface VercelPluginOptions extends ResolveTokenInput {
 	domain?: string;
 	/** Hosts that serve one git branch's latest preview (`{ domain, gitBranch }`); `holocron setup` assigns each to the project. */
 	branchDomains?: BranchDomain[];
+	/** The pattern of the host each pull request's preview is served at, `<branch-slug>-<app>.<zone>`; checked when the plugin loads. */
+	previewDomain?: string;
 	/** Override base URL for tests. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
@@ -72,6 +74,12 @@ export function deployment(ctx: PluginContext): Deployment {
 	}
 	if (ctx.options.branchDomains !== undefined) {
 		opts.branchDomains = ctx.options.branchDomains;
+	}
+	if (ctx.options.previewDomain !== undefined) {
+		opts.previewDomain = previewDomainPattern(
+			ctx.options.previewDomain,
+			"deployment option `previewDomain`"
+		).pattern;
 	}
 	return new VercelDeployment(ctx.client, opts);
 }

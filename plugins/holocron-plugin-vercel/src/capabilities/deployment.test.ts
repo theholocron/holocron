@@ -859,3 +859,43 @@ describe("VercelDeployment.latestDeployment and listDomains", () => {
 		expect(await deployment.listDomains("sentinel")).toEqual(["sentinel.example.dev"]);
 	});
 });
+
+describe("VercelDeployment per-pull-request preview domains", () => {
+	it("lists the domains with the branch each is assigned to", async () => {
+		const { deployment } = makeDeployment([
+			{
+				status: 200,
+				body: {
+					domains: [
+						{ name: "a.rando-id.dev", apexName: "rando-id.dev", verified: true, gitBranch: "feat/x" },
+						{ name: "www.rando-id.dev", apexName: "rando-id.dev", verified: true, gitBranch: null },
+						{ name: "b.rando-id.dev", apexName: "rando-id.dev", verified: true },
+					],
+				},
+			},
+		]);
+		expect(await deployment.listBranchDomains("prj_123")).toEqual([
+			{ domain: "a.rando-id.dev", gitBranch: "feat/x" },
+			{ domain: "www.rando-id.dev", gitBranch: null },
+			{ domain: "b.rando-id.dev", gitBranch: null },
+		]);
+	});
+
+	it("removes a domain, and reports one already gone as false", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: {} },
+			{ status: 404, body: { error: { message: "not found" } } },
+		]);
+		expect(await deployment.removeCustomDomain("prj_123", "a.rando-id.dev")).toBe(true);
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toContain("/v9/projects/prj_123/domains/a.rando-id.dev");
+		expect(await deployment.removeCustomDomain("prj_123", "a.rando-id.dev")).toBe(false);
+	});
+
+	it("rethrows any other failure", async () => {
+		const { deployment } = makeDeployment([{ status: 403, body: { error: { message: "forbidden" } } }]);
+		await expect(deployment.removeCustomDomain("prj_123", "a.rando-id.dev")).rejects.toBeInstanceOf(
+			ProviderApiError
+		);
+	});
+});

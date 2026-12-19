@@ -1,6 +1,7 @@
 import { style } from "@theholocron/kyber/ui";
 
 import type { AppDeployReport } from "../app-deploy/app-deploy.type.js";
+import { ensurePreviewDomain } from "../preview-domain-ensure/index.js";
 import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
 
 /**
@@ -15,15 +16,32 @@ export async function runAppDeployGit(input: RunAppDeployGitInput): Promise<AppD
 	const failures: string[] = [];
 	let dryRuns = 0;
 	// A preview made from a commit SHA carries the branch the app's `branchDomains` name, so those hosts serve it.
-	const label = input.loaded.loader.get("deployment").branchDomains?.[0]?.gitBranch;
+	const deployment = input.loaded.loader.get("deployment");
+	const label = deployment.branchDomains?.[0]?.gitBranch;
+	const perBranch = deployment.previewDomain !== undefined && input.previewBranch !== undefined;
 	for (const { target, instance } of input.instances) {
-		const labelled = label !== undefined && !instance.production && input.previewKey === undefined;
+		const own = perBranch && !instance.production;
+		// A pull request's own address: the host is assigned to its branch before the deployment, so it serves it.
+		if (own) {
+			const domain = await ensurePreviewDomain({
+				deployment,
+				...(input.loaded.loader.has("dns") ? { dns: input.loaded.loader.get("dns") } : {}),
+				project: instance.project,
+				app: input.appName,
+				branch: input.previewBranch!,
+				dryRun: Boolean(input.loaded.context.dryRun),
+			});
+			input.print(`  ${domain.status === "fail" ? style.fail(domain.message) : style.dim(domain.message)}`);
+			if (domain.status === "fail") failures.push(`${target}: preview domain: ${domain.message}`);
+		}
+		const labelled = !own && label !== undefined && !instance.production && input.previewKey === undefined;
 		const report = await input.deploy({
 			loaded: input.loaded.loaded,
 			context: input.loaded.context,
 			loader: input.loaded.loader,
 			projectId: instance.project,
 			branch: input.ref,
+			...(own ? { gitBranch: input.previewBranch } : {}),
 			...(labelled ? { gitBranch: label } : {}),
 			...(instance.production ? { target: "production" as const } : {}),
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),

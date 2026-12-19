@@ -1716,6 +1716,13 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 * expects that record.
 	 */
 	readonly branchDomains?: readonly BranchDomain[];
+	/**
+	 * A pattern for the host each pull request's preview is served at, such as `<branch-slug>-<app>.preview.example.dev`
+	 * (spec `tech-pr-preview-domains`). A git-source preview deploy attaches the host assigned to the pull request's
+	 * branch and the `dns` record it needs; the cleanup on close removes both. The first label holds `<branch-slug>` and
+	 * may hold `<app>`; the rest is the literal zone.
+	 */
+	readonly previewDomain?: string;
 
 	/** Every project the account can see. */
 	listProjects(): Promise<DeploymentProject[]>;
@@ -1825,6 +1832,16 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 * workers` compares them with the domain the config declares. Optional: a provider that cannot be asked omits it.
 	 */
 	listDomains?(projectId: string): Promise<string[]>;
+	/**
+	 * The domains attached to the project with the git branch each is assigned to (`null` for one that serves
+	 * production), read without changing anything. Optional: a provider with no branch-assigned domains omits it.
+	 */
+	listBranchDomains?(projectId: string): Promise<{ domain: string; gitBranch: string | null }[]>;
+	/**
+	 * Detaches a custom domain from the project. `true` when it was attached and is now gone, `false` when it was not
+	 * attached (idempotent). Optional: a provider that cannot remove a domain omits it.
+	 */
+	removeCustomDomain?(projectId: string, hostname: string): Promise<boolean>;
 	/**
 	 * The newest production deployment of the project, or null when it has none. Read-only; `holocron doctor workers`
 	 * uses its `status` to say whether the latest deploy is healthy. Optional: a provider that cannot list its

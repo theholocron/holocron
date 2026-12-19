@@ -55,6 +55,8 @@ export interface RunAppDeployInput {
 	migrate?: (request: AppMigrateRequest) => MigrateReport;
 	/** What a git-source preview is tagged with (`HOLOCRON_PREVIEW_KEY`), so `deploy cleanup-preview` finds it. */
 	previewKey?: string;
+	/** The pull request's head branch (`HOLOCRON_PREVIEW_BRANCH`), for the per-branch preview domain. */
+	previewBranch?: string;
 }
 
 /** What {@link runAppDeploy} did. */

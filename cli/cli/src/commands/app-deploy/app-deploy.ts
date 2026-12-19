@@ -98,6 +98,7 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 			print,
 			deploy: input.deployGit,
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),
+			...(input.previewBranch ? { previewBranch: input.previewBranch } : {}),
 		});
 	}
 

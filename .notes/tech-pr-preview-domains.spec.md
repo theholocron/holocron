@@ -1,0 +1,55 @@
+---
+status: draft
+issue: theholocron/holocron#3352
+blocked-by: []
+related:
+  - theholocron/holocron#3354
+  - theholocron/holocron#3355
+  - theholocron/holocron#3042
+---
+
+# A custom address for each pull request's preview
+
+## Question
+
+Vercel gives a preview the branch URL `<project>-git-<branch>-<team>.vercel.app`. rando-id/rando.id had a stable,
+readable one, `<branch-slug>-<app>.rando-id.dev`: a Vercel domain assigned to the pull request's branch plus a DNS
+record, removed when the pull request closed. How does a repository ask for that, and who removes it?
+
+## Decision
+
+**The option.** The `deployment` provider takes `previewDomain`, a pattern for one host:
+`<branch-slug>-<app>.preview.example.dev`.
+
+- The first label holds `<branch-slug>` once and may hold `<app>` and literal `a-z0-9-` text. Every other label is
+  literal and there are at least two of them: that is the **zone**, and it is the only place the feature ever writes.
+- It is checked when the plugin loads and again where it is used, a `ConfigError` naming the option and the reason.
+  Any other `<...>` is refused.
+- `<branch-slug>` is the branch lowercased, every run of characters outside `a-z0-9` made one `-`, trimmed. A label is
+  at most 63 characters and a host at most 253: a slug that does not fit is cut and ends in `-` and eight hex digits of
+  the branch's SHA-1, so two long branches stay apart. A pattern whose other text leaves no room is a `ConfigError`.
+
+**Making it.** `holocron deploy <app> --env preview --ref <sha>` of an app whose `source` is `git`, with
+`HOLOCRON_PREVIEW_BRANCH` set (the `deploy-preview` workflow sets it to the head branch), asks the provider to
+`ensureCustomDomain(project, host, { gitBranch })` and hands the record it returns to the `dns` provider as a DNS-only
+`upsertRecord`. Both are probe-then-act, so a second push changes nothing. The deployment itself is labelled with the
+branch, so the host serves it. A failure is reported and fails the run, but the deployment is still made.
+
+**Removing it.** The existing teardown on close (`deploy cleanup-preview ... --closed --yes`, #3042) removes the host
+after the previews. It deletes only when all of these hold: the host is the one the pattern gives for this app and
+branch, it is attached to this project, and the project says it is assigned to this branch; then it deletes the
+domain and the one `CNAME` record of that exact name in the zone. Anything else is left alone and said.
+
+**Not written by the provider-neutral code.** `Deployment.previewDomain`, `Deployment.listBranchDomains()` and
+`Deployment.removeCustomDomain()` are optional capability members; the Vercel calls live in the plugin.
+
+## Left behind
+
+`holocron doctor dns` lists the hosts that match the pattern, are assigned to a branch, and whose branch has no open
+pull request, as an information row (`dns-preview-domains`, a skip, never a failure): a closed pull request's cleanup
+that did not run (a fork, a missing token) leaves them. It deletes nothing.
+
+## Not verified
+
+The live Vercel API (a domain with `gitBranch` serving an API-triggered deployment, `DELETE` of a project domain) and a
+live Cloudflare zone. The tests use stubs.

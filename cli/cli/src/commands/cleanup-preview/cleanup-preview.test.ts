@@ -587,4 +587,70 @@ describe("runCleanupPreview", () => {
 		expect(report.status).toBe("fail");
 		expect(report.message).toBe("network timeout");
 	});
+
+	describe("the pull request's preview domain", () => {
+		const HOST = "feat-x-api.rando-id.dev";
+		function withDomain(deployments: DeploymentRecord[] = [DEPLOYMENT]) {
+			const deployment = {
+				...makeDeployment(deployments),
+				previewDomain: "<branch-slug>-<app>.rando-id.dev",
+				listBranchDomains: vi.fn().mockResolvedValue([{ domain: HOST, gitBranch: "feat/x" }]),
+				removeCustomDomain: vi.fn().mockResolvedValue(true),
+			};
+			const dns = {
+				providerName: "cloudflare",
+				key: "dns" as const,
+				listRecords: vi.fn().mockResolvedValue([{ id: "r1", type: "CNAME", name: HOST, content: "c" }]),
+				deleteRecord: vi.fn().mockResolvedValue(undefined),
+			};
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel", dns: "cloudflare" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment }),
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cloudflare", { dns }),
+			});
+			const run = (extra = {}) =>
+				runCleanupPreview({
+					loaded,
+					context: { repoRoot: "/tmp/test" },
+					prNumber: 42,
+					project: "p",
+					repo: "o/holocron",
+					yes: true,
+					closed: true,
+					loader,
+					print: () => {},
+					...extra,
+				});
+			return { deployment, dns, run };
+		}
+
+		it("removes the host and its record after the previews", async () => {
+			const s = withDomain();
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(s.deployment.removeCustomDomain).toHaveBeenCalledWith("p", HOST);
+			expect(s.dns.deleteRecord).toHaveBeenCalledWith("rando-id.dev", "r1");
+			expect(report).toMatchObject({ status: "ok", domain: { status: "ok", hostname: HOST } });
+		});
+
+		it("removes it even when no preview deployment is left", async () => {
+			const s = withDomain([]);
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report.status).toBe("none");
+			expect(s.deployment.removeCustomDomain).toHaveBeenCalled();
+		});
+
+		it("removes nothing, and says so, without the branch or the app", async () => {
+			const s = withDomain();
+			expect((await s.run({ app: "api" })).domain?.status).toBe("skip");
+			expect((await s.run({ headBranch: "feat/x" })).domain?.status).toBe("skip");
+			expect(s.deployment.removeCustomDomain).not.toHaveBeenCalled();
+		});
+
+		it("fails the run when the domain cannot be removed", async () => {
+			const s = withDomain();
+			s.deployment.removeCustomDomain.mockRejectedValue(new Error("403 forbidden"));
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report).toMatchObject({ status: "fail", message: expect.stringContaining("403 forbidden") });
+		});
+	});
 });

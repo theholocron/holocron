@@ -65,6 +65,8 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 	const tokens = tokenContext(argv.token);
 	if (!tokens) return true;
 	const previewKey = env.get("HOLOCRON_PREVIEW_KEY");
+	// The pull request's head branch, for an app whose `previewDomain` gives each branch its own address.
+	const previewBranch = env.get("HOLOCRON_PREVIEW_BRANCH");
 	// `deploy` is run from the CLI of the repository, so the workspace root is the one every lookup found.
 	const repoRoot = lookups[0].lookup.repoRoot;
 	for (const app of apps) {
@@ -73,6 +75,7 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 			env: targets,
 			...(argv.ref ? { ref: argv.ref } : {}),
 			...(previewKey ? { previewKey } : {}),
+			...(previewBranch ? { previewBranch } : {}),
 			load: async () => {
 				const loaded = await loadConfig(app.dir);
 				applyResolvedConfig(argv, loaded.resolved);

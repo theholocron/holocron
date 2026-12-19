@@ -4,6 +4,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { assertPluginsResolvable, type DeploymentRecord, PluginLoader, type PullRequest } from "../../plugin/index.js";
+import { removePreviewDomain } from "../preview-domain-remove/index.js";
 import type { CleanupPreviewReport, RunCleanupPreviewInput } from "./cleanup-preview.type.js";
 
 function prStateLabel(pr: PullRequest): string {
@@ -74,6 +75,30 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 		throw new Error(`${deploy.providerName} deployment provider does not support preview cleanup`);
 	}
 
+	// The pull request's own preview address goes with its previews, once the pull request is closed.
+	const tearDownDomain = async (): Promise<CleanupPreviewReport["domain"]> => {
+		if (pr.state === "open" || deploy.previewDomain === undefined) return undefined;
+		const headBranch = input.headBranch ?? (pr.branch === "n/a" ? undefined : pr.branch);
+		const app = input.app ?? "";
+		if (!headBranch || (deploy.previewDomain.includes("<app>") && !app)) {
+			const why = !headBranch ? "no head branch (HOLOCRON_PREVIEW_BRANCH)" : "no --app";
+			const message = `preview domain not removed: ${why} was given`;
+			print(style.warn(message));
+			return { status: "skip", message };
+		}
+		const dns = loader.has("dns") ? loader.get("dns") : undefined;
+		const report = await removePreviewDomain({
+			deployment: deploy,
+			...(dns ? { dns } : {}),
+			project: input.project,
+			app,
+			branch: headBranch,
+			dryRun: Boolean(input.context.dryRun),
+		});
+		print(report.status === "fail" ? style.fail(report.message) : style.dim(report.message));
+		return report;
+	};
+
 	let deployments: DeploymentRecord[];
 	try {
 		deployments = await deploy.listPreviewDeployments(input.project, branch);
@@ -84,8 +109,12 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 
 	if (deployments.length === 0) {
 		print(style.dim(`No deployments found for branch ${branch}.`));
+		const domain = await tearDownDomain();
 		logger.info({ pr: pr.number, branch, found: 0, deleted: 0, status: "none" }, "cleanup-preview: done");
-		return { pr, branch, found: 0, deleted: 0, status: "none" };
+		if (domain?.status === "fail") {
+			return { pr, branch, found: 0, deleted: 0, status: "fail", message: domain.message, domain };
+		}
+		return { pr, branch, found: 0, deleted: 0, status: "none", ...(domain ? { domain } : {}) };
 	}
 
 	print(`Found ${deployments.length} deployment${deployments.length === 1 ? "" : "s"} for ${style.dim(branch)}:`);
@@ -145,11 +174,21 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 	try {
 		const count = await deploy.deletePreviewDeployments(input.project, selected);
 		print(style.success(`Deleted ${count} deployment${count === 1 ? "" : "s"}.`));
+		const domain = await tearDownDomain();
+		const status = domain?.status === "fail" ? "fail" : "ok";
 		logger.info(
-			{ pr: pr.number, branch, found: deployments.length, deleted: count, status: "ok" },
+			{ pr: pr.number, branch, found: deployments.length, deleted: count, status },
 			"cleanup-preview: done"
 		);
-		return { pr, branch, found: deployments.length, deleted: count, status: "ok" };
+		return {
+			pr,
+			branch,
+			found: deployments.length,
+			deleted: count,
+			status,
+			...(domain?.status === "fail" ? { message: domain.message } : {}),
+			...(domain ? { domain } : {}),
+		};
 	} catch (err) {
 		const message = errorMessage(err);
 		print(style.fail(message));

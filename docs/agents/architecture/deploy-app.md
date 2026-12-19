@@ -19,6 +19,20 @@ the provider tags a preview with (ignored for a named target). A re-run deploys 
 new deployment each time; the capability cannot list by commit). Not verified against live Vercel: that a SHA ref deploys
 the commit with a rando-shaped project, and that a `gitBranch` domain serves an API-triggered deployment.
 
+**A preview domain per pull request** (#3352, spec `tech-pr-preview-domains`). The `deployment` option `previewDomain`
+(`<branch-slug>-<app>.<zone>`; `previewDomainPattern()` checks it, the Vercel plugin when it loads and the CLI where it is
+used; `branchSlug()` and `previewHostname()` keep a label within 63 characters and the host within 253, a long branch ending
+in a short hash) is read as `Deployment.previewDomain`. `runAppDeployGit()` with `HOLOCRON_PREVIEW_BRANCH` set and a
+preview target calls `ensurePreviewDomain()` before the deployment (`ensureCustomDomain(..., { gitBranch })`, then a DNS-only
+`upsertRecord` through the `dns` provider; no provider is a message; a failure fails the run, the deployment is still made)
+and labels the deployment with the branch. Teardown extends `cleanup-preview` rather than adding a path: for a closed pull
+request, `removePreviewDomain()` (with `--app` and `HOLOCRON_PREVIEW_BRANCH`, which `deploy-preview.yml` passes in the
+environment, never on the command line) detaches the host and deletes the one `CNAME` of that exact name, only for a host
+that `matchesPreviewDomain()` accepts, is attached to the project and is assigned to that branch (`listBranchDomains`,
+`removeCustomDomain`, both optional on `Deployment`). `doctor dns` has a `dns-preview-domains` information row listing
+hosts whose branch has no open pull request; it deletes nothing. Files-source apps are not covered. Not verified against live
+Vercel or Cloudflare.
+
 **The workflow.** One reusable, `ci/workflows/deploy-app.yml`, two jobs. `plan` (no Environment, so no approval is asked
 for) decides whether there is anything to deploy and which commit: with no `release-sha` it deploys `ref` (else the caller's
 commit); with `release-sha` (the `head_sha` of a finished `release` run) it checks out `release-branch` (default `main`) in
