@@ -99,9 +99,37 @@ the other, and a failing app does not stop the rest (the exit code is 1 if any f
 is refused, and `source: "git"` without `--ref` is refused. Running it again deploys the same commit again; the provider
 makes a new deployment each time.
 
-| Option  | Description                                                                                  |
-| ------- | -------------------------------------------------------------------------------------------- |
-| `--ref` | The commit SHA (or branch) a `source: "git"` app is deployed from. Required for such an app. |
+### A migration before the deploy
+
+An app that owns a database sets the `migrate` option of its `deployment` entry, next to `source`:
+
+```ts
+deployment: [
+  "vercel",
+  {
+    project: "rando-api",
+    source: "git",
+    migrate: { run: "pnpm --filter @rando/db db:migrate", env: "DATABASE_URL" },
+  },
+];
+```
+
+`holocron deploy` runs `run` through `sh -c` in the workspace root **once per app, before anything is deployed** (before
+the build for a `files` app, before the deployment is triggered for a `git` one, and before the first target when
+`--env` names two). A command that exits non-zero fails the app and deploys nothing. `env` names the variable the command
+reads its target from: the value comes from that variable in the environment of the run (`op run --environment <id> --
+holocron deploy api --env preview`), else from `HOLOCRON_MIGRATE_VALUE`, which the `deploy-app` workflow fills from the
+Environment secret its `migrate-secret` input names. The value reaches the command only as that variable, never in the
+command text, and is never printed. With no value the command does not run and the app is not deployed. `--dry-run` prints
+the command it would run and runs nothing; `--no-migrate` skips it.
+
+Use one `--env` per run when the targets have different databases: the app's single `migrate` command and value apply to
+every target of that run.
+
+| Option         | Description                                                                                                    |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `--ref`        | The commit SHA (or branch) a `source: "git"` app is deployed from. Required for such an app.                   |
+| `--no-migrate` | Skip the app's `deployment` option `migrate` command. By default it runs first, and a failure deploys nothing. |
 
 ## Authentication
 

@@ -339,4 +339,98 @@ describe("runAppDeploy", () => {
 		expect(log).toHaveBeenCalled();
 		log.mockRestore();
 	});
+
+	describe("an app that sets the `migrate` option", () => {
+		const migrating = (extra: Record<string, unknown> = {}) =>
+			app({
+				config: configOf({
+					deployment: {
+						cardinality: "single",
+						tuple: tuple("vercel", {
+							domain: "sentinel.example",
+							migrate: { run: "pnpm db:migrate", env: "DATABASE_URL" },
+							...extra,
+						}),
+					},
+				}),
+			});
+		const ok = () => ({ status: "ok" as const, message: "sentinel: migrated" });
+
+		it("migrates once, before it builds or deploys anything", async () => {
+			const s = setup();
+			const order: string[] = [];
+			const migrate = vi.fn(() => (order.push("migrate"), ok()));
+			s.build.mockImplementation((() => (order.push("build"), { status: "built" as const })) as never);
+			s.deployFiles.mockImplementation(
+				(async () => (order.push("deploy"), { deployment: null, status: "ok" as const })) as never
+			);
+			const report = await s.run({ app: migrating(), env: everything, migrate });
+			expect(report.status).toBe("ok");
+			expect(migrate).toHaveBeenCalledTimes(1);
+			expect(migrate).toHaveBeenCalledWith(
+				expect.objectContaining({ migrate: { run: "pnpm db:migrate", env: "DATABASE_URL" }, dryRun: false })
+			);
+			expect(order).toEqual(["migrate", "build", "deploy", "deploy"]);
+		});
+
+		it("migrates before a git-source deploy as well", async () => {
+			const s = setup();
+			const migrate = vi.fn(ok);
+			const report = await s.run({ app: migrating({ source: "git" }), ref: "abc", migrate });
+			expect(report.status).toBe("ok");
+			expect(migrate).toHaveBeenCalledTimes(1);
+			expect(s.deployGit).toHaveBeenCalledTimes(1);
+		});
+
+		it("deploys nothing when the migration fails", async () => {
+			const s = setup();
+			const migrate = vi.fn(() => ({
+				status: "fail" as const,
+				message: "sentinel: `pnpm db:migrate` failed (exit 1)",
+			}));
+			const report = await s.run({ app: migrating(), migrate });
+			expect(report).toEqual({ status: "fail", message: "sentinel: `pnpm db:migrate` failed (exit 1)" });
+			expect(s.build).not.toHaveBeenCalled();
+			expect(s.deployFiles).not.toHaveBeenCalled();
+		});
+
+		it("tells the migration it is a dry run, which still deploys nothing", async () => {
+			const s = setup({ dryRun: true });
+			const migrate = vi.fn(() => ({ status: "dry-run" as const, message: "would: run `pnpm db:migrate`" }));
+			const report = await s.run({ app: migrating(), migrate });
+			expect(migrate).toHaveBeenCalledWith(expect.objectContaining({ dryRun: true }));
+			expect(report.status).toBe("dry-run");
+			expect(s.deployFiles).not.toHaveBeenCalled();
+		});
+
+		it("carries on when the migration was skipped", async () => {
+			const s = setup();
+			const migrate = vi.fn(() => ({ status: "skipped" as const, message: "sentinel: --no-migrate" }));
+			expect((await s.run({ app: migrating(), migrate })).status).toBe("ok");
+			expect(s.deployFiles).toHaveBeenCalledTimes(1);
+		});
+
+		it("fails, before the config is loaded, on a `migrate` that is not { run, env }", async () => {
+			const s = setup();
+			const report = await s.run({ app: migrating({ migrate: "pnpm db:migrate" }), migrate: vi.fn(ok) });
+			expect(report.status).toBe("fail");
+			expect(report.message).toContain("`migrate` is { run, env }");
+			expect(s.load).not.toHaveBeenCalled();
+		});
+
+		it("fails rather than deploys when no runner is given for the option", async () => {
+			const s = setup();
+			const report = await s.run({ app: migrating() });
+			expect(report.status).toBe("fail");
+			expect(report.message).toContain("no runner");
+			expect(s.deployFiles).not.toHaveBeenCalled();
+		});
+
+		it("an app with no `migrate` never calls the runner", async () => {
+			const s = setup();
+			const migrate = vi.fn(ok);
+			await s.run({ migrate });
+			expect(migrate).not.toHaveBeenCalled();
+		});
+	});
 });

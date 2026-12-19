@@ -186,4 +186,47 @@ describe("inlineWorkflow", () => {
 			/cannot be inlined/
 		);
 	});
+
+	it("fills an input used as the index of the secrets context, so the named secret is a fixed one in the inlined job", () => {
+		const reusable =
+			[
+				"name: Deploy",
+				"",
+				"on: # yamllint disable-line rule:truthy",
+				"  workflow_call:",
+				"    inputs:",
+				"      migrate-secret:",
+				"        required: false",
+				'        default: ""',
+				"        type: string",
+				"",
+				"jobs:",
+				"  deploy:",
+				"    name: deploy",
+				"    runs-on: ubuntu-latest",
+				"    env:",
+				"      HOLOCRON_MIGRATE_VALUE: ${{ secrets[inputs.migrate-secret] }}",
+				"    steps:",
+				"      - run: echo deploy",
+			].join("\n") + "\n";
+		const caller = (withLines: string[]) =>
+			[
+				"name: deploy-main",
+				"",
+				"on: # yamllint disable-line rule:truthy",
+				"  push:",
+				"    branches: [main]",
+				"",
+				"jobs:",
+				"  deploy-main:",
+				"    name: deploy-main",
+				"    uses: theholocron/holocron/.github/workflows/deploy-app.yml@ci-v1",
+				...(withLines.length ? ["    with:", ...withLines] : []),
+				"    secrets: inherit",
+			].join("\n") + "\n";
+		const named = inlineWorkflow(caller(["      migrate-secret: DATABASE_URL"]), reusable, "deploy-app.yml");
+		expect(named).toContain("HOLOCRON_MIGRATE_VALUE: ${{ secrets['DATABASE_URL'] }}");
+		const unnamed = inlineWorkflow(caller([]), reusable, "deploy-app.yml");
+		expect(unnamed).toContain("HOLOCRON_MIGRATE_VALUE: ${{ secrets[''] }}");
+	});
 });

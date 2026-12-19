@@ -47,3 +47,20 @@ Environments (`production` with the maintainer as required reviewer and the Verc
 reviewer and the `preview` layer's token), or declares them in `repo.environments` and runs its own `setup`. The workflow
 `name:` of the release caller must be `release` (it is, for the generated caller), because the `workflow_run` trigger
 names it.
+
+**A migration before the deploy** (#3383). An app's `deployment` option `migrate` (`{ run, env }`, `appMigrate()` in
+`commands/app-migrate/`, a `ConfigError` for any other shape) names the command a deploy runs first and the variable that
+command reads its target from. `runAppDeploy()` parses it with `source`, and after the domain checks calls the
+`migrate` seam of its input (`deployApp()` binds `runMigrate()` to the workspace root, the process environment and
+`--no-migrate`): once per app, before the build and stage of a `files` app and before the first trigger of a `git` app, so a
+failing migration deploys nothing. `runMigrate()` runs `run` through `sh -c` (`spawnMigrate()`) with the inherited
+environment plus `env` set to the value; the value is the variable `env` names in the environment of the run, else
+`HOLOCRON_MIGRATE_VALUE`, and with neither the command is not run (a migration with no named target could pick a wrong
+one) and the report fails. The value is never part of the command text, never printed or logged, and the carrier
+`HOLOCRON_MIGRATE_VALUE` is not passed on. `--dry-run` prints the command and runs nothing. In the workflow, the
+reusable's `migrate-secret` input names an Environment secret (`secrets[inputs.migrate-secret]`) that the `deploy` job
+exposes as `HOLOCRON_MIGRATE_VALUE`, so the production run waits for the same reviewer approval before any migration
+runs; the secret is written to that Environment by `sync secrets` from the layer that holds the target branch's pooled
+connection string. One command and one value per run: a run that deploys several targets with different databases is
+split by `--env`. The command is the repository's own config and is as trusted as a workflow step. Not verified against a
+live database or a live Environment.

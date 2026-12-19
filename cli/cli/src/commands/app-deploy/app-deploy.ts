@@ -7,6 +7,7 @@ import { runAppDeployGit } from "../app-deploy-git/index.js";
 import { checkProjectDomain } from "../app-domain-check/index.js";
 import type { AppTarget } from "../app-env/index.js";
 import { type AppInstance, appInstance } from "../app-instance/index.js";
+import { appMigrate } from "../app-migrate/index.js";
 import { appPlan } from "../app-plan/index.js";
 import { appSource } from "../app-source/index.js";
 import type { AppDeployReport, RunAppDeployInput } from "./app-deploy.type.js";
@@ -16,7 +17,8 @@ import type { AppDeployReport, RunAppDeployInput } from "./app-deploy.type.js";
  * `--env` names (production, then preview). An app whose `deployment` option `source` is `git` is neither built nor staged:
  * the provider builds `--ref` from the linked repository (`runAppDeployGit()`). Production goes to the project that takes the app folder's name; preview goes
  * to the instance the app declares (`appInstance()`: a project of its own, its crons left out), or to a preview deployment
- * of the same project when it declares none. Before anything is written every project must serve its configured `domain`. An app with no `deployment` provider has nothing to deploy and is
+ * of the same project when it declares none. Before anything is written every project must serve its configured `domain`,
+ * and an app whose `deployment` option `migrate` is set runs that command first (once per run, before any target). An app with no `deployment` provider has nothing to deploy and is
  * reported, not failed (Comlink's Worker is made by `setup notifications`; Council is installed by hand).
  *
  * @param input - The app, the environment, its loaded config and the seams tests replace.
@@ -40,8 +42,10 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 	}
 
 	let source;
+	let migrate;
 	try {
 		source = appSource(app.name, plan.deployment.options);
+		migrate = appMigrate(app.name, plan.deployment.options);
 	} catch (err) {
 		return fail(errorMessage(err));
 	}
@@ -74,6 +78,14 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 		const checked = await checkProjectDomain(loader.get("deployment"), instance.project, instance.domain);
 		if (checked.status === "fail") return fail(checked.message);
 		print(`  ${style.dim(checked.message)}`);
+	}
+
+	// The app's migration runs once, before anything is deployed, and a failing one deploys nothing.
+	if (migrate) {
+		if (!input.migrate) return fail(`${app.name}: its \`migrate\` option has no runner here`);
+		const migrated = input.migrate({ migrate, dryRun, print });
+		if (migrated.status === "fail") return fail(migrated.message);
+		print(`  ${style.dim(migrated.message)}`);
 	}
 
 	// The provider builds the commit itself: nothing to build or stage, and `runDeploy` handles a dry run.

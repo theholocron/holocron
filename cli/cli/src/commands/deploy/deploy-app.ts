@@ -6,6 +6,7 @@ import { reportError } from "../../observability/logger/index.js";
 import { PluginLoader } from "../../plugin/index.js";
 import { runAppDeploy } from "../app-deploy/index.js";
 import { parseAppEnv } from "../app-env/index.js";
+import { runMigrate, spawnMigrate } from "../app-migrate/index.js";
 import { applyResolvedConfig } from "../apply-resolved-config/index.js";
 import { buildApp } from "../build-app/index.js";
 import { stageDeploy } from "../deploy-stage/deploy-stage.js";
@@ -25,7 +26,8 @@ const env = createEnvLookup();
  *
  * Several apps may be named (`deploy api web admin --env production --ref <sha>`). Every name is looked up before
  * anything is deployed, so a misspelt one stops the run with nothing written; the apps then deploy one after the other,
- * and a failing app does not stop the rest, so the exit code is non-zero if any failed.
+ * and a failing app does not stop the rest, so the exit code is non-zero if any failed. An app whose `deployment` option
+ * `migrate` is set runs that command first (skipped by `--no-migrate`).
  *
  * @param argv - The parsed arguments of `holocron deploy`.
  */
@@ -63,6 +65,8 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 	const tokens = tokenContext(argv.token);
 	if (!tokens) return true;
 	const previewKey = env.get("HOLOCRON_PREVIEW_KEY");
+	// `deploy` is run from the CLI of the repository, so the workspace root is the one every lookup found.
+	const repoRoot = lookups[0].lookup.repoRoot;
 	for (const app of apps) {
 		const report = await runAppDeploy({
 			app,
@@ -80,6 +84,19 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 				};
 				return { loaded, context, loader: new PluginLoader(loaded.resolved, context) };
 			},
+			migrate: (request) =>
+				runMigrate({
+					appName: app.name,
+					migrate: request.migrate,
+					repoRoot,
+					skip: argv.migrate === false,
+					dryRun: request.dryRun,
+					// The variable the command reads, else the carrier a workflow passes one Environment secret in.
+					value: env.get(request.migrate.env) ?? env.get("HOLOCRON_MIGRATE_VALUE"),
+					print: request.print,
+					spawn: spawnMigrate,
+					inherit: process.env,
+				}),
 			build: buildApp,
 			stage: stageDeploy,
 			deployFiles: runDeployFromFiles,

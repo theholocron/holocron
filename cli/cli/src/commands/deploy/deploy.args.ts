@@ -45,6 +45,14 @@ export const deployArgs = (y: Argv<GlobalArgs>) =>
 			describe:
 				"Deploy a workspace app by name (`deploy <app> --env production`): an environment to deploy to, `production` or `preview`; repeat the flag for both. The app is found under the workspace; from inside its folder the name may be left off.",
 		})
+		.option("migrate", {
+			type: "boolean",
+			default: true,
+			// Not global: `deploy on-release` and its siblings must not inherit it.
+			global: false,
+			describe:
+				"Run the app's `deployment` option `migrate` command before it is deployed (default); `--no-migrate` skips it",
+		})
 		.option("files", {
 			type: "string",
 			describe:

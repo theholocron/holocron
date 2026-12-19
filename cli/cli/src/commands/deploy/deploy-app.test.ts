@@ -9,6 +9,8 @@ vi.mock("../resolve-app/index.js", () => ({ resolveApp }));
 vi.mock("../../config/index.js", () => ({ loadConfig }));
 vi.mock("../token-context/index.js", () => ({ tokenContext }));
 vi.mock("../app-deploy/index.js", () => ({ runAppDeploy }));
+const runMigrate = vi.hoisted(() => vi.fn());
+vi.mock("../app-migrate/index.js", () => ({ runMigrate, spawnMigrate: "spawn" }));
 vi.mock("../apply-resolved-config/index.js", () => ({ applyResolvedConfig: vi.fn() }));
 vi.mock("../resolve-org/index.js", () => ({ resolveOrg: (_a: unknown, c: { org?: string }) => c.org }));
 vi.mock("../../observability/logger/index.js", () => ({ reportError }));
@@ -149,5 +151,53 @@ describe("deployApp", () => {
 		runAppDeploy.mockResolvedValue({ status: "fail", message: "x" });
 		await deployApp(argv({ branch: "sentinel", env: "prod" }));
 		expect(process.exitCode).toBe(1);
+	});
+
+	describe("an app's `migrate` option", () => {
+		const request = { migrate: { run: "pnpm db:migrate", env: "DATABASE_URL" }, dryRun: false, print: vi.fn() };
+		const call = async (over: Record<string, unknown> = {}) => {
+			await deployApp(argv({ branch: "sentinel", env: "production", ...over }));
+			return runAppDeploy.mock.calls[0]![0].migrate(request);
+		};
+		afterEach(() => {
+			delete process.env.DATABASE_URL;
+			delete process.env.HOLOCRON_MIGRATE_VALUE;
+		});
+
+		it("is handed to runAppDeploy, bound to the workspace root and the real runner", async () => {
+			runMigrate.mockReturnValue({ status: "ok", message: "" });
+			process.env.DATABASE_URL = "postgres://x";
+			await call({ migrate: true });
+			expect(runMigrate).toHaveBeenCalledWith(
+				expect.objectContaining({
+					appName: "sentinel",
+					migrate: request.migrate,
+					repoRoot: "/r",
+					skip: false,
+					dryRun: false,
+					value: "postgres://x",
+					spawn: "spawn",
+					inherit: process.env,
+				})
+			);
+		});
+
+		it("takes the value from the carrier variable when the named one is not set", async () => {
+			process.env.HOLOCRON_MIGRATE_VALUE = "from-the-workflow";
+			await call();
+			expect(runMigrate.mock.calls[0]![0]).toMatchObject({ value: "from-the-workflow" });
+		});
+
+		it("prefers the variable the app names over the carrier", async () => {
+			process.env.DATABASE_URL = "named";
+			process.env.HOLOCRON_MIGRATE_VALUE = "carrier";
+			await call();
+			expect(runMigrate.mock.calls[0]![0]).toMatchObject({ value: "named" });
+		});
+
+		it("is skipped by --no-migrate", async () => {
+			await call({ migrate: false });
+			expect(runMigrate.mock.calls[0]![0]).toMatchObject({ skip: true });
+		});
 	});
 });

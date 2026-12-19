@@ -1,6 +1,7 @@
 import type { LoadedConfig } from "../../config/index.js";
 import type { PluginLoader, RuntimeContext } from "../../plugin/index.js";
 import type { AppEnv } from "../app-env/index.js";
+import type { AppMigrate, MigrateReport } from "../app-migrate/index.js";
 import type { BuildAppResult } from "../build-app/index.js";
 import type { runDeploy, runDeployFromFiles } from "../deploy/index.js";
 import type { StageDeployInput, StageDeployReport } from "../deploy-stage/deploy-stage.type.js";
@@ -13,6 +14,15 @@ export interface AppDeployLoad {
 	context: RuntimeContext;
 	/** The plugin loader over the app's config. */
 	loader: PluginLoader;
+}
+
+/** What {@link RunAppDeployInput.migrate} is asked to run. */
+export interface AppMigrateRequest {
+	/** The app's `deployment` option `migrate`. */
+	migrate: AppMigrate;
+	/** Whether the run is a dry run. */
+	dryRun: boolean;
+	print: (line: string) => void;
 }
 
 /** Input to {@link runAppDeploy}. */
@@ -38,6 +48,11 @@ export interface RunAppDeployInput {
 	 * for any other, which builds the checkout it runs in.
 	 */
 	ref?: string;
+	/**
+	 * Runs the app's `migrate` command before anything is deployed (`runMigrate`, bound to the workspace root, the
+	 * environment and `--no-migrate`). Needed only for an app whose `deployment` option `migrate` is set.
+	 */
+	migrate?: (request: AppMigrateRequest) => MigrateReport;
 	/** What a git-source preview is tagged with (`HOLOCRON_PREVIEW_KEY`), so `deploy cleanup-preview` finds it. */
 	previewKey?: string;
 }
