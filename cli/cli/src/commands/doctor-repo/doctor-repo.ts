@@ -19,6 +19,7 @@ import { missingTokenReason } from "../missing-token/index.js";
 import { whyMissing } from "../notifications-channel-add/index.js";
 import type { DoctorRepoReport, RepoCheck, RepoCheckResult, RunDoctorRepoInput } from "./doctor-repo.type.js";
 import { issueTypesRow } from "./issue-types-check/index.js";
+import { prettierConfigRow } from "./prettier-config-row/index.js";
 import { repoChecks } from "./repo-checks.js";
 
 export async function runDoctorRepo(input: RunDoctorRepoInput): Promise<DoctorRepoReport> {
@@ -73,6 +74,10 @@ export async function runDoctorRepo(input: RunDoctorRepoInput): Promise<DoctorRe
 			whyMissing(loader, "issues", "no `issues` provider to read the issue Types with")
 		)
 	);
+
+	// The Prettier config is a local file, so its row needs no provider (#3335).
+	const prettierRow = await prettierConfigRow(input.context.repoRoot, input.loaded.resolved.repo?.prettier);
+	if (prettierRow !== undefined) rows.push(prettierRow);
 
 	printCheckRows(rows, print);
 	const summary = summariseChecks(rows);

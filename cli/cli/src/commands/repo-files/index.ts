@@ -3,6 +3,7 @@ export * from "./generate-agent-files.js";
 export * from "./generate-circleci-files.js";
 export * from "./generate-claude-files.js";
 export * from "./generate-config-files.js";
+export * from "./generate-prettier-files.js";
 export * from "./generate-private-dir-files.js";
 export * from "./generate-repo-files.js";
 export * from "./generate-turbo-files.js";

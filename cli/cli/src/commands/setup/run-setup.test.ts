@@ -5212,7 +5212,11 @@ describe("setup: config files from the coverage provider", () => {
 	it("does not touch package.json when turbo is already a devDependency", async () => {
 		await writeFile(
 			join(tmpDir, "package.json"),
-			JSON.stringify({ name: "demo", devDependencies: { turbo: "^1.0.0" } })
+			JSON.stringify({
+				name: "demo",
+				prettier: "@theholocron/prettier-config",
+				devDependencies: { turbo: "^1.0.0" },
+			})
 		);
 		const written: Record<string, string> = {};
 		const loader = makeLoaderWithSource(tmpDir, {
