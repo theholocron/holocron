@@ -1,3 +1,9 @@
+## [6.22.0](https://github.com/theholocron/holocron/compare/v6.21.0...v6.22.0) (2026-12-19)
+
+### Features
+
+* **check:** ✨ add `check release` to show where each release group is ([#3381](https://github.com/theholocron/holocron/issues/3381)) ([55d219c](https://github.com/theholocron/holocron/commit/55d219c9fa6ec9f0c54efbe5623b4ff72407fc42)), closes [#3380](https://github.com/theholocron/holocron/issues/3380)
+
 ## [6.21.0](https://github.com/theholocron/holocron/compare/v6.20.0...v6.21.0) (2026-12-19)
 
 ### Features
