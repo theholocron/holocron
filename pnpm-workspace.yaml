@@ -200,7 +200,7 @@ catalogs:
     "@theholocron/sentry-client": ^2.0.0
     "@theholocron/slack-client": ^2.0.0
     "@theholocron/turbo-client": ^2.0.0
-    "@theholocron/vercel-client": ^2.0.0
+    "@theholocron/vercel-client": ^2.13.0
 
 # @sentry/node and posthog-node are pinned exactly so every consumer resolves the
 # same version. @theholocron/http-client peers on both, and pnpm creates a
