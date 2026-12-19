@@ -560,7 +560,7 @@ fails naming it. A first value that is not an app's name is a step, as before.
 ### `holocron deploy <app>`
 
 ```bash
-holocron deploy <app> --env <environment>... [--dry-run]
+holocron deploy <app> --env <environment>... [--ref <commit>] [--no-migrate] [--dry-run]
 ```
 
 Deploys a workspace app (a package under `apps/`) by name, from the repository root or, with the name left off, from
@@ -572,7 +572,11 @@ app's own `holocron.config` names the `deployment` provider and the `domain` the
 (`checkProjectDomain()`, over `Deployment.listDomains()`; a wrong project stops the run before anything is built). It
 then does what the app's `deploy` script did: `pnpm run build`, `deploy stage`, `deploy --files`. An app with no
 `deployment` provider (Comlink's Worker is made by `setup notifications`, Council is installed by hand) is reported and
-exits 0. A first value that is not an app's name is a branch, as before.
+exits 0. A first value that is not an app's name is a branch, as before. An app whose `deployment` option `migrate` is
+`{ run, env }` (#3383, `commands/app-migrate/`) runs `run` first, once per app and before anything is deployed, with the
+target in the variable `env` names (else `HOLOCRON_MIGRATE_VALUE`, which the `deploy-app` workflow fills from the
+Environment secret its `migrate-secret` input names); a failing command, or no value, deploys nothing, and `--no-migrate`
+skips it.
 
 ### `holocron deploy on-release`
 

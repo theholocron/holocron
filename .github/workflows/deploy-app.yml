@@ -15,6 +15,11 @@ name: Deploy App
 # `deploy-main` (every push to the default branch). The job `plan` decides, before any approval is asked for,
 # whether there is anything to deploy and which commit it is:
 #
+# An app whose `deployment` option sets `migrate` runs that command first, inside `holocron deploy`, before anything is
+# deployed, and a failing migration deploys nothing. The command reads its target (a database connection string) from the
+# Environment secret named by `migrate-secret`, which this job hands to the CLI as `HOLOCRON_MIGRATE_VALUE`; the secret
+# reaches the job when the caller passes `secrets: inherit` (same organization) or is an inlined workflow.
+#
 # - `release-sha` empty: deploy `ref`, else the commit the caller ran on.
 # - `release-sha` set (the caller was started by a `release` workflow run on that commit): the release workflow posts
 #   nothing a caller can read, so the run is judged by the branch. A release pushes its `chore(release)` commits on top of
@@ -54,6 +59,11 @@ on: # yamllint disable-line rule:truthy
         description: The branch a release pushes to, read for `release-sha`.
         required: false
         default: main
+        type: string
+      migrate-secret:
+        description: The name of the Environment secret that holds the target of the apps' `migrate` command (a database connection string), for example `DATABASE_URL`. Empty means the apps' migrations get no target and fail.
+        required: false
+        default: ""
         type: string
     secrets:
       HOLOCRON_VERCEL_TOKEN:
@@ -138,6 +148,9 @@ jobs:
     timeout-minutes: 45
     env:
       VERCEL_TOKEN: ${{ secrets.HOLOCRON_VERCEL_TOKEN || secrets.VERCEL_TOKEN }}
+      # The value of the secret `migrate-secret` names; `holocron deploy` gives it to an app's `migrate` command under the
+      # variable that app names, and to nothing else. Empty when no secret is named.
+      HOLOCRON_MIGRATE_VALUE: ${{ secrets[inputs.migrate-secret] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout repository

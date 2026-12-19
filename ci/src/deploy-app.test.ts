@@ -50,6 +50,20 @@ describe("the deploy-app reusable (#3355)", () => {
 	});
 });
 
+describe("the migration target of the deploy job (#3383)", () => {
+	it("hands the Environment secret that `migrate-secret` names to the CLI as HOLOCRON_MIGRATE_VALUE, in the deploy job only", () => {
+		expect(job(source, "deploy")).toContain("HOLOCRON_MIGRATE_VALUE: ${{ secrets[inputs.migrate-secret] }}");
+		expect(job(source, "plan")).not.toContain("MIGRATE");
+	});
+
+	it("defaults `migrate-secret` to nothing, and never splices the secret into a script", () => {
+		expect(source).toMatch(/migrate-secret:\n(?: {8}.*\n)*? {8}default: ""/);
+		const run = job(source, "deploy").slice(job(source, "deploy").indexOf("run: |"));
+		expect(run).not.toContain("secrets[");
+		expect(run).not.toContain("MIGRATE");
+	});
+});
+
 describe("the plan step's decision (#3355)", () => {
 	const script = /id: plan\n[\s\S]*?run: \|\n([\s\S]*?)\n\n {2}deploy:/
 		.exec(job(source, "plan") + "\n\n  deploy:")![1]!
