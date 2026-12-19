@@ -1,3 +1,9 @@
+## [2.14.0](https://github.com/theholocron/holocron/compare/clients-v2.13.0...clients-v2.14.0) (2026-12-19)
+
+### Features
+
+* **check:** ✨ add `check release` to show where each release group is ([#3381](https://github.com/theholocron/holocron/issues/3381)) ([55d219c](https://github.com/theholocron/holocron/commit/55d219c9fa6ec9f0c54efbe5623b4ff72407fc42)), closes [#3380](https://github.com/theholocron/holocron/issues/3380)
+
 ## [2.13.0](https://github.com/theholocron/holocron/compare/clients-v2.12.0...clients-v2.13.0) (2026-12-19)
 
 ### Features
