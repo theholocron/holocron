@@ -21,6 +21,7 @@ import {
 	generateClaudeFiles,
 	generateConfigFiles,
 	type GeneratedWorkflowFile,
+	generatePrettierFiles,
 	generatePrivateDirFiles,
 	generateTurboFiles,
 	generateWorkflowFiles,
@@ -54,6 +55,7 @@ export const SYNC_STEPS = [
 	"config",
 	"scripts",
 	"turbo",
+	"prettier",
 	"agents",
 	"private",
 	"claude",
@@ -70,6 +72,7 @@ const LOCAL_STEPS = new Set<SyncStep>([
 	"config",
 	"scripts",
 	"turbo",
+	"prettier",
 	"agents",
 	"private",
 	"claude",
@@ -321,6 +324,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 		"config",
 		"scripts",
 		"turbo",
+		"prettier",
 		"agents",
 		"private",
 		"claude",
@@ -624,6 +628,36 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 			// turbo.json and the two edits that go with it (pnpm-workspace.yaml, the root package.json) come from the
 			// same function `setup` uses (`generateTurboFiles`), see there for why the edits exist.
 			for (const entry of await generateTurboFiles({
+				loaded: input.loaded,
+				repoRoot: input.context.repoRoot,
+				logger,
+			})) {
+				if (entry.kind === "skip") {
+					steps.push({ capability: "local", step: entry.syncStep, status: "skip", message: entry.message });
+				} else {
+					steps.push(
+						await runSyncStep("local", entry.syncStep, dryRun, async () => {
+							await writeFile(join(gitRoot, entry.path), entry.content, "utf8");
+						})
+					);
+				}
+				print(formatSyncStep(steps[steps.length - 1]));
+			}
+		}
+
+		if (stepName === "prettier") {
+			// The root package.json's `prettier` key for a repo with no Prettier config (#3335): repo-wide, at the checkout root.
+			if (resolvedRepoRoot !== gitRoot) {
+				steps.push({
+					capability: "local",
+					step: "add prettier config",
+					status: "skip",
+					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
+				});
+				print(formatSyncStep(steps[steps.length - 1]));
+				continue;
+			}
+			for (const entry of await generatePrettierFiles({
 				loaded: input.loaded,
 				repoRoot: input.context.repoRoot,
 				logger,

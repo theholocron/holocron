@@ -619,6 +619,8 @@ export interface RepoConfig {
 	environments?: RepoEnvironment[];
 	/** What the generated `.github/dependabot.yml` is told (#3373). */
 	dependabot?: RepoDependabot;
+	/** Why this repo's Prettier config differs from `@theholocron/prettier-config` (#3335); `doctor repo` shows it. */
+	prettier?: RepoPrettier;
 	/**
 	 * Branches other than the default one that `holocron setup` protects (#2894, spec `tech-protected-branches`): the
 	 * prerelease branch of a `main`/`alpha` split, a long-lived release branch. Plain branch names, none by default, each
@@ -635,6 +637,12 @@ export interface RepoDependabotIgnore {
 	name: string;
 	/** Versions to skip, as Dependabot writes them (`"4.0.3"`, `">=4"`); none ignores every update of the package. */
 	versions?: string[];
+}
+
+/** `repo.prettier` (#3335): the record of an override of the shared Prettier config. */
+export interface RepoPrettier {
+	/** Why the repo's Prettier config does not just use `@theholocron/prettier-config`. Shown by `doctor repo`. */
+	reason?: string;
 }
 
 /** `repo.dependabot` (#3373): settings for the generated `.github/dependabot.yml`. */
