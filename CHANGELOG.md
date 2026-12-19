@@ -1,3 +1,9 @@
+## [6.23.0](https://github.com/theholocron/holocron/compare/v6.22.1...v6.23.0) (2026-12-19)
+
+### Features
+
+* **deploy:** ✨ run an app's migration command before it is deployed ([#3384](https://github.com/theholocron/holocron/issues/3384)) ([ed3a460](https://github.com/theholocron/holocron/commit/ed3a46022755afd8aa40e4b9ae94e94c3baa58f3)), closes [#3383](https://github.com/theholocron/holocron/issues/3383)
+
 ## [6.22.1](https://github.com/theholocron/holocron/compare/v6.22.0...v6.22.1) (2026-12-19)
 
 ### Bug Fixes
