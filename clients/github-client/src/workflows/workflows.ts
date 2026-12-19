@@ -43,6 +43,12 @@ export interface GitHubWorkflowJob {
 	name: string;
 	/** The job's result once completed, or `null` before. */
 	conclusion: string | null;
+	/** Where the job is: `queued`, `in_progress`, `waiting`, `pending` or `completed`. */
+	status?: string;
+	/** When the job started, as an ISO timestamp. */
+	started_at?: string | null;
+	/** When the job finished, as an ISO timestamp. */
+	completed_at?: string | null;
 	/** The URL of the job's page on GitHub. */
 	html_url: string | null;
 	/** The job's steps, absent while GitHub has not listed them. */

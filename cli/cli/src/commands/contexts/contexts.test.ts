@@ -98,6 +98,7 @@ const EVERY_COMMAND = [
 	"check monitor",
 	"resolve checks",
 	"check resolved",
+	"check release",
 	"sync",
 	"cleanup branches",
 	"sync github",

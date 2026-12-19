@@ -118,3 +118,53 @@ describe("GitHubCi.getRun", () => {
 		expect(run.status).toBe("completed");
 	});
 });
+
+describe("GitHubCi.listJobs", () => {
+	it("GETs the run's jobs and reads a finished job's conclusion as its status", async () => {
+		const { ci, calls } = makeCi([
+			{
+				status: 200,
+				body: {
+					total_count: 2,
+					jobs: [
+						{
+							id: 7,
+							name: "release utils / Semantic release",
+							status: "completed",
+							conclusion: "success",
+							html_url: null,
+							started_at: "2026-12-18T10:00:00Z",
+							completed_at: "2026-12-18T10:05:00Z",
+						},
+						{
+							id: 8,
+							name: "release clients / Semantic release",
+							status: "in_progress",
+							conclusion: null,
+							html_url: null,
+						},
+					],
+				},
+			},
+		]);
+		const jobs = await ci.listJobs(42);
+		expect(calls[0]?.url).toBe(`https://api.github.com/repos/${REPO}/actions/runs/42/jobs?per_page=100`);
+		expect(jobs).toEqual([
+			{
+				id: 7,
+				name: "release utils / Semantic release",
+				status: "success",
+				startedAt: "2026-12-18T10:00:00Z",
+				completedAt: "2026-12-18T10:05:00Z",
+			},
+			{ id: 8, name: "release clients / Semantic release", status: "in_progress" },
+		]);
+	});
+
+	it("says unknown for a job with neither a conclusion nor a status", async () => {
+		const { ci } = makeCi([
+			{ status: 200, body: { total_count: 1, jobs: [{ id: 1, name: "x", conclusion: null, html_url: null }] } },
+		]);
+		expect(await ci.listJobs(1)).toEqual([{ id: 1, name: "x", status: "unknown" }]);
+	});
+});

@@ -1,4 +1,4 @@
-import type { Ci, CiRun, CiRunFilter, CiRunStatus } from "@theholocron/cli";
+import type { Ci, CiJob, CiRun, CiRunFilter, CiRunStatus } from "@theholocron/cli";
 import type { GitHubClient, GitHubWorkflowRun } from "@theholocron/github-client";
 
 export interface CiOptions {
@@ -31,6 +31,18 @@ export class GitHubCi implements Ci {
 	async getRun(id: string | number): Promise<CiRun> {
 		const raw = await this.client.workflows.getRun(this.opts.repo, id);
 		return this.mapRun(raw);
+	}
+
+	/** Lists the jobs of one workflow run; a job's status is its conclusion once finished, else where it is (`queued`, `in_progress`, `waiting`). */
+	async listJobs(id: string | number): Promise<CiJob[]> {
+		const jobs = await this.client.workflows.listJobs(this.opts.repo, id);
+		return jobs.map((job) => ({
+			id: job.id,
+			name: job.name,
+			status: job.conclusion ?? job.status ?? "unknown",
+			...(job.started_at ? { startedAt: job.started_at } : {}),
+			...(job.completed_at ? { completedAt: job.completed_at } : {}),
+		}));
 	}
 
 	private mapRun(raw: GitHubWorkflowRun): CiRun {

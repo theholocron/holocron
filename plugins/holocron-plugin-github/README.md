@@ -6,7 +6,7 @@ against the GitHub REST and GraphQL APIs:
 | Capability     | What this plugin does                                            |
 | -------------- | ---------------------------------------------------------------- |
 | `source`       | Repos, rulesets, repo settings, security toggles, workflow files |
-| `ci`           | Workflow run history + status                                    |
+| `ci`           | Workflow run history + status, and a run's jobs                  |
 | `secrets`      | GH Actions secrets (repo + environment + organization)           |
 | `environments` | Named deployment environments (reviewers, wait timers)           |
 | `issues`       | GitHub Issues as a tracker (with lifecycle slots)                |
