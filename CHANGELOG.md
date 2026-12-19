@@ -1,3 +1,9 @@
+## [6.22.1](https://github.com/theholocron/holocron/compare/v6.22.0...v6.22.1) (2026-12-19)
+
+### Bug Fixes
+
+* **vercel:** ⬆️ require vercel-client 2.13.0 as a peer ([#3382](https://github.com/theholocron/holocron/issues/3382)) ([4b6bf15](https://github.com/theholocron/holocron/commit/4b6bf15138998811a2c25425c408af8873de7e79)), references [#3378](https://github.com/theholocron/holocron/issues/3378)
+
 ## [6.22.0](https://github.com/theholocron/holocron/compare/v6.21.0...v6.22.0) (2026-12-19)
 
 ### Features
