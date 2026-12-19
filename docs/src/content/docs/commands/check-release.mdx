@@ -1,0 +1,57 @@
+---
+title: "check release"
+description: Show what the next release of each version group holds and where each one is (nothing, not started, pending, released or failed). Read-only.
+---
+
+```bash
+holocron check release [--branch <name>] [--commits] [--fetch] [--watch [--timeout <minutes>] [--interval <seconds>]] [--json]
+```
+
+After a merge, the question is always the same: which groups are being released, and where is each one? This answers it in one table, where there used to be `gh run view` and an `npm view` per package.
+
+It is read-only. Per release line (one per version group of the `release` task, then everything outside the groups) it reads:
+
+- **git**, for the line's newest tag on the channel and the commits since it that count by the org's release rules (`feat` a minor; `fix`, `perf`, `refactor` and `chore(deps)` a patch; a `!` or `BREAKING CHANGE:` a major), and so the version the release will have;
+- **npm's public registry**, for what each package serves, the same comparison [`doctor releases`](/holocron/commands/doctor-releases/) makes;
+- the **`ci` provider** (`listRuns`, `listJobs`), for the latest `release` run on the branch and its `release <group> / Semantic release` job. With no `ci` provider, or one that cannot be read, a note says so and the states come from git and npm alone.
+
+```text
+Release run 25179 on main: in_progress  https://github.com/theholocron/holocron/actions/runs/25179
+✓ utils          released     2.4.0                2 commits (patch)   utils-v2.4.0 is out
+→ clients        pending      2.12.0 → 2.13.0      3 commits (minor)   its job in run 25179 is running
+⚠ repo           not started  6.20.0 → 6.21.0      1 commit (minor)    1 commit(s) waiting for a release run
+· skills         nothing      1.2.0                                    no commit since skills-v1.2.0 counts
+```
+
+## The states
+
+| State         | Meaning                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nothing`     | No commit since the line's last tag counts toward a release.                                                                                                    |
+| `not started` | Commits count and the release run has not reached the line's job (no run yet, or a commit landed after it).                                                     |
+| `pending`     | The line's job is queued, running or waiting for an approval, or its tag was pushed so recently that npm may still be receiving it.                             |
+| `released`    | The latest run cut the line's newest tag and npm serves it (a group that only tags, such as `ci`, has no package to wait for).                                  |
+| `failed`      | The line's job failed or was cancelled, or its newest tag is one npm never received (the wedge [`doctor releases`](/holocron/commands/doctor-releases/) names). |
+| `skipped`     | The run saw every counting commit, finished green and cut no release. Often a group whose release counts more paths than its folder; read the run.              |
+
+A line is _done_ when it is `released`, `nothing`, `failed` or `skipped`. The exit code is non-zero while any line is `failed`.
+
+## Options
+
+| Option                 | Default | Description                                                                                                                                                                     |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--branch <name>`      | `main`  | The release branch to read. `alpha` reads the prerelease channel; its next version is left to semantic-release, so the table says `next alpha`.                                 |
+| `--commits`            | off     | List the commits that count under each line.                                                                                                                                    |
+| `--fetch`              | off     | Run `git fetch --tags --force` first (a tag that moved, such as a major tag, is moved here too). Without it the tags and `origin/<branch>` are as this clone last fetched them. |
+| `--watch`              | off     | Read again (fetching each time) until every line is done, printing the table whenever it changes.                                                                               |
+| `--timeout <minutes>`  | `60`    | With `--watch`: give up after this long, as a failure.                                                                                                                          |
+| `--interval <seconds>` | `30`    | With `--watch`: how long to wait between reads.                                                                                                                                 |
+| `--json`               | off     | Print the report (`status`, `branch`, `channel`, `run`, `notes`, `lines`) as JSON, for scripts, instead of the table.                                                           |
+
+The root `--verbose` flag turns on debug logging, so the list of commits has its own flag.
+
+## What it does not read
+
+A group whose release config counts more paths than its folder (`ci` counts the reusables generated from it into `.github/workflows`) is counted here by its folder alone, so the number of commits can be short for it; its state still follows its job and its tag. It reads local git: a clone that has not fetched shows the last fetch (`--fetch` or `--watch`).
+
+It needs the `ci` provider's plugin to resolve, like any command that reads a provider (`pnpm exec holocron check release`).

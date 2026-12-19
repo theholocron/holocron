@@ -24,7 +24,7 @@ const DEFAULT_GRACE_SECONDS = 30 * 60;
 const CONCURRENCY = 8;
 
 /** The dist-tags of every name, a few requests at a time. */
-async function readDistTags(io: ReleasesIo, names: string[]): Promise<Map<string, NpmDistTags>> {
+export async function readDistTags(io: ReleasesIo, names: string[]): Promise<Map<string, NpmDistTags>> {
 	const found = new Map<string, NpmDistTags>();
 	for (let i = 0; i < names.length; i += CONCURRENCY) {
 		const batch = names.slice(i, i + CONCURRENCY);
