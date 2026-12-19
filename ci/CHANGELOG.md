@@ -1,3 +1,9 @@
+## [1.11.0](https://github.com/theholocron/holocron/compare/ci-v1.10.2...ci-v1.11.0) (2026-12-19)
+
+### Features
+
+* **deploy:** ✨ run an app's migration command before it is deployed ([#3384](https://github.com/theholocron/holocron/issues/3384)) ([ed3a460](https://github.com/theholocron/holocron/commit/ed3a46022755afd8aa40e4b9ae94e94c3baa58f3)), closes [#3383](https://github.com/theholocron/holocron/issues/3383)
+
 ## [1.10.2](https://github.com/theholocron/holocron/compare/ci-v1.10.1...ci-v1.10.2) (2026-12-18)
 
 ### Chores
