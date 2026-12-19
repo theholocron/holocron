@@ -121,7 +121,7 @@ app whose `source` is `git`, `holocron deploy <app> --env preview --ref <sha>` w
 `deploy-preview` workflow sets it) attaches the host assigned to the branch, makes the DNS-only record through the `dns`
 provider (probe-then-act) and labels the deployment with the branch. `holocron deploy cleanup-preview <pr> --closed
 --yes --app <app>` removes the host and the one `CNAME` of that exact name, and only when the host matches the pattern and
-is assigned to that branch. `holocron doctor dns` lists, as an information row, hosts whose branch has no open pull request.
+is assigned to that branch. `holocron doctor dns` lists, as an information row, domains whose branch has no open pull request.
 
 ```ts
 deployment: ["vercel", { previewDomain: "<branch-slug>-<app>.preview.example.dev" }],

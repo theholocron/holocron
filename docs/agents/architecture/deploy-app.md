@@ -5,7 +5,7 @@ rando-id/rando.id, three Next.js apps on Vercel that Vercel builds from git, not
 
 **The CLI.** `holocron deploy <app>... --env production|preview --ref <sha|branch>`. `deploy` takes more than one app
 (`deploy [branch] [more..]`; `deployApp()` in `commands/deploy/deploy-app.ts` looks every name up first, so a misspelt one
-deploys nothing, then deploys the apps one after the other and does not stop at a failing one; exit 1 if any failed). An
+deploys nothing, then deploys the apps one after the other and does not stop at one that errors; exit 1 if any did not succeed). An
 app's `deployment` entry may set the option `source` (`appSource()`, `commands/app-source/`; `"files"` is the default and
 Sentinel's build, stage and file upload are untouched, `"git"` is the new one, a `ConfigError` for any other value).
 `runAppDeploy()` reads it after the app's plan: `git` with no `--ref` fails, and `files` with a `--ref` fails (a ref cannot
@@ -30,7 +30,7 @@ request, `removePreviewDomain()` (with `--app` and `HOLOCRON_PREVIEW_BRANCH`, wh
 environment, never on the command line) detaches the host and deletes the one `CNAME` of that exact name, only for a host
 that `matchesPreviewDomain()` accepts, is attached to the project and is assigned to that branch (`listBranchDomains`,
 `removeCustomDomain`, both optional on `Deployment`). `doctor dns` has a `dns-preview-domains` information row listing
-hosts whose branch has no open pull request; it deletes nothing. Files-source apps are not covered. Not verified against live
+domains whose branch has no open pull request; it deletes nothing. Files-source apps are not covered. Not verified against live
 Vercel or Cloudflare.
 
 **The workflow.** One reusable, `ci/workflows/deploy-app.yml`, two jobs. `plan` (no Environment, so no approval is asked

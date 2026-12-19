@@ -45,7 +45,7 @@ domain and the one `CNAME` record of that exact name in the zone. Anything else 
 
 ## Left behind
 
-`holocron doctor dns` lists the hosts that match the pattern, are assigned to a branch, and whose branch has no open
+`holocron doctor dns` lists the domains that match the pattern, are assigned to a branch, and whose branch has no open
 pull request, as an information row (`dns-preview-domains`, a skip, never a failure): a closed pull request's cleanup
 that did not run (a fork, a missing token) leaves them. It deletes nothing.
 
