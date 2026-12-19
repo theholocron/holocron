@@ -241,6 +241,38 @@ describe("runDeploy", () => {
 		expect(triggerCalls[1]).not.toHaveProperty("previewKey");
 	});
 
+	it("hands gitBranch to the provider only when one is given", async () => {
+		const triggerCalls: Array<{ gitBranch?: string }> = [];
+		const loaded = loadedFrom({ name: "demo", providers: { vault: "1password", deployment: "vercel" } });
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: {} }),
+			"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+				deployment: {
+					providerName: "vercel",
+					getDeployment: readyDeployment,
+					triggerDeployment: async (input: { gitBranch?: string }) => {
+						triggerCalls.push(input);
+						return { id: "dpl_1", url: "demo.vercel.app", branch: "main", status: "queued" as const };
+					},
+				},
+			}),
+		});
+		const base = {
+			loaded,
+			context: { repoRoot: "/tmp/test" },
+			projectId: "prj_123",
+			branch: "a".repeat(40),
+			loader,
+			print: () => {},
+		};
+
+		await runDeploy({ ...base, gitBranch: "preview" });
+		await runDeploy(base);
+
+		expect(triggerCalls[0]?.gitBranch).toBe("preview");
+		expect(triggerCalls[1]).not.toHaveProperty("gitBranch");
+	});
+
 	it("errors when deployment capability is not configured", async () => {
 		const loaded = loadedFrom({
 			name: "demo",

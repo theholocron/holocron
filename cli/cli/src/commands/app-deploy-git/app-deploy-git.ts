@@ -14,13 +14,17 @@ import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
 export async function runAppDeployGit(input: RunAppDeployGitInput): Promise<AppDeployReport> {
 	const failures: string[] = [];
 	let dryRuns = 0;
+	// A preview made from a commit SHA carries the branch the app's `branchDomains` name, so those hosts serve it.
+	const label = input.loaded.loader.get("deployment").branchDomains?.[0]?.gitBranch;
 	for (const { target, instance } of input.instances) {
+		const labelled = label !== undefined && !instance.production && input.previewKey === undefined;
 		const report = await input.deploy({
 			loaded: input.loaded.loaded,
 			context: input.loaded.context,
 			loader: input.loaded.loader,
 			projectId: instance.project,
 			branch: input.ref,
+			...(labelled ? { gitBranch: label } : {}),
 			...(instance.production ? { target: "production" as const } : {}),
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),
 			print: input.print,

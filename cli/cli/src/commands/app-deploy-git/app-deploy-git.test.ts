@@ -4,7 +4,13 @@ import { runAppDeployGit } from "./app-deploy-git.js";
 import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
 
 const sha = "0123456789abcdef0123456789abcdef01234567";
-const loaded = { loaded: {}, context: {}, loader: {} } as unknown as RunAppDeployGitInput["loaded"];
+const loaderOf = (branchDomains?: { domain: string; gitBranch: string }[]) =>
+	({
+		loaded: {},
+		context: {},
+		loader: { get: () => ({ branchDomains }) },
+	}) as unknown as RunAppDeployGitInput["loaded"];
+const loaded = loaderOf();
 const production = { target: "production" as const, instance: { project: "api", production: true, omitCrons: false } };
 const preview = { target: "preview" as const, instance: { project: "api", production: false, omitCrons: false } };
 
@@ -43,6 +49,18 @@ describe("runAppDeployGit", () => {
 		const call = s.deploy.mock.calls[0]![0];
 		expect(call).not.toHaveProperty("target");
 		expect(call.previewKey).toBe("rando-pr-1");
+	});
+
+	it("labels a preview of a commit with the branch of the app's branch domain (#3378)", async () => {
+		const s = setup({ status: "ok" }, { status: "ok" }, { status: "ok" });
+		const hosts = loaderOf([{ domain: "api.preview.example.dev", gitBranch: "preview" }]);
+		await s.run({ instances: [preview], loaded: hosts });
+		expect(s.deploy.mock.calls[0]![0].gitBranch).toBe("preview");
+		// A production deploy and a tagged pull request preview keep the ref as the branch.
+		await s.run({ instances: [production], loaded: hosts });
+		expect(s.deploy.mock.calls[1]![0]).not.toHaveProperty("gitBranch");
+		await s.run({ instances: [preview], previewKey: "rando-pr-1", loaded: hosts });
+		expect(s.deploy.mock.calls[2]![0]).not.toHaveProperty("gitBranch");
 	});
 
 	it("keeps going after a failed target and names each failure", async () => {

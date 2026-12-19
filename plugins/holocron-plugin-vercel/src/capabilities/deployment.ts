@@ -152,6 +152,7 @@ export class VercelDeployment implements Deployment {
 	async triggerDeployment(input: {
 		projectId: string;
 		branch: string;
+		gitBranch?: string;
 		target?: DeploymentTrigger;
 		previewKey?: string;
 	}): Promise<DeploymentRecord> {
@@ -167,6 +168,7 @@ export class VercelDeployment implements Deployment {
 		const raw = await this.client().deployments.trigger({
 			projectName: project.name,
 			branch: input.branch,
+			...(input.gitBranch ? { gitBranch: input.gitBranch } : {}),
 			repoId,
 			target: input.target,
 			// The tag a file deploy puts on a preview, so a git-source preview is found by `listPreviewDeployments` too.

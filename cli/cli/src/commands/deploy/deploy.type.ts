@@ -35,8 +35,10 @@ export interface RunDeployInput {
 	context: RuntimeContext;
 	/** Vendor project id (e.g., Vercel prj_*). Required. */
 	projectId: string;
-	/** Git branch to deploy. */
+	/** Git branch to deploy, or a full commit SHA. */
 	branch: string;
+	/** The branch a deployment of a commit SHA is labelled with, so the domains assigned to that branch serve it. */
+	gitBranch?: string;
 	/** Named target — `undefined` means branch preview. */
 	target?: DeploymentTrigger;
 	/**

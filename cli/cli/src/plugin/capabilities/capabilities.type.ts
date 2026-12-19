@@ -1751,6 +1751,11 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 		projectId: string;
 		/** A branch name, or a full commit SHA (a provider that takes one pins the deployment to that commit). */
 		branch: string;
+		/**
+		 * The branch a deployment pinned to a commit SHA is labelled with, so a domain assigned to that branch
+		 * (`branchDomains`) serves it; a provider that has no such label ignores it. Not read when `branch` is a name.
+		 */
+		gitBranch?: string;
 		target?: DeploymentTrigger;
 		/**
 		 * What a preview is tagged with (`<repo>-pr-<number>`) so {@link Deployment.listPreviewDeployments} finds it

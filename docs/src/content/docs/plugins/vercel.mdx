@@ -24,8 +24,9 @@ providers: {
     defaultFramework: "nextjs",
     // Production domain `holocron setup` attaches to the project
     domain: "app.example.com",
-    // Domains that serve one git branch's latest preview (setup assigns them; doctor dns checks their records)
-    branchDomains: [{ domain: "app.preview.example.dev", gitBranch: "main" }],
+    // Domains that serve one git branch's latest preview (setup assigns them; doctor dns checks their records).
+    // The branch must exist and must not be the Production Branch; a git-source preview deploy is labelled with it.
+    branchDomains: [{ domain: "app.preview.example.dev", gitBranch: "preview" }],
   }],
 }
 ```

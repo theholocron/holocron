@@ -219,6 +219,23 @@ describe("deployments.trigger", () => {
 		});
 	});
 
+	it("labels a commit SHA with gitBranch as its ref and ignores gitBranch for a branch name (#3378)", async () => {
+		const sha = "0123456789abcdef0123456789abcdef01234567";
+		const { client, calls } = makeClient([
+			{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } },
+			{ body: { id: "d2", url: "x.vercel.app", readyState: "BUILDING" } },
+		]);
+		await client.deployments.trigger({ projectName: "my-app", branch: sha, gitBranch: "preview", repoId: 1 });
+		expect((calls[0]?.body as { gitSource: unknown }).gitSource).toEqual({
+			type: "github",
+			ref: "preview",
+			sha,
+			repoId: 1,
+		});
+		await client.deployments.trigger({ projectName: "my-app", branch: "feature", gitBranch: "preview", repoId: 1 });
+		expect((calls[1]?.body as { gitSource: { ref: string } }).gitSource.ref).toBe("feature");
+	});
+
 	it("sends no sha for a branch name, even a hex-looking short one", async () => {
 		const { client, calls } = makeClient([{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } }]);
 		await client.deployments.trigger({ projectName: "my-app", branch: "deadbeef", repoId: 1 });

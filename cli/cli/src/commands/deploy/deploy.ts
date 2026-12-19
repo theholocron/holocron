@@ -163,6 +163,7 @@ export async function runDeploy(input: RunDeployInput): Promise<DeployReport> {
 				deploy.triggerDeployment({
 					projectId: input.projectId,
 					branch: input.branch,
+					...(input.gitBranch ? { gitBranch: input.gitBranch } : {}),
 					...(input.target ? { target: input.target } : {}),
 					...(input.previewKey && !input.target ? { previewKey: input.previewKey } : {}),
 				})
