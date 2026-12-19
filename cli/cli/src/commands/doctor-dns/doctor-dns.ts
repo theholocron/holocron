@@ -38,6 +38,7 @@ import { whyMissing } from "../notifications-channel-add/index.js";
 import { previewConfigOf } from "../setup/preview-config-of.js";
 import type { DoctorDnsReport, ExpectedDnsRecord, RunDoctorDnsInput } from "./doctor-dns.type.js";
 import { expectedDnsRecords } from "./expected-dns-records.js";
+import { leftoverPreviewDomains } from "./leftover-preview-domains.js";
 import { undeclaredDnsRow } from "./undeclared-dns-row.js";
 
 type Wanted = ExpectedDnsRecord["record"];
@@ -147,6 +148,16 @@ export async function runDoctorDns(input: RunDoctorDnsInput): Promise<DoctorDnsR
 		}
 		rows.push(...domainChecks.map((c) => c.row));
 	}
+
+	// A per-pull-request preview domain whose pull request is closed: listed, never deleted here.
+	const leftovers = deploy
+		? await leftoverPreviewDomains(
+				deploy,
+				loader.has("source") ? loader.get("source") : undefined,
+				deploymentProject(input.loaded.resolved)
+			)
+		: undefined;
+	if (leftovers) rows.push(leftovers);
 
 	printCheckRows(rows, print);
 	const summary = summariseChecks(rows);
