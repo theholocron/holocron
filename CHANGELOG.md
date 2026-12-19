@@ -1,3 +1,9 @@
+## [6.24.0](https://github.com/theholocron/holocron/compare/v6.23.0...v6.24.0) (2026-12-19)
+
+### Features
+
+* **cli:** 🎨 Holocron's Prettier config decides, setup adds it and doctor reports a differing one ([#3385](https://github.com/theholocron/holocron/issues/3385)) ([028ff57](https://github.com/theholocron/holocron/commit/028ff5779bfb0a95fb66b47a91af50a732f1a41a)), closes [#3335](https://github.com/theholocron/holocron/issues/3335), references [#3336](https://github.com/theholocron/holocron/issues/3336)
+
 ## [6.23.0](https://github.com/theholocron/holocron/compare/v6.22.1...v6.23.0) (2026-12-19)
 
 ### Features
