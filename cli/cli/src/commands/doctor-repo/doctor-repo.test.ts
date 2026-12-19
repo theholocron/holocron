@@ -975,6 +975,20 @@ describe("doctor repo — what cannot be read", () => {
 		expect(lines.at(-1)).toBe("0 ok, 0 fail, 5 skipped");
 	});
 
+	it("adds the Prettier row when the checkout has a package.json, with or without a provider", async () => {
+		const root = mkdtempSync(join(tmpdir(), "doctor-prettier-"));
+		try {
+			writeFileSync(join(root, "package.json"), '{ "name": "demo" }');
+			const { report } = await run(loadedWith({ providers: {} }), null, root);
+			expect(report.rows.find((r) => r.id === "repo-prettier-config")?.detail).toMatch(
+				/^warning: no Prettier config/
+			);
+			expect(report.status).toBe("ok");
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
 	it("skips a row whose read method the provider lacks, without hiding the rows it can read", async () => {
 		const { report } = await run(loadedWith({ repo: { topics: ["a"] } }), { getSecurity: async () => ALL_ON });
 		expect(report.rows.map((r) => [r.id, r.status, r.detail])).toEqual([

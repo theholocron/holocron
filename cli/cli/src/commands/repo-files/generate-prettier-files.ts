@@ -23,7 +23,6 @@ export async function generatePrettierFiles(
 	const existing = await detectPrettierConfig(input.repoRoot, raw);
 	if (existing.found) return [skip(`${existing.source} already sets a Prettier config`)];
 	const workspaceYaml = await readFile(join(input.repoRoot, "pnpm-workspace.yaml"), "utf8").catch(() => "");
-	const fix = ensurePrettierConfig(raw, workspaceYaml);
-	if (!fix.changed) return [skip("already set")];
-	return [{ kind: "file", path: "package.json", content: fix.content, step: STEP, syncStep: STEP }];
+	const { content } = ensurePrettierConfig(raw, workspaceYaml);
+	return [{ kind: "file", path: "package.json", content, step: STEP, syncStep: STEP }];
 }

@@ -1211,6 +1211,48 @@ describe("runSync", () => {
 		});
 	});
 
+	describe("sync prettier config", () => {
+		let tmpDir: string;
+		beforeEach(async () => {
+			tmpDir = await mkdtemp(join(tmpdir(), "holocron-test-"));
+		});
+		afterEach(async () => {
+			await rm(tmpDir, { recursive: true });
+		});
+
+		async function runPrettierStep(repoRoot: string, dryRun = false) {
+			const loaded = loadedFrom({ name: "demo", providers: {} });
+			return runSync({
+				loaded,
+				context: { repoRoot, dryRun },
+				loader: makeLoaderWith(loaded, {}),
+				steps: ["prettier"],
+				print: () => {},
+			});
+		}
+
+		it("adds the key to a package.json with no Prettier config, then leaves it alone", async () => {
+			await writeFile(join(tmpDir, "package.json"), JSON.stringify({ name: "demo" }));
+			const report = await runPrettierStep(tmpDir);
+			expect(report.steps.map((s) => [s.step, s.status])).toEqual([["add prettier config", "ok"]]);
+			expect(JSON.parse(await readFile(join(tmpDir, "package.json"), "utf8")).prettier).toBe(
+				"@theholocron/prettier-config"
+			);
+			expect((await runPrettierStep(tmpDir)).steps[0]).toMatchObject({ status: "skip" });
+		});
+
+		it("skips a monorepo subpackage", async () => {
+			await mkdir(join(tmpDir, ".git"));
+			const subpackage = join(tmpDir, "apps", "x");
+			await mkdir(subpackage, { recursive: true });
+			const report = await runPrettierStep(subpackage);
+			expect(report.steps[0]).toMatchObject({
+				status: "skip",
+				message: expect.stringMatching(/monorepo subpackage/),
+			});
+		});
+	});
+
 	describe("sync claude settings", () => {
 		let tmpDir: string;
 		beforeEach(async () => {

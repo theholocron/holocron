@@ -29,6 +29,13 @@ describe("catalogReference", () => {
 			catalogReference('catalog:\n  "@theholocron/prettier-config": ^9\n', "@theholocron/prettier-config")
 		).toBe("catalog:");
 	});
+	it("reads unquoted entries, ignoring comments and other sections", () => {
+		const text =
+			"# c\n\nname: x\ncatalogs:\n  # note\n  configs:\n    pkg-a: ^1\n  other:\n    pkg-b: ^1\noverrides:\n  pkg-a: ^2\n";
+		expect(catalogReference(text, "pkg-a")).toBe("catalog:configs");
+		expect(catalogReference(text, "pkg-b")).toBe("catalog:other");
+		expect(catalogReference("catalog:\n  pkg-a: ^1\ncatalogs:\n  x:\n    pkg-a: ^1\n", "pkg-a")).toBe("catalog:x");
+	});
 	it("is undefined when no catalog lists it", () => {
 		expect(catalogReference(yaml, "nope")).toBeUndefined();
 	});
@@ -46,6 +53,12 @@ describe("ensurePrettierConfig", () => {
 	it("falls back to a range when no catalog lists the package", () => {
 		const out = JSON.parse(ensurePrettierConfig(pkg(), "").content) as { devDependencies: Record<string, string> };
 		expect(out.devDependencies["@theholocron/prettier-config"]).toBe("^9.0.0");
+	});
+
+	it("keeps an existing devDependencies entry", () => {
+		const text = pkg({ devDependencies: { "@theholocron/prettier-config": "^1.0.0" } });
+		const out = JSON.parse(ensurePrettierConfig(text, "").content) as { devDependencies: Record<string, string> };
+		expect(out.devDependencies["@theholocron/prettier-config"]).toBe("^1.0.0");
 	});
 
 	it("keeps an existing key", () => {
@@ -67,6 +80,12 @@ describe("detectPrettierConfig", () => {
 			found: true,
 			extendsHolocron: false,
 		});
+	});
+	it("treats an unreadable package.json as having no key, and reads the file itself when not given", async () => {
+		expect(await detectPrettierConfig(root, "{ not json")).toEqual({ found: false });
+		expect(await detectPrettierConfig(root)).toEqual({ found: false });
+		writeFileSync(join(root, "package.json"), pkg({ prettier: "@theholocron/prettier-config/strict" }));
+		expect(await detectPrettierConfig(root)).toMatchObject({ extendsHolocron: true });
 	});
 	it("reads a file that imports the package, and one that does not", async () => {
 		writeFileSync(
@@ -107,6 +126,11 @@ describe("generatePrettierFiles", () => {
 	it("keeps an existing key", async () => {
 		writeFileSync(join(root, "package.json"), pkg({ prettier: { semi: false } }));
 		expect((await generatePrettierFiles(input()))[0]?.kind).toBe("skip");
+	});
+
+	it("builds on the package.json text it is given", async () => {
+		const [entry] = await generatePrettierFiles(input(), pkg({ name: "other" }));
+		expect(entry?.kind === "file" && entry.content).toContain('"other"');
 	});
 
 	it("has no entry with no package.json", async () => {
