@@ -24,7 +24,9 @@ export interface VercelCharge {
 
 /** The range of `billing.charges()`: ISO timestamps. */
 export interface VercelChargesRange {
+	/** The start of the period. */
 	from: string;
+	/** The end of the period. */
 	to: string;
 }
 

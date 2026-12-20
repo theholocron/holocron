@@ -10,7 +10,9 @@ export interface UsageCharge {
 
 /** The period a usage report covers: ISO timestamps. */
 export interface UsageRange {
+	/** Where the period starts. */
 	since: string;
+	/** Where the period ends. */
 	until: string;
 }
 
@@ -18,6 +20,7 @@ export interface UsageRange {
 export interface UsageData {
 	/** The currency the costs are in (`USD`). */
 	currency: string;
+	/** One entry per service and day. */
 	charges: readonly UsageCharge[];
 }
 
