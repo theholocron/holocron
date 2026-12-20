@@ -1,3 +1,14 @@
+## [6.27.2](https://github.com/theholocron/holocron/compare/v6.27.1...v6.27.2) (2026-12-20)
+
+### Bug Fixes
+
+* **ci:** 🔧 run sync-specs on the default branch, not on alpha ([#3397](https://github.com/theholocron/holocron/issues/3397)) ([4a46ceb](https://github.com/theholocron/holocron/commit/4a46ceb549e3b779f1da9a603ea66f9a82ef0703))
+* **vercel:** 🐛 raise the vercel-client peer floor to 2.16.0 ([#3396](https://github.com/theholocron/holocron/issues/3396)) ([50c3b16](https://github.com/theholocron/holocron/commit/50c3b16ed88dcd79d1ede3ce694146d9c6616d93)), references [#3388](https://github.com/theholocron/holocron/issues/3388) [#3392](https://github.com/theholocron/holocron/issues/3392) [rando-id/rando.id#633](https://github.com/rando-id/rando.id/issues/633) [#3388](https://github.com/theholocron/holocron/issues/3388)
+
+### Chores
+
+* **specs:** 🔄 sync spec discussions ([#3400](https://github.com/theholocron/holocron/issues/3400)) ([823f4fb](https://github.com/theholocron/holocron/commit/823f4fb8d43bf52a2fdb04974bc019d693b1681c)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+
 ## [6.27.1](https://github.com/theholocron/holocron/compare/v6.27.0...v6.27.1) (2026-12-20)
 
 ### Bug Fixes
