@@ -13,6 +13,7 @@ import type { ExecutionContext } from "./contexts.type.js";
  */
 export const COMMAND_CONTEXTS = {
 	clone: "global",
+	completion: "global",
 	"new repo": "global",
 	"new plugin": "global",
 	"upgrade node": "global",

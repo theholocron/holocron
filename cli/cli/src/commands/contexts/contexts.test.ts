@@ -9,6 +9,7 @@ import { COMMAND_CONTEXTS, commandsInContext, contextForCommand } from "./contex
  */
 const EVERY_COMMAND = [
 	"clone",
+	"completion",
 	"new repo",
 	"new plugin",
 	"upgrade node",
@@ -134,6 +135,7 @@ const VERBS = [
 	"check",
 	"clone",
 	"close",
+	"completion",
 	"cleanup",
 	"cutover",
 	"deploy",

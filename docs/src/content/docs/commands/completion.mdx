@@ -1,0 +1,31 @@
+---
+title: "completion"
+description: Print the shell completion script for holocron, for bash or zsh.
+---
+
+```bash
+holocron completion [--shell bash|zsh]
+```
+
+Prints a script that makes your shell complete `holocron`'s commands and options. The script asks the binary for the
+words that fit (`holocron --get-yargs-completions ...`), so the completions follow the CLI. It writes nothing: you decide
+where the script goes.
+
+```bash
+# bash: add to ~/.bashrc
+source <(holocron completion --shell bash)
+
+# zsh: add to ~/.zshrc, after compinit
+source <(holocron completion --shell zsh)
+```
+
+## Options
+
+| Option                | Description                                                        |
+| --------------------- | ------------------------------------------------------------------ |
+| `--shell <bash\|zsh>` | The shell to write the script for. Default: the one `$SHELL` names |
+
+With no `--shell` and a `$SHELL` that is neither, the command fails and says to pass `--shell`. The command needs no
+config and no plugins (execution context `global`).
+
+Figxit has its own spec for the CLI; see `.humans/README.md` in the repository.

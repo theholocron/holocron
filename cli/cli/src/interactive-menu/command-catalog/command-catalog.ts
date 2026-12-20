@@ -12,6 +12,7 @@ import { cleanupPreviewEntry } from "../../commands/cleanup-preview/cleanup-prev
 import { cloneEntry } from "../../commands/clone/clone.entry.js";
 import { closeIncidentEntry } from "../../commands/close-incident/close-incident.entry.js";
 import { closeWorkEntry } from "../../commands/close-work/close-work.entry.js";
+import { completionEntry } from "../../commands/completion/completion.entry.js";
 import { configShowEntry } from "../../commands/config-show/config-show.entry.js";
 import { councilSetupEntry } from "../../commands/council-setup/council-setup.entry.js";
 import { cutoverCiEntry } from "../../commands/cutover-ci/cutover-ci.entry.js";
@@ -120,6 +121,7 @@ import { uploadCoverageEntry } from "../../commands/upload-coverage/upload-cover
 const registry = createCommandRegistry(
 	[
 		cloneEntry,
+		completionEntry,
 		doctorEntry,
 		doctorAllEntry,
 		probeEntry,

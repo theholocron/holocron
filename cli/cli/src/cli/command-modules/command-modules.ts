@@ -5,6 +5,7 @@ import { checkCommand } from "../../commands/check/index.js";
 import { cleanupCommand } from "../../commands/cleanup/index.js";
 import { cloneCommand } from "../../commands/clone/clone.command.js";
 import { closeCommand } from "../../commands/close/index.js";
+import { completionCommand } from "../../commands/completion/completion.command.js";
 import { cutoverCommand } from "../../commands/cutover/index.js";
 import { deployCommand } from "../../commands/deploy/deploy.command.js";
 import { devCommand } from "../../commands/dev/index.js";
@@ -42,6 +43,7 @@ import { uploadCommand } from "../../commands/upload/index.js";
  */
 export const COMMAND_MODULES = [
 	cloneCommand,
+	completionCommand,
 	doctorCommand,
 	installCommand,
 	updateCommand,
