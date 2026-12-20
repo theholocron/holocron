@@ -6,6 +6,15 @@ export type VercelDeploymentState = "INITIALIZING" | "QUEUED" | "BUILDING" | "RE
 /** The environment a deployment is built for. */
 export type VercelDeploymentTarget = "production" | "staging";
 
+/** One deployment check (an integration's or Vercel's own) as the API reports it on a deployment. */
+export interface VercelDeploymentCheck {
+	/**
+	 * Where the check stands, such as `failed`. The API gives the state and not the check's message, which is shown only
+	 * on the deployment page.
+	 */
+	state: string;
+}
+
 /** A Vercel deployment as the API returns it. */
 export interface VercelDeployment {
 	/** The deployment id. */
@@ -23,6 +32,13 @@ export interface VercelDeployment {
 	meta?: Record<string, string | undefined>;
 	/** When the deployment was created, in milliseconds since the epoch (the list endpoint returns it). */
 	createdAt?: number;
+	/**
+	 * The deployment's checks by name (`deployment-alias`, an integration's own). A failed check holds the deployment's
+	 * domains back: the deployment is ready, but its domain stays on the previous one.
+	 */
+	checks?: Record<string, VercelDeploymentCheck>;
+	/** The address of the deployment's page in the dashboard, with the team's slug in it; `null` or absent when unknown. */
+	inspectorUrl?: string | null;
 }
 
 /** Input for `deployments.list()`. */
@@ -65,6 +81,8 @@ export interface VercelTriggerDeploymentInput {
 	target?: VercelDeploymentTarget;
 	/** Key-value metadata stored on the deployment, as `deployments.create()` takes it. */
 	meta?: Record<string, string>;
+	/** Builds without the restored build cache, by sending the build variable `VERCEL_FORCE_NO_BUILD_CACHE=1`. */
+	noBuildCache?: boolean;
 }
 
 /** One file for `deployments.create()` — content is sent inline, base64-encoded. */
@@ -119,6 +137,7 @@ export function deployments(rest: RestClient) {
 					},
 					...(input.target ? { target: input.target } : {}),
 					...(input.meta ? { meta: input.meta } : {}),
+					...(input.noBuildCache ? { build: { env: { VERCEL_FORCE_NO_BUILD_CACHE: "1" } } } : {}),
 				},
 			}),
 
