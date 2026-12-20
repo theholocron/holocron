@@ -52,8 +52,9 @@ export async function ensurePreviewDomain(input: EnsurePreviewDomainInput): Prom
 			// A missing DNS token is no reason to fail a preview or its cleanup: the host and record are left as they are.
 			return {
 				status: "skip",
-				...(hostname ? { hostname } : {}),
-				message: `${hostname ?? "the preview host"}: no DNS token (HOLOCRON_CLOUDFLARE_TOKEN), so its record was left alone: ${noToken}`,
+				// An auth error only comes from the dns or deployment call, which runs after the host is made.
+				hostname: String(hostname),
+				message: `${String(hostname)}: no DNS token (HOLOCRON_CLOUDFLARE_TOKEN), so its record was left alone: ${noToken}`,
 			};
 		}
 		return { status: "fail", ...(hostname ? { hostname } : {}), message: errorMessage(err) };
