@@ -1,3 +1,9 @@
+## [1.12.2](https://github.com/theholocron/holocron/compare/ci-v1.12.1...ci-v1.12.2) (2026-12-20)
+
+### Bug Fixes
+
+* **ci:** 🔧 run sync-specs on the default branch, not on alpha ([#3397](https://github.com/theholocron/holocron/issues/3397)) ([4a46ceb](https://github.com/theholocron/holocron/commit/4a46ceb549e3b779f1da9a603ea66f9a82ef0703))
+
 ## [1.12.1](https://github.com/theholocron/holocron/compare/ci-v1.12.0...ci-v1.12.1) (2026-12-20)
 
 ### Bug Fixes
