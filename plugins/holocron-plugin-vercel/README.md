@@ -61,6 +61,9 @@ Capability covers:
   commit SHA as the ref is also sent as `gitSource.sha`. A preview given a
   `previewKey` (`HOLOCRON_PREVIEW_KEY`, `<repo>-pr-<number>`) is tagged
   `meta.holocronPreview`, as a file deploy is, so `cleanup-preview` finds it.
+  With `noCache` (`holocron deploy --no-cache`) it sends the build variable
+  `VERCEL_FORCE_NO_BUILD_CACHE=1` (`build.env`), so Vercel builds without its
+  restored build cache (#3388).
 - `deployFunction()` — deploy directly from source files, bypassing Git
   entirely: `POST /v13/deployments` with an inline `files` array, no
   linked repo required. For a consumer with no repo to deploy from — a
@@ -71,7 +74,15 @@ Capability covers:
   `installCommand`, it is sent as `projectSettings.installCommand` too,
   because a deployment made from uploaded files takes that setting from
   the project, not from the uploaded file.
-- `getDeployment()` — fetch a deployment by id
+- `getDeployment()` — fetch a deployment by id, with its deployment `checks`
+  (name and state) and `inspectorUrl` (the deployment's page, with the team's
+  slug in it) when Vercel reports them
+- `domainDeployment(hostname)` — the id of the deployment a hostname serves
+  (`GET /v4/aliases/{hostname}`), or `null` for a hostname with no alias.
+  `holocron deploy <app> --env production` reads it after a deployment is
+  ready: a failed deployment check leaves the deployment `STAGED` and the domain
+  on the previous build, and the deploy fails instead of reading as a success
+  (#3388).
 - `ensureCustomDomain(projectId, hostname, { gitBranch? })` — with a
   `gitBranch` the domain serves that branch's preview (a domain added
   without one serves production); an attached domain on another branch is

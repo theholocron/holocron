@@ -159,6 +159,7 @@ export class VercelDeployment implements Deployment {
 		gitBranch?: string;
 		target?: DeploymentTrigger;
 		previewKey?: string;
+		noCache?: boolean;
 	}): Promise<DeploymentRecord> {
 		const project = await this.client().projects.get(input.projectId);
 		const repoId = project.link?.repoId;
@@ -177,6 +178,8 @@ export class VercelDeployment implements Deployment {
 			target: input.target,
 			// The tag a file deploy puts on a preview, so a git-source preview is found by `listPreviewDeployments` too.
 			...(input.previewKey && !input.target ? { meta: { [PREVIEW_META_KEY]: input.previewKey } } : {}),
+			// The build variable that makes Vercel build without the cache it restores.
+			...(input.noCache ? { noBuildCache: true } : {}),
 		});
 		return mapDeployment(raw, input.branch);
 	}
@@ -253,6 +256,16 @@ export class VercelDeployment implements Deployment {
 			domain: d.name,
 			gitBranch: d.gitBranch ?? null,
 		}));
+	}
+
+	/** The id of the deployment the hostname's alias serves, or `null` when the hostname has no alias (a 404). Reads only. */
+	async domainDeployment(hostname: string): Promise<string | null> {
+		try {
+			return (await this.client().aliases.get(hostname)).deploymentId ?? null;
+		} catch (err) {
+			if (err instanceof ProviderApiError && err.status === 404) return null;
+			throw err;
+		}
 	}
 
 	/** Detaches the domain from the project; `false` when it was not attached (a 404 is not an error). */
@@ -408,6 +421,9 @@ function mapDeployment(raw: RawDeployment, branch: string | null): DeploymentRec
 	};
 	if (raw.target) record.target = raw.target;
 	if (raw.errorMessage) record.errorMessage = raw.errorMessage;
+	// A deployment check by name; one that failed holds the deployment's domains back.
+	if (raw.checks) record.checks = Object.entries(raw.checks).map(([name, check]) => ({ name, state: check.state }));
+	if (raw.inspectorUrl) record.inspectUrl = raw.inspectorUrl;
 	return record;
 }
 

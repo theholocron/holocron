@@ -304,6 +304,19 @@ describe("VercelDeployment.triggerDeployment", () => {
 		expect(calls[3]?.body).not.toHaveProperty("meta");
 	});
 
+	it("builds without the cache only when asked (#3388)", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_1", url: "x", readyState: "QUEUED" } },
+			{ status: 200, body: project({ link: { repoId: 42 } }) },
+			{ status: 201, body: { id: "dpl_2", url: "x", readyState: "QUEUED" } },
+		]);
+		await deployment.triggerDeployment({ projectId: "prj_123", branch: "main", noCache: true });
+		await deployment.triggerDeployment({ projectId: "prj_123", branch: "main" });
+		expect((calls[1]?.body as { build: unknown }).build).toEqual({ env: { VERCEL_FORCE_NO_BUILD_CACHE: "1" } });
+		expect(calls[3]?.body).not.toHaveProperty("build");
+	});
+
 	it("passes named `target` through to the deploy body", async () => {
 		const { deployment, calls } = makeDeployment([
 			{ status: 200, body: project({ link: { repoId: 42 } }) },
@@ -383,6 +396,41 @@ describe("VercelDeployment.getDeployment", () => {
 			branch: "main",
 			status: "ready",
 		});
+	});
+
+	it("lists the deployment's checks by name and carries the address of its page (#3388)", async () => {
+		const { deployment } = makeDeployment([
+			{
+				status: 200,
+				body: {
+					id: "dpl_1",
+					url: "x",
+					readyState: "READY",
+					checks: { "deployment-alias": { state: "failed" }, "clerk-dns": { state: "succeeded" } },
+					inspectorUrl: "https://vercel.com/acme/web/1",
+				},
+			},
+		]);
+		expect(await deployment.getDeployment("dpl_1")).toEqual({
+			id: "dpl_1",
+			url: "x",
+			branch: null,
+			status: "ready",
+			checks: [
+				{ name: "deployment-alias", state: "failed" },
+				{ name: "clerk-dns", state: "succeeded" },
+			],
+			inspectUrl: "https://vercel.com/acme/web/1",
+		});
+	});
+
+	it("leaves the checks and the page address out when Vercel gives none", async () => {
+		const { deployment } = makeDeployment([
+			{ status: 200, body: { id: "dpl_1", url: "x", readyState: "READY", inspectorUrl: null } },
+		]);
+		const result = await deployment.getDeployment("dpl_1");
+		expect(result).not.toHaveProperty("checks");
+		expect(result).not.toHaveProperty("inspectUrl");
 	});
 
 	it("returns branch=null when the deployment has no git source", async () => {
@@ -857,6 +905,32 @@ describe("VercelDeployment.latestDeployment and listDomains", () => {
 			},
 		]);
 		expect(await deployment.listDomains("sentinel")).toEqual(["sentinel.example.dev"]);
+	});
+});
+
+describe("VercelDeployment.domainDeployment", () => {
+	it("reads the deployment the hostname's alias serves (#3388)", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ status: 200, body: { alias: "rando.id", deploymentId: "dpl_old" } },
+		]);
+		expect(await deployment.domainDeployment("rando.id")).toBe("dpl_old");
+		expect(calls[0]?.url).toContain("/v4/aliases/rando.id");
+	});
+
+	it("is null for an alias that serves no deployment, and for a hostname with no alias", async () => {
+		const { deployment } = makeDeployment([
+			{ status: 200, body: { alias: "rando.id", deploymentId: null } },
+			{ status: 200, body: { alias: "rando.id" } },
+			{ status: 404, body: { error: { message: "not found" } } },
+		]);
+		expect(await deployment.domainDeployment("rando.id")).toBeNull();
+		expect(await deployment.domainDeployment("rando.id")).toBeNull();
+		expect(await deployment.domainDeployment("rando.id")).toBeNull();
+	});
+
+	it("rethrows any other failure", async () => {
+		const { deployment } = makeDeployment([{ status: 403, body: { error: { message: "forbidden" } } }]);
+		await expect(deployment.domainDeployment("rando.id")).rejects.toBeInstanceOf(ProviderApiError);
 	});
 });
 
