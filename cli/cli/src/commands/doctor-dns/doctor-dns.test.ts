@@ -335,7 +335,7 @@ describe("doctor dns", () => {
 		it("still reports the hosts when no source provider is configured", async () => {
 			const { report } = await run(loadedWith({ deployment: "cloudflare" }), { deployment });
 			const row = report.rows.find((r) => r.id === "dns-preview-domains");
-			expect(row).toMatchObject({ status: "skip", detail: expect.stringContaining("no source provider") });
+			expect(row).toMatchObject({ status: "skip", detail: expect.stringContaining("not checked") });
 		});
 	});
 
