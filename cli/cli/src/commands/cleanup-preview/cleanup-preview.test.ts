@@ -719,6 +719,16 @@ describe("runCleanupPreview", () => {
 			expect(report.domain?.status).toBe("ok");
 		});
 
+		it("does not fail the run when the dns provider has no token", async () => {
+			const s = withDomain();
+			s.dns.listRecords.mockRejectedValue(
+				Object.assign(new Error("no Cloudflare API token found"), { name: "AuthError" })
+			);
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report).toMatchObject({ status: "ok", domain: { status: "skip" } });
+			expect(s.deployment.removeCustomDomain).not.toHaveBeenCalled();
+		});
+
 		it("fails the run when the domain cannot be removed", async () => {
 			const s = withDomain();
 			s.deployment.removeCustomDomain.mockRejectedValue(new Error("403 forbidden"));

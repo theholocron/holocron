@@ -121,7 +121,7 @@ app whose `source` is `git`, `holocron deploy <app> --env preview --ref <sha>` w
 `deploy-preview` workflow sets it) attaches the host assigned to the branch, makes the DNS-only record through the `dns`
 provider (probe-then-act) and labels the deployment with the branch. `holocron deploy cleanup-preview <pr> --closed
 --yes --app <app>` removes the host and the one `CNAME` of that exact name, and only when the host matches the pattern and
-is assigned to that branch. `holocron doctor dns` lists, as an information row, domains whose branch has no open pull request.
+is assigned to that branch. The `dns` provider needs its token for the record (`HOLOCRON_CLOUDFLARE_TOKEN` for Cloudflare; the reusable `deploy-preview.yml` passes it from the secret of that name, else `CLOUDFLARE_API_TOKEN`). Scope it to DNS edit on the preview zone only, never the production zone: the deploy step runs the pull request's build scripts. Without a token the record is skipped with a warning and the deploy or cleanup still passes. `holocron doctor dns` lists, as an information row, domains whose branch has no open pull request.
 
 ```ts
 deployment: ["vercel", { previewDomain: "<branch-slug>-<app>.preview.example.dev" }],

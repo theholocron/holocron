@@ -1,6 +1,7 @@
 import { errorMessage } from "@theholocron/misc-utils";
 
 import { matchesPreviewDomain } from "../matches-preview-domain/index.js";
+import { missingTokenReason } from "../missing-token/index.js";
 import { previewDomainPattern } from "../preview-domain-pattern/index.js";
 import { previewHostname } from "../preview-hostname/index.js";
 import type { EnsurePreviewDomainInput, PreviewDomainReport } from "./preview-domain-ensure.type.js";
@@ -46,6 +47,16 @@ export async function ensurePreviewDomain(input: EnsurePreviewDomainInput): Prom
 			message: `${hostname} serves branch ${input.branch} (${request.record.type} in ${request.zone})`,
 		};
 	} catch (err) {
+		const noToken = missingTokenReason(err);
+		if (noToken !== undefined) {
+			// A missing DNS token is no reason to fail a preview or its cleanup: the host and record are left as they are.
+			return {
+				status: "skip",
+				// An auth error only comes from the dns or deployment call, which runs after the host is made.
+				hostname: String(hostname),
+				message: `${String(hostname)}: no DNS token (HOLOCRON_CLOUDFLARE_TOKEN), so its record was left alone: ${noToken}`,
+			};
+		}
 		return { status: "fail", ...(hostname ? { hostname } : {}), message: errorMessage(err) };
 	}
 }

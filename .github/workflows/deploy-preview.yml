@@ -72,6 +72,11 @@ on: # yamllint disable-line rule:truthy
         required: false
       VERCEL_TOKEN:
         required: false
+      HOLOCRON_CLOUDFLARE_TOKEN:
+        description: The `dns` provider's token for a `previewDomain`; scope it to DNS edit on the preview zone only. Optional, since without one the host's record is skipped with a warning.
+        required: false
+      CLOUDFLARE_API_TOKEN:
+        required: false
       HOLOCRON_DEPLOYMENTS_TOKEN:
         description: >
           A dedicated fine-grained PAT (Deployments: read/write only — see
@@ -252,6 +257,11 @@ jobs:
           # The pull request's head branch, for an app whose `deployment` option `previewDomain` gives each branch its own
           # address (the host is assigned to this branch). Passed in the environment, never put into a command line.
           HOLOCRON_PREVIEW_BRANCH: ${{ github.event.pull_request.head.ref }}
+          # The `dns` provider's token, for an app whose `previewDomain` gives each branch its own host (the record is made
+          # here and removed on close). Scope it to DNS edit on the preview zone only, never the production zone: this
+          # step runs the pull request's build scripts, the same exposure class as VERCEL_TOKEN. With none, the host's
+          # record is skipped with a warning and the deploy still passes.
+          HOLOCRON_CLOUDFLARE_TOKEN: ${{ secrets.HOLOCRON_CLOUDFLARE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: run deploy-preview
@@ -476,6 +486,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # With the app, the host a `previewDomain` gave this pull request's branch is removed with its previews.
           HOLOCRON_PREVIEW_BRANCH: ${{ github.event.pull_request.head.ref }}
+          # The `dns` provider's token, for an app whose `previewDomain` gives each branch its own host (its record is
+          # removed here). Scope it to DNS edit on the preview zone only, never the production zone, with the same care as
+          # VERCEL_TOKEN. With none, the record is left alone with a warning and the cleanup still passes.
+          HOLOCRON_CLOUDFLARE_TOKEN: ${{ secrets.HOLOCRON_CLOUDFLARE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: deploy cleanup-preview ${{ github.event.pull_request.number }}

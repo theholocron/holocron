@@ -15,6 +15,10 @@ import { removePreviewDomain } from "./preview-domain-remove.js";
 
 const HOST = "feat-x-api.rando-id.dev";
 
+class AuthError extends Error {
+	override name = "AuthError";
+}
+
 function setup(domains: { domain: string; gitBranch: string | null }[], records: DnsRecord[] = []) {
 	const removeCustomDomain = vi.fn().mockResolvedValue(true);
 	const deleteRecord = vi.fn().mockResolvedValue(undefined);
@@ -27,7 +31,7 @@ function setup(domains: { domain: string; gitBranch: string | null }[], records:
 	const dns = { listRecords: vi.fn().mockResolvedValue(records), deleteRecord } as unknown as Dns;
 	const run = (extra = {}) =>
 		removePreviewDomain({ deployment, dns, project: "p", app: "api", branch: "feat/x", ...extra });
-	return { removeCustomDomain, deleteRecord, run };
+	return { removeCustomDomain, deleteRecord, dns, run };
 }
 
 describe("removePreviewDomain", () => {
@@ -145,5 +149,17 @@ describe("removePreviewDomain", () => {
 			[{ id: "1", type: "CNAME", name: HOST, content: "c" }]
 		);
 		expect((await one.run()).message).toBe(`removed ${HOST}, 1 record`);
+	});
+
+	it("skips, leaving the host alone, when the dns provider has no token", async () => {
+		const s = setup([{ domain: HOST, gitBranch: "feat/x" }]);
+		(s.dns.listRecords as ReturnType<typeof vi.fn>).mockRejectedValue(
+			new AuthError("no Cloudflare API token found")
+		);
+		expect(await s.run()).toMatchObject({
+			status: "skip",
+			message: expect.stringContaining("HOLOCRON_CLOUDFLARE_TOKEN"),
+		});
+		expect(s.removeCustomDomain).not.toHaveBeenCalled();
 	});
 });

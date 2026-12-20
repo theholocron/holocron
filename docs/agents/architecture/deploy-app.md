@@ -24,13 +24,13 @@ the commit with a rando-shaped project, and that a `gitBranch` domain serves an 
 used; `branchSlug()` and `previewHostname()` keep a label within 63 characters and the host within 253, a long branch ending
 in a short hash) is read as `Deployment.previewDomain`. `runAppDeployGit()` with `HOLOCRON_PREVIEW_BRANCH` set and a
 preview target calls `ensurePreviewDomain()` before the deployment (`ensureCustomDomain(..., { gitBranch })`, then a DNS-only
-`upsertRecord` through the `dns` provider; no provider is a message; a failure fails the run, the deployment is still made)
+`upsertRecord` through the `dns` provider; no provider is a message; a failure fails the run, the deployment is still made; a `dns` provider with no token, an `AuthError` matched by `missingTokenReason()`, is a `skip` that warns, names `HOLOCRON_CLOUDFLARE_TOKEN` and leaves the record alone, and fails nothing)
 and labels the deployment with the branch. Teardown extends `cleanup-preview` rather than adding a path: for a closed pull
 request, `removePreviewDomain()` (with `--app` and `HOLOCRON_PREVIEW_BRANCH`, which `deploy-preview.yml` passes in the
 environment, never on the command line) detaches the host and deletes the one `CNAME` of that exact name, only for a host
 that `matchesPreviewDomain()` accepts, is attached to the project and is assigned to that branch (`listBranchDomains`,
 `removeCustomDomain`, both optional on `Deployment`). `doctor dns` has a `dns-preview-domains` information row listing
-domains whose branch has no open pull request; it deletes nothing. Files-source apps are not covered. Not verified against live
+domains whose branch has no open pull request; it deletes nothing. `deploy-preview.yml` gives the `Deploy preview` and cleanup steps `HOLOCRON_CLOUDFLARE_TOKEN` (the secret of that name, else `CLOUDFLARE_API_TOKEN`); scope it to DNS edit on the preview zone only, never the production zone, because the deploy step runs the pull request's build scripts (the exposure `VERCEL_TOKEN` already has). A cleanup with no token skips the teardown of the host and record the same way. Files-source apps are not covered. Not verified against live
 Vercel or Cloudflare.
 
 **The workflow.** One reusable, `ci/workflows/deploy-app.yml`, two jobs. `plan` (no Environment, so no approval is asked

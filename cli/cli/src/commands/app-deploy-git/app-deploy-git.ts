@@ -31,7 +31,9 @@ export async function runAppDeployGit(input: RunAppDeployGitInput): Promise<AppD
 				branch: input.previewBranch!,
 				dryRun: Boolean(input.loaded.context.dryRun),
 			});
-			input.print(`  ${domain.status === "fail" ? style.fail(domain.message) : style.dim(domain.message)}`);
+			input.print(
+				`  ${domain.status === "fail" ? style.fail(domain.message) : domain.status === "skip" ? style.warn(domain.message) : style.dim(domain.message)}`
+			);
 			if (domain.status === "fail") failures.push(`${target}: preview domain: ${domain.message}`);
 		}
 		const labelled = !own && label !== undefined && !instance.production && input.previewKey === undefined;
