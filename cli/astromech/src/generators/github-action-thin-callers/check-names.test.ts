@@ -212,3 +212,12 @@ describe("the workflow, the job and the file are the task id", () => {
 		expect(new Set(ids.map(workflowFile)).size).toBe(ids.length);
 	});
 });
+
+describe("the sync-specs caller's branch guard", () => {
+	const caller = WORKFLOW_TEMPLATES["sync-specs"] ?? "";
+
+	it("compares the ref with the repository's default branch and names no branch", () => {
+		expect(caller).toContain("if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)");
+		expect(caller).not.toMatch(/if: github\.ref == 'refs\/heads\//);
+	});
+});

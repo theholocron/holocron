@@ -329,7 +329,7 @@ export const TASKS: Record<string, TaskDef> = {
 
 	// ── Knowledge — published content, not software ───────────────────────
 	// `holocron sync specs`: keeps a forum post in #ideas per ADR and spec in step with the files and opens one pull
-	// request with the edits it made (#1535). Hourly, on a push to `alpha` that changes a spec or ADR, and on demand.
+	// request with the edits it made (#1535). Hourly, on a push to the default branch that changes a spec or ADR, and on demand.
 	// It writes posts with the bot token, so it is never part of `holocron run ci`.
 	"sync-specs": { group: "Knowledge", scope: "repo", local: { command: "sync specs" } },
 	// The same sync for the files one pull request changes (`--files`, `--pr`), or the withdrawal of their posts when it

@@ -2,11 +2,11 @@
 # Keeps a forum post in #ideas for every ADR and spec, in step with the files (#1535, spec
 # `tech-specs-discussion-threads`). It runs `holocron sync specs`, which makes the posts (titled with the document's own title, tagged
 # with the status), writes each post's address into its file as `discussion.url`, and, when a gatekeeper changed a post's
-# tag, changes the file's `status:` line. It also links the id that opens a post to its file once the file is on `alpha` (#1663), which edits the post only. Those are edits to the working tree only: this workflow commits them to the
+# tag, changes the file's `status:` line. It also links the id that opens a post to its file once the file is on the default branch (#1663), which edits the post only. Those are edits to the working tree only: this workflow commits them to the
 # branch `chore/specs-sync` and opens one pull request. The pull request merges itself (auto-merge, once its checks pass)
 # when it only links posts and numbers documents; one that changes a `status:` waits for a review (#1824).
 #
-# Its caller runs it every hour (so a retag becomes a pull request within the hour), when a spec or ADR lands on `alpha`
+# Its caller runs it every hour (so a retag becomes a pull request within the hour), when a spec or ADR lands on the default branch
 # (so its post exists straight away) and on demand, with `dry-run` to see what a run would do. A first run is the
 # backfill: run it as a dry run, then for real.
 #
@@ -59,6 +59,7 @@ jobs:
       HOLOCRON_DISCORD_BOT_TOKEN: ${{ secrets.HOLOCRON_DISCORD_BOT_TOKEN }}
       GH_TOKEN: ${{ secrets.HOLOCRON_SYNC_TOKEN || secrets.GH_TOKEN || github.token }}
       BRANCH: chore/specs-sync
+      BASE_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
       DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
     steps:
       - name: Warn that there is no Discord token
@@ -128,11 +129,11 @@ jobs:
 
           Opened by the Spec discussions workflow (#1535).
           EOF
-          gh pr create --base alpha --head "$BRANCH" \
+          gh pr create --base "$BASE_BRANCH" --head "$BRANCH" \
             --title "chore(specs): 🔄 sync spec discussions" \
             --body-file "$RUNNER_TEMP/body.md"
 
-      # The branch is rebuilt from `alpha` every run, so its one commit is exactly what the pull request changes. A
+      # The branch is rebuilt from the default branch every run, so its one commit is exactly what the pull request changes. A
       # `status:` line in it came from a gatekeeper's retag and waits for a review; links and ids merge themselves.
       # Auto-merge needs the checks to run, which a pull request opened with the default token does not get.
       - name: Merge by itself unless a status changes
