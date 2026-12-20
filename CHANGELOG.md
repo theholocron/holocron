@@ -1,3 +1,9 @@
+## [6.26.1](https://github.com/theholocron/holocron/compare/v6.26.0...v6.26.1) (2026-12-20)
+
+### Bug Fixes
+
+* **deploy:** 🐛 pass the dns token to preview deploy and cleanup, skip when it is missing ([#3389](https://github.com/theholocron/holocron/issues/3389)) ([b34a8cf](https://github.com/theholocron/holocron/commit/b34a8cf835244e2c41a6838d369d027532aac82b)), references [#3352](https://github.com/theholocron/holocron/issues/3352) [#3352](https://github.com/theholocron/holocron/issues/3352)
+
 ## [6.26.0](https://github.com/theholocron/holocron/compare/v6.25.1...v6.26.0) (2026-12-20)
 
 ### Features
