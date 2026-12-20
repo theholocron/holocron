@@ -1345,3 +1345,21 @@ describe("PluginLoader — revokeToken", () => {
 		await expect(loader.loadRevokeToken("neon", {})).rejects.toThrow("bad options");
 	});
 });
+
+describe("PluginLoader — usage", () => {
+	it("lists the providers that can say what they cost, by name", async () => {
+		const usage = async () => ({ currency: "USD", charges: [] });
+		const { loader } = loaderWith(
+			{ name: "demo", providers: { source: "github", vault: "1password" } },
+			{
+				"@theholocron/holocron-plugin-github": {
+					createPlugin: () => ({ name: "github", usage, capabilities: { source: () => ({}) } }),
+				},
+				"@theholocron/holocron-plugin-1password": makePlugin("1password", { vault: {} }),
+			}
+		);
+		await loader.load();
+		expect([...loader.usageReaders().keys()]).toEqual(["github"]);
+		expect(loader.usageReaders().get("github")).toBe(usage);
+	});
+});

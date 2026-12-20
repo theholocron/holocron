@@ -27,6 +27,7 @@ function fakeLoader(over: { failures?: Array<{ key: string; provider: string; er
 		has: () => false,
 		get: (key: string) => (key === "source" ? { providerName: "github" } : [{ providerName: "demo" }, {}]),
 		loadFailures: () => over.failures ?? [],
+		usageReaders: () => new Map(),
 	} as unknown as PluginLoader;
 }
 
@@ -152,6 +153,79 @@ describe("runProbeCommand", () => {
 		expect(built.length).toBe(2);
 	});
 
+	it("runs `usage vercel` through the usage reader of a provider only a workspace app's config names", async () => {
+		const usage = vi.fn(async () => ({
+			currency: "USD",
+			charges: [{ service: "Build CPU Minutes", day: "2026-11-30", cost: 1.5 }],
+		}));
+		const workspaceProviders = [
+			{ provider: "vercel", packageName: "@theholocron/holocron-plugin-vercel", options: {} },
+		];
+		const built: unknown[] = [];
+		const makeLoader = () => {
+			built.push(1);
+			return { ...fakeLoader(), usageReaders: () => new Map([["vercel", usage]]) } as unknown as PluginLoader;
+		};
+		const ran = run({
+			provider: "usage",
+			probe: "vercel",
+			args: ["--since", "7d"],
+			workspaceProviders,
+			makeLoader,
+		});
+		expect((await ran.promise).status).toBe("ok");
+		expect(usage).toHaveBeenCalledTimes(1);
+		expect(ran.text()).toContain("Build CPU Minutes");
+		expect(built.length).toBe(1);
+	});
+
+	it("does not look in the workspace for usage when the configured provider already reports it", async () => {
+		const usage = vi.fn(async () => ({ currency: "USD", charges: [] }));
+		const makeLoader = vi.fn();
+		const ran = run({
+			provider: "usage",
+			probe: "vercel",
+			loader: { ...fakeLoader(), usageReaders: () => new Map([["vercel", usage]]) } as unknown as PluginLoader,
+			workspaceProviders: [{ provider: "vercel", packageName: "p", options: {} }],
+			makeLoader,
+		});
+		expect((await ran.promise).status).toBe("ok");
+		expect(makeLoader).not.toHaveBeenCalled();
+	});
+
+	it("keeps a configured usage reader when the workspace's plugin reports that provider too", async () => {
+		const configured = vi.fn(async () => ({ currency: "USD", charges: [] }));
+		const fromWorkspace = vi.fn(async () => ({ currency: "USD", charges: [] }));
+		const makeLoader = () =>
+			({
+				...fakeLoader(),
+				usageReaders: () =>
+					new Map([
+						["other", fromWorkspace],
+						["vercel", fromWorkspace],
+					]),
+			}) as unknown as PluginLoader;
+		const ran = run({
+			provider: "usage",
+			probe: "vercel",
+			loader: {
+				...fakeLoader(),
+				usageReaders: () => new Map([["other", configured]]),
+			} as unknown as PluginLoader,
+			workspaceProviders: [{ provider: "other", packageName: "p", options: {} }],
+			makeLoader,
+		});
+		expect((await ran.promise).status).toBe("ok");
+		expect(fromWorkspace).toHaveBeenCalledTimes(1);
+		expect(configured).not.toHaveBeenCalled();
+	});
+
+	it("lists the usage probes", async () => {
+		const listing = run({ provider: "usage" });
+		expect((await listing.promise).status).toBe("listed");
+		expect(listing.text()).toMatch(/vercel\s+What vercel costs/);
+	});
+
 	it("lists one provider's probes", async () => {
 		const { promise, text } = run({ provider: "demo" });
 		expect((await promise).status).toBe("listed");
@@ -214,6 +288,7 @@ describe("runProbeCommand", () => {
 			probes: () => new Map(),
 			loadedKeys: () => [],
 			loadFailures: () => [],
+			usageReaders: () => new Map(),
 			has: (k: string) => k === "notifications" || k === "errors",
 			get: (k: string) =>
 				k === "notifications"
@@ -259,6 +334,7 @@ describe("runProbeCommand", () => {
 				probes: () => new Map([["demo", tokenProbes]]),
 				loadedKeys: () => [],
 				loadFailures: () => [],
+				usageReaders: () => new Map(),
 				has: (k: string) => k === "vault",
 				get: () => vault(values),
 			} as unknown as PluginLoader;
@@ -352,6 +428,7 @@ describe("runProbeCommand", () => {
 						]),
 					loadedKeys: () => [],
 					loadFailures: () => [],
+					usageReaders: () => new Map(),
 					has: (k: string) => k === "vault",
 					get: () => layerVault,
 					cliTokens: context.cliTokens,
@@ -702,6 +779,7 @@ describe("runProbeCommand", () => {
 			"docs",
 			"generated",
 			"specs",
+			"usage",
 		]);
 		expect(text()).toBe("");
 	});

@@ -6,4 +6,5 @@ export * from "./probes/index.js";
 export * from "./provider-actions/index.js";
 export * from "./revoke-token/index.js";
 export * from "./token-id/index.js";
+export * from "./usage/index.js";
 export * from "./workspace/index.js";

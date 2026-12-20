@@ -8,6 +8,7 @@ import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderAction } from "../provider-actions/index.js";
 import type { RevokeToken } from "../revoke-token/index.js";
 import type { ReadTokenId } from "../token-id/index.js";
+import type { ReadUsage } from "../usage/index.js";
 
 /**
  * Per-invocation context every plugin receives, on top of its own
@@ -67,6 +68,8 @@ export interface PluginExtras {
 	revokeToken?: RevokeToken;
 	/** Says the vendor's id for the token this plugin was built with, so `rotate tokens` can name the revoke command; optional. */
 	readTokenId?: ReadTokenId;
+	/** Says what the provider costs, by service and day (`holocron probe usage --<provider>`); optional. */
+	usage?: ReadUsage;
 }
 
 /** Returns `unknown` — the loader type-narrows inside `loadOne`. */

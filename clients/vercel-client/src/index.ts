@@ -1,4 +1,5 @@
 import { aliases } from "./aliases/aliases.js";
+import { billing } from "./billing/billing.js";
 import { deployments } from "./deployments/deployments.js";
 import { domains } from "./domains/domains.js";
 import { env } from "./env/env.js";
@@ -8,6 +9,7 @@ import { createVercelRestClient, type VercelClientOptions } from "./utils.js";
 import { webhooks } from "./webhooks/webhooks.js";
 
 export type { VercelAlias } from "./aliases/aliases.js";
+export type { VercelCharge, VercelChargesRange } from "./billing/billing.js";
 export type {
 	VercelCreateDeploymentInput,
 	VercelDeployFile,
@@ -45,11 +47,12 @@ export type {
 export type { VercelClientOptions } from "./utils.js";
 export type { VercelCreatedWebhook, VercelCreateWebhookInput, VercelWebhook } from "./webhooks/webhooks.js";
 
-/** Create a Vercel client with `aliases`, `deployments`, `domains`, `env`, `projects`, `user` and `webhooks` groups, all sharing one REST client built from `opts`. */
+/** Create a Vercel client with `aliases`, `billing`, `deployments`, `domains`, `env`, `projects`, `user` and `webhooks` groups, all sharing one REST client built from `opts`. */
 export function createVercelClient(opts: VercelClientOptions) {
 	const rest = createVercelRestClient(opts);
 	return {
 		aliases: aliases(rest),
+		billing: billing(opts),
 		deployments: deployments(rest),
 		domains: domains(rest),
 		env: env(rest),

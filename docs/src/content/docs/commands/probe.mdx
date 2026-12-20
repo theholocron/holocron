@@ -6,6 +6,7 @@ description: Poke a live provider on purpose, to inspect it or to prove somethin
 ```bash
 holocron probe                          # on a terminal: a menu of every provider and probe; otherwise the list
 holocron probe <provider>               # list one provider's probes
+holocron probe usage --<provider> [--since <date|Nd>] [--json]   # what a provider costs, by service and by day
 holocron probe <provider> <probe> [<argument>...] [--dry-run] [--yes] [--lcov <path>] [--only <name>...] [--copy] [--environment <layer|name>]
 ```
 
@@ -32,6 +33,9 @@ Probes come from the plugins your config names (a plugin offers them next to its
 | `--lcov`        | none    | Also write the coverage a [`docs`](#documentation) probe measures to this lcov file, relative to the repo root                                                                                                                                                                                                |
 | `--only`        | none    | [`1password export-environment`](#1password): export only this variable; repeat for more                                                                                                                                                                                                                      |
 | `--copy`        | `false` | [`1password export-environment`](#1password): put the variables on the clipboard instead of a file                                                                                                                                                                                                            |
+| `--vercel`      | `false` | [`usage`](#usage): what Vercel costs; one flag for each provider the `usage` probes cover                                                                                                                                                                                                                     |
+| `--since`       | `30d`   | [`usage`](#usage): where the period starts, a date (`2026-11-01`) or a number of days (`7d`)                                                                                                                                                                                                                  |
+| `--json`        | `false` | [`usage`](#usage): print one JSON document instead of the tables                                                                                                                                                                                                                                              |
 | `--environment` | none    | A probe [about a token](#checking-a-token) (`cloudflare token`, `github token`, `discord token`, `codecov repo`): check every token of the provider held in this vault Environment, a layer (`ci`, `dev`) or a name; the Environment's visible values (a dataset, an account id) are used by the plugin first |
 
 ## Connection, for every provider
@@ -176,6 +180,22 @@ The relay Worker (`apps/comlink`) is an app, not a provider, so these are the CL
 | `holocron probe comlink unsigned` | no             | Sends the relay requests it must refuse and checks the answers: a `GET` is 405, an unsigned `POST` is 401 and an unknown source is 404. A 404 on the real source means the Worker is not deployed on that server                                                                                                                                                                                                                                                  |
 | `holocron probe comlink bindings` | no             | Whether the Worker has `COMLINK_SENTRY_WEBHOOK` and `COMLINK_SENTRY_SECRET`, by name, and which other secrets it holds. Never the values. Needs a `workers` provider that can list secrets (Cloudflare can)                                                                                                                                                                                                                                                       |
 | `holocron probe comlink deliver`  | yes            | Sends the relay a correctly signed test alert, so an embed titled `Holocron probe: Comlink delivery check` lands in #errors. It needs the signing secret. It reads it from `COMLINK_SENTRY_SECRET` if set, else from the vault in the app's own config (`apps/comlink/holocron.config`, found from the Worker's `relay.code`, so with your Doppler token from the keyring and no `doppler run`), else from the repo's vault. The message stays; delete it by hand |
+
+## Usage
+
+`holocron probe usage --vercel` prints what a provider is costing: the charges of a period added up by service and by day, and the total. It is read-only and never prints the token.
+
+```bash
+holocron probe usage --vercel                    # the last 30 days
+holocron probe usage --vercel --since 7d         # the last seven days
+holocron probe usage --vercel --since 2026-11-01 --json
+```
+
+There is one flag for each provider, so another provider is one more flag and the command keeps its shape: `--vercel` is the same as `holocron probe usage vercel`, and `holocron probe usage` lists the providers it covers. The period ends now; `--since` takes a date or a number of days (`30d`, the default), and `--json` prints one document (`provider`, `currency`, `since`, `until`, `total`, `byService`, `byDay`) with nothing else on stdout, for a script. Each provider's plugin reads its own billing data and hands the CLI the charges (the optional `usage` a plugin returns from `createPlugin`); the CLI adds them up and prints them, so every provider reads the same way.
+
+| Probe                           | Changes things | What it does                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `holocron probe usage --vercel` | no             | Reads `GET /v1/billing/charges` of the team (`HOLOCRON_VERCEL_TOKEN`, then `VERCEL_TOKEN`; `HOLOCRON_VERCEL_TEAM_ID`) for the period and prints the charges by service and by day. The token needs billing access; a refusal is shown with the status. Found through a workspace app's config, as the other `vercel` probes are |
 
 ## Dependencies
 

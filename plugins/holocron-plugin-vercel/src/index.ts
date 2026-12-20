@@ -14,6 +14,7 @@ import { VercelDeployment } from "./capabilities/deployment.js";
 import { mintVercelToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { readVercelTokenId } from "./read-token-id.js";
+import { readUsage } from "./read-usage.js";
 import { createVercelClient, type VercelClient } from "./rest.js";
 import { revokeVercelToken } from "./revoke-token.js";
 import { tokenLifetime } from "./token-lifetime.js";
@@ -84,7 +85,7 @@ export function deployment(ctx: PluginContext): Deployment {
 	return new VercelDeployment(ctx.client, opts);
 }
 
-/** Creates the Vercel plugin: `connection` and `token` probes and the `deployment` capability. */
+/** Creates the Vercel plugin: `connection` and `token` probes, `usage` (what the team is billed) and the `deployment` capability. */
 export function createPlugin(options: VercelPluginOptions = {}) {
 	const ctx = createContext(options);
 	return {
@@ -114,6 +115,7 @@ export function createPlugin(options: VercelPluginOptions = {}) {
 			mintVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
 		revokeToken: (input: RevokeTokenInput) =>
 			revokeVercelToken(input, { token: resolveToken(options), baseUrl: options.baseUrl, fetch: options.fetch }),
+		usage: readUsage(ctx.client),
 		readTokenId: () => readVercelTokenId(resolveToken(options), { baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			deployment: () => deployment(ctx),

@@ -53,3 +53,15 @@ unmerged (the same workflow on `closed` with `merged == false`, same-repo only, 
 token never runs a closed pull request's code). `withdrawn` (`WITHDRAWN_STATE`) is a tag and a closed post only: never a
 file status, and `reconcileSpecStatus()` treats it as no tag (`set-tag`, never `request`), so a sync pull request cannot
 write `status: withdrawn` and a reopened pull request restores the post.
+
+`usage` (#3395) is a core group, like `deps`, that dispatches by provider flag: `probe usage --vercel [--since <date|Nd>] [--json]`
+is `probe usage vercel`. It does not change `probe <provider> <probe>`: `usage` is a group name, so the positionals are
+`provider=usage` and no probe, and `usageSelection()` (`commands/probe/usage/`) turns each provider flag set into the probe
+to run (one `runProbeCommand()` per flag) and `--since`/`--json` into the words the probe gets. `USAGE_FLAGS` lists the
+providers; a provider is added there, as a `--<provider>` option in `probe.args.ts` (and in `PROBE_SKIP_OPTIONS`) and as the
+optional `usage?: ReadUsage` that its plugin returns from `createPlugin` (`PluginExtras`, read with
+`PluginLoader.usageReaders()`). The plugin only fetches: it returns `UsageData` (a currency and charges of service, day and
+cost), and the CLI adds them up (`summarizeUsage()`), prints them (`renderUsage()`) or prints the JSON, so every provider reads
+the same. A provider only a workspace app's config names (Vercel) is loaded by name the same way the other probes find it.
+Vercel's reader is `readUsage()` in the plugin, over `billing.charges()` of `@theholocron/vercel-client`, which reads the
+JSON lines itself because the shared REST client reads one JSON document. Read-only; the token never reaches the output.
