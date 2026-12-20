@@ -2,7 +2,7 @@
 id: SPEC-0052
 status: archived
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620360722481203
+  url: https://discord.com/channels/1303969001822486568/1584345505205456916
 ---
 
 <!-- editorconfig-checker-disable-file -->

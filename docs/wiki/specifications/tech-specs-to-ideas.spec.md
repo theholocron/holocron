@@ -9,7 +9,7 @@ related:
   - theholocron/holocron#1159
   - theholocron/holocron#929
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566618609030271199
+  url: https://discord.com/channels/1303969001822486568/1584345874568577125
 ---
 
 <!-- alex disable failed rejects -->

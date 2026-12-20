@@ -6,7 +6,7 @@ blocked-by: []
 related:
   - theholocron/holocron#369
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620369023017183
+  url: https://discord.com/channels/1303969001822486568/1584345570473021564
 ---
 
 # Org-scoping GitHub's per-capability token resolvers

@@ -6,7 +6,7 @@ date: 2026-12-15
 owners: []
 specs: []
 discussion:
-  url: ""
+  url: https://discord.com/channels/1303969001822486568/1582637128163135518
 supersedes: [ADR-0030]
 superseded-by: []
 tags: [security, ci, secret-scanning]

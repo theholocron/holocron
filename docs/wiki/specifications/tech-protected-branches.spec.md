@@ -1,10 +1,13 @@
 ---
+id: SPEC-0125
 status: archived
 issue: theholocron/holocron#2894
 blocked-by: []
 related:
   - theholocron/holocron#2674
   - theholocron/holocron#2636
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1584345711196115078
 ---
 
 # Protect more than the default branch

@@ -9,7 +9,7 @@ related:
   - theholocron/holocron#521
   - theholocron/holocron/docs/wiki/decisions/0007-structured-logging-pino-axiom.md
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566618720053502014
+  url: https://discord.com/channels/1303969001822486568/1584345330961490174
 ---
 
 <!-- alex disable fire just -->

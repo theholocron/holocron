@@ -5,7 +5,7 @@ issue: theholocron/holocron#992
 blocked-by: []
 related: []
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566618740521435176
+  url: https://discord.com/channels/1303969001822486568/1584345356596940880
 ---
 
 # Move `holocron-plugin-*` packages to a top-level `plugins/` directory

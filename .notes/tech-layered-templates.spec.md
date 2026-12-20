@@ -1,4 +1,5 @@
 ---
+id: SPEC-0127
 status: draft
 issue: theholocron/holocron#2946
 blocked-by: []
@@ -6,6 +7,8 @@ related:
   - theholocron/holocron#2906
   - theholocron/holocron#1229
   - theholocron/holocron#2936
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1578508494619807776
 ---
 
 # Layered templates, applied by a command

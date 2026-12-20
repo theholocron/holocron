@@ -1,4 +1,5 @@
 ---
+id: SPEC-0128
 status: proposed
 issue: theholocron/holocron#3053
 blocked-by: []
@@ -7,6 +8,8 @@ related:
   - theholocron/holocron#3052
   - theholocron/holocron#3054
   - theholocron/holocron#2935
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1579011858185060372
 ---
 
 # Creating a repository from a template through the API
