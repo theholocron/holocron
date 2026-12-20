@@ -94,7 +94,7 @@ that `runAppDeployGit()` adds to the target's failures (so the app's report is `
 deployment id, what the domain serves instead, each failed check, the page link and the fix, which is to read the check on
 the deployment page (the API gives its state, not its message). **It never promotes or assigns the domain**: a promote
 forces past the deployment checks and hid a real fault here. `preview` never reads the production domain (a preview is
-staged by design); a preview labelled with the branch of a `branchDomains` entry reads those hosts and only warns. A
+staged by design); a preview labelled with the branch of a `branchDomains` entry reads those domains and only warns. A
 provider with no `domainDeployment` is a skipped, dimmed line, not a failure; an unreadable alias fails the app.
 
 **The run's summary** (#3388). `deployApp()` keeps going after a failed app (every app gets its turn; the run exits 1).
