@@ -587,4 +587,143 @@ describe("runCleanupPreview", () => {
 		expect(report.status).toBe("fail");
 		expect(report.message).toBe("network timeout");
 	});
+
+	describe("the pull request's preview domain", () => {
+		const HOST = "feat-x-api.rando-id.dev";
+		function withDomain(deployments: DeploymentRecord[] = [DEPLOYMENT]) {
+			const deployment = {
+				...makeDeployment(deployments),
+				previewDomain: "<branch-slug>-<app>.rando-id.dev",
+				listBranchDomains: vi.fn().mockResolvedValue([{ domain: HOST, gitBranch: "feat/x" }]),
+				removeCustomDomain: vi.fn().mockResolvedValue(true),
+			};
+			const dns = {
+				providerName: "cloudflare",
+				key: "dns" as const,
+				listRecords: vi.fn().mockResolvedValue([{ id: "r1", type: "CNAME", name: HOST, content: "c" }]),
+				deleteRecord: vi.fn().mockResolvedValue(undefined),
+			};
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel", dns: "cloudflare" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment }),
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cloudflare", { dns }),
+			});
+			const run = (extra = {}) =>
+				runCleanupPreview({
+					loaded,
+					context: { repoRoot: "/tmp/test" },
+					prNumber: 42,
+					project: "p",
+					repo: "o/holocron",
+					yes: true,
+					closed: true,
+					loader,
+					print: () => {},
+					...extra,
+				});
+			return { deployment, dns, run };
+		}
+
+		it("removes the host and its record after the previews", async () => {
+			const s = withDomain();
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(s.deployment.removeCustomDomain).toHaveBeenCalledWith("p", HOST);
+			expect(s.dns.deleteRecord).toHaveBeenCalledWith("rando-id.dev", "r1");
+			expect(report).toMatchObject({ status: "ok", domain: { status: "ok", hostname: HOST } });
+		});
+
+		it("removes it even when no preview deployment is left", async () => {
+			const s = withDomain([]);
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report.status).toBe("none");
+			expect(s.deployment.removeCustomDomain).toHaveBeenCalled();
+		});
+
+		it("removes nothing, and says so, without the branch or the app", async () => {
+			const s = withDomain();
+			expect((await s.run({ app: "api" })).domain?.status).toBe("skip");
+			expect((await s.run({ headBranch: "feat/x" })).domain?.status).toBe("skip");
+			expect(s.deployment.removeCustomDomain).not.toHaveBeenCalled();
+		});
+
+		it("fails with the domain's own message when no preview is left and the domain cannot be removed", async () => {
+			const s = withDomain([]);
+			s.deployment.removeCustomDomain.mockRejectedValue(new Error("403 forbidden"));
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report).toMatchObject({
+				status: "fail",
+				found: 0,
+				message: expect.stringContaining("403 forbidden"),
+			});
+		});
+
+		it("takes the head branch from the pull request when it is closed and none is given", async () => {
+			const s = withDomain();
+			const source = makeSource({ ...PR_MERGED, branch: "feat/x" });
+			const loaded = loadedFrom({
+				name: "demo",
+				providers: { deployment: "vercel", dns: "cloudflare", source: "github" },
+			});
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: s.deployment }),
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cloudflare", { dns: s.dns }),
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source }),
+			});
+			const report = await runCleanupPreview({
+				loaded,
+				context: { repoRoot: "/tmp/test", repo: "o/holocron" },
+				prNumber: 42,
+				project: "p",
+				yes: true,
+				app: "api",
+				loader,
+				print: () => {},
+			});
+			expect(report.domain).toMatchObject({ status: "ok", hostname: HOST });
+		});
+
+		it("names the head branch as missing when a closed pull request has none and none is given", async () => {
+			const s = withDomain();
+			const loaded = loadedFrom({
+				name: "demo",
+				providers: { deployment: "vercel", dns: "cloudflare", source: "github" },
+			});
+			const source = makeSource({ ...PR_MERGED, branch: "n/a" });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: s.deployment }),
+				"@theholocron/holocron-plugin-cloudflare": makePlugin("cloudflare", { dns: s.dns }),
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source }),
+			});
+			const report = await runCleanupPreview({
+				loaded,
+				context: { repoRoot: "/tmp/test", repo: "o/holocron" },
+				prNumber: 42,
+				project: "p",
+				yes: true,
+				app: "api",
+				loader,
+				print: () => {},
+			});
+			expect(report.domain).toMatchObject({ status: "skip", message: expect.stringContaining("no head branch") });
+		});
+
+		it("removes the host alone when no dns provider is configured", async () => {
+			const s = withDomain();
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: s.deployment }),
+			});
+			const report = await s.run({ app: "api", headBranch: "feat/x", loaded, loader });
+			expect(s.deployment.removeCustomDomain).toHaveBeenCalledWith("p", HOST);
+			expect(s.dns.deleteRecord).not.toHaveBeenCalled();
+			expect(report.domain?.status).toBe("ok");
+		});
+
+		it("fails the run when the domain cannot be removed", async () => {
+			const s = withDomain();
+			s.deployment.removeCustomDomain.mockRejectedValue(new Error("403 forbidden"));
+			const report = await s.run({ app: "api", headBranch: "feat/x" });
+			expect(report).toMatchObject({ status: "fail", message: expect.stringContaining("403 forbidden") });
+		});
+	});
 });

@@ -101,6 +101,16 @@ describe("deployApp", () => {
 		});
 	});
 
+	it("hands the pull request's head branch to each app from HOLOCRON_PREVIEW_BRANCH", async () => {
+		vi.stubEnv("HOLOCRON_PREVIEW_BRANCH", "feat/x");
+		try {
+			await deployApp(argv({ branch: "api", env: "preview", ref: "abc" }));
+		} finally {
+			vi.unstubAllEnvs();
+		}
+		expect(runAppDeploy.mock.calls[0]![0]).toMatchObject({ previewBranch: "feat/x" });
+	});
+
 	it("finds the app from the working folder when no name is given", async () => {
 		await deployApp(argv({ env: ["production", "preview"] }));
 		expect(resolveApp).toHaveBeenCalledWith(undefined, "/r");

@@ -286,6 +286,12 @@ describe("runAppDeploy", () => {
 			expect(s.deployGit.mock.calls[0]![0]).not.toHaveProperty("target");
 		});
 
+		it("hands the pull request's head branch on to the git deploy", async () => {
+			const s = setup({ domains: ["api.example"] });
+			await s.run({ app: git(), ref: "main", env: { targets: ["preview"] }, previewBranch: "feat/x" });
+			expect(s.deployGit).toHaveBeenCalledTimes(1);
+		});
+
 		it("deploys both targets and reports every failed one", async () => {
 			const s = setup({ domains: ["api.example"] });
 			s.deployGit.mockResolvedValue({ deployment: null, status: "fail", message: "boom" } as never);

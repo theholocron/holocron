@@ -52,6 +52,8 @@ export interface DeploymentOptions {
 	domain?: string;
 	/** Hosts that serve one git branch's latest preview; `holocron setup` assigns each to the project. */
 	branchDomains?: BranchDomain[];
+	/** The pattern of the host each pull request's preview is served at (`<branch-slug>-<app>.<zone>`). */
+	previewDomain?: string;
 }
 
 /** The `deployment` capability for Vercel: projects, environment variables, deployments, functions and custom domains. */
@@ -62,6 +64,7 @@ export class VercelDeployment implements Deployment {
 	readonly providerName = "vercel";
 	readonly domain?: string;
 	readonly branchDomains?: readonly BranchDomain[];
+	readonly previewDomain?: string;
 
 	private readonly defaultFramework: string;
 
@@ -72,6 +75,7 @@ export class VercelDeployment implements Deployment {
 		this.defaultFramework = opts.defaultFramework ?? "nextjs";
 		this.domain = opts.domain;
 		if (opts.branchDomains) this.branchDomains = opts.branchDomains;
+		if (opts.previewDomain) this.previewDomain = opts.previewDomain;
 	}
 
 	// ── projects ────────────────────────────────────────────────────────
@@ -241,6 +245,25 @@ export class VercelDeployment implements Deployment {
 	/** The hostnames attached to the project. Reads only. */
 	async listDomains(projectId: string): Promise<string[]> {
 		return (await this.client().domains.list(projectId)).domains.map((d) => d.name);
+	}
+
+	/** The domains attached to the project with the git branch each is assigned to. Reads only. */
+	async listBranchDomains(projectId: string): Promise<{ domain: string; gitBranch: string | null }[]> {
+		return (await this.client().domains.list(projectId)).domains.map((d) => ({
+			domain: d.name,
+			gitBranch: d.gitBranch ?? null,
+		}));
+	}
+
+	/** Detaches the domain from the project; `false` when it was not attached (a 404 is not an error). */
+	async removeCustomDomain(projectId: string, hostname: string): Promise<boolean> {
+		try {
+			await this.client().domains.remove(projectId, hostname);
+			return true;
+		} catch (err) {
+			if (err instanceof ProviderApiError && err.status === 404) return false;
+			throw err;
+		}
 	}
 
 	/** Deletes the deployments by id; one already gone (404) is not counted and is not an error. */

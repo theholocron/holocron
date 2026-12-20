@@ -523,6 +523,15 @@ describe("domains.update", () => {
 	});
 });
 
+describe("domains.remove", () => {
+	it("DELETE /v9/projects/{id}/domains/{domain}", async () => {
+		const { client, calls } = makeClient([{ body: {} }]);
+		await client.domains.remove("prj_123", "feat-x-api.rando-id.dev");
+		expect(calls[0]?.method).toBe("DELETE");
+		expect(calls[0]?.url).toContain("/v9/projects/prj_123/domains/feat-x-api.rando-id.dev");
+	});
+});
+
 describe("domains.config", () => {
 	it("GET /v6/domains/{domain}/config with projectIdOrName", async () => {
 		const { client, calls } = makeClient([

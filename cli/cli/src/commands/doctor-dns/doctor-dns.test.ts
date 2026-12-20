@@ -37,6 +37,7 @@ function loaderWith(loaded: LoadedConfig, caps: Record<string, unknown>): Plugin
 const PACKAGES: Record<string, string> = {
 	dns: "cloudflare",
 	deployment: "cloudflare",
+	source: "github",
 	notifications: "discord",
 	wiki: "fern",
 };
@@ -311,6 +312,30 @@ describe("doctor dns", () => {
 				{ dns: dns([]), deployment: deployment() }
 			);
 			expect(previewNoDomain.report.rows[0]).toMatchObject({ id: "dns", detail: "none declared" });
+		});
+	});
+
+	describe("preview domains left behind by a closed pull request", () => {
+		const made = (branch: string) => ({ domain: `${branch}-api.rando-id.dev`, gitBranch: branch });
+		const deployment = {
+			providerName: "vercel",
+			previewDomain: "<branch-slug>-<app>.rando-id.dev",
+			listBranchDomains: vi.fn(async () => [made("feat"), made("open")]),
+		};
+		const config = () => loadedWith({ deployment: "cloudflare", source: "github" });
+
+		it("lists the host of a branch with no open pull request, asking the source provider", async () => {
+			const source = { providerName: "github", listPullRequests: vi.fn(async () => [{ branch: "open" }]) };
+			const { report } = await run(config(), { deployment, source });
+			expect(source.listPullRequests).toHaveBeenCalledWith("open");
+			const row = report.rows.find((r) => r.id === "dns-preview-domains");
+			expect(row).toMatchObject({ status: "skip", problems: ["feat-api.rando-id.dev (branch feat)"] });
+		});
+
+		it("still reports the hosts when no source provider is configured", async () => {
+			const { report } = await run(loadedWith({ deployment: "cloudflare" }), { deployment });
+			const row = report.rows.find((r) => r.id === "dns-preview-domains");
+			expect(row).toMatchObject({ status: "skip", detail: expect.stringContaining("no source provider") });
 		});
 	});
 

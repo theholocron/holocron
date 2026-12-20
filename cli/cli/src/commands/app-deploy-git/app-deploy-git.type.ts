@@ -17,6 +17,8 @@ export interface RunAppDeployGitInput {
 	loaded: AppDeployLoad;
 	/** What a preview is tagged with (`HOLOCRON_PREVIEW_KEY`); a deployment to a named target is never tagged. */
 	previewKey?: string;
+	/** The pull request's head branch; with the deployment's `previewDomain` a preview gets a host assigned to it. */
+	previewBranch?: string;
 	print: (line: string) => void;
 	logger?: Logger;
 	/** Triggers the deployment and waits for it (`runDeploy`). */

@@ -249,6 +249,9 @@ jobs:
           # (`holocron deploy <app> --env preview --ref "$HOLOCRON_PREVIEW_REF"`): the run's own commit is the merge commit,
           # which the provider cannot build.
           HOLOCRON_PREVIEW_REF: ${{ github.event.pull_request.head.sha }}
+          # The pull request's head branch, for an app whose `deployment` option `previewDomain` gives each branch its own
+          # address (the host is assigned to this branch). Passed in the environment, never put into a command line.
+          HOLOCRON_PREVIEW_BRANCH: ${{ github.event.pull_request.head.ref }}
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: run deploy-preview
@@ -471,10 +474,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.HOLOCRON_VERCEL_TOKEN || secrets.VERCEL_TOKEN }}
           # The pull request is looked up through the `source` provider.
           GITHUB_TOKEN: ${{ github.token }}
+          # With the app, the host a `previewDomain` gave this pull request's branch is removed with its previews.
+          HOLOCRON_PREVIEW_BRANCH: ${{ github.event.pull_request.head.ref }}
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: deploy cleanup-preview ${{ github.event.pull_request.number }}
-          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --closed --yes
+          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --closed --yes ${{ inputs.app != '' && format('--app={0}', inputs.app) || '' }}
 
       - name: Mark the PR's GitHub deployments inactive
         # Only after the previews are confirmed deleted (or there were none): a deployment whose preview is still live

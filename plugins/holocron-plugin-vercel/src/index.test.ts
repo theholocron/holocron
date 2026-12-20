@@ -34,6 +34,17 @@ describe("createPlugin", () => {
 		expect(createPlugin({ cliToken: "pat-test" }).capabilities.deployment().branchDomains).toBeUndefined();
 	});
 
+	it("passes a checked preview domain pattern on, and refuses a bad one when the capability loads", () => {
+		const deployment = createPlugin({
+			cliToken: "pat-test",
+			previewDomain: "<branch-slug>-<app>.rando-id.dev",
+		}).capabilities.deployment();
+		expect(deployment.previewDomain).toBe("<branch-slug>-<app>.rando-id.dev");
+		expect(createPlugin({ cliToken: "pat-test" }).capabilities.deployment().previewDomain).toBeUndefined();
+		const bad = createPlugin({ cliToken: "pat-test", previewDomain: "nope.dev" });
+		expect(() => bad.capabilities.deployment()).toThrow(/deployment option `previewDomain`/);
+	});
+
 	it("passes teamId + fetch through to the REST client", async () => {
 		let captured: string | null = null;
 		const fakeFetch: typeof fetch = async (input) => {

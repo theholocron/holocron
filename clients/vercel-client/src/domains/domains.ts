@@ -112,6 +112,16 @@ export function domains(rest: RestClient) {
 			),
 
 		/**
+		 * Detach `name` from the project (`DELETE /v9/projects/{id}/domains/{domain}`). The domain itself stays with
+		 * its registrar or team; only the project stops serving it.
+		 */
+		remove: (projectId: string, name: string): Promise<void> =>
+			rest.request<void>(`/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(name)}`, {
+				method: "DELETE",
+				expectNoContent: true,
+			}),
+
+		/**
 		 * DNS routing status for `domain` — works regardless of whether the
 		 * domain is already attached/verified on a project. `projectIdOrName`
 		 * is optional per Vercel's docs ("use this when the domain is not yet

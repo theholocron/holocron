@@ -27,6 +27,10 @@ providers: {
     // Domains that serve one git branch's latest preview (setup assigns them; doctor dns checks their records).
     // The branch must exist and must not be the Production Branch; a git-source preview deploy is labelled with it.
     branchDomains: [{ domain: "app.preview.example.dev", gitBranch: "preview" }],
+    // One address per pull request: a git-source preview deploy (`source: "git"`, `HOLOCRON_PREVIEW_BRANCH` set by
+    // `deploy-preview`) attaches this host assigned to the PR's branch and makes its DNS-only record; the cleanup on close
+    // removes both. `<branch-slug>` once and `<app>` optional in the first label; the rest is the literal zone.
+    previewDomain: "<branch-slug>-<app>.preview.example.dev",
   }],
 }
 ```

@@ -84,4 +84,65 @@ describe("runAppDeployGit", () => {
 		await s.run({ logger });
 		expect(s.deploy.mock.calls[0]![0].logger).toBe(logger);
 	});
+
+	describe("a preview domain per pull request", () => {
+		const ensure = vi.fn();
+		const upsert = vi.fn();
+		const perBranch = () => {
+			ensure.mockReset().mockResolvedValue({
+				zone: "rando-id.dev",
+				record: { type: "CNAME", name: "feat-x-api.rando-id.dev", content: "c" },
+			});
+			upsert.mockReset().mockResolvedValue({});
+			return {
+				loaded: {},
+				context: {},
+				loader: {
+					has: (key: string) => key === "dns",
+					get: (key: string) =>
+						key === "dns"
+							? { upsertRecord: upsert }
+							: {
+									providerName: "vercel",
+									previewDomain: "<branch-slug>-<app>.rando-id.dev",
+									ensureCustomDomain: ensure,
+								},
+				},
+			} as unknown as RunAppDeployGitInput["loaded"];
+		};
+
+		it("attaches the host and the record, then deploys labelled with the branch", async () => {
+			const s = setup({ status: "ok" });
+			await s.run({ instances: [preview], loaded: perBranch(), previewKey: "r-pr-1", previewBranch: "feat/x" });
+			expect(ensure).toHaveBeenCalledWith("api", "feat-x-api.rando-id.dev", { gitBranch: "feat/x" });
+			expect(upsert).toHaveBeenCalledWith("rando-id.dev", expect.objectContaining({ proxied: false }));
+			expect(s.deploy.mock.calls[0]![0].gitBranch).toBe("feat/x");
+		});
+
+		it("makes the host with no record when there is no dns provider", async () => {
+			const s = setup({ status: "ok" });
+			const withoutDns = perBranch();
+			(withoutDns.loader as unknown as { has: () => boolean }).has = () => false;
+			const report = await s.run({ instances: [preview], loaded: withoutDns, previewBranch: "feat/x" });
+			expect(upsert).not.toHaveBeenCalled();
+			expect(report.status).not.toBe("fail");
+		});
+
+		it("does nothing for production or with no branch", async () => {
+			const s = setup({ status: "ok" }, { status: "ok" });
+			await s.run({ instances: [production], loaded: perBranch(), previewBranch: "feat/x" });
+			await s.run({ instances: [preview], loaded: perBranch() });
+			expect(ensure).not.toHaveBeenCalled();
+		});
+
+		it("fails the run but still deploys when the domain cannot be made", async () => {
+			const s = setup({ status: "ok" });
+			const loaded = perBranch();
+			ensure.mockRejectedValue(new Error("400 no such branch"));
+			const report = await s.run({ instances: [preview], loaded, previewBranch: "feat/x" });
+			expect(s.deploy).toHaveBeenCalledTimes(1);
+			expect(report.status).toBe("fail");
+			expect(report.message).toMatch(/preview domain: 400 no such branch/);
+		});
+	});
 });

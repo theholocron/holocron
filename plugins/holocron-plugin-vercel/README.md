@@ -113,8 +113,21 @@ deployment: [
 ],
 ```
 
+`previewDomain` gives every pull request its own address, such as `<branch-slug>-<app>.preview.example.dev` (#3352,
+spec `tech-pr-preview-domains`). The first label holds `<branch-slug>` once and may hold `<app>`; the rest is a literal
+zone of at least two labels, the only zone the feature writes in. It is checked when the plugin loads (a `ConfigError`
+naming the option). A label is cut to 63 characters (a long branch ends in `-` and a short hash), the host to 253. For an
+app whose `source` is `git`, `holocron deploy <app> --env preview --ref <sha>` with `HOLOCRON_PREVIEW_BRANCH` set (the
+`deploy-preview` workflow sets it) attaches the host assigned to the branch, makes the DNS-only record through the `dns`
+provider (probe-then-act) and labels the deployment with the branch. `holocron deploy cleanup-preview <pr> --closed
+--yes --app <app>` removes the host and the one `CNAME` of that exact name, and only when the host matches the pattern and
+is assigned to that branch. `holocron doctor dns` lists, as an information row, domains whose branch has no open pull request.
+
+```ts
+deployment: ["vercel", { previewDomain: "<branch-slug>-<app>.preview.example.dev" }],
+```
+
 Out of scope for alpha.0 (file a follow-up if needed):
 
-- Domain removal (`removeDomain`)
 - Deletion (`deleteProject`)
 - Marketplace integrations (e.g. `vercel install neon` for vault-managed databases)

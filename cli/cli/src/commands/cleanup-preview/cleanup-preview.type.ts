@@ -2,6 +2,7 @@ import type { Logger } from "@theholocron/observability/core";
 
 import type { LoadedConfig } from "../../config/index.js";
 import { PluginLoader, type PullRequest, type RuntimeContext } from "../../plugin/index.js";
+import type { PreviewDomainReport } from "../preview-domain-ensure/index.js";
 
 export interface RunCleanupPreviewInput {
 	loaded: LoadedConfig;
@@ -25,6 +26,16 @@ export interface RunCleanupPreviewInput {
 	 * config with no `source` provider (an app's, such as Sentinel's) cannot do. The branch alias then comes from `repo`.
 	 */
 	closed?: boolean;
+	/**
+	 * The app folder's name, for a deployment `previewDomain` with `<app>`: the host the pull request's preview was
+	 * given is removed with its previews. Left out, a pattern with `<app>` removes nothing.
+	 */
+	app?: string;
+	/**
+	 * The pull request's head branch (`HOLOCRON_PREVIEW_BRANCH`), which the preview host is found by. With a looked-up
+	 * pull request its own branch is used when this is left out.
+	 */
+	headBranch?: string;
 	loader?: PluginLoader;
 	print?: (line: string) => void;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */
@@ -39,4 +50,6 @@ export interface CleanupPreviewReport {
 	deleted: number;
 	status: "ok" | "none" | "aborted" | "fail";
 	message?: string;
+	/** What happened to the pull request's preview domain, when the deployment provider has a `previewDomain`. */
+	domain?: PreviewDomainReport;
 }
