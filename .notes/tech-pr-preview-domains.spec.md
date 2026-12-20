@@ -33,7 +33,7 @@ record, removed when the pull request closed. How does a repository ask for that
 `HOLOCRON_PREVIEW_BRANCH` set (the `deploy-preview` workflow sets it to the head branch), asks the provider to
 `ensureCustomDomain(project, host, { gitBranch })` and hands the record it returns to the `dns` provider as a DNS-only
 `upsertRecord`. Both are probe-then-act, so a second push changes nothing. The deployment itself is labelled with the
-branch, so the host serves it. A failure is reported and fails the run, but the deployment is still made.
+branch, so the host serves it. A failure is reported and fails the run, but the deployment is still made. A `dns` provider with no token (an `AuthError`) is not a failure: the step is a `skip` that warns, names `HOLOCRON_CLOUDFLARE_TOKEN` and leaves the record alone, in the cleanup too. The reusable `deploy-preview.yml` passes `HOLOCRON_CLOUDFLARE_TOKEN` (else `CLOUDFLARE_API_TOKEN`) to both steps; scope it to DNS edit on the preview zone only, never the production zone, since the deploy step runs the pull request's build scripts (the same exposure as `VERCEL_TOKEN`). A live check (rando-id PR 622) found the token was never passed, so both steps failed.
 
 **Removing it.** The existing teardown on close (`deploy cleanup-preview ... --closed --yes`, #3042) removes the host
 after the previews. It deletes only when all of these hold: the host is the one the pattern gives for this app and

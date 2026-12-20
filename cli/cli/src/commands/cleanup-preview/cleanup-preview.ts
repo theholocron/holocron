@@ -95,7 +95,13 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 			branch: headBranch,
 			dryRun: Boolean(input.context.dryRun),
 		});
-		print(report.status === "fail" ? style.fail(report.message) : style.dim(report.message));
+		print(
+			report.status === "fail"
+				? style.fail(report.message)
+				: report.status === "skip"
+					? style.warn(report.message)
+					: style.dim(report.message)
+		);
 		return report;
 	};
 

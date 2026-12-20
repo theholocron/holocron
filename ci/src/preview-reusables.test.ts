@@ -35,6 +35,18 @@ function run(code: string, env: Record<string, string>) {
 	return { status: result.status, stdout: result.stdout, written: readFileSync(output, "utf8"), dir };
 }
 
+describe("deploy-preview hands the dns token to the preview domain steps (#3352)", () => {
+	it("passes HOLOCRON_CLOUDFLARE_TOKEN to the deploy step and to the cleanup step", () => {
+		const line =
+			"HOLOCRON_CLOUDFLARE_TOKEN: ${{ secrets.HOLOCRON_CLOUDFLARE_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}";
+		expect(deployPreview.split(line)).toHaveLength(3);
+		const deploy = deployPreview.slice(deployPreview.indexOf("- name: Deploy preview\n"));
+		expect(deploy.indexOf(line)).toBeLessThan(deploy.indexOf("run deploy-preview"));
+		const cleanup = deployPreview.slice(deployPreview.indexOf("- name: Delete the PR's Vercel previews"));
+		expect(cleanup.indexOf(line)).toBeLessThan(cleanup.indexOf("deploy cleanup-preview"));
+	});
+});
+
 describe("deploy-preview for another repository (#3357)", () => {
 	it("takes the GitHub Environment as an input that defaults to Sentinel's, and names it nowhere else", () => {
 		expect(deployPreview).toMatch(/\n {6}environment:\n[\s\S]*?default: sentinel-pr-preview\n/);

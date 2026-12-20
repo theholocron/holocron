@@ -135,6 +135,17 @@ describe("runAppDeployGit", () => {
 			expect(ensure).not.toHaveBeenCalled();
 		});
 
+		it("warns and carries on when the domain is skipped for want of a dns token", async () => {
+			const s = setup({ status: "ok" });
+			const loaded = perBranch();
+			const err = Object.assign(new Error("no Cloudflare API token found"), { name: "AuthError" });
+			upsert.mockRejectedValue(err);
+			const report = await s.run({ instances: [preview], loaded, previewBranch: "feat/x" });
+			expect(s.deploy).toHaveBeenCalledTimes(1);
+			expect(report.status).toBe("ok");
+			expect(s.print.mock.calls.flat().join("\n")).toContain("HOLOCRON_CLOUDFLARE_TOKEN");
+		});
+
 		it("fails the run but still deploys when the domain cannot be made", async () => {
 			const s = setup({ status: "ok" });
 			const loaded = perBranch();

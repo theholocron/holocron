@@ -13,6 +13,10 @@ vi.mock("../matches-preview-domain/index.js", async (importActual) => {
 import type { Deployment, Dns } from "../../plugin/index.js";
 import { ensurePreviewDomain } from "./preview-domain-ensure.js";
 
+class AuthError extends Error {
+	override name = "AuthError";
+}
+
 function setup(over: Partial<Deployment> = {}, withDns = true) {
 	const ensureCustomDomain = vi.fn().mockResolvedValue({
 		zone: "rando-id.dev",
@@ -92,5 +96,15 @@ describe("ensurePreviewDomain", () => {
 		} finally {
 			mismatch.on = false;
 		}
+	});
+
+	it("skips, naming the token, when the dns provider has none", async () => {
+		const s = setup();
+		s.upsertRecord.mockRejectedValue(new AuthError("no Cloudflare API token found"));
+		expect(await s.run()).toMatchObject({
+			status: "skip",
+			hostname: "feat-x-api.rando-id.dev",
+			message: expect.stringContaining("HOLOCRON_CLOUDFLARE_TOKEN"),
+		});
 	});
 });
