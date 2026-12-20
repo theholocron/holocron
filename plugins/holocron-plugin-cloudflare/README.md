@@ -78,6 +78,22 @@ environment, then the provider).
 
 Zone ids are cached per plugin instance for the lifetime of the process.
 
+### When no zone matches the domain
+
+A token scoped to some zones sees only those, so a domain in another zone looks as if it had no zone at all. When no
+zone matches, the error (a `ProviderApiError`, status 404) says which zones the token can see, by name only (never an
+id):
+
+```text
+No Cloudflare zone found for domain: clerk.rando.id; this token sees 1 zone: rando-id.dev (a token scoped to other zones cannot manage this domain)
+```
+
+With several zones the names are listed alphabetically, the first ten and then `and N more`. A token that sees none says
+`this token sees no zones at all (it may lack Zone:Read)`. The names come from the same zone listing `whoami` uses, which
+is one page of zones: a token that sees more than a page lists and counts only that page. When that listing fails too,
+the error is the plain `No Cloudflare zone found for domain: <domain>`, so the lookup never hides the failure behind a
+different one. The `workers` capability resolves zones the same way and gives the same message.
+
 ## `deployment` capability
 
 Manages [Cloudflare Pages](https://developers.cloudflare.com/pages/) projects. Used by `holocron setup` to provision per-PR preview deployments.

@@ -11,6 +11,7 @@ import { ProviderApiError } from "@theholocron/cli";
 
 import type { CloudflareClient } from "../rest.js";
 import { ensureRelaySource, inspectRelaySource } from "./relay-source.js";
+import { resolveZone } from "./resolve-zone.js";
 
 /** The Cloudflare implementation of the `dns` capability; finds a domain's zone by walking from the domain up to its apex. */
 export class CloudflareDns implements Dns {
@@ -48,9 +49,13 @@ export class CloudflareDns implements Dns {
 		return this.accountId;
 	}
 
+	private zone(domain: string): Promise<string> {
+		return resolveZone(this.client, this.zoneCache, domain);
+	}
+
 	/** Lists the DNS records in the zone that holds the domain. */
 	async listRecords(domain: string): Promise<DnsRecord[]> {
-		const zoneId = await this.resolveZone(domain);
+		const zoneId = await this.zone(domain);
 		const records = await this.client().dns.list(zoneId);
 		return records.map(mapRecord);
 	}
@@ -58,7 +63,7 @@ export class CloudflareDns implements Dns {
 	/** Updates the first record of the same type and name, or creates the record when there is none; returns the stored record. */
 	async upsertRecord(domain: string, record: DnsRecord): Promise<DnsRecord> {
 		const client = this.client();
-		const zoneId = await this.resolveZone(domain);
+		const zoneId = await this.zone(domain);
 		const existing = await client.dns.list(zoneId, {
 			type: record.type,
 			name: record.name,
@@ -88,7 +93,7 @@ export class CloudflareDns implements Dns {
 
 	/** Deletes the DNS record with this id from the zone that holds the domain. */
 	async deleteRecord(domain: string, id: string): Promise<void> {
-		const zoneId = await this.resolveZone(domain);
+		const zoneId = await this.zone(domain);
 		await this.client().dns.delete(zoneId, id);
 	}
 
@@ -96,29 +101,6 @@ export class CloudflareDns implements Dns {
 	async whoami(): Promise<{ ok: boolean; zones: number }> {
 		const zones = await this.client().zones.list();
 		return { ok: true, zones: zones.length };
-	}
-
-	/**
-	 * Walk from full domain up to apex to find the Cloudflare zone.
-	 * E.g. "api.staging.example.com" tries:
-	 *   1. "api.staging.example.com"
-	 *   2. "staging.example.com"
-	 *   3. "example.com"
-	 */
-	private async resolveZone(domain: string): Promise<string> {
-		const cached = this.zoneCache.get(domain);
-		if (cached) return cached;
-
-		const parts = domain.split(".");
-		for (let i = 0; i < parts.length - 1; i++) {
-			const candidate = parts.slice(i).join(".");
-			const zones = await this.client().zones.list({ name: candidate });
-			if (zones.length > 0) {
-				this.zoneCache.set(domain, zones[0].id);
-				return zones[0].id;
-			}
-		}
-		throw new ProviderApiError(`No Cloudflare zone found for domain: ${domain}`, 404, undefined);
 	}
 }
 

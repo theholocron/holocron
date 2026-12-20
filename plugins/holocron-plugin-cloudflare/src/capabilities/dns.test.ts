@@ -55,6 +55,33 @@ describe("CloudflareDns.listRecords", () => {
 		const { dns } = makeDns([cfOk([])]);
 		await expect(dns.listRecords("absent.example")).rejects.toBeInstanceOf(ProviderApiError);
 	});
+
+	it("names the zones the token can see when none matches the domain (#3391)", async () => {
+		// "clerk.rando.id" and "rando.id" find nothing, then the listing of the token's zones
+		const { dns } = makeDns([cfOk([]), cfOk([]), cfOk([{ ...zone, id: "zone-other", name: "rando-id.dev" }])]);
+		const err = await dns.listRecords("clerk.rando.id").catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ProviderApiError);
+		expect((err as ProviderApiError).status).toBe(404);
+		expect((err as Error).message).toBe(
+			"No Cloudflare zone found for domain: clerk.rando.id; this token sees 1 zone: rando-id.dev (a token scoped to other zones cannot manage this domain)"
+		);
+	});
+});
+
+describe("CloudflareDns.upsertRecord — no zone matches the domain (#3391)", () => {
+	it("fails with the zones the token sees, and writes nothing", async () => {
+		const { dns, calls } = makeDns([cfOk([]), cfOk([]), cfOk([{ ...zone, name: "rando-id.dev" }])]);
+		const err = await dns
+			.upsertRecord("clerk.rando.id", {
+				type: "CNAME",
+				name: "clerk.rando.id",
+				content: "frontend-api.clerk.services",
+			})
+			.catch((e: unknown) => e);
+		expect((err as Error).message).toContain("this token sees 1 zone: rando-id.dev");
+		expect(calls.every((c) => c.method === "GET")).toBe(true);
+		expect(calls.some((c) => c.url.includes("/dns_records"))).toBe(false);
+	});
 });
 
 describe("CloudflareDns.upsertRecord — create path", () => {
