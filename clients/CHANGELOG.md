@@ -1,3 +1,9 @@
+## [2.15.0](https://github.com/theholocron/holocron/compare/clients-v2.14.0...clients-v2.15.0) (2026-12-20)
+
+### Features
+
+* **deploy:** per-PR preview domains and teardown for git-source apps ([#3386](https://github.com/theholocron/holocron/issues/3386)) ([4d717dd](https://github.com/theholocron/holocron/commit/4d717dd1b9798da522c3b874e42bf5c6b3c5fd53)), references [#3352](https://github.com/theholocron/holocron/issues/3352)
+
 ## [2.14.0](https://github.com/theholocron/holocron/compare/clients-v2.13.0...clients-v2.14.0) (2026-12-19)
 
 ### Features
