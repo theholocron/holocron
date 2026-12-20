@@ -1,3 +1,10 @@
+## [6.27.1](https://github.com/theholocron/holocron/compare/v6.27.0...v6.27.1) (2026-12-20)
+
+### Bug Fixes
+
+* **doctor:** accept any CNAME Vercel recommends for a deployment domain ([#3394](https://github.com/theholocron/holocron/issues/3394)) ([3dc125c](https://github.com/theholocron/holocron/commit/3dc125c199859fba0bb5075e6576f49ad9b83f3a))
+* **doctor:** list preview domains as not checked without a source provider ([#3393](https://github.com/theholocron/holocron/issues/3393)) ([07a970b](https://github.com/theholocron/holocron/commit/07a970ba52ba231d54a5d0b05c44dcf4505a0dfe)), references [#3386](https://github.com/theholocron/holocron/issues/3386)
+
 ## [6.27.0](https://github.com/theholocron/holocron/compare/v6.26.1...v6.27.0) (2026-12-20)
 
 ### Features
