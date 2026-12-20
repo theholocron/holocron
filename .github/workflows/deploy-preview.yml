@@ -73,7 +73,7 @@ on: # yamllint disable-line rule:truthy
       VERCEL_TOKEN:
         required: false
       HOLOCRON_CLOUDFLARE_TOKEN:
-        description: The `dns` provider's token for a `previewDomain`; scope it to DNS edit on the preview zone only. Optional: without one the host's record is skipped with a warning.
+        description: The `dns` provider's token for a `previewDomain`; scope it to DNS edit on the preview zone only. Optional, since without one the host's record is skipped with a warning.
         required: false
       CLOUDFLARE_API_TOKEN:
         required: false
