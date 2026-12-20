@@ -568,7 +568,7 @@ fails naming it. A first value that is not an app's name is a step, as before.
 ### `holocron deploy <app>`
 
 ```bash
-holocron deploy <app> --env <environment>... [--ref <commit>] [--no-migrate] [--dry-run]
+holocron deploy <app> --env <environment>... [--ref <commit>] [--no-cache] [--no-migrate] [--dry-run]
 ```
 
 Deploys a workspace app (a package under `apps/`) by name, from the repository root or, with the name left off, from
@@ -585,6 +585,23 @@ exits 0. A first value that is not an app's name is a branch, as before. An app 
 target in the variable `env` names (else `HOLOCRON_MIGRATE_VALUE`, which the `deploy-app` workflow fills from the
 Environment secret its `migrate-secret` input names); a failing command, or no value, deploys nothing, and `--no-migrate`
 skips it.
+An app whose `deployment` option `source` is `git` is deployed from `--ref` by the provider (`runAppDeployGit()`), and
+a ready deployment is no longer taken for a live one (#3388): for `--env production`, when the app declares a custom
+`domain`, `checkDeployedDomains()` reads which deployment that domain serves (the optional
+`Deployment.domainDeployment()`, Vercel's `GET /v4/aliases/<domain>`, after a short bounded wait of 5 reads 4 seconds
+apart, since the provider assigns a domain while it builds) and fails the app, exit 1, when it is not the new one. A
+failed deployment check (Clerk's "Clerk DNS check is incomplete") holds the domain back and leaves the deployment
+`STAGED`; the message names the domain, the deployment id, each failed check (`DeploymentRecord.checks`, name and state)
+and the link to the deployment page (`DeploymentRecord.inspectUrl`, Vercel's `inspectorUrl`, left out when the provider
+gives none), and says that the fix is to read the check there, since the API gives a check's state and not its message.
+It never promotes or assigns the domain: a promote forces past the checks and would hide the fault. `--env preview`
+never reads the production domain; a preview labelled with the branch of a `branchDomains` entry warns, and only warns,
+when that host does not serve it. With several apps a failing one does not stop the others (the exit code is 1), and the
+run ends with a summary of each app (deployed, failed, not reached) and, when some are on the new commit and others
+are not, a line saying the environment is now on mixed releases and which apps are on which side. `--no-cache` (default
+off) builds a `git` app without the provider's build cache: `Deployment.triggerDeployment({ noCache })`, which Vercel's
+plugin sends as the build variable `VERCEL_FORCE_NO_BUILD_CACHE=1` (`build.env` of the create-deployment request); it is
+refused for a `files` app, which is built on this machine, the same way `--ref` is.
 
 ### `holocron deploy on-release`
 

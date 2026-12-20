@@ -53,6 +53,14 @@ export const deployArgs = (y: Argv<GlobalArgs>) =>
 			describe:
 				"Run the app's `deployment` option `migrate` command before it is deployed (default); `--no-migrate` skips it",
 		})
+		.option("cache", {
+			type: "boolean",
+			default: true,
+			// Not global: `deploy on-release` and its siblings must not inherit it.
+			global: false,
+			describe:
+				'Build a `source: "git"` app with the provider\'s build cache (default); `--no-cache` builds without it (Vercel: the build variable VERCEL_FORCE_NO_BUILD_CACHE=1) and is refused for any other app',
+		})
 		.option("files", {
 			type: "string",
 			describe:

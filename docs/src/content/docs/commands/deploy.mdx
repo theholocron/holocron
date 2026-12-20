@@ -99,6 +99,37 @@ the other, and a failing app does not stop the rest (the exit code is 1 if any f
 is refused, and `source: "git"` without `--ref` is refused. Running it again deploys the same commit again; the provider
 makes a new deployment each time.
 
+When one app fails and others succeed, production is on mixed releases: the apps that deployed are on the new commit and
+the failed one is on the old. The run says so. It ends with a summary that lists each app as deployed, failed or not
+reached and, when some are on the new commit and others are not, one line that names the environment as on mixed
+releases, which apps are on the new commit and which are not.
+
+#### A ready deployment whose domain was held back
+
+A deployment that is ready is not always a live one. On Vercel, a failed deployment check (an integration such as Clerk
+reporting "Clerk DNS check is incomplete") holds a production deployment's custom domain back: the deployment is
+`STAGED` and the domain stays on the previous build. For `--env production`, when the app's `deployment` option `domain`
+is set, the command asks the provider which deployment that domain serves once the new one is ready, waiting a few
+seconds for a domain that is a moment behind. If it is not the new one, the app **fails** (exit 1) and the message
+names:
+
+- the domain and the deployment id, and which deployment the domain still serves;
+- each failed deployment check, by name and state;
+- the link to the deployment page, when the provider gives one.
+
+The API reports a check's state but not its message, so the fix is to read the check on the deployment page. The command
+never promotes the deployment or assigns the domain on its own: a promote forces the domain past the deployment checks,
+which would hide a real fault. `--env preview` never reads the production domain (a preview is staged by design); a
+preview labelled with the branch of one of the app's `branchDomains` warns, and only warns, when that host does not
+serve it.
+
+#### Building without the provider's cache
+
+`--no-cache` builds a `source: "git"` app without the provider's build cache, to retry a build that may fail only
+against a restored cache. On Vercel it sends the build variable `VERCEL_FORCE_NO_BUILD_CACHE=1` with the deployment. It
+is off by default, and it is refused for an app that builds on this machine (the default `files` source), the same way
+`--ref` is.
+
 ### A migration before the deploy
 
 An app that owns a database sets the `migrate` option of its `deployment` entry, next to `source`:
@@ -129,6 +160,7 @@ every target of that run.
 | Option         | Description                                                                                                    |
 | -------------- | -------------------------------------------------------------------------------------------------------------- |
 | `--ref`        | The commit SHA (or branch) a `source: "git"` app is deployed from. Required for such an app.                   |
+| `--no-cache`   | Build a `source: "git"` app without the provider's build cache. Off by default; refused for any other app.     |
 | `--no-migrate` | Skip the app's `deployment` option `migrate` command. By default it runs first, and a failure deploys nothing. |
 
 ## Authentication

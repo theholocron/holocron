@@ -271,6 +271,23 @@ describe("deployments.trigger", () => {
 		});
 		expect(calls[0]?.body).toMatchObject({ target: "production" });
 	});
+
+	it("skips the build cache with the build variable VERCEL_FORCE_NO_BUILD_CACHE=1 when asked (#3388)", async () => {
+		const { client, calls } = makeClient([{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } }]);
+		await client.deployments.trigger({ projectName: "my-app", branch: "main", repoId: 1, noBuildCache: true });
+		expect((calls[0]?.body as { build: unknown }).build).toEqual({ env: { VERCEL_FORCE_NO_BUILD_CACHE: "1" } });
+	});
+
+	it("sends no build variables unless the cache is to be skipped", async () => {
+		const { client, calls } = makeClient([
+			{ body: { id: "d1", url: "x.vercel.app", readyState: "BUILDING" } },
+			{ body: { id: "d2", url: "x.vercel.app", readyState: "BUILDING" } },
+		]);
+		await client.deployments.trigger({ projectName: "my-app", branch: "main", repoId: 1 });
+		await client.deployments.trigger({ projectName: "my-app", branch: "main", repoId: 1, noBuildCache: false });
+		expect(calls[0]?.body).not.toHaveProperty("build");
+		expect(calls[1]?.body).not.toHaveProperty("build");
+	});
 });
 
 describe("deployments.create", () => {
@@ -445,6 +462,39 @@ describe("deployments.get", () => {
 		const result = await client.deployments.get("d1");
 		expect(calls[0]?.url).toContain("/v13/deployments/d1");
 		expect(result.readyState).toBe("READY");
+	});
+
+	it("returns the deployment's checks and the address of its page (#3388)", async () => {
+		const { client } = makeClient([
+			{
+				body: {
+					id: "dpl_d1",
+					url: "my-app.vercel.app",
+					readyState: "READY",
+					checks: { "deployment-alias": { state: "failed" } },
+					inspectorUrl: "https://vercel.com/acme/my-app/d1",
+				},
+			},
+		]);
+		const result = await client.deployments.get("dpl_d1");
+		expect(result.checks).toEqual({ "deployment-alias": { state: "failed" } });
+		expect(result.inspectorUrl).toBe("https://vercel.com/acme/my-app/d1");
+	});
+});
+
+describe("aliases.get", () => {
+	it("GET /v4/aliases/{alias} and returns the deployment the alias serves (#3388)", async () => {
+		const { client, calls } = makeClient([{ body: { alias: "rando.id", deploymentId: "dpl_old" } }]);
+		const result = await client.aliases.get("rando.id");
+		expect(calls[0]?.method).toBe("GET");
+		expect(calls[0]?.url).toContain("/v4/aliases/rando.id");
+		expect(result).toEqual({ alias: "rando.id", deploymentId: "dpl_old" });
+	});
+
+	it("encodes the alias in the path", async () => {
+		const { client, calls } = makeClient([{ body: { alias: "a/b", deploymentId: null } }]);
+		await client.aliases.get("a/b?c");
+		expect(calls[0]?.url).toContain("/v4/aliases/a%2Fb%3Fc");
 	});
 });
 

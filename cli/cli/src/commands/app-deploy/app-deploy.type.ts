@@ -49,6 +49,11 @@ export interface RunAppDeployInput {
 	 */
 	ref?: string;
 	/**
+	 * Builds without the provider's build cache (`--no-cache`). Only a `source: "git"` app has one to skip, so it is
+	 * refused for any other, which is built on this machine.
+	 */
+	noCache?: boolean;
+	/**
 	 * Runs the app's `migrate` command before anything is deployed (`runMigrate`, bound to the workspace root, the
 	 * environment and `--no-migrate`). Needed only for an app whose `deployment` option `migrate` is set.
 	 */

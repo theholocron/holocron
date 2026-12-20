@@ -61,8 +61,20 @@ const fnDeployment = await vercel.deployments.create({
   target: "production",
 });
 
-// Poll deployment status
+// Trigger a deployment that skips Vercel's build cache (sends VERCEL_FORCE_NO_BUILD_CACHE=1 as a build variable)
+await vercel.deployments.trigger({
+  projectName: "my-app",
+  branch: "main",
+  repoId: project.link?.repoId!,
+  noBuildCache: true,
+});
+
+// Poll deployment status; `checks` has each deployment check's state and `inspectorUrl` the deployment's page
 const status = await vercel.deployments.get(deployment.id);
+
+// Which deployment does a hostname serve right now? (A 404 means no such alias.)
+const alias = await vercel.aliases.get("example.com");
+console.log(alias.deploymentId);
 
 // List a project's custom domains
 const { domains } = await vercel.domains.list("project-id");

@@ -15,7 +15,8 @@ import type { AppDeployReport, RunAppDeployInput } from "./app-deploy.type.js";
 /**
  * `holocron deploy <app> --env <env>`: builds the app, stages it and deploys the staged files, once for each environment
  * `--env` names (production, then preview). An app whose `deployment` option `source` is `git` is neither built nor staged:
- * the provider builds `--ref` from the linked repository (`runAppDeployGit()`). Production goes to the project that takes the app folder's name; preview goes
+ * the provider builds `--ref` from the linked repository (`runAppDeployGit()`; `--no-cache` skips its build cache, and
+ * is refused for any other app). Production goes to the project that takes the app folder's name; preview goes
  * to the instance the app declares (`appInstance()`: a project of its own, its crons left out), or to a preview deployment
  * of the same project when it declares none. Before anything is written every project must serve its configured `domain`,
  * and an app whose `deployment` option `migrate` is set runs that command first (once per run, before any target). An app with no `deployment` provider has nothing to deploy and is
@@ -57,6 +58,11 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 	if (source === "files" && input.ref) {
 		return fail(`${app.name}: --ref applies only to an app whose \`deployment\` option \`source\` is "git"`);
 	}
+	if (source === "files" && input.noCache) {
+		return fail(
+			`${app.name}: --no-cache applies only to an app whose \`deployment\` option \`source\` is "git" (a "files" app is built on this machine, so there is no provider build cache to skip)`
+		);
+	}
 
 	const { loaded, context, loader } = await input.load();
 	const dryRun = Boolean(context.dryRun);
@@ -97,6 +103,7 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 			loaded: { loaded, context, loader },
 			print,
 			deploy: input.deployGit,
+			...(input.noCache ? { noCache: true } : {}),
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),
 			...(input.previewBranch ? { previewBranch: input.previewBranch } : {}),
 		});

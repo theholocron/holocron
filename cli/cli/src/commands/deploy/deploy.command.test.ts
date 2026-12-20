@@ -147,6 +147,14 @@ describe("deploy <app>", () => {
 		});
 	});
 
+	it("reads --no-cache as cache false, and builds with the cache otherwise (#3388)", async () => {
+		deployApp.mockResolvedValue(true);
+		await go(["deploy", "api", "--env", "production", "--ref", "abc123", "--no-cache"]);
+		await go(["deploy", "api", "--env", "production", "--ref", "abc123"]);
+		expect(deployApp.mock.calls[0]![0]).toMatchObject({ cache: false });
+		expect(deployApp.mock.calls[1]![0]).toMatchObject({ cache: true });
+	});
+
 	it("goes on to deploy the branch when the value is not an app", async () => {
 		await go(["deploy", "main", "--project-id", "p1"]);
 		expect(deployApp).not.toHaveBeenCalled();

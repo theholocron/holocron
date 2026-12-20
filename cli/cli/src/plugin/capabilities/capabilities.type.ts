@@ -1639,6 +1639,14 @@ export interface DeploymentProjectSettings {
 	gitProviderCreateDeployments?: boolean;
 }
 
+/** One check the platform runs on a deployment (an integration's, or its own), as {@link DeploymentRecord.checks} lists it. */
+export interface DeploymentCheck {
+	/** The check's name, such as `deployment-alias`. */
+	name: string;
+	/** Where the check stands; `failed` is one that holds the deployment's domains back. */
+	state: string;
+}
+
 /** One deployment on the platform. */
 export interface DeploymentRecord {
 	/** The platform's id for the deployment. */
@@ -1655,6 +1663,10 @@ export interface DeploymentRecord {
 	createdAt?: string;
 	/** The provider's own reason when `status` is `"error"` (e.g. Vercel's `Command "npm install" exited with 1`). */
 	errorMessage?: string;
+	/** The checks the platform ran on the deployment, when it reports them (a provider with none leaves it out). */
+	checks?: DeploymentCheck[];
+	/** The address of the deployment's page in the platform's dashboard, when the platform gives one. */
+	inspectUrl?: string;
 }
 
 /** Options of {@link Deployment.ensureCustomDomain}. */
@@ -1770,6 +1782,11 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 		 * `target` is set.
 		 */
 		previewKey?: string;
+		/**
+		 * Build without the platform's restored build cache. A provider that has no build cache, or no way to skip it,
+		 * ignores it.
+		 */
+		noCache?: boolean;
 	}): Promise<DeploymentRecord>;
 
 	/** One deployment by its id. */
@@ -1837,6 +1854,12 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 * production), read without changing anything. Optional: a provider with no branch-assigned domains omits it.
 	 */
 	listBranchDomains?(projectId: string): Promise<{ domain: string; gitBranch: string | null }[]>;
+	/**
+	 * The id of the deployment `hostname` serves right now, or `null` when it serves none (no alias). Read-only. After a
+	 * deployment is ready its domain should serve it; a deployment check that failed holds the domain back, and this is
+	 * the authoritative answer. Optional: a provider that cannot be asked omits it.
+	 */
+	domainDeployment?(hostname: string): Promise<string | null>;
 	/**
 	 * Detaches a custom domain from the project. `true` when it was attached and is now gone, `false` when it was not
 	 * attached (idempotent). Optional: a provider that cannot remove a domain omits it.

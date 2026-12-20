@@ -1,6 +1,7 @@
 import { style } from "@theholocron/kyber/ui";
 
 import type { AppDeployReport } from "../app-deploy/app-deploy.type.js";
+import { checkDeployedDomains } from "../app-deploy-domains/index.js";
 import { ensurePreviewDomain } from "../preview-domain-ensure/index.js";
 import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
 
@@ -9,6 +10,8 @@ import type { RunAppDeployGitInput } from "./app-deploy-git.type.js";
  * the provider builds the commit from the repository the project is linked to. Each target triggers one deployment of
  * `ref` through `runDeploy` (a named target for a project that holds only what it is given, none for a preview), waits for
  * it to be ready and prints its URL. A failing target does not stop the next one, so the report names every failure.
+ * A production deployment that is ready but whose custom `domain` was held back by a failed deployment check is a
+ * failure too (`checkDeployedDomains()`, #3388); `noCache` builds without the provider's build cache.
  *
  * @param input - The ref, the targets and the seams.
  */
@@ -47,11 +50,25 @@ export async function runAppDeployGit(input: RunAppDeployGitInput): Promise<AppD
 			...(labelled ? { gitBranch: label } : {}),
 			...(instance.production ? { target: "production" as const } : {}),
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),
+			...(input.noCache ? { noCache: true } : {}),
 			print: input.print,
 			...(input.logger ? { logger: input.logger } : {}),
 		});
 		if (report.status === "dry-run") dryRuns += 1;
 		if (report.status === "fail") failures.push(`${target}: ${report.message ?? "the deployment failed"}`);
+		// A ready deployment is not a live one: a failed deployment check holds its custom domain back (#3388).
+		if (report.status === "ok" && report.deployment) {
+			const held = await checkDeployedDomains({
+				deployment,
+				target,
+				domain: instance.domain,
+				branch: labelled ? label : undefined,
+				deploymentId: report.deployment.id,
+				print: input.print,
+				wait: input.domainWait,
+			});
+			for (const message of held) failures.push(`${target}: ${message}`);
+		}
 	}
 	if (failures.length > 0) {
 		const message = failures.join("; ");
