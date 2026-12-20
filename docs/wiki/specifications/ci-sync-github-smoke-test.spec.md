@@ -3,7 +3,7 @@ id: SPEC-0003
 status: archived
 issue: theholocron/holocron#115
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566618699950063667
+  url: https://discord.com/channels/1303969001822486568/1584345297151070268
 ---
 
 <!-- editorconfig-checker-disable-file -->

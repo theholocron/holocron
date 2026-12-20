@@ -1,4 +1,5 @@
 ---
+id: SPEC-0126
 status: proposed
 issue: theholocron/holocron#2906
 blocked-by: []
@@ -8,6 +9,8 @@ related:
   - theholocron/holocron#1216
   - theholocron/holocron#2904
   - theholocron/holocron#1624
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1578281213766930573
 ---
 
 # What a template repo is

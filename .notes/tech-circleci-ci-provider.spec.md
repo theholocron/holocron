@@ -6,6 +6,8 @@ blocked-by: []
 related:
   - theholocron/holocron#2426
   - theholocron/holocron#2950
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1580310743373586645
 ---
 
 # CircleCI as a CI provider: fallback, side by side, replacement

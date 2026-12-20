@@ -9,7 +9,7 @@ related:
   - theholocron/holocron#678
   - theholocron/holocron#679
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620444797182153
+  url: https://discord.com/channels/1303969001822486568/1584345946978787410
 ---
 
 # Vocabulary + registry rename — astromech `TASKS`

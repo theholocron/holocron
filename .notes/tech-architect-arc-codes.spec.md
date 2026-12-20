@@ -9,6 +9,8 @@ related:
   - theholocron/holocron#945
   - theholocron/holocron#3133
   - theholocron/holocron#3135
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1580307600317222962
 ---
 
 # Architect (arc.codes): replacement, addition, or leave it?

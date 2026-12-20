@@ -4,7 +4,7 @@ status: archived
 issue: theholocron/holocron#82
 blocked-by: []
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620440334700664
+  url: https://discord.com/channels/1303969001822486568/1584345860970647602
 ---
 
 <!-- editorconfig-checker-disable-file -->

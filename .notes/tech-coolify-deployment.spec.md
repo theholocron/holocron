@@ -7,6 +7,8 @@ related:
   - theholocron/holocron#2608
   - theholocron/holocron#945
   - theholocron/holocron#2203
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1580308105978445876
 ---
 
 <!-- alex disable fire fires host-hostess execute-execution failed -->

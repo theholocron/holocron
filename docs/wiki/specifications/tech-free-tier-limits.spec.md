@@ -1,9 +1,12 @@
 ---
+id: SPEC-0129
 status: proposed
 issue: theholocron/holocron#3207
 blocked-by: []
 related:
   - theholocron/holocron#3206
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1581859322097311896
 ---
 
 # What the free tiers give us, and what to do before they run out

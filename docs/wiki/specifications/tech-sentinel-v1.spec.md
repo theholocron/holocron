@@ -9,7 +9,7 @@ related:
   - theholocron/holocron#675
   - theholocron/holocron#677
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620439164485683
+  url: https://discord.com/channels/1303969001822486568/1584345845531410454
 ---
 
 # Sentinel — minimal GitHub App v1

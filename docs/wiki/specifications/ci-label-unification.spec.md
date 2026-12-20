@@ -2,7 +2,7 @@
 id: SPEC-0002
 status: archived
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566618698687586384
+  url: https://discord.com/channels/1303969001822486568/1584345283482099824
 ---
 
 <!-- alex disable add color colors -->

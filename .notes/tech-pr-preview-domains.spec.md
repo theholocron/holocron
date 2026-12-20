@@ -1,4 +1,5 @@
 ---
+id: SPEC-0130
 status: draft
 issue: theholocron/holocron#3352
 blocked-by: []
@@ -6,6 +7,8 @@ related:
   - theholocron/holocron#3354
   - theholocron/holocron#3355
   - theholocron/holocron#3042
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1583905447688147075
 ---
 
 # A custom address for each pull request's preview

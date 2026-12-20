@@ -6,7 +6,7 @@ blocked-by: []
 related:
   - theholocron/holocron#992
 discussion:
-  url: https://discord.com/channels/1303969001822486568/1566620436140400780
+  url: https://discord.com/channels/1303969001822486568/1584345811938975784
 ---
 
 # Move Sentinel from `packages/` to `apps/`
