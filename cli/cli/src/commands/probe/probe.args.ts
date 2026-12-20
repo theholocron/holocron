@@ -12,6 +12,12 @@ export interface ProbeArgs extends GlobalArgs {
 	only?: string[];
 	copy?: boolean;
 	environment?: string;
+	/** `probe usage --vercel`: one flag per provider the `usage` probes cover. */
+	vercel?: boolean;
+	/** `probe usage`: where the period starts (`2026-11-01` or `30d`). */
+	since?: string;
+	/** `probe usage`: print JSON instead of the tables. */
+	json?: boolean;
 	yes: boolean;
 }
 
@@ -64,6 +70,20 @@ export const probeArgs = (y: Argv<GlobalArgs>): Argv<ProbeArgs> =>
 			type: "string",
 			describe:
 				"A probe about a token (`cloudflare token`): check every token of the provider held in this vault Environment (a layer such as `ci` or `dev`, or a name), with its visible values (a dataset, an account id) used first",
+		})
+		.option("vercel", {
+			type: "boolean",
+			describe:
+				"`probe usage`: what Vercel costs, by service and by day (one flag for each provider the usage probes cover)",
+		})
+		.option("since", {
+			type: "string",
+			describe:
+				"`probe usage`: where the period starts, a date (2026-11-01) or a number of days (30d); default 30d",
+		})
+		.option("json", {
+			type: "boolean",
+			describe: "`probe usage`: print one JSON document instead of the tables",
 		})
 		.option("yes", {
 			type: "boolean",

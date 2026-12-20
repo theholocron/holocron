@@ -24,6 +24,9 @@ const { user } = await vercel.user.get();
 // List projects
 const { projects } = await vercel.projects.list();
 
+// The charges billed in a period, one record per service, project and day (read-only)
+const charges = await vercel.billing.charges({ from: "2026-11-01T00:00:00Z", to: "2026-12-01T00:00:00Z" });
+
 // Get a project by name or id
 const project = await vercel.projects.get("my-app");
 

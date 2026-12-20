@@ -59,6 +59,29 @@ describe("probe command", () => {
 		expect(runProbeCommand.mock.calls[0]![0]).toMatchObject({ provider: "sentry", probe: "rules", yes: true });
 	});
 
+	it("turns `usage --vercel --since 7d --json` into the vercel usage probe with those words", async () => {
+		await yargs(["probe", "usage", "--vercel", "--since", "7d", "--json", "--cwd", "/repo"])
+			.option("cwd", { type: "string" })
+			.option("dry-run", { type: "boolean", default: false })
+			.command(probeCommand as never)
+			.parseAsync();
+		expect(runProbeCommand).toHaveBeenCalledTimes(1);
+		expect(runProbeCommand.mock.calls[0]![0]).toMatchObject({
+			provider: "usage",
+			probe: "vercel",
+			args: ["--since", "7d", "--json"],
+		});
+	});
+
+	it("runs the plain form for `probe usage` with no flag, and fails the command when a usage probe fails", async () => {
+		await run({ provider: "usage" });
+		expect(runProbeCommand).toHaveBeenCalledTimes(1);
+		expect(runProbeCommand.mock.calls[0]![0]).not.toHaveProperty("probe");
+		runProbeCommand.mockResolvedValue({ status: "fail" });
+		await run({ provider: "usage", vercel: true });
+		expect(process.exitCode).toBe(1);
+	});
+
 	it("hands --environment to the probe, and offers the question only on a terminal", async () => {
 		await run({ provider: "cloudflare", probe: "token", environment: "ci" });
 		expect(runProbeCommand.mock.calls[0]![0]).toMatchObject({ environment: "ci" });

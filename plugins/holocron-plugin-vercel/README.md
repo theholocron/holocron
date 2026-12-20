@@ -45,6 +45,12 @@ always cover what holocron needs at the API level. Explicit token only.
 - `teamId` (optional) — Vercel team id. When set, all requests are
   scoped to that team. Leave unset for personal-account projects.
 
+## Usage
+
+`holocron probe usage --vercel [--since <date|Nd>] [--json]` prints what the team is billed, by service and by day
+(`GET /v1/billing/charges`, with the token and `teamId` above). The plugin offers it as `usage` next to its probes; the
+token needs billing access. Nothing is changed and the token is never printed.
+
 ## Status
 
 **`v2.0.0-alpha.0`** — published on npm under the `alpha` dist-tag.

@@ -45,6 +45,7 @@ import type { PluginProbes } from "../probes/probe/index.js";
 import type { ProviderActions } from "../provider-actions/index.js";
 import type { RevokeToken } from "../revoke-token/index.js";
 import type { ReadTokenId } from "../token-id/index.js";
+import type { ReadUsage } from "../usage/index.js";
 import { WorkspaceContextError } from "../workspace/index.js";
 import type {
 	HolocronCapabilities,
@@ -233,6 +234,15 @@ export class PluginLoader extends system.PluginLoader {
 		const found = new Map<string, ReadTokenId>();
 		for (const [provider, plugin] of this.plugins()) {
 			if (plugin.readTokenId) found.set(provider, plugin.readTokenId);
+		}
+		return found;
+	}
+
+	/** The `usage` each loaded provider offers, by provider name. A provider that cannot say what it costs is left out. */
+	usageReaders(): ReadonlyMap<string, ReadUsage> {
+		const found = new Map<string, ReadUsage>();
+		for (const [provider, plugin] of this.plugins()) {
+			if (plugin.usage) found.set(provider, plugin.usage);
 		}
 		return found;
 	}

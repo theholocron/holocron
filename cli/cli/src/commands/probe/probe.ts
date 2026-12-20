@@ -4,7 +4,7 @@ import { commandFailureMessage, statusRow, style } from "@theholocron/kyber/ui";
 
 import type { ResolvedTuple } from "../../config/index.js";
 import { isEnvironmentLayer } from "../../credentials-environments/index.js";
-import { PluginLoader, type PluginProbes } from "../../plugin/index.js";
+import { PluginLoader, type PluginProbes, type ReadUsage } from "../../plugin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
 import { ownerEnvironments } from "../owner-environments/index.js";
@@ -23,6 +23,7 @@ import { defaultProviderTokens, environmentTokens, withEnvironmentValues } from 
 import { CI_PROVIDER, ciProbes } from "./references/index.js";
 import { runProbe } from "./run-probe.js";
 import { realSpecsIo, SPECS_PROVIDER, specsProbes } from "./specs/index.js";
+import { USAGE_PROVIDER, usageProbes } from "./usage/index.js";
 
 /**
  * `holocron probe [<provider> [<probe>]]`. With nothing, lists what can be probed; with a provider, lists its probes;
@@ -78,8 +79,15 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 	);
 	groups.set(CI_PROVIDER, ciProbes(input.context.org));
 	groups.set(SPECS_PROVIDER, specsProbes(realSpecsIo(input.context.repoRoot)));
+	// `usage` reads what a provider costs through that plugin's `usage`; a plugin only a workspace app names is added below.
+	const usageReaders = new Map<string, ReadUsage>(loader.usageReaders());
+	groups.set(
+		USAGE_PROVIDER,
+		usageProbes(() => usageReaders, print)
+	);
 
-	if (!input.provider || !groups.has(input.provider)) {
+	const needsUsageReader = input.provider === USAGE_PROVIDER && !!input.probe && !usageReaders.has(input.probe);
+	if (!input.provider || !groups.has(input.provider) || needsUsageReader) {
 		extras =
 			input.workspaceProviders ??
 			/* v8 ignore next -- reads the workspace's package configs from disk, which tests replace with `workspaceProviders` */
@@ -88,6 +96,8 @@ export async function runProbeCommand(input: RunProbeCommandInput): Promise<Prob
 			const extended = makeLoader(input.context);
 			await extended.load();
 			for (const [provider, found] of extended.probes()) if (!groups.has(provider)) groups.set(provider, found);
+			for (const [provider, read] of extended.usageReaders())
+				if (!usageReaders.has(provider)) usageReaders.set(provider, read);
 		}
 	}
 
