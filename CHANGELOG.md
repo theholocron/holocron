@@ -1,3 +1,9 @@
+## [6.26.0](https://github.com/theholocron/holocron/compare/v6.25.1...v6.26.0) (2026-12-20)
+
+### Features
+
+* **cli:** ✨ add holocron completion and Figxit completion through pnpm ([#3390](https://github.com/theholocron/holocron/issues/3390)) ([e7388e1](https://github.com/theholocron/holocron/commit/e7388e1871e8387a63c8424d1d65ef52e933b66f))
+
 ## [6.25.1](https://github.com/theholocron/holocron/compare/v6.25.0...v6.25.1) (2026-12-20)
 
 ### Bug Fixes
