@@ -151,7 +151,7 @@ export async function runDeploy(input: RunDeployInput): Promise<DeployReport> {
 	if (dryRun) {
 		const message = `would: ${deploy.providerName}.triggerDeployment(projectId=${input.projectId}, branch=${input.branch}${
 			input.target ? `, target=${input.target}` : ""
-		})`;
+		}${input.noCache ? ", noCache" : ""})`;
 		print(`  ${style.dim(`… ${message}`)}`);
 		return { deployment: null, status: "dry-run", message };
 	}
@@ -166,6 +166,7 @@ export async function runDeploy(input: RunDeployInput): Promise<DeployReport> {
 					...(input.gitBranch ? { gitBranch: input.gitBranch } : {}),
 					...(input.target ? { target: input.target } : {}),
 					...(input.previewKey && !input.target ? { previewKey: input.previewKey } : {}),
+					...(input.noCache ? { noCache: true } : {}),
 				})
 		);
 		logger.info({ status: triggered.status, url: triggered.url, id: triggered.id }, "deploy: triggered");

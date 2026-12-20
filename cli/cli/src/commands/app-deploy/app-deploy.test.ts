@@ -328,6 +328,26 @@ describe("runAppDeploy", () => {
 			const report = await setup().run({ app: git({ source: "ftp" }), ref: sha });
 			expect(report.message).toMatch(/"files" or "git", got "ftp"/);
 		});
+
+		it("hands --no-cache on to the git deploy only when it is given (#3388)", async () => {
+			const s = setup({ domains: ["api.example"] });
+			await s.run({ app: git(), ref: sha, noCache: true });
+			await s.run({ app: git(), ref: sha });
+			expect(s.deployGit.mock.calls[0]![0]).toHaveProperty("noCache", true);
+			expect(s.deployGit.mock.calls[1]![0]).not.toHaveProperty("noCache");
+		});
+	});
+
+	it("refuses --no-cache for an app that builds and uploads its own files, before anything is loaded (#3388)", async () => {
+		const s = setup();
+		const report = await s.run({ noCache: true });
+		expect(report.status).toBe("fail");
+		expect(report.message).toMatch(
+			/sentinel: --no-cache applies only to an app whose `deployment` option `source` is "git"/
+		);
+		expect(report.message).toMatch(/built on this machine/);
+		expect(s.load).not.toHaveBeenCalled();
+		expect(s.deployFiles).not.toHaveBeenCalled();
 	});
 
 	it("refuses --ref for an app that builds and uploads its own files, so Sentinel is never deployed from a ref", async () => {

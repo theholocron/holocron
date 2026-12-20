@@ -46,6 +46,8 @@ export interface RunDeployInput {
 	 * preview is tagged. CI sets it through `HOLOCRON_PREVIEW_KEY`, as for `--files`.
 	 */
 	previewKey?: string;
+	/** Build without the provider's restored build cache (`--no-cache`); a provider with no way to skip it ignores it. */
+	noCache?: boolean;
 	loader?: PluginLoader;
 	print?: DeployPrintLine;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */

@@ -85,6 +85,116 @@ describe("runAppDeployGit", () => {
 		expect(s.deploy.mock.calls[0]![0].logger).toBe(logger);
 	});
 
+	it("hands noCache to the deployment only when it is asked for (#3388)", async () => {
+		const s = setup({ status: "ok" }, { status: "ok" });
+		await s.run({ noCache: true });
+		await s.run();
+		expect(s.deploy.mock.calls[0]![0].noCache).toBe(true);
+		expect(s.deploy.mock.calls[1]![0]).not.toHaveProperty("noCache");
+	});
+
+	describe("a custom domain held back by a failed deployment check (#3388)", () => {
+		const ready = { id: "dpl_new", url: "api.vercel.app", branch: null, status: "ready" as const };
+		const heldRecord = {
+			...ready,
+			checks: [{ name: "deployment-alias", state: "failed" }],
+			inspectUrl: "https://vercel.com/acme/api/new",
+		};
+		const withAliases = (
+			served: Record<string, string | null>,
+			extra: Record<string, unknown> = {}
+		): RunAppDeployGitInput["loaded"] =>
+			({
+				loaded: {},
+				context: {},
+				loader: {
+					get: () => ({
+						providerName: "vercel",
+						domainDeployment: async (host: string) => served[host] ?? null,
+						getDeployment: async () => heldRecord,
+						...extra,
+					}),
+				},
+			}) as unknown as RunAppDeployGitInput["loaded"];
+		const withDomain = {
+			target: "production" as const,
+			instance: { ...production.instance, domain: "api.example.com" },
+		};
+		const wait = { attempts: 1 };
+
+		it("fails the run for a production deploy whose domain still serves another deployment", async () => {
+			const s = setup({ status: "ok", deployment: ready });
+			const report = await s.run({
+				instances: [withDomain],
+				loaded: withAliases({ "api.example.com": "dpl_old" }),
+				domainWait: wait,
+			});
+			expect(report.status).toBe("fail");
+			expect(report.message).toContain(
+				"production: domain api.example.com was not assigned to deployment dpl_new (it still serves dpl_old)"
+			);
+			expect(report.message).toContain("failed checks: deployment-alias (failed)");
+			expect(report.message).toContain("https://vercel.com/acme/api/new");
+			expect(s.print).toHaveBeenCalledWith(expect.stringContaining("api: production: domain api.example.com"));
+		});
+
+		it("passes, and says the domain serves the deployment, when it moved", async () => {
+			const s = setup({ status: "ok", deployment: ready });
+			const report = await s.run({
+				instances: [withDomain],
+				loaded: withAliases({ "api.example.com": "dpl_new" }),
+				domainWait: wait,
+			});
+			expect(report.status).toBe("ok");
+			expect(s.print).toHaveBeenCalledWith(expect.stringContaining("api.example.com serves dpl_new"));
+		});
+
+		it("reads no domain for an app that declares none, a dry run or a deploy that failed", async () => {
+			const read = vi.fn();
+			const reads = withAliases({}, { domainDeployment: read });
+			const s = setup(
+				{ status: "ok", deployment: ready },
+				{ status: "dry-run", deployment: null },
+				{ status: "fail", message: "boom", deployment: null },
+				{ status: "ok" }
+			);
+			await s.run({ instances: [production], loaded: reads });
+			await s.run({ instances: [withDomain], loaded: reads });
+			await s.run({ instances: [withDomain], loaded: reads });
+			await s.run({ instances: [withDomain], loaded: reads });
+			expect(read).not.toHaveBeenCalled();
+		});
+
+		it("never reads the production domain for a preview, and only warns about the branch domain of the label", async () => {
+			const s = setup({ status: "ok", deployment: ready }, { status: "ok", deployment: ready });
+			const branchDomains = [{ domain: "api.preview.example.dev", gitBranch: "preview" }];
+			const loaded = withAliases(
+				{ "api.example.com": "dpl_old", "api.preview.example.dev": "dpl_old" },
+				{ branchDomains }
+			);
+			const previewWithDomain = {
+				target: "preview" as const,
+				instance: { ...preview.instance, domain: "api.example.com" },
+			};
+			const labelled = await s.run({ instances: [previewWithDomain], loaded, domainWait: wait });
+			expect(labelled.status).toBe("ok");
+			expect(s.print).toHaveBeenCalledWith(
+				expect.stringContaining("domain api.preview.example.dev was not assigned")
+			);
+			expect(s.print).not.toHaveBeenCalledWith(expect.stringContaining("api.example.com"));
+			// Tagged for a pull request, the preview is not labelled with the branch, so its branch domain is left alone.
+			s.print.mockClear();
+			const tagged = await s.run({
+				instances: [previewWithDomain],
+				loaded,
+				previewKey: "r-pr-1",
+				domainWait: wait,
+			});
+			expect(tagged.status).toBe("ok");
+			expect(s.print).not.toHaveBeenCalled();
+		});
+	});
+
 	describe("a preview domain per pull request", () => {
 		const ensure = vi.fn();
 		const upsert = vi.fn();

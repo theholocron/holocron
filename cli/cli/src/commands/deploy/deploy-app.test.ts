@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
 const resolveApp = vi.hoisted(() => vi.fn());
 const loadConfig = vi.hoisted(() => vi.fn());
@@ -24,14 +24,21 @@ const sentinel = { name: "sentinel", path: "apps/sentinel", dir: "/r/apps/sentin
 const argv = (over: Record<string, unknown> = {}) =>
 	({ cwd: "/r", dryRun: false, token: [], ...over }) as unknown as GlobalArgs & DeployArgs;
 
+// The summary of a run of several apps goes to the console.
+let log: MockInstance<typeof console.log>;
+
 beforeEach(() => {
 	vi.clearAllMocks();
+	log = vi.spyOn(console, "log").mockImplementation(() => {});
 	resolveApp.mockResolvedValue({ repoRoot: "/r", app: sentinel, names: ["council", "sentinel"] });
 	loadConfig.mockResolvedValue({ resolved: { org: "acme" } });
 	tokenContext.mockReturnValue({ cliToken: "t" });
 	runAppDeploy.mockResolvedValue({ status: "ok", message: "" });
 });
-afterEach(() => void (process.exitCode = undefined));
+afterEach(() => {
+	log.mockRestore();
+	process.exitCode = undefined;
+});
 
 describe("deployApp", () => {
 	it("deploys the app the branch positional names, from its own folder", async () => {
@@ -83,6 +90,54 @@ describe("deployApp", () => {
 			await deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }));
 			expect(runAppDeploy).toHaveBeenCalledTimes(2);
 			expect(process.exitCode).toBe(1);
+		});
+
+		describe("the summary of the run (#3388)", () => {
+			const printed = () => log.mock.calls.map((call) => String(call[0])).join("\n");
+
+			it("says what became of each app, and that production is on mixed releases when one failed", async () => {
+				runAppDeploy
+					.mockResolvedValueOnce({ status: "ok", message: "" })
+					.mockResolvedValueOnce({ status: "fail", message: "x" });
+				await deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }));
+				expect(printed()).toContain("api: deployed");
+				expect(printed()).toContain("web: failed");
+				expect(printed()).toContain(
+					"production is now on mixed releases. On the new commit: api. Not on it: web."
+				);
+				expect(process.exitCode).toBe(1);
+			});
+
+			it("adds no mixed-releases line when every app deployed", async () => {
+				await deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }));
+				expect(printed()).toContain("web: deployed");
+				expect(printed()).not.toContain("mixed releases");
+				expect(process.exitCode).toBeUndefined();
+			});
+
+			it("names an app the run never reached when an error ends it, and still lets the error out", async () => {
+				runAppDeploy.mockRejectedValueOnce(new Error("config cannot be loaded"));
+				await expect(
+					deployApp(argv({ branch: "api", more: ["web"], env: "production", ref: "abc" }))
+				).rejects.toThrow("config cannot be loaded");
+				expect(runAppDeploy).toHaveBeenCalledTimes(1);
+				expect(printed()).toContain("api: not reached");
+				expect(printed()).toContain("web: not reached");
+			});
+
+			it("prints no summary for a single app", async () => {
+				await deployApp(argv({ branch: "api", env: "production", ref: "abc" }));
+				expect(log).not.toHaveBeenCalled();
+			});
+		});
+
+		it("asks for a build without the provider's cache only with --no-cache (#3388)", async () => {
+			await deployApp(argv({ branch: "api", env: "production", ref: "abc", cache: false }));
+			await deployApp(argv({ branch: "api", env: "production", ref: "abc", cache: true }));
+			await deployApp(argv({ branch: "api", env: "production", ref: "abc" }));
+			expect(runAppDeploy.mock.calls[0]![0]).toHaveProperty("noCache", true);
+			expect(runAppDeploy.mock.calls[1]![0]).not.toHaveProperty("noCache");
+			expect(runAppDeploy.mock.calls[2]![0]).not.toHaveProperty("noCache");
 		});
 
 		it("hands the ref, the preview key and both deploy seams to each app", async () => {

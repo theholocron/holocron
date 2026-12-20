@@ -294,6 +294,63 @@ describe("runDeploy", () => {
 		).rejects.toThrow(/deployment capability is not configured/);
 	});
 
+	it("hands noCache to the provider only when it is asked for (#3388)", async () => {
+		const triggerCalls: Array<{ noCache?: boolean }> = [];
+		const loaded = loadedFrom({ name: "demo", providers: { vault: "1password", deployment: "vercel" } });
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: {} }),
+			"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+				deployment: {
+					providerName: "vercel",
+					getDeployment: readyDeployment,
+					triggerDeployment: async (input: { noCache?: boolean }) => {
+						triggerCalls.push(input);
+						return { id: "dpl_1", url: "demo.vercel.app", branch: "main", status: "queued" as const };
+					},
+				},
+			}),
+		});
+		const base = {
+			loaded,
+			context: { repoRoot: "/tmp/test" },
+			projectId: "prj_123",
+			branch: "main",
+			loader,
+			print: () => {},
+		};
+
+		await runDeploy({ ...base, noCache: true });
+		await runDeploy(base);
+
+		expect(triggerCalls[0]?.noCache).toBe(true);
+		expect(triggerCalls[1]).not.toHaveProperty("noCache");
+	});
+
+	it("dry-run says when the build cache would be skipped, and only then (#3388)", async () => {
+		const loaded = loadedFrom({ name: "demo", providers: { vault: "1password", deployment: "vercel" } });
+		const loader = makeLoaderWith(loaded, {
+			"@theholocron/holocron-plugin-1password": makePlugin("1p", { vault: {} }),
+			"@theholocron/holocron-plugin-vercel": makePlugin("vercel", {
+				deployment: {
+					providerName: "vercel",
+					getDeployment: readyDeployment,
+					triggerDeployment: async () => ({}),
+				},
+			}),
+		});
+		const base = {
+			loaded,
+			context: { repoRoot: "/tmp/test", dryRun: true },
+			projectId: "prj_123",
+			branch: "main",
+			loader,
+			print: () => {},
+		};
+
+		expect((await runDeploy({ ...base, noCache: true })).message).toMatch(/branch=main, noCache\)$/);
+		expect((await runDeploy(base)).message).not.toContain("noCache");
+	});
+
 	it("dry-run skips the actual triggerDeployment call", async () => {
 		let called = false;
 		const loaded = loadedFrom({

@@ -78,3 +78,37 @@ runs; the secret is written to that Environment by `sync secrets` from the layer
 connection string. One command and one value per run: a run that deploys several targets with different databases is
 split by `--env`. The command is the repository's own config and is as trusted as a workflow step. Not verified against a
 live database or a live Environment.
+
+**A ready deployment is not a live one** (#3388; found deploying rando-id/rando.id, where Clerk's "Clerk DNS check is
+incomplete" held a production domain back while the run printed `ready`). `runAppDeployGit()` calls
+`checkDeployedDomains()` (`commands/app-deploy-domains/`) after each deployment that came back `ok`. For the `production`
+target with a `deployment` option `domain`, it asks `checkDomainAssigned()` (`commands/app-domain-assigned/`) which
+deployment that domain serves, through the optional `Deployment.domainDeployment(hostname)` (the Vercel plugin reads
+`GET /v4/aliases/<domain>` through `@theholocron/vercel-client`'s `aliases.get()`; a 404 means no alias, `null`). The
+provider assigns a domain while it builds, so the read is repeated, 5 reads 4 seconds apart by default
+(`DomainWaitOptions`; `RunAppDeployGitInput.domainWait` replaces the clock in tests). When the domain still serves another
+deployment, the deployment is read once more for `DeploymentRecord.checks` (the deployment's `checks`, name and state;
+`failed` is the one that holds a domain back) and `DeploymentRecord.inspectUrl` (the API's own `inspectorUrl`, which carries
+the team's slug; left out when the API gives none, never built by guessing), and `heldDomainMessage()` makes the failure
+that `runAppDeployGit()` adds to the target's failures (so the app's report is `fail` and the exit code 1): the domain, the
+deployment id, what the domain serves instead, each failed check, the page link and the fix, which is to read the check on
+the deployment page (the API gives its state, not its message). **It never promotes or assigns the domain**: a promote
+forces past the deployment checks and hid a real fault here. `preview` never reads the production domain (a preview is
+staged by design); a preview labelled with the branch of a `branchDomains` entry reads those hosts and only warns. A
+provider with no `domainDeployment` is a skipped, dimmed line, not a failure; an unreadable alias fails the app.
+
+**The run's summary** (#3388). `deployApp()` keeps going after a failed app (every app gets its turn; the run exits 1).
+With more than one app named it ends, in a `finally` so that an app the run never reached because an error ended it is
+named, with `summarizeDeploy()` (`commands/deploy-summary/`): one line per app (`deployed`, `failed`, `not reached`, and
+`would deploy` or `nothing to deploy` for a dry run or an app with no deployment) and, when some apps are `ok` and others
+`failed` or not reached, one line that the environment is now on mixed releases with the apps on the new commit and those
+that are not. A single app prints no summary.
+
+**`--no-cache`** (#3388). `deploy.args.ts` declares `cache` (boolean, default `true`, not global, as `migrate` is), so
+`--no-cache` is `cache: false` and `deployApp()` passes `noCache: true`. `runAppDeploy()` refuses it for a `files` app
+before the config is loaded (a `files` app is built here, so no provider cache exists); `runAppDeployGit()` hands it to
+`runDeploy()` and the capability's `triggerDeployment({ noCache })`. The Vercel plugin turns it into `noBuildCache: true`
+for `deployments.trigger()`, which sends `build: { env: { VERCEL_FORCE_NO_BUILD_CACHE: "1" } }` in the create-deployment
+body. Not verified against live Vercel: that `build.env` is read for a `gitSource` deployment, that the aliases endpoint
+answers for a hostname on the project's team, and that `inspectorUrl` and `checks` are present on
+`GET /v13/deployments/<id>` for such a deployment.
