@@ -1,3 +1,9 @@
+## [2.16.0](https://github.com/theholocron/holocron/compare/clients-v2.15.0...clients-v2.16.0) (2026-12-20)
+
+### Features
+
+* **deploy:** ✨ fail a deploy whose domain was held back, summarise a run, add --no-cache ([#3392](https://github.com/theholocron/holocron/issues/3392)) ([352ca00](https://github.com/theholocron/holocron/commit/352ca007fd3c6aa13172f3c6ac45875384888467)), closes [#3388](https://github.com/theholocron/holocron/issues/3388) [#3388](https://github.com/theholocron/holocron/issues/3388), references [rando-id/rando.id#623](https://github.com/rando-id/rando.id/issues/623)
+
 ## [2.15.0](https://github.com/theholocron/holocron/compare/clients-v2.14.0...clients-v2.15.0) (2026-12-20)
 
 ### Features
