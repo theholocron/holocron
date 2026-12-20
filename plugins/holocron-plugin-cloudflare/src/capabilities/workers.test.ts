@@ -86,6 +86,34 @@ describe("CloudflareWorkers — zone resolution", () => {
 		await expect(workers.upsertProxy(HOSTNAME, PROXY_CONFIG)).rejects.toThrow(ProviderApiError);
 	});
 
+	it("names the zones the token can see when no zone matches (#3391)", async () => {
+		// putScript, both candidates empty, then the listing of the token's zones
+		const { workers } = makeWorkers([
+			{ status: 200 },
+			cfOk([]),
+			cfOk([]),
+			cfOk([{ ...zone, id: "zone-other", name: "rando-id.dev" }]),
+		]);
+		const err = await workers.upsertProxy(HOSTNAME, PROXY_CONFIG).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ProviderApiError);
+		expect((err as ProviderApiError).status).toBe(404);
+		expect((err as Error).message).toBe(
+			`No Cloudflare zone found for domain: ${HOSTNAME}; this token sees 1 zone: rando-id.dev (a token scoped to other zones cannot manage this domain)`
+		);
+	});
+
+	it("keeps the plain message when the token's zones cannot be listed", async () => {
+		const { workers } = makeWorkers([
+			{ status: 200 },
+			cfOk([]),
+			cfOk([]),
+			{ status: 403, body: { success: false, errors: [], result: null } },
+		]);
+		const err = await workers.upsertProxy(HOSTNAME, PROXY_CONFIG).catch((e: unknown) => e);
+		expect((err as Error).message).toBe(`No Cloudflare zone found for domain: ${HOSTNAME}`);
+		expect((err as ProviderApiError).status).toBe(404);
+	});
+
 	it("uses cached zone id on second call", async () => {
 		// 1st upsertProxy: putScript, zones.list (resolves + caches), listRoutes (matches, no write)
 		// 2nd upsertProxy: putScript, [zone cached — no zones.list], listRoutes (matches, no write)

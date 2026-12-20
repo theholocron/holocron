@@ -6,8 +6,9 @@ import type {
 	Workers,
 	WorkerScriptState,
 } from "@theholocron/cli";
-import { ProviderApiError } from "@theholocron/cli";
 import type { CloudflareClient } from "@theholocron/cloudflare-client";
+
+import { resolveZone } from "./resolve-zone.js";
 
 /** The Cloudflare implementation of the `workers` capability, backed by Workers scripts and routes in one account. */
 export class CloudflareWorkers implements Workers {
@@ -66,7 +67,7 @@ export class CloudflareWorkers implements Workers {
 		const client = this.client();
 		const scripts = await client.workers.listScripts(this.accountId);
 		if (!scripts.some((s) => s.id === name)) return { exists: false, routes: [], bindingNames: [] };
-		const zoneId = await this.resolveZone(host);
+		const zoneId = await resolveZone(this.client, this.zoneCache, host);
 		const routes = await client.workers.listRoutes(zoneId);
 		const secrets = await client.workers.listSecrets(this.accountId, name);
 		return {
@@ -95,7 +96,7 @@ export class CloudflareWorkers implements Workers {
 	/** Idempotent create-or-update for one route pattern — shared by both public methods. */
 	private async upsertRoute(pattern: string, scriptName: string): Promise<void> {
 		const hostname = pattern.split("/")[0];
-		const zoneId = await this.resolveZone(hostname);
+		const zoneId = await resolveZone(this.client, this.zoneCache, hostname);
 		const routes = await this.client().workers.listRoutes(zoneId);
 		const existing = routes.find((r) => r.pattern === pattern);
 		if (existing) {
@@ -105,22 +106,6 @@ export class CloudflareWorkers implements Workers {
 		} else {
 			await this.client().workers.createRoute(zoneId, pattern, scriptName);
 		}
-	}
-
-	// Walk from full domain up to apex to find the Cloudflare zone.
-	private async resolveZone(domain: string): Promise<string> {
-		const cached = this.zoneCache.get(domain);
-		if (cached) return cached;
-		const parts = domain.split(".");
-		for (let i = 0; i < parts.length - 1; i++) {
-			const candidate = parts.slice(i).join(".");
-			const zones = await this.client().zones.list({ name: candidate });
-			if (zones.length > 0) {
-				this.zoneCache.set(domain, zones[0].id);
-				return zones[0].id;
-			}
-		}
-		throw new ProviderApiError(`No Cloudflare zone found for domain: ${domain}`, 404, undefined);
 	}
 }
 
