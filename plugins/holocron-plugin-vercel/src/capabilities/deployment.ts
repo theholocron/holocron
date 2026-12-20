@@ -356,9 +356,15 @@ export class VercelDeployment implements Deployment {
 	 */
 	async expectedDomainRecord(projectId: string, hostname: string): Promise<DnsRecordRequest | null> {
 		const config = await this.client().domains.config(hostname, projectId);
-		const cname = config.recommendedCNAME[0]?.value;
-		if (!cname) return null;
-		return { zone: hostname, record: { type: "CNAME", name: hostname, content: cname, proxied: false } };
+		// Vercel ranks its recommendations and every one of them routes the domain (the newer per-project target first,
+		// the old shared `cname.vercel-dns.com` after it), so the first is the wanted record and the rest are accepted.
+		const [first, ...rest] = config.recommendedCNAME.map((c) => c.value);
+		if (!first) return null;
+		return {
+			zone: hostname,
+			record: { type: "CNAME", name: hostname, content: first, proxied: false },
+			...(rest.length > 0 ? { alsoAccepted: rest } : {}),
+		};
 	}
 
 	// ── internals ───────────────────────────────────────────────────────

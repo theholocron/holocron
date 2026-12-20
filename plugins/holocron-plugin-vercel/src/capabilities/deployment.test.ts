@@ -742,6 +742,33 @@ describe("VercelDeployment.expectedDomainRecord", () => {
 		});
 	});
 
+	it("wants the first recommended CNAME and accepts the others, which route the domain too", async () => {
+		const { deployment } = makeDeployment([
+			{
+				status: 200,
+				body: {
+					configuredBy: "CNAME",
+					misconfigured: false,
+					recommendedCNAME: [
+						{ rank: 1, value: "eb87d5878842dc50.vercel-dns-017.com." },
+						{ rank: 2, value: "cname.vercel-dns.com." },
+					],
+					recommendedIPv4: [],
+				},
+			},
+		]);
+		expect(await deployment.expectedDomainRecord("prj_123", "api.example.dev")).toEqual({
+			zone: "api.example.dev",
+			record: {
+				type: "CNAME",
+				name: "api.example.dev",
+				content: "eb87d5878842dc50.vercel-dns-017.com.",
+				proxied: false,
+			},
+			alsoAccepted: ["cname.vercel-dns.com."],
+		});
+	});
+
 	it("returns null when Vercel recommends no CNAME", async () => {
 		const { deployment } = makeDeployment([
 			{

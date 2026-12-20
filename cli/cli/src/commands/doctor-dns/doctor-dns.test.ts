@@ -235,6 +235,20 @@ describe("doctor dns", () => {
 			expect(records.listRecords).toHaveBeenCalledWith(HOST);
 		});
 
+		it("accepts any other target the provider lists as just as right, and still fails an unlisted one", async () => {
+			const old = "cname.vercel-dns.com";
+			const both = deployment(async () => ({ ...request, alsoAccepted: [old] }));
+			const accepted = await run(config(), { dns: dns([cname({ content: `${old}.` })]), deployment: both });
+			expect(accepted.report.rows[0]!.status).toBe("ok");
+			const wanted = await run(config(), { dns: dns([cname()]), deployment: both });
+			expect(wanted.report.rows[0]!.status).toBe("ok");
+			const other = await run(config(), {
+				dns: dns([cname({ content: "other.example.com" })]),
+				deployment: both,
+			});
+			expect(other.report.rows[0]!.status).toBe("fail");
+		});
+
 		it("fails a record that was deleted, repointed or proxied", async () => {
 			const missing = await run(config(), { dns: dns([]), deployment: deployment() });
 			expect(missing.report.rows[0]!.problems).toEqual([`missing record CNAME ${HOST}`]);

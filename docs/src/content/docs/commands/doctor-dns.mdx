@@ -47,7 +47,7 @@ A name can hold several `MX` or `TXT` records, so for those two types the value 
 
 ## A deployment's custom domain
 
-A record that `deployment.ensureCustomDomain()` returns is not in the table, because asking for it creates the custom domain at the provider. It has a row of its own, `<host> points at the deployment, DNS-only`, which reads the target with the provider's read-only `expectedDomainRecord()` (Vercel: `domains.config()`) and then checks that the record exists, points at that target and is not proxied. A proxied record breaks the provider's certificate issuance, so for Sentinel's `sentinel.theholocron.dev` a proxied record fails the row. No token for the provider, or no record it recommends, is a skip.
+A record that `deployment.ensureCustomDomain()` returns is not in the table, because asking for it creates the custom domain at the provider. It has a row of its own, `<host> points at the deployment, DNS-only`, which reads the target with the provider's read-only `expectedDomainRecord()` (Vercel: `domains.config()`) and then checks that the record exists, points at that target (Vercel lists several recommended CNAMEs, ranked, and every one routes the domain: the first is the wanted record, but a record that holds any listed one passes, so the older shared `cname.vercel-dns.com` is accepted) and is not proxied. A proxied record breaks the provider's certificate issuance, so for Sentinel's `sentinel.theholocron.dev` a proxied record fails the row. No token for the provider, or no record it recommends, is a skip.
 
 ## Skips
 

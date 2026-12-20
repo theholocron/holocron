@@ -99,6 +99,11 @@ Capability covers:
   returned DNS record is handed to the configured `dns` provider by
   `holocron setup`.
 
+`expectedDomainRecord(projectId, hostname)` is the read-only twin that
+`holocron doctor dns` uses. Vercel ranks several recommended CNAMEs and each
+routes the domain, so it returns the first as the record and the others as
+`alsoAccepted`: a zone holding any of them passes.
+
 Declare the production domain in the Vercel provider options. On `holocron setup`,
 the domain is attached to the project and any Vercel verification CNAME is
 upserted through the configured DNS provider:
