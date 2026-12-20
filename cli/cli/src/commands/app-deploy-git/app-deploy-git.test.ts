@@ -119,6 +119,15 @@ describe("runAppDeployGit", () => {
 			expect(s.deploy.mock.calls[0]![0].gitBranch).toBe("feat/x");
 		});
 
+		it("makes the host with no record when there is no dns provider", async () => {
+			const s = setup({ status: "ok" });
+			const withoutDns = perBranch();
+			(withoutDns.loader as unknown as { has: () => boolean }).has = () => false;
+			const report = await s.run({ instances: [preview], loaded: withoutDns, previewBranch: "feat/x" });
+			expect(upsert).not.toHaveBeenCalled();
+			expect(report.status).not.toBe("fail");
+		});
+
 		it("does nothing for production or with no branch", async () => {
 			const s = setup({ status: "ok" }, { status: "ok" });
 			await s.run({ instances: [production], loaded: perBranch(), previewBranch: "feat/x" });

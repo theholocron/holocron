@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
+const mismatch = vi.hoisted(() => ({ on: false }));
+vi.mock("../matches-preview-domain/index.js", async (importActual) => {
+	const actual = await importActual<typeof import("../matches-preview-domain/index.js")>();
+	return {
+		...actual,
+		matchesPreviewDomain: (...args: Parameters<typeof actual.matchesPreviewDomain>) =>
+			!mismatch.on && actual.matchesPreviewDomain(...args),
+	};
+});
+
 import type { Deployment, Dns } from "../../plugin/index.js";
 import { ensurePreviewDomain } from "./preview-domain-ensure.js";
 
@@ -68,5 +78,19 @@ describe("ensurePreviewDomain", () => {
 		const s = setup();
 		s.ensureCustomDomain.mockRejectedValue(new Error("400 bad branch"));
 		expect(await s.run()).toMatchObject({ status: "fail", message: expect.stringContaining("400 bad branch") });
+	});
+
+	it("fails, touching nothing, when the host is not one the pattern makes", async () => {
+		mismatch.on = true;
+		try {
+			const s = setup();
+			const report = await s.run();
+			expect(report).toMatchObject({
+				status: "fail",
+				message: expect.stringContaining("is not a host the pattern"),
+			});
+		} finally {
+			mismatch.on = false;
+		}
 	});
 });
