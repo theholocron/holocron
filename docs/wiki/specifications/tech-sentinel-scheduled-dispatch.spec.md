@@ -70,9 +70,9 @@ unreliable, so the trigger has to move.
   nor the reusables test the event, and `sync-specs` takes its `dry_run` input as false when it is dispatched without one;
   `reconcile-ci` is not listed in `tasks:` yet and stays out). The row names the repository's thin caller (`ci.<id>.yml`), not the reusable (which only has
   `workflow_call`), so the task must be listed in `tasks:` and its caller must declare `workflow_dispatch` (the generated
-  ones do, `reconcile-ci` included). And the dispatch ref is the repository's default branch, which is `alpha` here; a job
-  with a branch guard, like `sync-specs`' `github.ref == 'refs/heads/alpha'`, passes on it, and a repository whose default
-  branch differs needs the task checked first.
+  ones do, `reconcile-ci` included). And the dispatch ref is the repository's default branch, which was `alpha` when this was
+  written and is `main` now; a job with a branch guard must read the branch (`sync-specs` compares `github.ref` with
+  `github.event.repository.default_branch`) and never name it, or it skips every dispatch once the default moves.
 - A dispatched run is titled `(manual)` by the thin caller's `run-name`, because its event is `workflow_dispatch`. It is
   accepted for now; the run list says which of the two started it only through its event.
 

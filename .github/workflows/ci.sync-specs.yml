@@ -30,9 +30,10 @@ permissions:
 jobs:
   sync-specs:
     name: sync-specs
-    # The sync opens its pull request against `alpha`, so only a run on `alpha` is wanted: a push to `main` (a release
-    # merge) and a manual run on another branch would build a pull request from the wrong tree.
-    if: github.ref == 'refs/heads/alpha'
+    # The sync opens its pull request against the default branch, so only a run on the default branch is wanted: a manual
+    # run on another branch would build a pull request from the wrong tree. The branch is read, not named (it was `alpha`
+    # until the default branch became `main`, and the guard then skipped every run).
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     permissions:
       contents: write
       pull-requests: write
