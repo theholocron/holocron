@@ -1,3 +1,9 @@
+## [6.25.1](https://github.com/theholocron/holocron/compare/v6.25.0...v6.25.1) (2026-12-20)
+
+### Bug Fixes
+
+* **vercel:** 🐛 raise the vercel-client peer floor to 2.14.0 ([#3387](https://github.com/theholocron/holocron/issues/3387)) ([e482e1b](https://github.com/theholocron/holocron/commit/e482e1b534bf080609d214d6420f2185da9fe5fb)), references [#3386](https://github.com/theholocron/holocron/issues/3386) [#3352](https://github.com/theholocron/holocron/issues/3352) [#3352](https://github.com/theholocron/holocron/issues/3352)
+
 ## [6.25.0](https://github.com/theholocron/holocron/compare/v6.24.0...v6.25.0) (2026-12-20)
 
 ### Features
