@@ -204,7 +204,8 @@ async function checkDomain(
 			request.zone,
 			[request.record],
 			undefined,
-			domainRow.bind(undefined, hostname)
+			domainRow.bind(undefined, hostname),
+			request.alsoAccepted ? { [keyOf(request.record)]: request.alsoAccepted } : undefined
 		);
 		return { row: row, wanted: request.record };
 	} catch (err) {
@@ -225,7 +226,9 @@ async function checkZone(
 	/** With it, the records nothing declares are listed in a row of their own, never a failure. */
 	undeclared: { declared: ReadonlySet<string>; manual: readonly string[] } | undefined,
 	rowOf: (status: CheckRow["status"], detail: string, problems?: string[]) => CheckRow = (...args) =>
-		row(zone, ...args)
+		row(zone, ...args),
+	/** Other contents that satisfy a wanted record, by its key. */
+	alsoAccepted?: Record<string, string[]>
 ): Promise<CheckRow[]> {
 	try {
 		const have = await dns.listRecords(zone);
@@ -236,7 +239,7 @@ async function checkZone(
 				noun: "record",
 				flagExtra: false,
 				equal: (want, found) =>
-					sameContent(want.content, found.content) &&
+					[want.content, ...(alsoAccepted?.[keyOf(want)] ?? [])].some((c) => sameContent(c, found.content)) &&
 					(want.proxied === undefined || (found.proxied === true) === want.proxied),
 				show: (r) => `${r.content}${r.proxied ? " (proxied)" : ""}`,
 			}

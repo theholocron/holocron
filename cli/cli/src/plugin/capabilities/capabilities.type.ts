@@ -2179,6 +2179,11 @@ export interface DnsRecordRequest {
 	zone: string;
 	/** The record to create or update. */
 	record: DnsRecord;
+	/**
+	 * Other values of `record` that are just as right, which `holocron doctor dns` accepts (Vercel lists several
+	 * recommended CNAME targets). Never written: `upsertRecord()` uses `record` only.
+	 */
+	alsoAccepted?: string[];
 }
 
 /** DNS record management for a domain. */
