@@ -1,3 +1,9 @@
+## [6.27.3](https://github.com/theholocron/holocron/compare/v6.27.2...v6.27.3) (2026-12-20)
+
+### Bug Fixes
+
+* **cloudflare:** 🐛 name the zones a token can see when no zone matches ([#3399](https://github.com/theholocron/holocron/issues/3399)) ([7584cf4](https://github.com/theholocron/holocron/commit/7584cf4d9f75a2fcb9064a21106072b4d4ccfe13)), closes [#3391](https://github.com/theholocron/holocron/issues/3391), references [rando-id/rando.id#623](https://github.com/rando-id/rando.id/issues/623)
+
 ## [6.27.2](https://github.com/theholocron/holocron/compare/v6.27.1...v6.27.2) (2026-12-20)
 
 ### Bug Fixes

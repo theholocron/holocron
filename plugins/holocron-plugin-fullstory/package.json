@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-fullstory",
-  "version": "6.27.2",
+  "version": "6.27.3",
   "description": "Holocron plugin for FullStory. Implements the analytics capability: proves the API key and names the browser snippet's env keys.",
   "keywords": [
     "analytics",
