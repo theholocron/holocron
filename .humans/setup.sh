@@ -254,6 +254,22 @@ elif node .humans/figxit/gen-holocron-spec.mjs; then
 else
 	bad "the Figxit spec could not be generated"
 fi
+# `pnpm exec holocron ...` and `pnpm holocron ...` complete through the holocron spec: figxit/pnpm.js extends Figxit's own
+# pnpm spec. A pnpm.js of yours without the holocron-managed line is never replaced.
+if [ -d /Applications/Figxit.app ] || [ -d "$HOME/Applications/Figxit.app" ] || [ -d "$(dirname "$figxit_specs")" ]; then
+	pnpm_spec="$figxit_specs/pnpm.js"
+	if [ -e "$pnpm_spec" ] && ! grep -q '^// holocron-managed Figxit spec' "$pnpm_spec"; then
+		ok "left your own Figxit pnpm spec alone ($pnpm_spec); see .humans/README.md to add holocron to it"
+	elif [ -e "$pnpm_spec" ] && cmp -s .humans/figxit/pnpm.js "$pnpm_spec"; then
+		ok "Figxit pnpm spec is current ($pnpm_spec)"
+	elif [ "$CHECK" -eq 1 ]; then
+		bad "the Figxit pnpm spec is missing or out of date (run ./.humans/setup.sh)"
+	elif mkdir -p "$figxit_specs" && cp .humans/figxit/pnpm.js "$pnpm_spec" && chmod 644 "$pnpm_spec"; then
+		ok "wrote the Figxit pnpm spec; open a new shell tab to use it"
+	else
+		bad "the Figxit pnpm spec could not be written"
+	fi
+fi
 
 step "Agent access"
 # What `holocron start agent` needs (spec `tech-agent-secrets`): a private directory and file for the agent's Service Account

@@ -113,6 +113,18 @@ it is skipped otherwise. Run it by hand with `node .humans/figxit/gen-holocron-s
 (`run <task>`, `probe <provider> <probe>`) are not completed, and `probe` and `provider` list no subcommands, because their
 names come from the config at run time.
 
+**Through `pnpm`.** `setup.sh` also copies [`figxit/pnpm.js`](./figxit/pnpm.js) to `~/.config/figxit/specs/pnpm.js`, so
+`pnpm exec holocron ...` and `pnpm holocron ...` complete with the `holocron` spec. A user spec replaces Figxit's bundled
+one rather than adding to it, so that file imports the bundled `pnpm` spec from the app (`$FIGXIT_SPECS`, then
+`/Applications/Figxit.app` or `~/Applications/Figxit.app`) and adds a `holocron` subcommand under `exec` and at the top,
+each with `loadSpec: "holocron"` (Figxit merges the named spec in as it walks the line). If the bundled spec cannot be
+loaded the import fails and Figxit falls back to its own, so pnpm completion is never lost. A `pnpm.js` of yours without
+the `holocron-managed` first line is never overwritten; add the same two subcommands to it by hand. `npx holocron` and
+`pnpm dlx` are not covered. This was checked by loading the spec in Node and reading Figxit's engine code, not in a live
+Figxit session.
+
+For bash or zsh without Figxit, `holocron completion` prints a completion script (`source <(holocron completion)`).
+
 ## Why it installs only what is missing
 
 `brew bundle` installs every line of a Brewfile, even a tool you already have from somewhere else (the 1Password

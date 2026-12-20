@@ -127,6 +127,13 @@ every repo already cloned) skips that question too — there'd be nothing for
 the real run to do either. `--skip-dry-run` opts out of the preview
 entirely, straight to the real run, for when you already know what you want.
 
+## Shell completion
+
+`holocron completion [--shell bash|zsh]` prints a script that makes the shell complete `holocron`'s commands and options
+(it asks the binary through yargs' `--get-yargs-completions`). With no `--shell` it reads `$SHELL`; it is a `global`
+command and writes nothing. `source <(holocron completion)` in `~/.bashrc` or `~/.zshrc` turns it on. See
+`docs/src/content/docs/commands/completion.mdx`; for Figxit, see `.humans/README.md`.
+
 ## Execution contexts
 
 Every command is tagged with how much of a repo it needs:
