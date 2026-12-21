@@ -1,3 +1,9 @@
+## [6.28.0](https://github.com/theholocron/holocron/compare/v6.27.3...v6.28.0) (2026-12-21)
+
+### Features
+
+* **probe:** holocron probe usage --vercel, what a provider costs by service and day ([#3398](https://github.com/theholocron/holocron/issues/3398)) ([80ec208](https://github.com/theholocron/holocron/commit/80ec2082a450647c2878460fc52de1235fe736d8)), closes [#3395](https://github.com/theholocron/holocron/issues/3395)
+
 ## [6.27.3](https://github.com/theholocron/holocron/compare/v6.27.2...v6.27.3) (2026-12-20)
 
 ### Bug Fixes
