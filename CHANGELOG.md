@@ -1,3 +1,9 @@
+## [6.29.1](https://github.com/theholocron/holocron/compare/v6.29.0...v6.29.1) (2026-12-21)
+
+### Bug Fixes
+
+* **cli:** 🐛 let holocron screenshot run, and settle a live page without failing ([#3408](https://github.com/theholocron/holocron/issues/3408)) ([10fa48a](https://github.com/theholocron/holocron/commit/10fa48a2d4baa5f7112366fd332f85223605cb1b)), closes [#3407](https://github.com/theholocron/holocron/issues/3407)
+
 ## [6.29.0](https://github.com/theholocron/holocron/compare/v6.28.0...v6.29.0) (2026-12-21)
 
 ### Features
