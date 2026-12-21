@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/infisical-client",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "description": "A TypeScript client for the Infisical API",
   "keywords": [
     "infisical",

@@ -1,3 +1,9 @@
+## [2.17.0](https://github.com/theholocron/holocron/compare/clients-v2.16.0...clients-v2.17.0) (2026-12-21)
+
+### Features
+
+* **probe:** holocron probe usage --vercel, what a provider costs by service and day ([#3398](https://github.com/theholocron/holocron/issues/3398)) ([80ec208](https://github.com/theholocron/holocron/commit/80ec2082a450647c2878460fc52de1235fe736d8)), closes [#3395](https://github.com/theholocron/holocron/issues/3395)
+
 ## [2.16.0](https://github.com/theholocron/holocron/compare/clients-v2.15.0...clients-v2.16.0) (2026-12-20)
 
 ### Features
