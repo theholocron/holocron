@@ -5,7 +5,8 @@ export interface PlaywrightLocator {
 
 /** The part of a Playwright page the driver uses. */
 export interface PlaywrightPage {
-	goto(url: string, options: { waitUntil: "networkidle" }): Promise<unknown>;
+	goto(url: string, options: { waitUntil: "domcontentloaded" }): Promise<unknown>;
+	waitForLoadState(state: "load" | "networkidle", options: { timeout: number }): Promise<void>;
 	url(): string;
 	waitForURL(predicate: (url: URL) => boolean, options: { timeout: number }): Promise<void>;
 	locator(selector: string): PlaywrightLocator;

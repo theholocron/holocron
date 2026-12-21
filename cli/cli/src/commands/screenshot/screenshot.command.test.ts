@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import yargs, { type Argv } from "yargs";
 
 const loadConfig = vi.hoisted(() => vi.fn());
 const runScreenshot = vi.hoisted(() => vi.fn());
@@ -67,6 +68,23 @@ describe("screenshot command", () => {
 		runScreenshot.mockClear();
 		await run();
 		expect(runScreenshot).not.toHaveBeenCalled();
+	});
+
+	it("parses with real yargs: no flag at all is fine, each flag alone is fine, --check with --body is refused", () => {
+		// The builder is run against real yargs, not a fake: yargs counts a default as "set", so a `default: false` on
+		// `check` and `body` made `conflicts()` fail every run, even `holocron screenshot` with no flag.
+		const parse = (...args: string[]) =>
+			(screenshotCommand.builder as unknown as (y: Argv) => Argv)(
+				yargs(args)
+					.exitProcess(false)
+					.fail((message, error) => {
+						throw error ?? new Error(message);
+					})
+			).parseSync();
+		expect(() => parse()).not.toThrow();
+		expect(parse("--check")).toMatchObject({ check: true });
+		expect(parse("--body", "--show-before")).toMatchObject({ body: true, showBefore: true });
+		expect(() => parse("--check", "--body")).toThrow(/mutually exclusive/);
 	});
 
 	it("declares its flags", () => {

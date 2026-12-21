@@ -18,10 +18,16 @@ Spec `tool-screenshot-command` (`.notes/tool-screenshot-command.spec.md`), issue
 - **The author commits the pictures.** `--body` refuses a screenshot with uncommitted changes and a picture not in `HEAD`, because the body links the files at the head commit (`https://github.com/<repo>/blob/<head>/<file>?raw=true`). "Before" is the file at `git merge-base HEAD origin/<default>`; blobs are compared by id (`git rev-parse <sha>:<file>`), never by reading binary output.
 - **Bytes, not pixels.** A file is rewritten when its bytes differ. Playwright's output is stable with animations off and the caret hidden, but a re-encode with identical pixels would still count as a change; the spec's "only when pixels change" is the goal this approximates.
 - **`PullRequest.body`** (optional) was added to `Source` so `--body` can keep the text around its block; the GitHub plugin fills it.
+- **A page only has to arrive.** `goto()` waits for `domcontentloaded`, then gives `load` (10 seconds) and `networkidle` (5 seconds) each a bounded wait that never fails the run, and the picture is taken of what has rendered. Waiting for `networkidle` or `load` outright timed out on rando's live login page (analytics and Clerk's script on a slow CDN), so do not tighten these back to a required state.
+- **No `default` on the `check` and `body` flags.** yargs counts a default as "set", so `.conflicts("check", "body")` failed every run, `holocron screenshot` with no flag included. The command test parses with real yargs for this reason; a fake builder hid it.
+
+## Verified live (2026-12-21)
+
+One real run: Chromium (Playwright 1.66.1, loaded from rando's `node_modules`) captured rando's production `/login` through `--base-url https://rando.id` with the released CLI's plugins, and the two signed-in pages failed per page with "no Clerk secret key found" (no 1Password session), naming no secret.
 
 ## Not verified live
 
-No run against a real browser, a real Clerk instance or a real pull request. Taken from documentation: Clerk's `POST /sign_in_tokens` and the `__clerk_ticket` query parameter the sign-in page reads, and Playwright's `mask`, `animations: "disabled"` and `caret: "hide"` options.
+A signed-in page (the sign-in ticket redeemed by `__clerk_ticket`), `--body` against a real pull request and the redaction mask on a real page. Taken from documentation: Clerk's `POST /sign_in_tokens` and the `__clerk_ticket` query parameter the sign-in page reads, and Playwright's `mask`.
 
 ## Not built
 
