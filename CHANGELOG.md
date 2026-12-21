@@ -1,3 +1,18 @@
+## [6.29.0](https://github.com/theholocron/holocron/compare/v6.28.0...v6.29.0) (2026-12-21)
+
+### Features
+
+* **cli:** ✨ holocron screenshot: before and after UI screenshots in the PR ([#3404](https://github.com/theholocron/holocron/issues/3404)) ([9c1783e](https://github.com/theholocron/holocron/commit/9c1783e3d7842a3c548f5fcd55a9d86f34788b4f)), closes [#3401](https://github.com/theholocron/holocron/issues/3401), references [#3402](https://github.com/theholocron/holocron/issues/3402)
+
+### Documentation
+
+* **specs:** 📝 draft the holocron screenshot command spec ([#3402](https://github.com/theholocron/holocron/issues/3402)) ([018e655](https://github.com/theholocron/holocron/commit/018e655f4467d8d44b41e44064814d2bd9ec53fd)), references [#3401](https://github.com/theholocron/holocron/issues/3401) [#3401](https://github.com/theholocron/holocron/issues/3401) [#3401](https://github.com/theholocron/holocron/issues/3401)
+
+### Chores
+
+* **config:** point the planning board at v6 ([#3406](https://github.com/theholocron/holocron/issues/3406)) ([17d4b6e](https://github.com/theholocron/holocron/commit/17d4b6e4fc4188617dc9e508128a8389dbe78454))
+* **specs:** 🔄 sync spec discussions ([#3403](https://github.com/theholocron/holocron/issues/3403)) ([7960386](https://github.com/theholocron/holocron/commit/7960386b6dce81b04762c4ac5cf0b9b309d94671)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+
 ## [6.28.0](https://github.com/theholocron/holocron/compare/v6.27.3...v6.28.0) (2026-12-21)
 
 ### Features
