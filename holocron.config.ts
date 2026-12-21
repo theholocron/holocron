@@ -174,7 +174,7 @@ export default defineConfig({
 		// template is a built-in (roadmap) or a file in .holocron/projects; the board is found by name among the open
 		// ones. `holocron setup project` brings it in line, `doctor project` checks it, and the hourly
 		// `reconcile-projects` task (see `tasks`) keeps statuses true to the blocked-by links.
-		projects: ["github", { boards: [{ template: "roadmap", name: "v5" }] }],
+		projects: ["github", { boards: [{ template: "roadmap", name: "v6" }] }],
 		// Ideas: the Obsidian vault "The Holocron" in iCloud Drive, the inbox in front of the issue (SPEC-0072, #1994).
 		// `holocron sync ideas` files the notes whose status is `in-progress` as issues. A machine whose vault is
 		// elsewhere sets HOLOCRON_IDEAS_DIR, which wins.
