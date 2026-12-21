@@ -1,3 +1,7 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { fakeLogger } from "@theholocron/observability/testing";
 import { describe, expect, it, vi } from "vitest";
 
@@ -186,6 +190,43 @@ describe("runScreenshot: capture", () => {
 	});
 });
 
+describe("runScreenshot: defaults and flags", () => {
+	it("opens every app at --base-url", async () => {
+		const s = session();
+		await run({ baseUrl: "http://localhost:4000/", createDriver: async () => driverOf(s) });
+		expect(s.goto).toHaveBeenCalledWith("http://localhost:4000/login");
+	});
+
+	it("writes the pictures to the disk under the repository root, making the folders", async () => {
+		const root = await mkdtemp(join(tmpdir(), "shot-run-"));
+		const { report } = await run({
+			context: { repoRoot: root, dryRun: false },
+			files: undefined,
+		});
+		expect(report.status).toBe("ok");
+		expect(Array.from(await readFile(join(root, FILE)))).toEqual([1, 2, 3]);
+		// A second run finds the file on disk and leaves it.
+		const again = await run({ context: { repoRoot: root, dryRun: false }, files: undefined });
+		expect(again.report.pages.map((p) => p.outcome)).toEqual(["unchanged", "unchanged"]);
+	});
+
+	it("loads Playwright from the repository by default, and fails naming how to add it", async () => {
+		const root = await mkdtemp(join(tmpdir(), "shot-pw-"));
+		const { report, text } = await run({
+			context: { repoRoot: root, dryRun: false },
+			createDriver: undefined,
+		});
+		expect(report.status).toBe("fail");
+		expect(text).toMatch(/pnpm add -D playwright/);
+	});
+
+	it("shows no redaction count for a page with nothing marked", async () => {
+		const s = session({ redactedCount: vi.fn(async () => 0) });
+		const { text } = await run({ createDriver: async () => driverOf(s) });
+		expect(text).not.toContain("redacted");
+	});
+});
+
 describe("runScreenshot: --body", () => {
 	const HEAD = "head111";
 	const BASE = "base000";
@@ -322,5 +363,27 @@ describe("runScreenshot: --body", () => {
 		const { report, text } = await run({ body: true, git: s.git, loader: s.loader });
 		expect(report.status).toBe("fail");
 		expect(text).toContain("403 forbidden");
+	});
+
+	it("on --dry-run with the block already current, reports it and writes nothing", async () => {
+		const first = setup();
+		await run({ body: true, git: first.git, loader: first.loader });
+		const [, patch] = first.update.mock.calls[0] as unknown as [number, { body: string }];
+		const again = setup({ prs: [{ number: 5, branch: "feat/x", body: patch.body }] });
+		const { report, text } = await run({
+			body: true,
+			git: again.git,
+			loader: again.loader,
+			context: { repoRoot: "/r", dryRun: true },
+		});
+		expect(report.status).toBe("dry-run");
+		expect(text).toContain("already has this block");
+		expect(again.update).not.toHaveBeenCalled();
+	});
+
+	it("runs git in the repository root by default, and fails where there is no repository", async () => {
+		const root = await mkdtemp(join(tmpdir(), "shot-git-"));
+		const { report } = await run({ body: true, git: undefined, context: { repoRoot: root, dryRun: false } });
+		expect(report.status).toBe("fail");
 	});
 });

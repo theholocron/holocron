@@ -40,6 +40,17 @@ describe("screenshot command", () => {
 		expect(process.exitCode).toBeUndefined();
 	});
 
+	it("prints the run's lines to the terminal", async () => {
+		const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+		runScreenshot.mockImplementation(async (input: { print: (line: string) => void }) => {
+			input.print("a line");
+			return { status: "ok", pages: [] };
+		});
+		await run();
+		expect(log).toHaveBeenCalledWith("a line");
+		log.mockRestore();
+	});
+
 	it("passes --body and leaves unset flags out", async () => {
 		await run({ body: true });
 		const input = runScreenshot.mock.calls[0]?.[0];

@@ -46,42 +46,47 @@ async function signIn(
  * @returns One result per job, in job order.
  */
 export async function captureScreenshots(input: CaptureScreenshotsInput): Promise<CaptureResult[]> {
-	const results = new Map<ScreenshotJob, CaptureResult>();
+	const done: Array<{ index: number; result: CaptureResult }> = [];
 	const apps = [...new Set(input.jobs.map((job) => job.app))];
 	for (const app of apps) {
 		const jobs = input.jobs.filter((job) => job.app === app);
 		const session = await input.driver.open(jobs[0].viewport);
 		try {
+			// One sign-in per app. Once it has failed the app's other signed-in pages fail with the same reason, not with a
+			// new ticket each.
 			let signInError: string | undefined;
-			let signedIn = false;
+			let signInTried = false;
 			for (const job of jobs) {
+				const index = input.jobs.indexOf(job);
 				try {
-					if (job.auth && !signedIn && signInError === undefined) {
-						// Once a sign-in has failed the app's other signed-in pages fail with the same reason, not a new ticket each.
+					if (job.auth && !signInTried) {
+						signInTried = true;
 						signInError = await signIn(session, job, input).catch((err: unknown) => errorMessage(err));
-						signedIn = signInError === undefined;
 					}
-					if (job.auth && !signedIn) {
-						results.set(job, fail(job, signInError ?? "not signed in"));
+					if (job.auth && signInError !== undefined) {
+						done.push({ index, result: fail(job, signInError) });
 						continue;
 					}
 					await session.goto(job.url);
 					const redacted = await session.redactedCount();
 					if (job.redacts && redacted === 0) {
-						results.set(
-							job,
-							fail(job, 'the page shows personal data but no element is marked data-redacted="true"')
-						);
+						done.push({
+							index,
+							result: fail(
+								job,
+								'the page shows personal data but no element is marked data-redacted="true"'
+							),
+						});
 						continue;
 					}
-					results.set(job, { job, status: "ok", png: await session.screenshot(), redacted });
+					done.push({ index, result: { job, status: "ok", png: await session.screenshot(), redacted } });
 				} catch (err) {
-					results.set(job, fail(job, errorMessage(err)));
+					done.push({ index, result: fail(job, errorMessage(err)) });
 				}
 			}
 		} finally {
 			await session.close();
 		}
 	}
-	return input.jobs.map((job) => results.get(job) ?? fail(job, "not captured"));
+	return done.sort((a, b) => a.index - b.index).map((entry) => entry.result);
 }
