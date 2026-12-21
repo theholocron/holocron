@@ -5,6 +5,9 @@ import { pathToFileURL } from "node:url";
 import type { ScreenshotDriver, ScreenshotSession } from "../capture-screenshots/index.js";
 import type { PlaywrightDriverOptions, PlaywrightModule } from "./playwright-driver.type.js";
 
+/** How long a page may take to go network-idle after it loads, in milliseconds, before the picture is taken anyway. */
+export const SETTLE_MS = 5000;
+
 /** The selector of an element whose text is personal data: the picture covers it (spec `tool-screenshot-command`). */
 export const REDACTED_SELECTOR = '[data-redacted="true"]';
 
@@ -45,7 +48,12 @@ export async function createPlaywrightDriver(options: PlaywrightDriverOptions): 
 			const page = await context.newPage();
 			return {
 				async goto(url) {
-					await page.goto(url, { waitUntil: "networkidle" });
+					// Only the document has to arrive. A live page (analytics, an auth widget's script on a slow CDN) may be slow to
+					// fire `load` and may never go network-idle, so each of those is a bounded wait that never fails the run:
+					// the picture is taken either way, of what has rendered.
+					await page.goto(url, { waitUntil: "domcontentloaded" });
+					await page.waitForLoadState("load", { timeout: SETTLE_MS * 2 }).catch(() => undefined);
+					await page.waitForLoadState("networkidle", { timeout: SETTLE_MS }).catch(() => undefined);
 				},
 				async waitForPathChange(from, timeoutMs) {
 					try {

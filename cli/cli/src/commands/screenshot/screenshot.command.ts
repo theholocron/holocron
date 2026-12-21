@@ -17,14 +17,13 @@ const screenshotArgs = (y: Argv<GlobalArgs>) =>
 			type: "string",
 			describe: "Open every app at this address instead of the config's (a preview or a dev tunnel)",
 		})
+		// No `default` on `check` and `body`: yargs counts a default as "set", so `conflicts()` would fail every run.
 		.option("check", {
 			type: "boolean",
-			default: false,
 			describe: "Write nothing; fail when a committed screenshot no longer matches its page",
 		})
 		.option("body", {
 			type: "boolean",
-			default: false,
 			describe: "Put the committed screenshots into the open pull request's body, between markers",
 		})
 		.option("show-before", {

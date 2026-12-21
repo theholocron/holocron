@@ -4,13 +4,16 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { createPlaywrightDriver, REDACTED_SELECTOR } from "./playwright-driver.js";
+import { createPlaywrightDriver, REDACTED_SELECTOR, SETTLE_MS } from "./playwright-driver.js";
 import type { PlaywrightModule } from "./playwright-driver.type.js";
 
-function fakePlaywright(over: { waitForURL?: () => Promise<void> } = {}) {
+function fakePlaywright(over: { waitForURL?: () => Promise<void>; settle?: () => Promise<void> } = {}) {
 	const locator = { count: vi.fn(async () => 3) };
 	const page = {
 		goto: vi.fn(async () => undefined),
+		waitForLoadState: vi.fn(async (_state: "load" | "networkidle", _options: { timeout: number }) => {
+			await over.settle?.();
+		}),
 		url: vi.fn(() => "http://localhost:3000/"),
 		waitForURL: vi.fn(async (_predicate: (url: URL) => boolean, _options: { timeout: number }) => {
 			await over.waitForURL?.();
@@ -31,9 +34,25 @@ describe("createPlaywrightDriver", () => {
 		const session = await driver.open({ width: 390, height: 844 });
 		expect(browser.newContext).toHaveBeenCalledWith({ viewport: { width: 390, height: 844 } });
 		await session.goto("http://localhost:3000/x");
-		expect(page.goto).toHaveBeenCalledWith("http://localhost:3000/x", { waitUntil: "networkidle" });
+		expect(page.goto).toHaveBeenCalledWith("http://localhost:3000/x", { waitUntil: "domcontentloaded" });
+		expect(page.waitForLoadState).toHaveBeenNthCalledWith(1, "load", { timeout: SETTLE_MS * 2 });
+		expect(page.waitForLoadState).toHaveBeenNthCalledWith(2, "networkidle", { timeout: SETTLE_MS });
 		expect(await session.redactedCount()).toBe(3);
 		expect(page.locator).toHaveBeenCalledWith(REDACTED_SELECTOR);
+	});
+
+	it("takes the picture of a page that is slow to load and never goes network-idle, as a live page does", async () => {
+		const { mod, page } = fakePlaywright({
+			settle: async () => {
+				throw new Error("Timeout exceeded");
+			},
+		});
+		const session = await (
+			await createPlaywrightDriver({ repoRoot: "/r", load: async () => mod })
+		).open({ width: 1, height: 1 });
+		await expect(session.goto("http://localhost:3000/x")).resolves.toBeUndefined();
+		expect(page.waitForLoadState).toHaveBeenCalledTimes(2);
+		expect(await session.screenshot()).toEqual(new Uint8Array([9]));
 	});
 
 	it("takes a png with the marked elements masked, animations off and no caret", async () => {
