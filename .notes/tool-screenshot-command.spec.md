@@ -1,9 +1,12 @@
 ---
+id: SPEC-0131
 status: draft
 issue: theholocron/holocron#3401
 blocked-by: []
 related:
   - theholocron/holocron#3352
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1584435742073946122
 ---
 
 # `holocron screenshot`: before and after UI screenshots in the pull request
