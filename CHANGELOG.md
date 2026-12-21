@@ -1,3 +1,10 @@
+## [6.29.2](https://github.com/theholocron/holocron/compare/v6.29.1...v6.29.2) (2026-12-21)
+
+### Bug Fixes
+
+* **cli:** 🐛 say a shared failure of holocron screenshot once ([#3411](https://github.com/theholocron/holocron/issues/3411)) ([3f44695](https://github.com/theholocron/holocron/commit/3f44695af3d38a52203e1b9475177deb66744fff)), closes [#3410](https://github.com/theholocron/holocron/issues/3410)
+* **plugins:** 🐛 raise the Clerk plugin's clerk-client peer floor to 2.18.0 ([#3412](https://github.com/theholocron/holocron/issues/3412)) ([5af013e](https://github.com/theholocron/holocron/commit/5af013edfeaad0be483f825194ef8a18dcda2f45)), closes [#3409](https://github.com/theholocron/holocron/issues/3409), references [#3404](https://github.com/theholocron/holocron/issues/3404)
+
 ## [6.29.1](https://github.com/theholocron/holocron/compare/v6.29.0...v6.29.1) (2026-12-21)
 
 ### Bug Fixes
