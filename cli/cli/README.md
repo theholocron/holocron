@@ -895,6 +895,20 @@ See the [command pages](https://theholocron.dev/holocron/commands/setup-notifica
 - **Area labels** (`repo.labels`, spec `tech-github-area-labels`, #2430 part 2). `repo.labels.areas` (name to folder patterns, `!` excludes) and `repo.labels.scopes` (title scope to area), `kinds` and `fallbackKinds` (kind label to issue Type, for the `issue-types` backfill, #2495) and `repos` (`owner/name` list) are checked when the config loads (`validateRepoLabels()`, a `ConfigError` naming `repo.labels.areas.<name>`). `holocron setup` makes the declared `area:<name>` labels through the optional `Source.ensureLabels()` (create only, `--dry-run` writes nothing; they are never in `CANONICAL_LABELS` or `STALE_LABELS`), and `doctor repo` has a `repo-area-labels` row. The one mapping is exported from `@theholocron/cli` for Sentinel and the backfill probe: `areaLabelsForFiles(files, areas)`, `areaLabelsForTitle(title, scopes)`, `areaForScope(scope, scopes)`, `titleScopes(title)`, `pathMatches(path, pattern)`, `areaLabelDefs(areas)` and `AREA_PREFIX`.
 - **`holocron close work <issue> [--wait [--timeout <minutes>]] [--abandon] [--keep-worktree] [--pr <number>] [--dry-run] [--yes]`** — the end of a piece of work (spec `tool-work-commands`, part 6). It never merges. For an open pull request it asks whether the required checks are green through the optional `Source.getPullRequestChecks` (with `--wait`, polling until green or red or `--timeout` minutes, default 30): the `ci / Required checks` aggregate where the repo posts one, and where `ci.aggregate` is `none` each required check itself (the list is the live ruleset's required contexts, else the config's; an optional check never blocks and a failure of one is listed; a required check that has not posted keeps the wait going until the timeout), stops on anything but green naming the failing checks, and on green asks, marks the pull request ready (`Source.markReady`), adds the area labels through `update work` and takes closed blockers off the issue. Run again after the merge it removes the worktree and the local branch (never forced; `--keep-worktree` leaves them) and checks the remote branch is gone. `--abandon` always asks, stops when the branch holds unpushed commits, closes the pull request, withdraws the spec's post (`sync specs --withdraw`), removes the worktree and branch and asks whether to close the issue as not planned. `--dry-run` writes nothing, local git included.
 
+## Screenshots
+
+- **`holocron screenshot [--app <name>] [--base-url <url>] [--check | --body [--show-before]] [--dry-run]`** — before and
+  after UI screenshots in the pull request (spec `tool-screenshot-command`, #3401). The config's top-level `screenshots`
+  block lists, by app (only a web app is built), each page's `file` (a committed `<name>.screenshot.png` beside the source it
+  shows), `path`, `auth` and `redacts`, and each app's optional `baseUrl` (default `http://localhost:3000`), `viewport`
+  (1280 by 800), `signInPath` (`/login`) and `user` (the auth provider's id for the test user). With no flag it opens each
+  page in Playwright (loaded from the repository, never a dependency of the CLI) and writes the picture only when its bytes
+  changed; `--check` writes nothing and fails on a stale file. After the author commits and pushes, `--body` puts the new and
+  changed pictures into the open pull request's body between `<!-- holocron:screenshots -->` markers, leaving the rest of
+  the text alone (`--show-before` adds the file at the merge base). A page with `auth: true` signs in through the `auth`
+  provider's optional `createSignInToken()`; an element marked `data-redacted="true"` is covered in the picture, and a page
+  with `redacts: true` fails when it has none. Not verified against a real browser, Clerk instance or pull request.
+
 ## Syncing tooling
 
 <!--alex ignore postman-postwoman-->

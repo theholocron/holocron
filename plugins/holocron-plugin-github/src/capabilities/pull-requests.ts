@@ -18,6 +18,7 @@ export function toPullRequest(raw: GitHubPullRequest): PullRequest {
 		merged: raw.merged_at !== null,
 		branch: raw.head.ref,
 		headSha: raw.head.sha,
+		...(raw.body ? { body: raw.body } : {}),
 		url: raw.html_url,
 		labels: (raw.labels ?? []).map((label) => label.name),
 	};

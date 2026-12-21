@@ -24,6 +24,7 @@ import { validateRepoProtectedBranches } from "../validate-repo-protected-branch
 import { validateRepoRuleset } from "../validate-repo-ruleset/index.js";
 import { validateRepoViews } from "../validate-repo-views/index.js";
 import { validateRequiredChecks } from "../validate-required-checks/index.js";
+import { validateScreenshots } from "../validate-screenshots/index.js";
 import { validateSecretsDeploy } from "../validate-secrets-deploy/index.js";
 import { validateSecretsExpires } from "../validate-secrets-expires/index.js";
 import { validateSecretsGrant } from "../validate-secrets-grant/index.js";
@@ -374,6 +375,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateCommandLog(raw.notifications);
 	validateCommandThreads(raw.notifications);
 	validateNotificationsWorkflow(raw.notifications);
+	validateScreenshots(raw.screenshots);
 	validateRepoEnvironments(raw.repo?.environments);
 	validateRepoDependabot(raw.repo?.dependabot);
 	validateRepoPrettier(raw.repo?.prettier);
@@ -438,6 +440,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 		log: raw.log,
 		telemetry: raw.telemetry,
 		notifications: raw.notifications,
+		screenshots: raw.screenshots,
 		eslint: raw.eslint,
 	};
 }

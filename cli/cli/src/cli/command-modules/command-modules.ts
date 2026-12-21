@@ -28,6 +28,7 @@ import { removeCommand } from "../../commands/remove/index.js";
 import { resolveCommand } from "../../commands/resolve/index.js";
 import { rotateCommand } from "../../commands/rotate/index.js";
 import { runCommand } from "../../commands/run/run.command.js";
+import { screenshotCommand } from "../../commands/screenshot/screenshot.command.js";
 import { setupCommand } from "../../commands/setup/setup.command.js";
 import { showCommand } from "../../commands/show/index.js";
 import { startCommand } from "../../commands/start/index.js";
@@ -77,4 +78,5 @@ export const COMMAND_MODULES = [
 	rotateCommand,
 	projectCommand,
 	cutoverCommand,
+	screenshotCommand,
 ] as unknown as CommandModule[];

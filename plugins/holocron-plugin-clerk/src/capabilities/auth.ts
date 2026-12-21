@@ -29,7 +29,9 @@ import type {
 	Auth,
 	AuthDescription,
 	AuthIdentity,
+	AuthSignInToken,
 	AuthUser,
+	CreateAuthSignInTokenInput,
 	CreateAuthUserInput,
 	EnsureRelaySourceInput,
 	EnsureRelaySourceResult,
@@ -131,6 +133,27 @@ export class ClerkAuth implements Auth {
 		});
 		const email = user.email_addresses[0]?.email_address ?? input.email;
 		return { id: user.id, email };
+	}
+
+	// ── sign-in tokens ──────────────────────────────────────────────────
+
+	/**
+	 * `POST /sign_in_tokens`: a one-time ticket for an existing user. The browser redeems it as the `ticket` strategy
+	 * by opening the app's sign-in page with `?__clerk_ticket=<token>`, so no password or sign-in form is involved
+	 * (`holocron screenshot`). The ticket is a credential and is returned, never logged. It lives two minutes unless
+	 * the caller asks for another lifetime. Not verified against a live instance.
+	 */
+	async createSignInToken(input: CreateAuthSignInTokenInput): Promise<AuthSignInToken> {
+		const result = await this.client().signInTokens.create({
+			user_id: input.userId,
+			expires_in_seconds: input.expiresInSeconds ?? 120,
+		});
+		return { id: result.id, token: result.token, queryParam: "__clerk_ticket" };
+	}
+
+	/** `POST /sign_in_tokens/{id}/revoke`, so a ticket nobody redeemed cannot be used later. */
+	async revokeSignInToken(id: string): Promise<void> {
+		await this.client().signInTokens.revoke(id);
 	}
 }
 

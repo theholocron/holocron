@@ -1,0 +1,72 @@
+---
+title: "screenshot"
+description: Capture the pages a repository lists into committed screenshot files, and show the changed ones in the pull request's body.
+---
+
+```bash
+holocron screenshot                 # capture the listed pages and write the pictures that changed
+holocron screenshot --check         # write nothing; fail when a committed picture no longer matches its page
+holocron screenshot --body          # put the committed pictures into the open pull request's body
+holocron screenshot --body --show-before
+```
+
+A change to a page is hard to review from a diff. This command takes a picture of each page you list, keeps it in the repository beside the page or component it shows, and puts the pictures that changed into the pull request, so a reviewer sees the change without running the branch. It is run by the author, in two steps:
+
+1. **Capture.** `holocron screenshot` opens each page in a browser, takes a picture and writes it to the file the config names (a `<name>.screenshot.png` beside the source). A file is rewritten only when its bytes changed, so a page that did not change leaves no diff. The command prints the next step: commit and push the files.
+2. **Body.** `holocron screenshot --body` reads the committed files, compares each with the file at the pull request's base commit, and writes a table of the new and changed pictures into the pull request's body, between `<!-- holocron:screenshots -->` markers. Text you wrote outside the markers is never touched, and a second run replaces the block in place. `--show-before` adds a Before column with the base commit's file.
+
+CI never pushes a commit for this: DCO needs a sign-off on every commit and a push would start every check again. `--check` is the CI-friendly form, and it fails when a committed picture is stale.
+
+## Config
+
+```ts
+screenshots: {
+  apps: {
+    web: {
+      baseUrl: "http://localhost:3000",
+      user: "user_2abc", // the test user a signed-in page uses (an id, not a secret)
+      pages: [
+        { file: "apps/web/app/login/login.screenshot.png", path: "/login" },
+        { file: "apps/web/src/features/lists/favorites-view.screenshot.png", path: "/favorites", auth: true, redacts: true },
+      ],
+    },
+  },
+}
+```
+
+| Field                    | Default                 | What it does                                                                                          |
+| ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `apps.<name>.pages`      | required                | The pages. Each has a `file` (`<name>.screenshot.png`, inside the repo), a `path`, `auth`, `redacts`. |
+| `apps.<name>.baseUrl`    | `http://localhost:3000` | Where the app runs. `--base-url` overrides it for every app.                                          |
+| `apps.<name>.viewport`   | 1280 by 800             | The browser viewport in CSS pixels.                                                                   |
+| `apps.<name>.signInPath` | `/login`                | The app's sign-in page, where the sign-in ticket is redeemed.                                         |
+| `apps.<name>.user`       | none                    | The auth provider's id for the test user. Required when a page has `auth: true`.                      |
+
+Pages come from this list, not from the diff: which routes a change touches is a guess, and a wrong guess shows the reviewer the wrong page. Only a web app is built so far; the config is keyed by app so another kind can be added later.
+
+## Signing in
+
+A page with `auth: true` is opened as the app's test user. The command asks the `auth` provider for a short-lived sign-in ticket (the optional `createSignInToken` method; Clerk's is a Backend API sign-in token), opens the app's sign-in page with the ticket in the query string, and waits for the page to leave it. No password or sign-in form is involved. The ticket lives two minutes, is revoked afterwards, and is never printed or written. The provider's secret key must be in the environment of the layer that runs the command (`ci` in CI, `dev` on a laptop). Use a user that holds only synthetic data.
+
+## Keeping private data out
+
+Any element marked `data-redacted="true"` is covered by a solid box in the picture; the page itself is not changed. Mark the elements that show personal data (a contact's name, email, phone, address and notes, and the signed-in user's name and email). A page with `redacts: true` fails the run when it has no marked element, so a refactor cannot silently drop the marks. An element nobody marked is shown, so the test user's data should be synthetic as well.
+
+Screenshots are committed and public by default. An agent that thinks a page shows something private (a real person's data, an email address, a token, an internal URL) stops and asks before committing the picture.
+
+## Needs
+
+- **Playwright** in the repository that runs the command (`pnpm add -D playwright`, then `pnpm exec playwright install chromium`). The CLI carries no copy; it loads the repository's own, so a repo pins its version.
+- A running app at the page's address.
+- For `--body`: a `source` provider that can list and update pull requests, an `origin` remote and a pushed branch with an open pull request.
+
+| Option          | Default | What it does                                                     |
+| --------------- | ------- | ---------------------------------------------------------------- |
+| `--app`         | all     | Only this app's pages.                                           |
+| `--base-url`    | config  | Open every app at this address (a preview or a dev tunnel).      |
+| `--check`       | off     | Write nothing; fail on a stale picture.                          |
+| `--body`        | off     | Update the open pull request's body from the committed pictures. |
+| `--show-before` | off     | With `--body`: add a Before column from the base commit's files. |
+| `--dry-run`     | off     | Write no file and change no body; say what would happen.         |
+
+Not verified against a live Clerk instance or a real browser run: the sign-in ticket redeem (`__clerk_ticket`) and Playwright's `mask` are taken from their documentation. Comparing two live addresses instead of the committed file is not built.

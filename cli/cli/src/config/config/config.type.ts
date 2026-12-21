@@ -90,6 +90,49 @@ export interface NotificationsConfig {
 	workflows?: string[];
 }
 
+/** One page `holocron screenshot` captures, and the file its picture is kept in (spec `tool-screenshot-command`). */
+export interface ScreenshotPage {
+	/** The picture's file, from the repository root: `<name>.screenshot.png`, kept beside the page or component it shows. */
+	file: string;
+	/** The path on the app, from its base URL (`/favorites`). */
+	path: string;
+	/** Sign in as the app's test user first (see {@link ScreenshotApp.user}). Default `false`. */
+	auth?: boolean;
+	/** The page shows personal data and must have at least one element marked `data-redacted="true"`; a page with none fails the run. */
+	redacts?: boolean;
+}
+
+/** A browser viewport in CSS pixels. */
+export interface ScreenshotViewport {
+	/** The width in CSS pixels. */
+	width: number;
+	/** The height in CSS pixels. */
+	height: number;
+}
+
+/** One app whose pages are captured. Only a web app is built so far. */
+export interface ScreenshotApp {
+	/** The pages to capture. */
+	pages: ScreenshotPage[];
+	/** Where the app runs (default `http://localhost:3000`). A `--base-url` flag overrides it. */
+	baseUrl?: string;
+	/** The browser viewport (default 1280 by 800). */
+	viewport?: ScreenshotViewport;
+	/** The app's sign-in page, where the sign-in ticket is redeemed (default `/login`). */
+	signInPath?: string;
+	/** The auth provider's id for the test user an `auth` page signs in as (a Clerk `user_...` id; not a secret). */
+	user?: string;
+}
+
+/**
+ * Before and after UI screenshots in a pull request (spec `tool-screenshot-command`, issue #3401). Keyed by app so
+ * more can be added; only a web app is built.
+ */
+export interface ScreenshotsConfig {
+	/** The apps whose pages are captured, by name (`web`). */
+	apps: Record<string, ScreenshotApp>;
+}
+
 // ───────────────────────────────────────────────────────────────────────
 // Raw config (what users write in holocron.config.json)
 // ───────────────────────────────────────────────────────────────────────
@@ -1281,6 +1324,14 @@ export interface HolocronConfig {
 	 * enforces locally and in CI.
 	 */
 	eslint?: EslintConfig;
+	/**
+	 * The pages `holocron screenshot` captures, by app (spec `tool-screenshot-command`). Each page names the
+	 * `<name>.screenshot.png` committed beside the source it shows.
+	 *
+	 * @example
+	 * { screenshots: { apps: { web: { pages: [{ file: "apps/web/app/login/login.screenshot.png", path: "/login" }] } } } }
+	 */
+	screenshots?: ScreenshotsConfig;
 }
 
 /**
@@ -1382,4 +1433,6 @@ export interface ResolvedHolocronConfig {
 	notifications?: NotificationsConfig;
 	/** ESLint settings. */
 	eslint?: EslintConfig;
+	/** The pages `holocron screenshot` captures, validated by `resolveConfig`. */
+	screenshots?: ScreenshotsConfig;
 }
