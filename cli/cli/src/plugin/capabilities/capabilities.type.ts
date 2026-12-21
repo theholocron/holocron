@@ -937,6 +937,8 @@ export interface PullRequest {
 	branch: string;
 	/** The commit the head branch pointed at when the PR was last read. */
 	headSha?: string;
+	/** The description (markdown), when it has one and the provider returns it (`holocron screenshot` keeps the text around its block). */
+	body?: string;
 	/** The address of the pull request's page. */
 	url: string;
 	/** The names of its labels, when the provider returns them (`close work` reads `do not merge` here). */
@@ -1969,6 +1971,24 @@ export interface CreateAuthUserInput {
 	lastName?: string;
 }
 
+/** What {@link Auth.createSignInToken} needs to make a ticket. */
+export interface CreateAuthSignInTokenInput {
+	/** The provider's id for the user to sign in. */
+	userId: string;
+	/** How long the ticket stays valid, in seconds. Keep it short: the ticket is a credential. */
+	expiresInSeconds?: number;
+}
+
+/** A one-time ticket that signs a user in without a password, for a browser a tool drives (spec `tool-screenshot-command`). */
+export interface AuthSignInToken {
+	/** The provider's id for the ticket, for {@link Auth.revokeSignInToken}. */
+	id: string;
+	/** The ticket itself. It is a credential: never print, log or write it to a file. */
+	token: string;
+	/** The query parameter the app's sign-in page reads the ticket from (Clerk: `__clerk_ticket`). */
+	queryParam: string;
+}
+
 /** Where to configure the auth provider's webhooks. */
 export interface WebhookDashboardInfo {
 	/** The address of the provider's webhook settings page. */
@@ -1996,6 +2016,12 @@ export interface Auth extends ProviderIdentity, RelaySourceMethods {
 
 	/** Seed a user (test fixtures, admin bootstrap). */
 	createUser?(input: CreateAuthUserInput): Promise<AuthUser>;
+
+	/** A short-lived ticket that signs an existing user in without a password (Clerk: a sign-in token). */
+	createSignInToken?(input: CreateAuthSignInTokenInput): Promise<AuthSignInToken>;
+
+	/** Revoke a ticket `createSignInToken` made, so an unused one cannot be redeemed later. */
+	revokeSignInToken?(id: string): Promise<void>;
 
 	/** Wire the auth provider's webhook into the project's repo. */
 	syncWebhook?(input: { repo: string; secretRef: string }): Promise<void>;

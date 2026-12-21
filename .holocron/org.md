@@ -51,6 +51,12 @@ observability (`observability/`) live in that monorepo as well.
   commits into the PR history — both trigger DCO check failures.
 - **No Claude attribution** in commits, PRs, issues, or docs. No
   `Co-Authored-By` trailer. The author is the user.
+- **Screenshots are committed, and public by default.** A UI change can carry
+  before and after pictures (`holocron screenshot`), kept in the repo beside the
+  page they show. If you think a page shows anything private (a real person's
+  data, an email address, a token, an internal URL), stop and ask before
+  committing the picture. Mark personal data with `data-redacted="true"` so the
+  picture covers it.
 - **One PR = one focused change.** Squash-merge; the PR title becomes the
   squashed commit subject that semantic-release reads.
 - **File issues for non-trivial work** and reference them in commits/PRs

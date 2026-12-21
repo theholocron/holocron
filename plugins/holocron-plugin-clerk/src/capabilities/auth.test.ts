@@ -231,6 +231,34 @@ describe("ClerkAuth.createUser", () => {
 	});
 });
 
+describe("ClerkAuth.createSignInToken", () => {
+	const record = { id: "sit_1", object: "sign_in_token", user_id: "user_1", status: "pending", token: "ticket_abc" };
+
+	it("POSTs /sign_in_tokens for the user with a two-minute lifetime and names the redeem parameter", async () => {
+		const { auth, calls } = makeAuth([{ status: 200, body: record }]);
+		const result = await auth.createSignInToken!({ userId: "user_1" });
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toBe("https://api.clerk.com/v1/sign_in_tokens");
+		expect(calls[0]?.body).toEqual({ user_id: "user_1", expires_in_seconds: 120 });
+		expect(result).toEqual({ id: "sit_1", token: "ticket_abc", queryParam: "__clerk_ticket" });
+	});
+
+	it("passes a lifetime the caller asks for", async () => {
+		const { auth, calls } = makeAuth([{ status: 200, body: record }]);
+		await auth.createSignInToken!({ userId: "user_1", expiresInSeconds: 30 });
+		expect(calls[0]?.body).toEqual({ user_id: "user_1", expires_in_seconds: 30 });
+	});
+});
+
+describe("ClerkAuth.revokeSignInToken", () => {
+	it("POSTs /sign_in_tokens/{id}/revoke", async () => {
+		const { auth, calls } = makeAuth([{ status: 200, body: { id: "sit_1", status: "revoked" } }]);
+		await auth.revokeSignInToken!("sit_1");
+		expect(calls[0]?.method).toBe("POST");
+		expect(calls[0]?.url).toBe("https://api.clerk.com/v1/sign_in_tokens/sit_1/revoke");
+	});
+});
+
 describe("ClerkAuth.ensureWebhookApp — non-string details", () => {
 	it("rethrows when ProviderApiError.details is not a string (covers isAlreadyExistsError false branch)", async () => {
 		// The HTTP client always stores `details` as a string (raw response text).

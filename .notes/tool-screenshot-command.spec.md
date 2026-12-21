@@ -22,9 +22,10 @@ A change to a page or component is hard to review from a diff. The reviewer has 
 screenshots: {
   apps: {
     web: {
+      user: "user_2abc", // the auth provider's id for the test user (not a secret)
       pages: [
         { file: "apps/web/app/login/login-page.screenshot.png", path: "/login" },
-        { file: "apps/web/src/features/lists/favorites-view.screenshot.png", path: "/favorites", auth: true },
+        { file: "apps/web/src/features/lists/favorites-view.screenshot.png", path: "/favorites", auth: true, redacts: true },
       ],
     },
   },
@@ -33,25 +34,30 @@ screenshots: {
 
 Pages come from config. They are not derived from the diff: which routes a change touches is a guess, and a wrong guess shows the reviewer the wrong page. A page's `auth: true` makes the run sign in first (see Authentication).
 
-Keyed by app so more can be added, but only `web` is built: the first version captures a web page in a browser. Native and admin are later entries of `apps`, not a redesign. An app takes an optional `baseUrl` (default: the local dev server `holocron dev` starts) and `viewport` (default desktop, 1280 by 800).
+Keyed by app so more can be added, but only `web` is built: the first version captures a web page in a browser. Native and admin are later entries of `apps`, not a redesign. An app takes an optional `baseUrl` (default `http://localhost:3000`, overridden for every app by `--base-url`), `viewport` (default desktop, 1280 by 800), `signInPath` (default `/login`, where the ticket is redeemed) and `user` (required when a page has `auth: true`). The block is validated when the config loads (`validateScreenshots()`): a file must end in `.screenshot.png`, stay inside the repository and be listed once.
 
 ### Where the images live
 
 Committed in the repository, as a file that lives with the page or component it shows: `<name>.screenshot.png` beside the source (for example `apps/web/src/features/lists/favorites-view.screenshot.png` next to `favorites-view.tsx`). Each page entry names its file, so the command never guesses a location, and a screenshot moves with its component in a rename. A further viewport, if an app lists one, is `<name>.<viewport>.screenshot.png`. Next only treats `page`, `layout` and the other reserved names as route files, so a `.png` inside `app/` is not a route. Nothing is hosted elsewhere, because GitHub has no API to upload an image into a pull request body and a second host (R2, Pages) is another service and token for something public by default.
 
 - **After** is the file in the pull request. **Before** is the same file at the pull request's base commit (`git show <base>:<path>`), so no deployed preview of `main` has to be up. A page with no file at the base is shown as "new".
-- A file is rewritten only when its pixels change. Capture uses a fixed viewport and animations off, and PNGs are optimised with a cap on each file's size, so history grows by real changes only. The files stay in history after a squash merge, which is the cost of this choice.
+- A file is rewritten only when its bytes change (built; comparing decoded pixels would need an image library, so a re-encode with identical pixels would still count as a change). Capture uses a fixed viewport, animations off and the caret hidden, which keeps the output stable. PNG optimisation and a size cap per file are not built. The files stay in history after a squash merge, which is the cost of this choice.
 - The body links the files at the pull request's head commit, so the image a reviewer sees is the one that was reviewed.
 
 ### Who commits them
 
-The author, locally: the person or agent runs `holocron screenshot` before pushing, which captures, writes the files and fills the body block. CI does not push commits to a pull request branch: DCO requires a sign-off on every commit and a push re-triggers every check. CI may run `holocron screenshot --check`, which fails when a committed image no longer matches the page (the way `validate:generated` does for generated files). The check is optional and not part of the first version.
+The author, locally, in two steps (built this way because the body links the files at the head commit, which does not exist until the pictures are committed and pushed):
 
-`--show-before` adds the "before" column; without it only the after images are written. `--before <url>` and `--after <url>` compare two live URLs instead of the committed file (a preview of `main` against a pull request's preview, or a local run).
+1. `holocron screenshot` captures the pages and writes the pictures that changed. It prints the next step.
+2. After committing and pushing, `holocron screenshot --body` puts the committed pictures into the open pull request's body. It refuses a picture with uncommitted changes or one that is not in `HEAD`, warns when the branch is not pushed, and fails when no open pull request has the branch.
+
+CI does not push commits to a pull request branch: DCO requires a sign-off on every commit and a push re-triggers every check. CI may run `holocron screenshot --check`, which writes nothing and fails when a committed image no longer matches the page (the way `validate:generated` does for generated files). The check is built; making it a required check is not part of the first version.
+
+`--show-before` (with `--body`) adds the "before" column; without it only the after images are shown. Comparing two live URLs (`--before <url>` and `--after <url>`) is not built.
 
 ### The pull request body
 
-A managed block between markers (`<!-- holocron:screenshots -->` and `<!-- /holocron:screenshots -->`), a table of page, viewport, before and after. It is written through `Source.updatePullRequest` and never touches the text outside the markers, so a person's description survives a rerun. No open pull request: the command prints the block and exits 0.
+A managed block between markers (`<!-- holocron:screenshots -->` and `<!-- /holocron:screenshots -->`), a table of the new and changed pages (unchanged ones are counted in the heading and left out) with an optional before column. It is written through `Source.updatePullRequest` with `upsertManagedBlock()` of `@theholocron/git-utils` and never touches the text outside the markers, so a person's description survives a rerun. Reading the existing body needed an optional `body` on `Source`'s `PullRequest`, which the GitHub plugin fills. No open pull request for the branch is a failure that says so.
 
 ### Authentication
 
@@ -67,7 +73,7 @@ Any element with `data-redacted="true"` is covered by a solid box in the image (
 
 - An attribute, not a prop on every component. It goes where a component renders personal data (a contact's name, email, phone, address and notes; the signed-in user's name and email). A small `<Redacted>` wrapper keeps that consistent in an app.
 - It fails open: an element nobody marked is shown. So the first protection is that the test user has only synthetic data, the attribute is the second, and the agent rule below is the third.
-- A page that declares `redacts: true` and has no match fails the run, so a refactor cannot silently drop the marks. Warning first, an error once the pages are marked.
+- A page that declares `redacts: true` and has no match fails the run, so a refactor cannot silently drop the marks. It is an error from the start (the flag is opt-in per page, so there was nothing to warn about first).
 
 ### The privacy rule for agents
 

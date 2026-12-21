@@ -50,6 +50,12 @@ describe("toPullRequest", () => {
 		]);
 		expect(toPullRequest(RAW).labels).toEqual([]);
 	});
+
+	it("carries the description when there is one, and no body field when it is empty or null", () => {
+		expect(toPullRequest({ ...RAW, body: "Why\n\nCloses #1" }).body).toBe("Why\n\nCloses #1");
+		expect(toPullRequest({ ...RAW, body: null })).not.toHaveProperty("body");
+		expect(toPullRequest({ ...RAW, body: "" })).not.toHaveProperty("body");
+	});
 });
 
 describe("createPullRequest", () => {

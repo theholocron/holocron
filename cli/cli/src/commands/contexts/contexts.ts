@@ -53,6 +53,8 @@ export const COMMAND_CONTEXTS = {
 	"deploy on-release": "repo-aware",
 	// Copies a built package and pins its dependency versions; loads no plugin.
 	"deploy stage": "repo-aware",
+	// `screenshot` loads the `auth` provider (a sign-in ticket for a signed-in page) and the `source` (the pull request's body), so their packages must be resolvable.
+	screenshot: "workspace",
 	"show config": "repo-aware",
 	// Writes README + package.json metadata from config; never loads a plugin.
 	"sync readme": "repo-aware",

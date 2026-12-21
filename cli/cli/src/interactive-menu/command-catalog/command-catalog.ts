@@ -78,6 +78,7 @@ import { repoPropertiesApplyEntry } from "../../commands/repo-properties/repo-pr
 import { requestsExportEntry } from "../../commands/requests-export/requests-export.entry.js";
 import { rotateTokensEntry } from "../../commands/rotate-tokens/rotate-tokens.entry.js";
 import { runCiEntry } from "../../commands/run/run-ci.entry.js";
+import { screenshotEntry } from "../../commands/screenshot/screenshot.entry.js";
 import { secretSetEntry } from "../../commands/secret-set/secret-set.entry.js";
 import { secretsListEntry } from "../../commands/secrets-list/secrets-list.entry.js";
 import { secretsSyncEntry } from "../../commands/secrets-sync/secrets-sync.entry.js";
@@ -162,6 +163,7 @@ const registry = createCommandRegistry(
 		cleanupEmbedsEntry,
 		specsSyncEntry,
 		deployEntry,
+		screenshotEntry,
 		cleanupPreviewEntry,
 		deployOnReleaseEntry,
 		monitoringCheckEntry,
