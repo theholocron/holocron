@@ -708,6 +708,16 @@ describe("holocron's own config adopts .holocron/ (#1806)", () => {
 			expect.arrayContaining(["release", "deploy-sentinel", "test:unit"])
 		);
 		(expected as { notifications?: unknown }).notifications = resolved.notifications;
+		// And: the planning board is `v6` since the v5 board was closed, where the snapshot says `v5`.
+		expect(resolved.providers?.projects).toEqual({
+			cardinality: "single",
+			tuple: {
+				provider: "github",
+				packageName: "@theholocron/holocron-plugin-github",
+				options: { boards: [{ template: "roadmap", name: "v6" }] },
+			},
+		});
+		(expected as { providers: { projects?: unknown } }).providers.projects = resolved.providers?.projects;
 		// And (#3185): the day a token with no reported expiry stops working.
 		(expected as { repo: { secrets: { expires?: unknown } } }).repo.secrets.expires = {
 			HOLOCRON_CIRCLECI_TOKEN: "2027-12-09",
