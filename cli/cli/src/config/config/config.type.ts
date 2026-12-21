@@ -102,14 +102,22 @@ export interface ScreenshotPage {
 	redacts?: boolean;
 }
 
+/** A browser viewport in CSS pixels. */
+export interface ScreenshotViewport {
+	/** The width in CSS pixels. */
+	width: number;
+	/** The height in CSS pixels. */
+	height: number;
+}
+
 /** One app whose pages are captured. Only a web app is built so far. */
 export interface ScreenshotApp {
 	/** The pages to capture. */
 	pages: ScreenshotPage[];
 	/** Where the app runs (default `http://localhost:3000`). A `--base-url` flag overrides it. */
 	baseUrl?: string;
-	/** The browser viewport in CSS pixels (default 1280 by 800). */
-	viewport?: { width: number; height: number };
+	/** The browser viewport (default 1280 by 800). */
+	viewport?: ScreenshotViewport;
 	/** The app's sign-in page, where the sign-in ticket is redeemed (default `/login`). */
 	signInPath?: string;
 	/** The auth provider's id for the test user an `auth` page signs in as (a Clerk `user_...` id; not a secret). */
