@@ -1,3 +1,9 @@
+## [2.18.0](https://github.com/theholocron/holocron/compare/clients-v2.17.0...clients-v2.18.0) (2026-12-21)
+
+### Features
+
+* **cli:** ✨ holocron screenshot: before and after UI screenshots in the PR ([#3404](https://github.com/theholocron/holocron/issues/3404)) ([9c1783e](https://github.com/theholocron/holocron/commit/9c1783e3d7842a3c548f5fcd55a9d86f34788b4f)), closes [#3401](https://github.com/theholocron/holocron/issues/3401), references [#3402](https://github.com/theholocron/holocron/issues/3402)
+
 ## [2.17.0](https://github.com/theholocron/holocron/compare/clients-v2.16.0...clients-v2.17.0) (2026-12-21)
 
 ### Features
