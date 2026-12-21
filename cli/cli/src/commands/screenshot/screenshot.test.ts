@@ -120,6 +120,32 @@ describe("runScreenshot: capture", () => {
 		expect(text).toMatch(/Commit and push.*--body/);
 	});
 
+	it("says a cause shared by several pages once, and keeps each page's own message in the report", async () => {
+		const two = loaded({
+			screenshots: {
+				apps: {
+					web: {
+						user: "user_1",
+						pages: [
+							{ file: "a/one.screenshot.png", path: "/one", auth: true },
+							{ file: "a/two.screenshot.png", path: "/two", auth: true },
+						],
+					},
+				},
+			},
+		});
+		const broken = {
+			providerName: "clerk",
+			createSignInToken: vi.fn(async () => {
+				throw new Error("no Clerk secret key found");
+			}),
+		};
+		const { report, text } = await run({ loaded: two, loader: loaderOf({ auth: broken }) });
+		expect(text.match(/no Clerk secret key found/g)).toHaveLength(1);
+		expect(text).toContain("✗ /two (a/two.screenshot.png): same reason as above");
+		expect(report.pages.map((p) => p.message)).toEqual(["no Clerk secret key found", "no Clerk secret key found"]);
+	});
+
 	it("prints no next step when nothing was written", async () => {
 		const { files } = fileStore({ [FILE]: PNG, [AUTH_FILE]: PNG });
 		expect((await run({ files })).text).not.toMatch(/Commit and push/);

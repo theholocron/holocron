@@ -110,10 +110,14 @@ async function capture(input: RunScreenshotInput, jobs: ScreenshotJob[]): Promis
 	}
 
 	const pages: ScreenshotPageReport[] = [];
+	// A cause shared by several pages (no Clerk key: every signed-in page fails the same way) is said once; the report
+	// keeps each page's own message.
+	let lastFailure: string | undefined;
 	for (const result of results) {
 		const { file, path } = result.job;
 		if (result.status === "fail") {
-			print(`  ✗ ${path} (${file}): ${result.message}`);
+			print(`  ✗ ${path} (${file}): ${result.message === lastFailure ? "same reason as above" : result.message}`);
+			lastFailure = result.message;
 			pages.push({ file, outcome: "failed", message: result.message });
 			continue;
 		}
