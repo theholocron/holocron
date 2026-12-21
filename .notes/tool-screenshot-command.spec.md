@@ -20,19 +20,24 @@ A change to a page or component is hard to review from a diff. The reviewer has 
 
 ```ts
 screenshots: {
-  pages: [
-    { name: "login", path: "/login" },
-    { name: "contacts", path: "/contacts", auth: true },
-  ],
-  viewports: ["mobile", "desktop"],
+  apps: {
+    web: {
+      pages: [
+        { file: "apps/web/app/login/login-page.screenshot.png", path: "/login" },
+        { file: "apps/web/src/features/lists/favorites-view.screenshot.png", path: "/favorites", auth: true },
+      ],
+    },
+  },
 }
 ```
 
 Pages come from config. They are not derived from the diff: which routes a change touches is a guess, and a wrong guess shows the reviewer the wrong page. A page's `auth: true` makes the run sign in first (see Authentication).
 
+Keyed by app so more can be added, but only `web` is built: the first version captures a web page in a browser. Native and admin are later entries of `apps`, not a redesign. An app takes an optional `baseUrl` (default: the local dev server `holocron dev` starts) and `viewport` (default desktop, 1280 by 800).
+
 ### Where the images live
 
-Committed in the repository, next to the page or component they show (for example `__screenshots__/login.desktop.png`). Nothing is hosted elsewhere, because GitHub has no API to upload an image into a pull request body and a second host (R2, Pages) is another service and token for something public by default.
+Committed in the repository, as a file that lives with the page or component it shows: `<name>.screenshot.png` beside the source (for example `apps/web/src/features/lists/favorites-view.screenshot.png` next to `favorites-view.tsx`). Each page entry names its file, so the command never guesses a location, and a screenshot moves with its component in a rename. A further viewport, if an app lists one, is `<name>.<viewport>.screenshot.png`. Next only treats `page`, `layout` and the other reserved names as route files, so a `.png` inside `app/` is not a route. Nothing is hosted elsewhere, because GitHub has no API to upload an image into a pull request body and a second host (R2, Pages) is another service and token for something public by default.
 
 - **After** is the file in the pull request. **Before** is the same file at the pull request's base commit (`git show <base>:<path>`), so no deployed preview of `main` has to be up. A page with no file at the base is shown as "new".
 - A file is rewritten only when its pixels change. Capture uses a fixed viewport and animations off, and PNGs are optimised with a cap on each file's size, so history grows by real changes only. The files stay in history after a squash merge, which is the cost of this choice.
@@ -52,7 +57,7 @@ A managed block between markers (`<!-- holocron:screenshots -->` and `<!-- /holo
 
 Authenticated pages sign in as a dedicated Clerk test user, one per instance the previews use, holding only synthetic data.
 
-- The `auth` capability's Clerk provider makes a Backend API sign-in token for the user (`POST /v1/sign_in_tokens`); the browser redeems it, so no password or sign-in form is involved. **Not verified:** whether `@theholocron/holocron-plugin-clerk` exposes this; if not, the first task is to add it.
+- The `auth` capability gains an optional `createSignInToken(userId)`; the Clerk plugin implements it over `@theholocron/clerk-client` (`POST /v1/sign_in_tokens`), and the command asks the capability, never Clerk. The browser redeems the token, so no password or sign-in form is involved. Why the capability and not a direct client call from the command: the CLI stays vendor-neutral (the same rule that keeps `@sentry/node` behind an adapter), a repo on another auth provider swaps one config entry, and the command's tests stub the capability. The cost is an interface change: the method is optional, so existing providers need nothing, and a provider without it makes `auth: true` pages a failing step that says so.
 - The secret key lives in the layer that runs the command (`ci`, and `dev` for a person or agent). A key is never printed or written to a file.
 - Rando's admin app admits only `ADMIN_ALLOWED_EMAILS`, so screenshotting admin means adding the test user's email to the preview allowlist. That is a deliberate change in that repository, not something the command does.
 
@@ -76,14 +81,13 @@ The first version is a command that drives Playwright, run by the author and opt
 
 - `--check` in CI as a required check.
 - Deriving pages from the diff.
-- Native (Expo) screens: `data-*` does not pass through React Native components the way it does on the web.
+- Native (Expo) and admin entries of `apps`: only `web` is built. Native screens also need another capture route, since `data-*` does not pass through React Native components the way it does on the web.
 - Diffing images into a visual-regression gate (Chromatic still owns that for components).
 
 ## Open questions
 
-1. Where does a page's `__screenshots__` folder go for a route (`apps/web/app/login/__screenshots__/`), and does Next treat a folder in `app/` as a route? A folder beginning with an underscore is private to the router, so the name above is safe; confirm against the Next version in Rando.
-2. One test user per instance, or one per app (web, admin)? Admin needs the allowlist, web does not.
-3. Does the Clerk plugin gain a sign-in-token method, or does the command call Clerk's Backend API through `@theholocron/clerk-client` directly?
+1. Confirm against the Next version in Rando that a `.png` inside `app/` is ignored by the router.
+2. One test user per instance, or one per app? Only web is built, so one is enough for now; admin later needs the allowlist.
 
 ## Not verified
 
