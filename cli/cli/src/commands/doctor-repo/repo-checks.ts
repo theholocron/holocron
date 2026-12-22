@@ -4,6 +4,7 @@ import { declaredVsActual } from "@theholocron/kyber/ui";
 import { AREA_PREFIX, areaLabelDefs } from "../../area-labels/index.js";
 import type { ResolvedHolocronConfig } from "../../config/index.js";
 import { ProviderApiError, type SourceSecurity, type TeamEntry } from "../../plugin/index.js";
+import { previewLabelDefs } from "../../preview-labels/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
 import { propertySyncSkip } from "../property-sync-skip/index.js";
 import { CAPABILITIES_PROPERTY, capabilityValues } from "../repo-properties/capability-property/index.js";
@@ -221,6 +222,34 @@ export function repoChecks(
 					.filter((l) => l.name.toLowerCase().startsWith(AREA_PREFIX) && !declared.has(l.name.toLowerCase()))
 					.map((l) => `${l.name} is not declared in \`repo.labels.areas\``);
 				return { problems, checked: areaLabels.length, info };
+			},
+		});
+	}
+
+	// The labels the `deploy-preview` tasks name (#3423). A missing one fails (the preview cannot be asked for; `setup`
+	// makes it); a description that differs from the standard one is an `info` note, since `setup` only makes missing
+	// labels and never patches one a person edited.
+	const previewLabels = previewLabelDefs(config.tasks);
+	if (previewLabels.length > 0) {
+		checks.push({
+			id: "repo-preview-labels",
+			title: "preview labels exist",
+			needs: "listLabels",
+			async run(source) {
+				const found = await source.listLabels!();
+				const actual = new Map(found.map((l) => [l.name.toLowerCase(), l]));
+				const problems = previewLabels
+					.filter((l) => !actual.has(l.name.toLowerCase()))
+					.map((l) => `missing label ${l.name} (setup makes it)`);
+				const info = previewLabels
+					.filter((l) => {
+						const have = actual.get(l.name.toLowerCase());
+						return have !== undefined && have.description !== l.description;
+					})
+					.map(
+						(l) => `${l.name} has the description ${quote(actual.get(l.name.toLowerCase())!.description)}`
+					);
+				return { problems, checked: previewLabels.length, info };
 			},
 		});
 	}

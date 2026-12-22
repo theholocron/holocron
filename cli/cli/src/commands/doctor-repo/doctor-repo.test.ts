@@ -454,6 +454,51 @@ describe("doctor repo — labels and teams", () => {
 		});
 	});
 
+	describe("preview labels", () => {
+		const declared = {
+			tasks: [
+				{ name: "deploy-preview", id: "deploy-preview-api", with: { label: "deploy-preview-api", app: "api" } },
+				{ name: "deploy-preview", id: "deploy-preview-web", with: { label: "deploy-preview", app: "web" } },
+			],
+		};
+		const preview = (name: string, description: string): LabelDef => ({ name, color: "fbca04", description });
+		const api = preview("deploy-preview-api", "Deploys a preview of the pull request: api");
+		const web = preview("deploy-preview", "Deploys a preview of the pull request: web");
+
+		it("adds no row for a repo whose previews name no label", async () => {
+			const { report } = await run(loadedWith(), {
+				listLabels: async () => labels(),
+				getSecurity: async () => ALL_ON,
+			});
+			expect(report.rows.map((r) => r.id)).not.toContain("repo-preview-labels");
+		});
+
+		it("passes when every named label exists, whatever the case", async () => {
+			const { report } = await run(loadedWith(declared), {
+				listLabels: async () => [...labels(), api, { ...web, name: "Deploy-Preview" }],
+			});
+			expect(byId(report.rows, "repo-preview-labels")).toMatchObject({ status: "ok", detail: "2 of 2 match" });
+		});
+
+		it("fails a named label that does not exist, naming setup", async () => {
+			const { report } = await run(loadedWith(declared), { listLabels: async () => [...labels(), web] });
+			expect(byId(report.rows, "repo-preview-labels")).toMatchObject({
+				status: "fail",
+				detail: "1 problem(s)",
+				problems: ["missing label deploy-preview-api (setup makes it)"],
+			});
+		});
+
+		it("only notes a description that drifted", async () => {
+			const { report } = await run(loadedWith(declared), {
+				listLabels: async () => [...labels(), api, preview("deploy-preview", "Opt in to Dependabot previews")],
+			});
+			const row = byId(report.rows, "repo-preview-labels");
+			expect(row).toMatchObject({ status: "ok", problems: [] });
+			expect(row.detail).toContain('info: deploy-preview has the description "Opt in to Dependabot previews"');
+		});
+	});
+
 	describe("issue views", () => {
 		const declared = {
 			repo: {

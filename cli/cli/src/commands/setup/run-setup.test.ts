@@ -4745,6 +4745,90 @@ describe("runSetup", () => {
 			expect(report.steps.some((s) => s.step === "ensure area labels")).toBe(false);
 		});
 
+		describe("preview labels", () => {
+			const previews = {
+				tasks: [
+					{
+						name: "deploy-preview",
+						id: "deploy-preview-api",
+						with: { label: "deploy-preview-api", app: "api" },
+					},
+					{ name: "deploy-preview", id: "deploy-preview-web", with: { label: "deploy-preview", app: "web" } },
+				],
+			};
+
+			it("makes the label each deploy-preview task names (#3423)", async () => {
+				const made: unknown[][] = [];
+				const { loaded, loader } = loaderFor(
+					{
+						ensureLabels: async (labels: unknown[]) => {
+							made.push(labels);
+							return "2 created, 0 already there";
+						},
+					},
+					previews
+				);
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(made).toEqual([
+					[
+						{
+							name: "deploy-preview-api",
+							color: "fbca04",
+							description: "Deploys a preview of the pull request: api",
+						},
+						{
+							name: "deploy-preview",
+							color: "fbca04",
+							description: "Deploys a preview of the pull request: web",
+						},
+					],
+				]);
+				expect(report.steps.find((s) => s.step === "ensure preview labels")).toMatchObject({
+					status: "ok",
+					message: "2 created, 0 already there",
+				});
+			});
+
+			it("writes nothing on a dry run", async () => {
+				let called = false;
+				const { loaded, loader } = loaderFor(
+					{
+						ensureLabels: async () => {
+							called = true;
+							return "";
+						},
+					},
+					previews
+				);
+				const report = await runSetup({
+					loaded,
+					context: { repoRoot: "/tmp/test", dryRun: true },
+					loader,
+					print: () => {},
+				});
+				expect(called).toBe(false);
+				expect(report.steps.find((s) => s.step === "ensure preview labels")?.status).toBe("dry-run");
+			});
+
+			it("skips with the reason when the provider cannot make labels one by one", async () => {
+				const { loaded, loader } = loaderFor({}, previews);
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(report.steps.find((s) => s.step === "ensure preview labels")).toMatchObject({
+					status: "skip",
+					message: expect.stringContaining("cannot make labels"),
+				});
+			});
+
+			it("adds no step when no deploy-preview task names a label", async () => {
+				const { loaded, loader } = loaderFor(
+					{ ensureLabels: async () => "x" },
+					{ tasks: [{ name: "deploy-preview", with: { app: "web" } }] }
+				);
+				const report = await runSetup({ loaded, context: { repoRoot: "/tmp/test" }, loader, print: () => {} });
+				expect(report.steps.some((s) => s.step === "ensure preview labels")).toBe(false);
+			});
+		});
+
 		describe("issue views", () => {
 			const views = {
 				repo: { views: { blocked: { name: "Blocked", filter: "is:issue is:blocked", icon: "alert" } } },
