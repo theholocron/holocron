@@ -1,3 +1,9 @@
+## [1.12.3](https://github.com/theholocron/holocron/compare/ci-v1.12.2...ci-v1.12.3) (2026-12-22)
+
+### Bug Fixes
+
+* **ci:** 🐛 make setup-node follow .node-version ([#3419](https://github.com/theholocron/holocron/issues/3419)) ([9197d0c](https://github.com/theholocron/holocron/commit/9197d0ce97ec6055b4ec052c1418a895f3f37ac1)), closes [#3418](https://github.com/theholocron/holocron/issues/3418), references [#3418](https://github.com/theholocron/holocron/issues/3418)
+
 ## [1.12.2](https://github.com/theholocron/holocron/compare/ci-v1.12.1...ci-v1.12.2) (2026-12-20)
 
 ### Bug Fixes
