@@ -1,3 +1,9 @@
+## [6.29.3](https://github.com/theholocron/holocron/compare/v6.29.2...v6.29.3) (2026-12-22)
+
+### Bug Fixes
+
+* **vercel:** 🐛 write production and preview secrets as sensitive, not encrypted ([#3414](https://github.com/theholocron/holocron/issues/3414)) ([50d15ea](https://github.com/theholocron/holocron/commit/50d15ea845acd4a238d45a064e55a2fc74c61f3e)), closes [#3413](https://github.com/theholocron/holocron/issues/3413), references [rando-id/rando.id#641](https://github.com/rando-id/rando.id/issues/641)
+
 ## [6.29.2](https://github.com/theholocron/holocron/compare/v6.29.1...v6.29.2) (2026-12-21)
 
 ### Bug Fixes
