@@ -63,7 +63,7 @@ Vercel lets a token delete itself, which would lock the run out, so the plugin r
 
 - List and create Vercel projects
 - Update project settings (preview deployments, git integration)
-- List and set environment variables per target (`development`, `preview`, `production`)
+- List and set environment variables per target (`development`, `preview`, `production`). A value for `production` or `preview` is written as `sensitive` (write-only: it cannot be read back from the dashboard or the API); `development` values, which Vercel does not allow to be sensitive, and public names (`NEXT_PUBLIC_*`, `EXPO_PUBLIC_*`) are written as `encrypted`
 - Trigger deployments from a branch (preview or named environment)
 - Poll deployment status
 - Make the team webhook for a [Comlink relay source](/holocron/comlink/#the-vercel-source) (`ensureRelaySource`, `inspectRelaySource`)

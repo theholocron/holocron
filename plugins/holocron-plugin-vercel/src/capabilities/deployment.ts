@@ -12,9 +12,10 @@
  *     omitted; named targets ('production' / 'staging') opt into
  *     environment-scoped deploys
  *
- * Vercel encrypts env-var values at rest server-side; we send them as
- * `type: 'encrypted'`. Unlike GitHub Actions secrets, there's no
- * sealed-box / libsodium step on the client.
+ * Vercel encrypts env-var values at rest server-side, so there is no sealed-box / libsodium step on the client (unlike
+ * GitHub Actions secrets). A value for `production` or `preview` is sent as `type: 'sensitive'` (write-only: the
+ * dashboard and the API cannot read it back). A `development` value, which Vercel does not allow to be sensitive, and
+ * a name that is public by design (`NEXT_PUBLIC_*`, `EXPO_PUBLIC_*`) are sent as `type: 'encrypted'`.
  */
 
 import type {
@@ -41,6 +42,9 @@ import { ensureVercelRelaySource, inspectVercelRelaySource } from "./relay-sourc
 
 /** The `meta` key a file deploy tags a preview with: the pull request it belongs to, as `<repo>-pr-<number>`. */
 const PREVIEW_META_KEY = "holocronPreview";
+
+/** A variable name that is public by design: it is inlined into client code, so it stays readable in the dashboard. */
+const PUBLIC_NAME = /^(NEXT_PUBLIC|EXPO_PUBLIC)_/;
 
 /** How many pages of a project's deployments a cleanup reads (100 to a page) before it stops looking. */
 const MAX_LIST_PAGES = 20;
@@ -146,9 +150,13 @@ export class VercelDeployment implements Deployment {
 		return envs.filter((e) => e.target.includes(target)).map((e) => e.key);
 	}
 
-	/** Creates or updates (upsert) an environment variable on the project for `target`. */
+	/**
+	 * Creates or updates (upsert) an environment variable on the project for `target`. It is written as `sensitive` for
+	 * `production` and `preview`, except for a public name; see the file header.
+	 */
 	async setEnvVar(projectId: string, target: DeploymentTarget, name: string, value: string): Promise<void> {
-		await this.client().env.set(projectId, target, name, value);
+		const sensitive = (target === "production" || target === "preview") && !PUBLIC_NAME.test(name);
+		await this.client().env.set(projectId, target, name, value, sensitive ? "sensitive" : "encrypted");
 	}
 
 	// ── deployments ─────────────────────────────────────────────────────

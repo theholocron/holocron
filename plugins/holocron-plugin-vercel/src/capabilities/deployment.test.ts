@@ -217,7 +217,7 @@ describe("VercelDeployment.listEnvVars", () => {
 });
 
 describe("VercelDeployment.setEnvVar", () => {
-	it("POSTs with upsert=true + the right target + encrypted type", async () => {
+	it("POSTs with upsert=true + the right target + sensitive type for production", async () => {
 		const { deployment, calls } = makeDeployment([{ status: 201, body: {} }]);
 		await deployment.setEnvVar("prj_123", "production", "CLERK_WEBHOOK_SECRET", "val");
 		expect(calls[0]?.method).toBe("POST");
@@ -226,8 +226,19 @@ describe("VercelDeployment.setEnvVar", () => {
 			key: "CLERK_WEBHOOK_SECRET",
 			value: "val",
 			target: ["production"],
-			type: "encrypted",
+			type: "sensitive",
 		});
+	});
+
+	it.each([
+		["preview", "SENTRY_DSN", "sensitive"],
+		["development", "SENTRY_DSN", "encrypted"],
+		["production", "NEXT_PUBLIC_POSTHOG_KEY", "encrypted"],
+		["preview", "EXPO_PUBLIC_RANDO_API_URL", "encrypted"],
+	] as const)("writes %s %s as %s", async (target, name, type) => {
+		const { deployment, calls } = makeDeployment([{ status: 201, body: {} }]);
+		await deployment.setEnvVar("prj_123", target, name, "val");
+		expect(calls[0]?.body).toMatchObject({ target: [target], type });
 	});
 });
 
