@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/theholocron/holocron/compare/ci-v1.12.3...ci-v1.13.0) (2026-12-22)
+
+### Features
+
+* **deploy:** point a PR's web/admin preview at the PR's own API preview ([#3421](https://github.com/theholocron/holocron/issues/3421)) ([84c10a6](https://github.com/theholocron/holocron/commit/84c10a6f4e655359cd2f5fe37ccd15f0abb937a5)), closes [#3420](https://github.com/theholocron/holocron/issues/3420), references [#3416](https://github.com/theholocron/holocron/issues/3416)
+
 ## [1.12.3](https://github.com/theholocron/holocron/compare/ci-v1.12.2...ci-v1.12.3) (2026-12-22)
 
 ### Bug Fixes
