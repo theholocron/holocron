@@ -180,6 +180,12 @@ describe("env.set", () => {
 			type: "encrypted",
 		});
 	});
+
+	it("sends the type it is given", async () => {
+		const { client, calls } = makeClient([{ body: { id: "e3", key: "DB_URL", target: ["production"] } }]);
+		await client.env.set("p1", "production", "DB_URL", "postgres://...", "sensitive");
+		expect(calls[0]?.body).toMatchObject({ type: "sensitive" });
+	});
 });
 
 describe("deployments.trigger", () => {

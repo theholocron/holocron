@@ -3,6 +3,12 @@ import type { RestClient } from "../utils.js";
 /** An environment a variable applies to. */
 export type VercelEnvTarget = "production" | "preview" | "development";
 
+/**
+ * How Vercel stores a variable. `encrypted` can be read back from the dashboard and the API; `sensitive` is write-only
+ * and Vercel allows it only for `production` and `preview`.
+ */
+export type VercelEnvType = "encrypted" | "sensitive";
+
 /** An environment variable on a project, as the API lists it. */
 export interface VercelEnvVar {
 	/** The variable's id. */
@@ -24,7 +30,13 @@ export function env(rest: RestClient) {
 		list: (projectId: string): Promise<VercelEnvVarsResponse> =>
 			rest.request<VercelEnvVarsResponse>(`/v9/projects/${encodeURIComponent(projectId)}/env`),
 
-		set: (projectId: string, target: VercelEnvTarget, name: string, value: string): Promise<VercelEnvVar> =>
+		set: (
+			projectId: string,
+			target: VercelEnvTarget,
+			name: string,
+			value: string,
+			type: VercelEnvType = "encrypted"
+		): Promise<VercelEnvVar> =>
 			rest.request<VercelEnvVar>(`/v10/projects/${encodeURIComponent(projectId)}/env`, {
 				method: "POST",
 				query: { upsert: "true" },
@@ -32,7 +44,7 @@ export function env(rest: RestClient) {
 					key: name,
 					value,
 					target: [target],
-					type: "encrypted",
+					type,
 				},
 			}),
 	};

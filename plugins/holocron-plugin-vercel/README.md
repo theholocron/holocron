@@ -61,7 +61,9 @@ Capability covers:
 
 - `listProjects()` / `ensureProject()` — idempotent project create
 - `updateProjectSettings()` — toggle preview deploys, git-creates-deploys
-- `setEnvVar()` / `listEnvVars()` — per-target env vars
+- `setEnvVar()` / `listEnvVars()` — per-target env vars. A value for `production` or `preview` is written as
+  `sensitive` (write-only, so Vercel does not flag it as a readable secret); `development` values and public names
+  (`NEXT_PUBLIC_*`, `EXPO_PUBLIC_*`) stay `encrypted`
 - `triggerDeployment()` — branch deploys with optional named target
   (requires a project already linked to a Git repo). A full 40-character
   commit SHA as the ref is also sent as `gitSource.sha`. A preview given a
