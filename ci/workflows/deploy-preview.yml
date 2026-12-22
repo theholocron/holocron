@@ -27,6 +27,32 @@ on: # yamllint disable-line rule:truthy
         required: false
         type: string
         default: ""
+      api-label:
+        description: >
+          A second pull request label that asks for the pull request's own API preview (#3420), such as
+          `deploy-preview-api`. While the pull request carries both this and `label`, this app's preview is built with
+          `api-url-env` set, for this pull request's branch only, to the host the API app's preview has (the deployment's
+          `previewDomain` with `api-app`), so a web or admin preview calls its own API and not the project's Preview
+          value. Adding the label deploys again at once; removing it takes effect on the next deploy, which removes the
+          branch's value before the build. Empty (the default): nothing is set.
+        required: false
+        type: string
+        default: ""
+      api-url-env:
+        description: >
+          The environment variable of this app's Vercel project that holds the API's address
+          (`NEXT_PUBLIC_RANDO_API_URL`). Used with `api-label`; the cleanup when the pull request closes removes the
+          branch's value of it. Empty (the default): the API preview is not wired.
+        required: false
+        type: string
+        default: ""
+      api-app:
+        description: >
+          The app folder's name of the API, which the deployment's `previewDomain` (with `<app>`) turns into the host of
+          the pull request's API preview. Used with `api-label` and `api-url-env`.
+        required: false
+        type: string
+        default: api
       project:
         description: >
           The Vercel project the previews are deployed to (the `--project-id` of the package's deploy script). The
@@ -106,7 +132,8 @@ jobs:
       ${{ github.event.action != 'closed' && (
         (inputs.label == '' && github.event.action != 'labeled') ||
         (inputs.label != '' && contains(github.event.pull_request.labels.*.name, inputs.label) &&
-          (github.event.action != 'labeled' || github.event.label.name == inputs.label))
+          (github.event.action != 'labeled' || github.event.label.name == inputs.label ||
+            (inputs.api-label != '' && inputs.api-url-env != '' && github.event.label.name == inputs.api-label)))
       ) }}
     runs-on: ubuntu-latest
     # Setup/build/stage, plus the deploy capability's own
@@ -251,6 +278,11 @@ jobs:
           # The pull request's head branch, for an app whose `deployment` option `previewDomain` gives each branch its own
           # address (the host is assigned to this branch). Passed in the environment, never put into a command line.
           HOLOCRON_PREVIEW_BRANCH: ${{ github.event.pull_request.head.ref }}
+          # The pull request's own API preview (#3420). The variable to set is named whenever `api-url-env` is; the API app
+          # only while the pull request carries `api-label`, so a deploy without the label removes the branch's value
+          # again. Names only, never the branch: the CLI makes the host from HOLOCRON_PREVIEW_BRANCH above.
+          HOLOCRON_PREVIEW_API_ENV: ${{ inputs.api-label != '' && inputs.api-url-env || '' }}
+          HOLOCRON_PREVIEW_API_APP: ${{ inputs.api-label != '' && inputs.api-url-env != '' && contains(github.event.pull_request.labels.*.name, inputs.api-label) && inputs.api-app || '' }}
           # The `dns` provider's token, for an app whose `previewDomain` gives each branch its own host (the record is made
           # here and removed on close). Scope it to DNS edit on the preview zone only, never the production zone: this
           # step runs the pull request's build scripts, the same exposure class as VERCEL_TOKEN. With none, the host's
@@ -487,7 +519,7 @@ jobs:
         uses: theholocron/holocron/ci/actions/holocron@ci-v1
         with:
           command: deploy cleanup-preview ${{ github.event.pull_request.number }}
-          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --closed --yes ${{ inputs.app != '' && format('--app={0}', inputs.app) || '' }}
+          args: --cwd=${{ inputs.cwd }} --project=${{ inputs.project }} --repo=${{ github.repository }} --closed --yes ${{ inputs.app != '' && format('--app={0}', inputs.app) || '' }} ${{ inputs.api-label != '' && inputs.api-url-env != '' && format('--api-env={0}', inputs.api-url-env) || '' }}
 
       - name: Mark the PR's GitHub deployments inactive
         # Only after the previews are confirmed deleted (or there were none): a deployment whose preview is still live

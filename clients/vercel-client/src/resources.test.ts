@@ -188,6 +188,88 @@ describe("env.set", () => {
 	});
 });
 
+describe("env.setBranch", () => {
+	const OTHER = { id: "e1", key: "API_URL", target: ["preview"], gitBranch: null };
+	const MINE = { id: "e2", key: "API_URL", target: ["preview"], gitBranch: "feat/x" };
+
+	it("makes a preview variable scoped to the branch when there is none, and leaves the others alone", async () => {
+		const { client, calls } = makeClient([{ body: { envs: [OTHER] } }, { body: { id: "e3" } }]);
+		await client.env.setBranch("p1", "API_URL", "https://x-api.rando-id.dev", "feat/x");
+		expect(calls[0]?.method).toBe("GET");
+		expect(calls[1]?.method).toBe("POST");
+		expect(calls[1]?.url).toContain("/v10/projects/p1/env");
+		expect(calls[1]?.url).not.toContain("upsert");
+		expect(calls[1]?.body).toEqual({
+			key: "API_URL",
+			value: "https://x-api.rando-id.dev",
+			target: ["preview"],
+			gitBranch: "feat/x",
+			type: "encrypted",
+		});
+		expect(calls).toHaveLength(2);
+	});
+
+	it("changes the value of the branch's own variable, never the unscoped one", async () => {
+		const { client, calls } = makeClient([{ body: { envs: [OTHER, MINE] } }, { body: { id: "e2" } }]);
+		await client.env.setBranch("p1", "API_URL", "https://new.rando-id.dev", "feat/x");
+		expect(calls[1]?.method).toBe("PATCH");
+		expect(calls[1]?.url).toContain("/v9/projects/p1/env/e2");
+		expect(calls[1]?.body).toEqual({ value: "https://new.rando-id.dev", type: "encrypted" });
+	});
+
+	it("reads again and changes the variable when another run made it first (409)", async () => {
+		const { client, calls } = makeClient([
+			{ body: { envs: [] } },
+			{ status: 409, body: { error: { code: "ENV_ALREADY_EXISTS", message: "exists" } } },
+			{ body: { envs: [MINE] } },
+			{ body: { id: "e2" } },
+		]);
+		await client.env.setBranch("p1", "API_URL", "https://x.rando-id.dev", "feat/x");
+		expect(calls.map((c) => c.method)).toEqual(["GET", "POST", "GET", "PATCH"]);
+	});
+
+	it("rethrows a 409 when the variable cannot be found afterwards, and any other error", async () => {
+		const conflict = makeClient([{ body: { envs: [] } }, { status: 409, body: {} }, { body: { envs: [] } }]);
+		await expect(conflict.client.env.setBranch("p1", "API_URL", "v", "feat/x")).rejects.toMatchObject({
+			status: 409,
+		});
+		const denied = makeClient([{ body: { envs: [] } }, { status: 403, body: {} }]);
+		await expect(denied.client.env.setBranch("p1", "API_URL", "v", "feat/x")).rejects.toMatchObject({
+			status: 403,
+		});
+	});
+});
+
+describe("env.removeBranch", () => {
+	const MINE = { id: "e2", key: "API_URL", target: ["preview"], gitBranch: "feat/x" };
+
+	it("DELETEs only the variable scoped to the branch", async () => {
+		const { client, calls } = makeClient([
+			{ body: { envs: [{ ...MINE, id: "e1", gitBranch: null }, MINE, { ...MINE, id: "e9", key: "OTHER" }] } },
+			{ body: {} },
+		]);
+		await expect(client.env.removeBranch("p1", "API_URL", "feat/x")).resolves.toBe(true);
+		expect(calls[1]?.method).toBe("DELETE");
+		expect(calls[1]?.url).toContain("/v9/projects/p1/env/e2");
+	});
+
+	it("is a no-op when the branch has no such variable", async () => {
+		const { client, calls } = makeClient([{ body: { envs: [{ ...MINE, gitBranch: "other" }] } }]);
+		await expect(client.env.removeBranch("p1", "API_URL", "feat/x")).resolves.toBe(false);
+		expect(calls).toHaveLength(1);
+	});
+
+	it("treats a variable gone between the read and the delete (404) as removed already", async () => {
+		const { client } = makeClient([{ body: { envs: [MINE] } }, { status: 404, body: {} }]);
+		await expect(client.env.removeBranch("p1", "API_URL", "feat/x")).resolves.toBe(false);
+	});
+
+	it("rethrows any other failure", async () => {
+		const { client } = makeClient([{ body: { envs: [MINE] } }, { status: 500, body: {} }]);
+		await expect(client.env.removeBranch("p1", "API_URL", "feat/x")).rejects.toMatchObject({ status: 500 });
+	});
+});
+
 describe("deployments.trigger", () => {
 	it("POST /v13/deployments with gitSource", async () => {
 		const { client, calls } = makeClient([

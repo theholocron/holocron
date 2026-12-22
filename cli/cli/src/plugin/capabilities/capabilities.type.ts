@@ -1868,6 +1868,19 @@ export interface Deployment extends ProviderIdentity, RelaySourceMethods {
 	 */
 	removeCustomDomain?(projectId: string, hostname: string): Promise<boolean>;
 	/**
+	 * Sets a preview-scope environment variable for one git branch only (#3420): the deployments of that branch get
+	 * `value`, every other preview keeps the project's own value. Idempotent: an existing variable of the branch has its
+	 * value changed, and one made by a racing run is not an error. Only the preview scope is ever touched. Optional: a
+	 * provider with no branch-scoped variables omits it.
+	 */
+	setBranchEnvVar?(projectId: string, name: string, value: string, gitBranch: string): Promise<void>;
+	/**
+	 * Removes the preview-scope variable `name` that is scoped to `gitBranch`. `true` when one was removed, `false`
+	 * when the branch had none (idempotent). Never touches a variable scoped to another branch or to none. Optional:
+	 * a provider with no branch-scoped variables omits it.
+	 */
+	removeBranchEnvVar?(projectId: string, name: string, gitBranch: string): Promise<boolean>;
+	/**
 	 * The newest production deployment of the project, or null when it has none. Read-only; `holocron doctor workers`
 	 * uses its `status` to say whether the latest deploy is healthy. Optional: a provider that cannot list its
 	 * deployments omits it.

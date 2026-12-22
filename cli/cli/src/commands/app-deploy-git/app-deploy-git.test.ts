@@ -266,4 +266,99 @@ describe("runAppDeployGit", () => {
 			expect(report.message).toMatch(/preview domain: 400 no such branch/);
 		});
 	});
+
+	describe("a preview that calls the pull request's own API preview (#3420)", () => {
+		const setEnv = vi.fn();
+		const removeEnv = vi.fn();
+		const order: string[] = [];
+		const web = (over: Record<string, unknown> = {}) => {
+			order.length = 0;
+			setEnv.mockReset().mockImplementation(async () => void order.push("set"));
+			removeEnv.mockReset().mockImplementation(async () => {
+				order.push("remove");
+				return true;
+			});
+			return {
+				loaded: {},
+				context: {},
+				loader: {
+					has: () => false,
+					get: () => ({
+						providerName: "vercel",
+						previewDomain: "<branch-slug>-<app>.rando-id.dev",
+						ensureCustomDomain: vi.fn().mockResolvedValue(undefined),
+						setBranchEnvVar: setEnv,
+						removeBranchEnvVar: removeEnv,
+						...over,
+					}),
+				},
+			} as unknown as RunAppDeployGitInput["loaded"];
+		};
+		const run = async (input: Partial<RunAppDeployGitInput>) => {
+			const s = setup();
+			s.deploy.mockImplementation(async () => {
+				order.push("deploy");
+				return { status: "ok" };
+			});
+			const report = await s.run({ instances: [preview], previewBranch: "feat/x", ...input });
+			return { ...s, report };
+		};
+
+		it("sets the branch's variable to the API app's host before the build starts", async () => {
+			const s = await run({
+				loaded: web(),
+				appName: "web",
+				previewApi: { env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" },
+			});
+			expect(setEnv).toHaveBeenCalledWith(
+				"api",
+				"NEXT_PUBLIC_RANDO_API_URL",
+				"https://feat-x-api.rando-id.dev",
+				"feat/x"
+			);
+			expect(order).toEqual(["set", "deploy"]);
+			expect(s.report.status).toBe("ok");
+		});
+
+		it("removes the branch's variable instead while the API label is off", async () => {
+			const s = await run({ loaded: web(), previewApi: { env: "NEXT_PUBLIC_RANDO_API_URL" } });
+			expect(removeEnv).toHaveBeenCalledWith("api", "NEXT_PUBLIC_RANDO_API_URL", "feat/x");
+			expect(setEnv).not.toHaveBeenCalled();
+			expect(order).toEqual(["remove", "deploy"]);
+			expect(s.report.status).toBe("ok");
+		});
+
+		it("touches nothing for production, for a preview of no branch, or when it was not asked", async () => {
+			const api = { env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" };
+			await run({ loaded: web(), instances: [production], previewApi: api });
+			await run({ loaded: web(), previewBranch: undefined, previewApi: api });
+			await run({ loaded: web() });
+			expect(setEnv).not.toHaveBeenCalled();
+			expect(removeEnv).not.toHaveBeenCalled();
+		});
+
+		it("fails the run, naming the variable, but still deploys, when it cannot be set", async () => {
+			const loaded = web();
+			setEnv.mockRejectedValue(new Error("403 forbidden"));
+			const s = setup({ status: "ok" });
+			const report = await s.run({
+				instances: [preview],
+				loaded,
+				previewBranch: "feat/x",
+				previewApi: { env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" },
+			});
+			expect(s.deploy).toHaveBeenCalledTimes(1);
+			expect(report.status).toBe("fail");
+			expect(report.message).toMatch(/preview API address: NEXT_PUBLIC_RANDO_API_URL: 403 forbidden/);
+		});
+
+		it("warns and carries on when the provider has no branch-scoped variables", async () => {
+			const s = await run({
+				loaded: web({ setBranchEnvVar: undefined }),
+				previewApi: { env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" },
+			});
+			expect(s.report.status).toBe("ok");
+			expect(s.print.mock.calls.flat().join("\n")).toContain("no branch-scoped variables");
+		});
+	});
 });

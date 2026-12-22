@@ -1011,3 +1011,32 @@ describe("VercelDeployment per-pull-request preview domains", () => {
 		);
 	});
 });
+
+describe("branch-scoped preview variables (#3420)", () => {
+	const mine = { id: "e2", key: "NEXT_PUBLIC_API_URL", target: ["preview"], gitBranch: "feat/x" };
+
+	it("setBranchEnvVar makes the variable for the branch only, in the preview scope", async () => {
+		const { deployment, calls } = makeDeployment([{ body: { envs: [] } }, { body: { id: "e3" } }]);
+		await deployment.setBranchEnvVar("prj_1", "NEXT_PUBLIC_API_URL", "https://x-api.rando-id.dev", "feat/x");
+		expect(calls[1]?.method).toBe("POST");
+		expect(calls[1]?.body).toMatchObject({ target: ["preview"], gitBranch: "feat/x", type: "encrypted" });
+	});
+
+	it("setBranchEnvVar changes the value of the branch's variable on a second push", async () => {
+		const { deployment, calls } = makeDeployment([{ body: { envs: [mine] } }, { body: { id: "e2" } }]);
+		await deployment.setBranchEnvVar("prj_1", "NEXT_PUBLIC_API_URL", "https://y-api.rando-id.dev", "feat/x");
+		expect(calls[1]?.method).toBe("PATCH");
+		expect(calls[1]?.url).toContain("/v9/projects/prj_1/env/e2");
+	});
+
+	it("removeBranchEnvVar removes the branch's variable, then reports false when none is left", async () => {
+		const { deployment, calls } = makeDeployment([
+			{ body: { envs: [mine] } },
+			{ body: {} },
+			{ body: { envs: [] } },
+		]);
+		expect(await deployment.removeBranchEnvVar("prj_1", "NEXT_PUBLIC_API_URL", "feat/x")).toBe(true);
+		expect(calls[1]?.method).toBe("DELETE");
+		expect(await deployment.removeBranchEnvVar("prj_1", "NEXT_PUBLIC_API_URL", "feat/x")).toBe(false);
+	});
+});

@@ -2,6 +2,7 @@ import type { Logger } from "@theholocron/observability/core";
 
 import type { LoadedConfig } from "../../config/index.js";
 import { PluginLoader, type PullRequest, type RuntimeContext } from "../../plugin/index.js";
+import type { PreviewApiEnvReport } from "../preview-api-env-ensure/index.js";
 import type { PreviewDomainReport } from "../preview-domain-ensure/index.js";
 
 export interface RunCleanupPreviewInput {
@@ -36,6 +37,11 @@ export interface RunCleanupPreviewInput {
 	 * pull request its own branch is used when this is left out.
 	 */
 	headBranch?: string;
+	/**
+	 * The variable a web or admin preview was pointed at its pull request's API preview with (#3420): its value scoped
+	 * to the pull request's branch is removed once the pull request is closed. Left out, no variable is touched.
+	 */
+	apiEnv?: string;
 	loader?: PluginLoader;
 	print?: (line: string) => void;
 	/** Structured-logging sink — sibling of `print`. Defaults to the command-bound root. */
@@ -52,4 +58,6 @@ export interface CleanupPreviewReport {
 	message?: string;
 	/** What happened to the pull request's preview domain, when the deployment provider has a `previewDomain`. */
 	domain?: PreviewDomainReport;
+	/** What happened to the branch-scoped API address variable, when `apiEnv` was given. */
+	apiEnv?: PreviewApiEnvReport;
 }

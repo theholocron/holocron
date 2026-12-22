@@ -287,6 +287,16 @@ export class VercelDeployment implements Deployment {
 		}
 	}
 
+	/** Sets the preview variable `name` for `gitBranch` only (#3420); the client reads first, so a second push changes nothing. */
+	async setBranchEnvVar(projectId: string, name: string, value: string, gitBranch: string): Promise<void> {
+		await this.client().env.setBranch(projectId, name, value, gitBranch);
+	}
+
+	/** Removes the preview variable `name` scoped to `gitBranch`; `false` when the branch had none. */
+	removeBranchEnvVar(projectId: string, name: string, gitBranch: string): Promise<boolean> {
+		return this.client().env.removeBranch(projectId, name, gitBranch);
+	}
+
 	/** Deletes the deployments by id; one already gone (404) is not counted and is not an error. */
 	async deletePreviewDeployments(_projectId: string, deploymentIds: string[]): Promise<number> {
 		let deleted = 0;

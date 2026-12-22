@@ -70,6 +70,11 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 	const previewKey = env.get("HOLOCRON_PREVIEW_KEY");
 	// The pull request's head branch, for an app whose `previewDomain` gives each branch its own address.
 	const previewBranch = env.get("HOLOCRON_PREVIEW_BRANCH");
+	// A preview that calls the pull request's own API preview (#3420): the variable to set, and the API app whose host it
+	// holds. The workflow sets the app only while the pull request carries the API label, so with the name alone the
+	// branch's variable is taken out again.
+	const previewApiEnv = env.get("HOLOCRON_PREVIEW_API_ENV");
+	const previewApiApp = env.get("HOLOCRON_PREVIEW_API_APP");
 	// `deploy` is run from the CLI of the repository, so the workspace root is the one every lookup found.
 	const repoRoot = lookups[0].lookup.repoRoot;
 	const results: DeployAppResult[] = apps.map((app) => ({ app: app.name }));
@@ -82,6 +87,9 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 				...(argv.cache === false ? { noCache: true } : {}),
 				...(previewKey ? { previewKey } : {}),
 				...(previewBranch ? { previewBranch } : {}),
+				...(previewApiEnv
+					? { previewApi: { env: previewApiEnv, ...(previewApiApp ? { app: previewApiApp } : {}) } }
+					: {}),
 				load: async () => {
 					const loaded = await loadConfig(app.dir);
 					applyResolvedConfig(argv, loaded.resolved);

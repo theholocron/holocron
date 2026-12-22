@@ -130,6 +130,43 @@ against a restored cache. On Vercel it sends the build variable `VERCEL_FORCE_NO
 is off by default, and it is refused for an app that builds on this machine (the default `files` source), the same way
 `--ref` is.
 
+#### A preview that calls the pull request's own API preview
+
+A repository with an API app and a web or admin app can have each pull request's web and admin previews call that pull
+request's API preview, not the project's one Preview value (#3420). It rests on the `previewDomain` pattern with `<app>`
+(the per-pull-request hosts above): the API's host for a branch is the pattern with the API app's name, so it is known
+before the API is deployed.
+
+With `HOLOCRON_PREVIEW_API_ENV` (the variable to set) and `HOLOCRON_PREVIEW_API_APP` (the API app's folder name) in the
+environment, a `source: "git"` preview of a branch with its own host, run before the deployment is triggered:
+
+- **sets** the project's Preview-scope variable `HOLOCRON_PREVIEW_API_ENV` for that branch only, to `https://<the API
+app's host for the branch>`, so only this pull request's build gets it and every other preview keeps the project's own
+  value. It changes the branch's variable when it exists, so a second push changes nothing;
+- **removes** the branch's variable instead when `HOLOCRON_PREVIEW_API_ENV` is set and `HOLOCRON_PREVIEW_API_APP` is not
+  (the API label is no longer on the pull request), so the preview calls the project's value again;
+- touches nothing for production, for a preview with no `HOLOCRON_PREVIEW_BRANCH`, or when neither variable is set.
+
+A failure to set or remove it fails the run, and the deployment is still made. A pattern with no `<app>` cannot name the
+API's host apart from the app's own, so it fails with that message instead of pointing the preview at itself. Nothing waits
+for the API preview: the host is made from the pattern and the branch, so a web preview built before its API exists is
+built, and its calls answer once the API preview is deployed. `deploy cleanup-preview --api-env <name>` removes the
+branch's variable when the pull request closes.
+
+In the reusable `deploy-preview` workflow this is three optional inputs on the web and admin callers:
+
+| Input         | Default | Description                                                                                                           |
+| ------------- | ------- | --------------------------------------------------------------------------------------------------------------------- |
+| `api-label`   | _(off)_ | The label that asks for the pull request's own API preview (`deploy-preview-api`). Needs `label` on the pull request. |
+| `api-url-env` | _(off)_ | The variable that holds the API's address (`NEXT_PUBLIC_RANDO_API_URL`). Also what the cleanup on close removes.      |
+| `api-app`     | `api`   | The API app's folder name, for the pattern's `<app>`.                                                                 |
+
+While the pull request has both `label` and `api-label`, the deploy sets the variable. With `label` alone it removes the
+branch's value if there is one (and does nothing if there is none), so the preview calls the project's Preview value. **Adding `api-label` deploys the web and admin previews again at once. Removing it takes effect on the
+next deploy, a push or the next `label` event, not when it is removed:** the callers do not listen for `unlabeled`, so
+removing the API label does not rebuild, and the web preview keeps calling the API it was built with until then. Closing
+the pull request removes the variable either way.
+
 ### A migration before the deploy
 
 An app that owns a database sets the `migrate` option of its `deployment` entry, next to `source`:

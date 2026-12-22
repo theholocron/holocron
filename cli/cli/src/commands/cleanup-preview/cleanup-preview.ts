@@ -4,6 +4,7 @@ import { errorMessage } from "@theholocron/misc-utils";
 
 import { getLogger } from "../../observability/logger/index.js";
 import { assertPluginsResolvable, type DeploymentRecord, PluginLoader, type PullRequest } from "../../plugin/index.js";
+import { removePreviewApiEnv } from "../preview-api-env-remove/index.js";
 import { removePreviewDomain } from "../preview-domain-remove/index.js";
 import type { CleanupPreviewReport, RunCleanupPreviewInput } from "./cleanup-preview.type.js";
 
@@ -105,6 +106,33 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 		return report;
 	};
 
+	// The address of the pull request's own API preview, which its web or admin preview was built against (#3420), goes
+	// with the previews once the pull request is closed. Only the variable scoped to this branch is removed.
+	const tearDownApiEnv = async (): Promise<CleanupPreviewReport["apiEnv"]> => {
+		if (pr.state === "open" || !input.apiEnv) return undefined;
+		const headBranch = input.headBranch ?? (pr.branch === "n/a" ? undefined : pr.branch);
+		if (!headBranch) {
+			const message = `${input.apiEnv} not removed: no head branch (HOLOCRON_PREVIEW_BRANCH) was given`;
+			print(style.warn(message));
+			return { status: "skip", message };
+		}
+		const report = await removePreviewApiEnv({
+			deployment: deploy,
+			project: input.project,
+			name: input.apiEnv,
+			branch: headBranch,
+			dryRun: Boolean(input.context.dryRun),
+		});
+		print(
+			report.status === "fail"
+				? style.fail(report.message)
+				: report.status === "skip"
+					? style.warn(report.message)
+					: style.dim(report.message)
+		);
+		return report;
+	};
+
 	let deployments: DeploymentRecord[];
 	try {
 		deployments = await deploy.listPreviewDeployments(input.project, branch);
@@ -116,11 +144,12 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 	if (deployments.length === 0) {
 		print(style.dim(`No deployments found for branch ${branch}.`));
 		const domain = await tearDownDomain();
+		const apiEnv = await tearDownApiEnv();
 		logger.info({ pr: pr.number, branch, found: 0, deleted: 0, status: "none" }, "cleanup-preview: done");
-		if (domain?.status === "fail") {
-			return { pr, branch, found: 0, deleted: 0, status: "fail", message: domain.message, domain };
-		}
-		return { pr, branch, found: 0, deleted: 0, status: "none", ...(domain ? { domain } : {}) };
+		const failed = [domain, apiEnv].find((report) => report?.status === "fail");
+		const extra = { ...(domain ? { domain } : {}), ...(apiEnv ? { apiEnv } : {}) };
+		if (failed) return { pr, branch, found: 0, deleted: 0, status: "fail", message: failed.message, ...extra };
+		return { pr, branch, found: 0, deleted: 0, status: "none", ...extra };
 	}
 
 	print(`Found ${deployments.length} deployment${deployments.length === 1 ? "" : "s"} for ${style.dim(branch)}:`);
@@ -181,7 +210,9 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 		const count = await deploy.deletePreviewDeployments(input.project, selected);
 		print(style.success(`Deleted ${count} deployment${count === 1 ? "" : "s"}.`));
 		const domain = await tearDownDomain();
-		const status = domain?.status === "fail" ? "fail" : "ok";
+		const apiEnv = await tearDownApiEnv();
+		const failed = [domain, apiEnv].find((report) => report?.status === "fail");
+		const status = failed ? "fail" : "ok";
 		logger.info(
 			{ pr: pr.number, branch, found: deployments.length, deleted: count, status },
 			"cleanup-preview: done"
@@ -192,8 +223,9 @@ export async function runCleanupPreview(input: RunCleanupPreviewInput): Promise<
 			found: deployments.length,
 			deleted: count,
 			status,
-			...(domain?.status === "fail" ? { message: domain.message } : {}),
+			...(failed ? { message: failed.message } : {}),
 			...(domain ? { domain } : {}),
+			...(apiEnv ? { apiEnv } : {}),
 		};
 	} catch (err) {
 		const message = errorMessage(err);

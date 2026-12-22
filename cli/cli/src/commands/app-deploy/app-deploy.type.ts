@@ -62,6 +62,11 @@ export interface RunAppDeployInput {
 	previewKey?: string;
 	/** The pull request's head branch (`HOLOCRON_PREVIEW_BRANCH`), for the per-branch preview domain. */
 	previewBranch?: string;
+	/**
+	 * Points a git-source preview at the pull request's own API preview (#3420): the variable to set (`HOLOCRON_PREVIEW_API_ENV`)
+	 * and the app whose preview host it holds (`HOLOCRON_PREVIEW_API_APP`, left out when the API label is not on the pull request).
+	 */
+	previewApi?: { env: string; app?: string };
 }
 
 /** What {@link runAppDeploy} did. */

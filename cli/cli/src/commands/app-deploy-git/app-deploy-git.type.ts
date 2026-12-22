@@ -20,6 +20,13 @@ export interface RunAppDeployGitInput {
 	previewKey?: string;
 	/** The pull request's head branch; with the deployment's `previewDomain` a preview gets a host assigned to it. */
 	previewBranch?: string;
+	/**
+	 * Points this preview at the pull request's own API preview (#3420): the variable `env` is set in the project's
+	 * Preview scope for `previewBranch` only, to the host the `previewDomain` pattern gives `app`, before the build
+	 * starts. With no `app` (the API label is not on the pull request) the branch's variable is removed instead, so the
+	 * preview calls the project's own value again. Only a preview of a branch with its own host is touched.
+	 */
+	previewApi?: { env: string; app?: string };
 	/** Build without the provider's build cache (`--no-cache`). */
 	noCache?: boolean;
 	/** How long to wait for a custom domain to move to a ready deployment; tests replace the clock. */
