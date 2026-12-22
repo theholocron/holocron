@@ -106,6 +106,7 @@ export async function runAppDeploy(input: RunAppDeployInput): Promise<AppDeployR
 			...(input.noCache ? { noCache: true } : {}),
 			...(input.previewKey ? { previewKey: input.previewKey } : {}),
 			...(input.previewBranch ? { previewBranch: input.previewBranch } : {}),
+			...(input.previewApi ? { previewApi: input.previewApi } : {}),
 		});
 	}
 

@@ -46,6 +46,28 @@ domain and the one `CNAME` record of that exact name in the zone. Anything else 
 **Not written by the provider-neutral code.** `Deployment.previewDomain`, `Deployment.listBranchDomains()` and
 `Deployment.removeCustomDomain()` are optional capability members; the Vercel calls live in the plugin.
 
+## A web preview that calls the pull request's own API (#3420)
+
+A web or admin preview bakes the API's address in at build time (`NEXT_PUBLIC_*`), and the project's one Preview-scope
+value points every pull request at the preview of `main`. The per-branch host above makes the API's address a function of
+the branch: the same pattern with the API app's name in `<app>`, so it is known before the API is deployed.
+
+**Decision.** Before a web or admin preview is triggered, the CLI sets the project's Preview-scope variable for that
+pull request's branch only (a Vercel `gitBranch` on the variable), to `https://<that host>`; the API need not exist, so
+nothing waits for it, and a web preview built first answers once the API preview is deployed. It lives in the CLI, beside
+the host, because the CLI already has the branch (`HOLOCRON_PREVIEW_BRANCH`), the pattern and the provider; the workflow
+only says whether the pull request asked for it: `deploy-preview`'s `api-label`, `api-url-env` and `api-app` inputs become
+`HOLOCRON_PREVIEW_API_ENV` and `HOLOCRON_PREVIEW_API_APP`, the app only while the pull request carries the API label.
+
+**Removing it.** On close, `cleanup-preview --api-env <name>` removes the branch's variable (and nothing else). When the
+API label is removed the variable is **not** removed on `unlabeled`: the thin callers do not listen for it, and a rebuild
+on removal would be its own trigger. It is removed on the next deploy of the app (a push, or `labeled` of another label),
+before the build, which is also when the preview stops calling the PR's API. Adding the API label does deploy again at
+once, because `deploy-preview.yml` accepts a `labeled` event of `api-label` for a pull request that has `label`.
+
+**Refused.** A pattern with no `<app>` (the API's host would be the app's own). A failure to set or remove the variable
+fails the run, and the deployment is still made, as for the host. No call touches production or an unscoped value.
+
 ## Left behind
 
 `holocron doctor dns` lists the domains that match the pattern, are assigned to a branch, and whose branch has no open
@@ -55,4 +77,7 @@ that did not run (a fork, a missing token) leaves them. It deletes nothing.
 ## Not verified
 
 The live Vercel API (a domain with `gitBranch` serving an API-triggered deployment, `DELETE` of a project domain) and a
-live Cloudflare zone. The tests use stubs.
+live Cloudflare zone. The tests use stubs. For #3420: that a deployment made from a commit SHA with `gitSource.ref` set
+to the pull request's branch gets the Preview variable scoped to that branch, that the `PATCH`/`DELETE` of a project
+variable and a `gitBranch` on a `POST` behave as the client sends them, and that a token that can deploy can also edit
+the project's variables.

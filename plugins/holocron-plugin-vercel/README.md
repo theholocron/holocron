@@ -151,6 +151,15 @@ is assigned to that branch. The `dns` provider needs its token for the record (`
 deployment: ["vercel", { previewDomain: "<branch-slug>-<app>.preview.example.dev" }],
 ```
 
+A pull request's web or admin preview can call that pull request's own API preview (#3420). The same pattern, with the
+API app's name in `<app>`, gives the API's host, so `Deployment.setBranchEnvVar(project, name, value, gitBranch)` sets
+`name` to `https://<that host>` in the project's **Preview** scope for that branch only (a Vercel `gitBranch` on the
+variable, type `encrypted`, since a `NEXT_PUBLIC_` value is baked into the build) before the deployment is triggered.
+It reads first and changes the branch's own variable, so a second push changes nothing, and a `409` from a racing run is
+read again and changed. `removeBranchEnvVar(project, name, gitBranch)` removes only the variable scoped to that exact
+branch, and `deploy cleanup-preview --api-env <name>` does it when the pull request closes. Production and the project's
+own Preview values are never touched. The Vercel token needs the permission to edit the project's environment variables.
+
 Out of scope for alpha.0 (file a follow-up if needed):
 
 - Deletion (`deleteProject`)

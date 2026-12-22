@@ -23,6 +23,11 @@ export const cleanupPreviewArgs = (y: Argv<DeployArgs>) =>
 			describe:
 				"The app folder's name, for a deployment `previewDomain` with <app>: the pull request's preview host is removed with its previews.",
 		})
+		.option("api-env", {
+			type: "string",
+			describe:
+				"The variable a web or admin preview was pointed at its pull request's API preview with (deploy-preview's api-url-env): its value for the pull request's branch is removed with the previews.",
+		})
 		.option("closed", {
 			type: "boolean",
 			default: false,

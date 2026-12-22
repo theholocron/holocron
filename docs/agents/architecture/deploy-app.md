@@ -33,6 +33,24 @@ that `matchesPreviewDomain()` accepts, is attached to the project and is assigne
 domains whose branch has no open pull request; it deletes nothing. With no `source` provider in the config (a repo whose root config names none), a source that cannot list pull requests, or no token for the read, it cannot tell a leftover from a live preview, so the row is a skip that lists the domains as "not checked", never as left behind, and never a failure; any other error from the read still fails. `deploy-preview.yml` gives the `Deploy preview` and cleanup steps `HOLOCRON_CLOUDFLARE_TOKEN` (the secret of that name, else `CLOUDFLARE_API_TOKEN`); scope it to DNS edit on the preview zone only, never the production zone, because the deploy step runs the pull request's build scripts (the exposure `VERCEL_TOKEN` already has). A cleanup with no token skips the teardown of the host and record the same way. Files-source apps are not covered. Not verified against live
 Vercel or Cloudflare.
 
+**A preview that calls the pull request's own API preview** (#3420). The web and admin previews of a repository with an API
+app are built with the API's address baked in (`NEXT_PUBLIC_*`), which came from one Preview-scope value, so every pull
+request called the preview of `main`. `runAppDeployGit()` with `previewApi` (`HOLOCRON_PREVIEW_API_ENV`, the variable, and
+`HOLOCRON_PREVIEW_API_APP`, the API app, read in `deploy-app.ts`; the workflow's `api-url-env` and `api-app`) calls
+`ensurePreviewApiEnv()` before the deployment: `Deployment.setBranchEnvVar(project, name, "https://" + previewHostname(
+pattern, { branch, app }), branch)`, a Preview-scope variable with the Vercel `gitBranch` of the pull request (type
+`encrypted`; `env.setBranch()` in `@theholocron/vercel-client` reads first, changes the branch's own variable or makes it,
+and rereads on a `409`). It is made from the pattern and the branch alone, so nothing waits for the API preview, and a
+web preview built first answers once the API is deployed. A pattern with no `<app>` is refused (the host would be the app's
+own). With the app left out (the pull request lacks `api-label`) `removePreviewApiEnv()` removes the branch's value instead,
+so removing the label takes effect on the next deploy, not on `unlabeled` (the thin callers do not listen for it), and
+adding it deploys again because `deploy-preview.yml`'s `if` accepts a `labeled` event for `api-label`. `cleanup-preview
+--api-env <name>` removes the branch's variable once the pull request is closed (also when no preview is left), and a
+failure of either step fails the run, the deployment still being made. Only Preview with a `gitBranch` is written; production
+and the unscoped Preview value are never touched. Not verified against live Vercel: that a deployment made through the API
+from a commit SHA with `meta`/`gitBranch` set picks up a branch-scoped Preview variable of that branch, and that
+`NEXT_PUBLIC_*` branch variables are baked in by that build.
+
 **The workflow.** One reusable, `ci/workflows/deploy-app.yml`, two jobs. `plan` (no Environment, so no approval is asked
 for) decides whether there is anything to deploy and which commit: with no `release-sha` it deploys `ref` (else the caller's
 commit); with `release-sha` (the `head_sha` of a finished `release` run) it checks out `release-branch` (default `main`) in

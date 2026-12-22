@@ -736,4 +736,100 @@ describe("runCleanupPreview", () => {
 			expect(report).toMatchObject({ status: "fail", message: expect.stringContaining("403 forbidden") });
 		});
 	});
+
+	describe("the pull request's API address variable (#3420)", () => {
+		function withApiEnv(deployments: DeploymentRecord[] = [DEPLOYMENT]) {
+			const deployment = { ...makeDeployment(deployments), removeBranchEnvVar: vi.fn().mockResolvedValue(true) };
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment }),
+			});
+			const run = (extra = {}) =>
+				runCleanupPreview({
+					loaded,
+					context: { repoRoot: "/tmp/test" },
+					prNumber: 42,
+					project: "web-project",
+					repo: "o/holocron",
+					yes: true,
+					closed: true,
+					headBranch: "feat/x",
+					apiEnv: "NEXT_PUBLIC_RANDO_API_URL",
+					loader,
+					print: () => {},
+					...extra,
+				});
+			return { deployment, run };
+		}
+
+		it("removes the variable scoped to the branch after the previews", async () => {
+			const s = withApiEnv();
+			const report = await s.run();
+			expect(s.deployment.removeBranchEnvVar).toHaveBeenCalledWith(
+				"web-project",
+				"NEXT_PUBLIC_RANDO_API_URL",
+				"feat/x"
+			);
+			expect(report).toMatchObject({ status: "ok", apiEnv: { status: "ok" } });
+		});
+
+		it("removes it even when no preview deployment is left", async () => {
+			const s = withApiEnv([]);
+			const report = await s.run();
+			expect(report.status).toBe("none");
+			expect(report.apiEnv?.status).toBe("ok");
+			expect(s.deployment.removeBranchEnvVar).toHaveBeenCalledTimes(1);
+		});
+
+		it("touches no variable when none was named", async () => {
+			const s = withApiEnv();
+			const report = await s.run({ apiEnv: undefined });
+			expect(s.deployment.removeBranchEnvVar).not.toHaveBeenCalled();
+			expect(report.apiEnv).toBeUndefined();
+		});
+
+		it("says so, and removes nothing, with no head branch", async () => {
+			const s = withApiEnv();
+			const report = await s.run({ headBranch: undefined });
+			expect(s.deployment.removeBranchEnvVar).not.toHaveBeenCalled();
+			expect(report.apiEnv).toMatchObject({ status: "skip", message: expect.stringContaining("no head branch") });
+		});
+
+		it("takes the head branch from the pull request when it is closed and none is given", async () => {
+			const s = withApiEnv();
+			const source = makeSource({ ...PR_MERGED, branch: "feat/x" });
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel", source: "github" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: s.deployment }),
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source }),
+			});
+			const report = await s.run({ loaded, loader, closed: false, headBranch: undefined });
+			expect(s.deployment.removeBranchEnvVar).toHaveBeenCalledWith(
+				"web-project",
+				"NEXT_PUBLIC_RANDO_API_URL",
+				"feat/x"
+			);
+			expect(report.apiEnv?.status).toBe("ok");
+		});
+
+		it("warns and carries on when the provider has no branch-scoped variables", async () => {
+			const s = withApiEnv();
+			const bare = { ...s.deployment, removeBranchEnvVar: undefined };
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: bare }),
+			});
+			const report = await s.run({ loaded, loader });
+			expect(report).toMatchObject({ status: "ok", apiEnv: { status: "skip" } });
+		});
+
+		it("fails the run, with the variable's own message, when it cannot be removed", async () => {
+			const s = withApiEnv();
+			s.deployment.removeBranchEnvVar.mockRejectedValue(new Error("403 forbidden"));
+			expect(await s.run()).toMatchObject({ status: "fail", message: expect.stringContaining("403 forbidden") });
+			const none = withApiEnv([]);
+			none.deployment.removeBranchEnvVar.mockRejectedValue(new Error("403 forbidden"));
+			expect(await none.run()).toMatchObject({ status: "fail", found: 0 });
+		});
+	});
 });

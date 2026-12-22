@@ -166,6 +166,26 @@ describe("deployApp", () => {
 		expect(runAppDeploy.mock.calls[0]![0]).toMatchObject({ previewBranch: "feat/x" });
 	});
 
+	it("hands the API address variable and the API app on from the environment (#3420)", async () => {
+		vi.stubEnv("HOLOCRON_PREVIEW_API_ENV", "NEXT_PUBLIC_RANDO_API_URL");
+		vi.stubEnv("HOLOCRON_PREVIEW_API_APP", "api");
+		try {
+			await deployApp(argv({ branch: "web", env: "preview", ref: "abc" }));
+			// With the label off the workflow leaves the app out, which asks for the variable to be removed.
+			vi.stubEnv("HOLOCRON_PREVIEW_API_APP", "");
+			await deployApp(argv({ branch: "web", env: "preview", ref: "abc" }));
+		} finally {
+			vi.unstubAllEnvs();
+		}
+		expect(runAppDeploy.mock.calls[0]![0].previewApi).toEqual({ env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" });
+		expect(runAppDeploy.mock.calls[1]![0].previewApi).toEqual({ env: "NEXT_PUBLIC_RANDO_API_URL" });
+	});
+
+	it("passes no API address when the environment names no variable", async () => {
+		await deployApp(argv({ branch: "web", env: "preview", ref: "abc" }));
+		expect(runAppDeploy.mock.calls[0]![0]).not.toHaveProperty("previewApi");
+	});
+
 	it("finds the app from the working folder when no name is given", async () => {
 		await deployApp(argv({ env: ["production", "preview"] }));
 		expect(resolveApp).toHaveBeenCalledWith(undefined, "/r");

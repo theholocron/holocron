@@ -37,6 +37,7 @@ export const cleanupPreviewCommand: CommandModule<DeployArgs, CleanupPreviewArgs
 			...(argv.yes ? { yes: true } : {}),
 			...(argv.closed ? { closed: true } : {}),
 			...(argv.app ? { app: argv.app } : {}),
+			...(argv.apiEnv ? { apiEnv: argv.apiEnv } : {}),
 			// The head branch the preview host was made for; a workflow passes it in the environment, not as an argument.
 			...(env.get("HOLOCRON_PREVIEW_BRANCH") ? { headBranch: env.get("HOLOCRON_PREVIEW_BRANCH") } : {}),
 		});

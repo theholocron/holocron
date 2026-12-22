@@ -13,11 +13,19 @@ It prints the PR's number, title, state (open, merged, or closed without merging
 
 ## Arguments and options
 
-| Argument / Option | Default      | Description                                                            |
-| ----------------- | ------------ | ---------------------------------------------------------------------- |
-| `<pr>`            | _(required)_ | The PR number to clean up (prompted for in the interactive menu)       |
-| `--project`       | _(required)_ | Cloudflare Pages project name, e.g. `theholocron-preview`              |
-| `--repo`          | config       | GitHub repo as `owner/name`; defaults to the repo in `holocron.config` |
+| Argument / Option | Default      | Description                                                                                        |
+| ----------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| `<pr>`            | _(required)_ | The PR number to clean up (prompted for in the interactive menu)                                   |
+| `--project`       | _(required)_ | Cloudflare Pages project name, e.g. `theholocron-preview`                                          |
+| `--repo`          | config       | GitHub repo as `owner/name`; defaults to the repo in `holocron.config`                             |
+| `--api-env`       | _(none)_     | The variable a web or admin preview was pointed at its pull request's API preview with (see below) |
+
+With `--api-env <name>` and a closed pull request (`--closed`, or one the `source` lookup finds closed), the Preview-scope
+variable `<name>` that is scoped to the pull request's head branch (`HOLOCRON_PREVIEW_BRANCH`) is removed with the
+previews, whether or not any preview deployment is left. It removes that one variable only: the project's own value and
+the values of other branches stay. A branch with no such variable is a success, so a second run changes nothing, and a
+failure to remove it fails the run. The `deploy-preview` workflow passes it when the caller sets `api-url-env`
+([`deploy` → a pull request's own API preview](/commands/deploy/)).
 
 It needs the `source` and `deployment` providers' plugins, so run it with `pnpm exec holocron`.
 

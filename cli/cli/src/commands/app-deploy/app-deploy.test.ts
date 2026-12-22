@@ -292,6 +292,28 @@ describe("runAppDeploy", () => {
 			expect(s.deployGit).toHaveBeenCalledTimes(1);
 		});
 
+		it("points a preview at the pull request's own API only when the request is handed on (#3420)", async () => {
+			const s = setup({ domains: ["api.example"] });
+			const setBranchEnvVar = vi.fn(async () => {});
+			Object.assign(s.deployment, { previewDomain: "<branch-slug>-<app>.rando-id.dev", setBranchEnvVar });
+			const ask = { env: "NEXT_PUBLIC_RANDO_API_URL", app: "api" };
+			await s.run({ app: git(), ref: "main", env: { targets: ["preview"] }, previewBranch: "feat/x" });
+			expect(setBranchEnvVar).not.toHaveBeenCalled();
+			await s.run({
+				app: git(),
+				ref: "main",
+				env: { targets: ["preview"] },
+				previewBranch: "feat/x",
+				previewApi: ask,
+			});
+			expect(setBranchEnvVar).toHaveBeenCalledWith(
+				"rando-api",
+				"NEXT_PUBLIC_RANDO_API_URL",
+				"https://feat-x-api.rando-id.dev",
+				"feat/x"
+			);
+		});
+
 		it("deploys both targets and reports every failed one", async () => {
 			const s = setup({ domains: ["api.example"] });
 			s.deployGit.mockResolvedValue({ deployment: null, status: "fail", message: "boom" } as never);
