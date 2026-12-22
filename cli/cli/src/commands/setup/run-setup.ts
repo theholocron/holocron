@@ -33,6 +33,7 @@ import { areaLabelDefs } from "../../area-labels/index.js";
 import { AuthError, createFeatureResolver } from "../../auth/index.js";
 import { getLogger } from "../../observability/logger/index.js";
 import { assertPluginsResolvable, PluginLoader } from "../../plugin/index.js";
+import { previewLabelDefs } from "../../preview-labels/index.js";
 import { aggregatePin } from "../aggregate-pin/index.js";
 import { coverageConfigFiles } from "../coverage-config-files/index.js";
 import { coverageStatusContexts } from "../coverage-status-contexts/index.js";
@@ -351,6 +352,27 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				steps.push({
 					capability: "source",
 					step: "ensure area labels",
+					status: "skip",
+					message: `the \`${source.providerName}\` provider cannot make labels one by one`,
+				});
+			}
+			print(formatStep(steps[steps.length - 1]));
+		}
+
+		// The labels the `deploy-preview` tasks name (#3423): the reusable deploys only a pull request that carries its
+		// `label` input, so a label nobody made is a preview nobody can ask for. Made when missing, never patched.
+		const previewLabels = previewLabelDefs(config.tasks);
+		if (previewLabels.length > 0) {
+			if (source.ensureLabels) {
+				steps.push(
+					await runStep("source", "ensure preview labels", dryRun, async () =>
+						source.ensureLabels!(previewLabels)
+					)
+				);
+			} else {
+				steps.push({
+					capability: "source",
+					step: "ensure preview labels",
 					status: "skip",
 					message: `the \`${source.providerName}\` provider cannot make labels one by one`,
 				});
