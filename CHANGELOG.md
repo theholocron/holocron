@@ -1,3 +1,9 @@
+## [6.30.0](https://github.com/theholocron/holocron/compare/v6.29.4...v6.30.0) (2026-12-22)
+
+### Features
+
+* **deploy:** ✨ make the labels a deploy-preview task names ([#3424](https://github.com/theholocron/holocron/issues/3424)) ([3e7a288](https://github.com/theholocron/holocron/commit/3e7a2887558c4ebd135fde338f3da308715b88b9)), closes [#3423](https://github.com/theholocron/holocron/issues/3423), references [#3423](https://github.com/theholocron/holocron/issues/3423)
+
 ## [6.29.4](https://github.com/theholocron/holocron/compare/v6.29.3...v6.29.4) (2026-12-22)
 
 ### Bug Fixes
