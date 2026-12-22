@@ -795,6 +795,34 @@ describe("runCleanupPreview", () => {
 			expect(report.apiEnv).toMatchObject({ status: "skip", message: expect.stringContaining("no head branch") });
 		});
 
+		it("takes the head branch from the pull request when it is closed and none is given", async () => {
+			const s = withApiEnv();
+			const source = makeSource({ ...PR_MERGED, branch: "feat/x" });
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel", source: "github" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: s.deployment }),
+				"@theholocron/holocron-plugin-github": makePlugin("github", { source }),
+			});
+			const report = await s.run({ loaded, loader, closed: false, headBranch: undefined });
+			expect(s.deployment.removeBranchEnvVar).toHaveBeenCalledWith(
+				"web-project",
+				"NEXT_PUBLIC_RANDO_API_URL",
+				"feat/x"
+			);
+			expect(report.apiEnv?.status).toBe("ok");
+		});
+
+		it("warns and carries on when the provider has no branch-scoped variables", async () => {
+			const s = withApiEnv();
+			const bare = { ...s.deployment, removeBranchEnvVar: undefined };
+			const loaded = loadedFrom({ name: "demo", providers: { deployment: "vercel" } });
+			const loader = makeLoaderWith(loaded, {
+				"@theholocron/holocron-plugin-vercel": makePlugin("vercel", { deployment: bare }),
+			});
+			const report = await s.run({ loaded, loader });
+			expect(report).toMatchObject({ status: "ok", apiEnv: { status: "skip" } });
+		});
+
 		it("fails the run, with the variable's own message, when it cannot be removed", async () => {
 			const s = withApiEnv();
 			s.deployment.removeBranchEnvVar.mockRejectedValue(new Error("403 forbidden"));

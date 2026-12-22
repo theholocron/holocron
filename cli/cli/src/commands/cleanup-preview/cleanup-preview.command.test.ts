@@ -41,6 +41,13 @@ describe("cleanup-preview command", () => {
 		});
 	});
 
+	it("passes the variable named by --api-env, and leaves it out when none is named (#3420)", async () => {
+		await go(["cleanup-preview", "7", "--project", "p", "--api-env", "NEXT_PUBLIC_RANDO_API_URL"]);
+		await go(["cleanup-preview", "7", "--project", "p"]);
+		expect(runCleanupPreview.mock.calls[0]![0].apiEnv).toBe("NEXT_PUBLIC_RANDO_API_URL");
+		expect("apiEnv" in runCleanupPreview.mock.calls[1]![0]).toBe(false);
+	});
+
 	it("leaves both out when not given, and exits 1 on a failure", async () => {
 		vi.stubEnv("HOLOCRON_PREVIEW_BRANCH", "");
 		runCleanupPreview.mockResolvedValue({ status: "fail" });
