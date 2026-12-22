@@ -1,3 +1,9 @@
+## [2.18.1](https://github.com/theholocron/holocron/compare/clients-v2.18.0...clients-v2.18.1) (2026-12-22)
+
+### Bug Fixes
+
+* **vercel:** 🐛 write production and preview secrets as sensitive, not encrypted ([#3414](https://github.com/theholocron/holocron/issues/3414)) ([50d15ea](https://github.com/theholocron/holocron/commit/50d15ea845acd4a238d45a064e55a2fc74c61f3e)), closes [#3413](https://github.com/theholocron/holocron/issues/3413), references [rando-id/rando.id#641](https://github.com/rando-id/rando.id/issues/641)
+
 ## [2.18.0](https://github.com/theholocron/holocron/compare/clients-v2.17.0...clients-v2.18.0) (2026-12-21)
 
 ### Features
