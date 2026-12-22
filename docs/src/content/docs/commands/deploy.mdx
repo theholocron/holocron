@@ -134,7 +134,7 @@ is off by default, and it is refused for an app that builds on this machine (the
 
 A repository with an API app and a web or admin app can have each pull request's web and admin previews call that pull
 request's API preview, not the project's one Preview value (#3420). It rests on the `previewDomain` pattern with `<app>`
-(the per-pull-request hosts above): the API's host for a branch is the pattern with the API app's name, so it is known
+(the per-pull-request servers above): the API's server for a branch is the pattern with the API app's name, so it is known
 before the API is deployed.
 
 With `HOLOCRON_PREVIEW_API_ENV` (the variable to set) and `HOLOCRON_PREVIEW_API_APP` (the API app's folder name) in the
