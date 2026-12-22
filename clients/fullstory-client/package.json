@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/fullstory-client",
-  "version": "2.18.1",
+  "version": "2.19.0",
   "description": "A TypeScript client for the FullStory server API",
   "keywords": [
     "fullstory",

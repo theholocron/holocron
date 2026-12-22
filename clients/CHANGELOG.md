@@ -1,3 +1,9 @@
+## [2.19.0](https://github.com/theholocron/holocron/compare/clients-v2.18.1...clients-v2.19.0) (2026-12-22)
+
+### Features
+
+* **deploy:** point a PR's web/admin preview at the PR's own API preview ([#3421](https://github.com/theholocron/holocron/issues/3421)) ([84c10a6](https://github.com/theholocron/holocron/commit/84c10a6f4e655359cd2f5fe37ccd15f0abb937a5)), closes [#3420](https://github.com/theholocron/holocron/issues/3420), references [#3416](https://github.com/theholocron/holocron/issues/3416)
+
 ## [2.18.1](https://github.com/theholocron/holocron/compare/clients-v2.18.0...clients-v2.18.1) (2026-12-22)
 
 ### Bug Fixes
