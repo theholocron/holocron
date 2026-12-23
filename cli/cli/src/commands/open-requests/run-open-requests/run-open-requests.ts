@@ -278,9 +278,16 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 	// What a command may be given from its layer's Environment: held in memory for that command only, never written.
 	const commandEnv = new Map<string, Map<string, string>>();
 	const envNames = (layer: string) => [
-		...new Set(commandWants.filter((want) => want.layer === layer).flatMap((want) => want.command?.env ?? [])),
+		...new Set(
+			commandWants
+				.filter((want) => want.layer === layer)
+				.flatMap((want) => (want.command as NonNullable<typeof want.command>).env)
+		),
 	];
-	if (names.length > 0 || commandWants.some((want) => (want.command?.env.length ?? 0) > 0)) {
+	if (
+		names.length > 0 ||
+		commandWants.some((want) => (want.command as NonNullable<typeof want.command>).env.length > 0)
+	) {
 		const vault = loader.has("vault") ? loader.get("vault") : undefined;
 		if (!vault?.readEnvironmentEntries) {
 			say(

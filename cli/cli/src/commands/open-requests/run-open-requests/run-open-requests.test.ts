@@ -779,6 +779,16 @@ describe("runOpenRequests: a preview, commands and a session URL (#3426)", () =>
 		expect(multi.during.text).not.toContain("PREVIEW_AUTH_TOKEN");
 	});
 
+	it("skips a command whose single line a .env file cannot hold (every quote in it)", async () => {
+		previewValues();
+		const quoted = fakeDeps();
+		quoted.deps.runCommand = vi.fn(async () => ({ ok: true as const, stdout: "a'b\"c`d\n" }));
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake: quoted });
+		expect(report.status).toBe("ok");
+		expect(text).toContain("cannot be written to a .env file as it is; authToken stays blank");
+		expect(quoted.during.text).not.toContain("PREVIEW_AUTH_TOKEN");
+	});
+
 	it("runs a command that needs no entry without reading the vault for it", async () => {
 		const noEnv = { ...TOKEN_WANT, command: { run: ["mint"], env: [] } };
 		const fake = fakeDeps();

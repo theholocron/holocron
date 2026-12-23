@@ -89,7 +89,7 @@ function runCommand(
 			child.kill("SIGKILL");
 			finish({
 				ok: false,
-				reason: `took longer than ${timeoutMs >= 1000 ? Math.round(timeoutMs / 1000) : timeoutMs / 1000}s`,
+				reason: `took longer than ${timeoutMs / 1000}s`,
 			});
 		}, timeoutMs);
 		const chunks: Buffer[] = [];
