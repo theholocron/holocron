@@ -1,3 +1,9 @@
+## [6.32.0](https://github.com/theholocron/holocron/compare/v6.31.1...v6.32.0) (2026-12-23)
+
+### Features
+
+* **requests:** ✨ open requests: preview layer, command-made secrets and a session base URL ([#3427](https://github.com/theholocron/holocron/issues/3427)) ([6517880](https://github.com/theholocron/holocron/commit/65178801339b7610d60badab1eab649c12d28b7b)), closes [#3426](https://github.com/theholocron/holocron/issues/3426), references [rando-id/rando.id#687](https://github.com/rando-id/rando.id/issues/687) [#679](https://github.com/theholocron/holocron/issues/679)
+
 ## [6.31.1](https://github.com/theholocron/holocron/compare/v6.31.0...v6.31.1) (2026-12-23)
 
 ### Chores
