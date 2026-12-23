@@ -3228,6 +3228,14 @@ export interface ToolingOpenLaunch {
 	args: string[];
 }
 
+/** How a workspace takes a base URL for one session ({@link ToolingOpenPlan.urlOverride}). */
+export interface ToolingOpenUrlOverride {
+	/** The variable of the file the tool reads that the URL is given as (`HOLOCRON_BASE_URL`). */
+	name: string;
+	/** The domains the URL's host must be, or be under; any other host is refused. */
+	domains: string[];
+}
+
 /** What {@link Tooling.open} found. Names and paths only; never a value. */
 export interface ToolingOpenPlan {
 	/** The tool's name, for the report (`Bruno`). */
@@ -3247,7 +3255,7 @@ export interface ToolingOpenPlan {
 	 * the tool reads gets it as (the requests' script applies it), and the domains the URL's host must be, or be under.
 	 * Without it a base URL is refused.
 	 */
-	urlOverride?: { name: string; domains: string[] };
+	urlOverride?: ToolingOpenUrlOverride;
 }
 
 /** What {@link Tooling.workspace} is given. */

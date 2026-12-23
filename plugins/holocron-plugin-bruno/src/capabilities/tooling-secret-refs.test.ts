@@ -157,6 +157,8 @@ describe("BrunoTooling with secretCommands and baseUrlDomains (#3426)", () => {
 	const withCommands = (extra: Record<string, unknown> = {}) =>
 		new BrunoTooling({
 			repoRoot: root,
+			// A fixed program, so the test is the same on a platform with no default one.
+			app: "/opt/bruno",
 			secretCommands: commands,
 			environmentLayers: LAYERS,
 			...extra,
