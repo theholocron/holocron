@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 
 import { createPrivateFile, isGitIgnored } from "@theholocron/kyber/secrets";
 
-import type { OpenRequestsDeps, PathState } from "../run-open-requests.type.js";
+import type { CommandOutcome, OpenRequestsDeps, PathState } from "../run-open-requests.type.js";
 
 const run = promisify(execFile);
 
@@ -61,6 +61,55 @@ function takeLock(path: string, pid: number): boolean {
 	return false;
 }
 
+/** How long a command that makes a value may take (a sign-in prompt can wait for a person). */
+const COMMAND_TIMEOUT_MS = 120_000;
+
+/** Runs a command for its output; see {@link OpenRequestsDeps.runCommand}. */
+function runCommand(
+	run: string[],
+	env: Record<string, string>,
+	cwd: string,
+	timeoutMs = COMMAND_TIMEOUT_MS
+): Promise<CommandOutcome> {
+	return new Promise((resolve) => {
+		let settled = false;
+		const finish = (outcome: CommandOutcome) => {
+			if (settled) return;
+			settled = true;
+			clearTimeout(timer);
+			resolve(outcome);
+		};
+		// The program is never run through a shell, its input is closed and what it says on standard error is dropped.
+		const child = spawn(run[0], run.slice(1), {
+			cwd,
+			env: { ...process.env, ...env },
+			stdio: ["ignore", "pipe", "ignore"],
+		});
+		const timer = setTimeout(() => {
+			child.kill("SIGKILL");
+			finish({
+				ok: false,
+				reason: `took longer than ${timeoutMs / 1000}s`,
+			});
+		}, timeoutMs);
+		const chunks: Buffer[] = [];
+		child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+		child.once("error", (err) => {
+			finish({
+				ok: false,
+				reason: (err as NodeJS.ErrnoException).code === "ENOENT" ? "was not found" : "could not be started",
+			});
+		});
+		child.once("close", (code) => {
+			finish(
+				code === 0
+					? { ok: true, stdout: Buffer.concat(chunks).toString("utf8") }
+					: { ok: false, reason: `ended with ${code ?? "a signal"}` }
+			);
+		});
+	});
+}
+
 /** The real collaborators of `open requests`. */
 export function defaultDeps(): OpenRequestsDeps {
 	return {
@@ -71,6 +120,7 @@ export function defaultDeps(): OpenRequestsDeps {
 		symlink: (to, link) => symlinkSync(to, link),
 		remove: (path) => rmSync(path, { force: true }),
 		takeLock,
+		runCommand,
 		/* v8 ignore start -- the process list, the program and the signals are only real outside tests, which inject them */
 		processes: async () => (await run("ps", ["-axo", "command"], { maxBuffer: 16 * 1024 * 1024 })).stdout,
 		run: (launch) =>

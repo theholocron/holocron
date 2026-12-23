@@ -3197,10 +3197,27 @@ export interface ToolingOpenWant {
 	variable: string;
 	/** The vault layer (`local`, `dev` or `prod`) whose Environment holds the value. */
 	layer: string;
-	/** The name of the entry that holds its value in that Environment, e.g. `SENTINEL_WEBHOOK_SECRET`. */
+	/**
+	 * The name of the entry that holds its value in that Environment, e.g. `SENTINEL_WEBHOOK_SECRET`. For a want with a
+	 * `command` it is the label the value's name is built from (`AUTH_TOKEN`), not an entry anyone reads.
+	 */
 	entry: string;
+	/**
+	 * Present when the value is the output of a command, not an entry: the program and its arguments (never run through
+	 * a shell), and the names of the entries of the layer's Environment the command may have in its own environment
+	 * (and no others). Its trimmed standard output is the value.
+	 */
+	command?: ToolingOpenCommand;
 	/** The name the value is given in the file the tool reads, e.g. `DEV_SENTINEL_WEBHOOK_SECRET`: what the workspace refers to. */
 	name: string;
+}
+
+/** A command that makes a secret variable's value when the tool starts. */
+export interface ToolingOpenCommand {
+	/** The program and its arguments, run without a shell. */
+	run: string[];
+	/** Entries of the layer's Environment passed to the command's environment; none by default. */
+	env: string[];
 }
 
 /** The program {@link Tooling.open} starts. */
@@ -3209,6 +3226,14 @@ export interface ToolingOpenLaunch {
 	command: string;
 	/** Its arguments. */
 	args: string[];
+}
+
+/** How a workspace takes a base URL for one session ({@link ToolingOpenPlan.urlOverride}). */
+export interface ToolingOpenUrlOverride {
+	/** The variable of the file the tool reads that the URL is given as (`HOLOCRON_BASE_URL`). */
+	name: string;
+	/** The domains the URL's host must be, or be under; any other host is refused. */
+	domains: string[];
 }
 
 /** What {@link Tooling.open} found. Names and paths only; never a value. */
@@ -3225,6 +3250,12 @@ export interface ToolingOpenPlan {
 	launch: ToolingOpenLaunch;
 	/** A text that appears in the command line of a running instance of the tool, to refuse a second start. */
 	running: string;
+	/**
+	 * Present when the workspace can be pointed at another base URL for one session: the name of the variable the file
+	 * the tool reads gets it as (the requests' script applies it), and the domains the URL's host must be, or be under.
+	 * Without it a base URL is refused.
+	 */
+	urlOverride?: ToolingOpenUrlOverride;
 }
 
 /** What {@link Tooling.workspace} is given. */

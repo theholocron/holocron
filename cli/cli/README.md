@@ -1045,6 +1045,7 @@ holocron export tokens --only HOLOCRON_SENTRY_TOKEN  # one token, to the clipboa
 holocron export requests --dry-run   # convert the repo's request collections for each tooling provider that can export, writing nothing
 holocron export requests --to bruno --yes  # write api/.export/bruno/ (ignored by version control; never inside the source folder)
 holocron open requests --dry-run   # which secrets the request workspace reads, from which vault entries; reads and starts nothing
+holocron open requests --environment preview --url https://<branch>-api.example.dev   # a pull request's API preview: the preview layer's secrets, a command's output for a short-lived token, a checked base URL
 holocron open requests --environment dev,local   # start Bruno with each named layer's signing secrets (default: dev only; prod only when named), a private file until Bruno quits
 holocron upload coverage --uploads '[{"flag":"utils","files":"utils/*/coverage/lcov.info"}]' --allow-empty  # upload the coverage reports, one flag per group, through the coverage provider (Codecov: the job's OIDC token, no stored token)
 holocron export tokens --blank --vendor-names --file --only VERCEL_TOKEN --only HOLOCRON_RELEASE_TOKEN  # the stored ones filled, the rest empty

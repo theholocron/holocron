@@ -209,6 +209,22 @@ Built and tested with injected collaborators, because the author could not run B
 - That a secret stored by Bruno after a signing request holds only the HMAC and not the secret (spike point 4).
 - That Bruno reads a `.env` that appears after the workspace is open, which the command avoids by writing it before launch.
 
+## Addendum: a preview's own API (#3426)
+
+Found testing a pull request's API preview from Rando (rando-id/rando.id#687): the `preview` layer, a secret that is a
+command's output, and a base URL for one session. Decisions:
+
+- `preview` is a layer `--environment` takes, never a default (like `prod`).
+- A short-lived secret (a Clerk session token, about a minute) cannot sit in a vault, so the provider's `secretCommands`
+  option runs a command at launch. It runs without a shell, with no standard input, and with only the entries of the
+  layer's Environment its `env` names; its one-line output goes to the same private file. A failing command is a soft
+  skip (the variable stays blank and Bruno opens); an entry a `secretRefs` variable needs still fails closed.
+- `--url` is a base URL for the session. It is checked against the provider's `baseUrlDomains` before anything is read,
+  so a bypass secret is never sent to another host. It is given as `HOLOCRON_BASE_URL` in the private file and applied by
+  the collection's own pre-request script, not through a reference in the committed workspace: a reference in place of
+  `baseUrl` would be read back into the request files as a blank secret and lose the default.
+- Not verified against the real app: that `bru.getProcessEnv` and `bru.setVar` give the override to every request.
+
 ## Done when
 
 - `holocron open requests` starts Bruno with the secrets, with tests for the mapping from references to entry names, a

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	commandLabel,
 	healReferences,
 	layeredName,
+	normalizeSecretCommands,
 	referencedName,
 	referenceTo,
 	type SecretWiring,
+	sourceKey,
 	withSecretReferences,
 } from "./secret-references.js";
 
@@ -107,5 +110,66 @@ describe("withSecretReferences", () => {
 		expect(withSecretReferences(environment, undefined)).toBe(environment);
 		const bare: { variables?: unknown[] } = {};
 		expect(withSecretReferences(bare, WIRING)).toBe(bare);
+	});
+});
+
+describe("commands as a source of a secret variable (#3426)", () => {
+	const wiring: SecretWiring = {
+		refs: { s: "S_ENTRY" },
+		commands: { authToken: { run: ["rando", "create", "token"], env: ["CLERK_SECRET_KEY"] } },
+		layers: { Preview: "preview" },
+	};
+
+	it("labels a command's value from its variable's name", () => {
+		expect(commandLabel("authToken")).toBe("AUTH_TOKEN");
+		expect(commandLabel("auth-token")).toBe("AUTH_TOKEN");
+		expect(commandLabel("token2Go")).toBe("TOKEN2_GO");
+		expect(commandLabel("__x__")).toBe("X");
+	});
+
+	it("builds a reference from the entry for a variable in refs, the label for one in commands, else none", () => {
+		expect(sourceKey(wiring, "s")).toBe("S_ENTRY");
+		expect(sourceKey(wiring, "authToken")).toBe("AUTH_TOKEN");
+		expect(sourceKey(wiring, "other")).toBeUndefined();
+		expect(sourceKey({ refs: {}, layers: {} }, "authToken")).toBeUndefined();
+	});
+
+	it("writes a command's variable as a reference to its layer's copy, like an entry's", () => {
+		const out = withSecretReferences(
+			{
+				name: "Preview",
+				variables: [
+					{ name: "authToken", secret: true, value: "" },
+					{ name: "other", secret: true, value: "" },
+				],
+			},
+			wiring
+		);
+		expect(out.variables).toEqual([
+			{ name: "authToken", secret: false, value: "{{process.env.PREVIEW_AUTH_TOKEN}}" },
+			{ name: "other", secret: true, value: "" },
+		]);
+	});
+
+	it("takes a command as a list or as an object with the entries it needs", () => {
+		expect(
+			normalizeSecretCommands({ a: ["x", "y"], b: { command: ["z"], env: ["E"] }, c: { command: ["w"] } }, {})
+		).toEqual({ a: { run: ["x", "y"], env: [] }, b: { run: ["z"], env: ["E"] }, c: { run: ["w"], env: [] } });
+	});
+
+	it.each([
+		["a string", { a: "rando create token" }],
+		["an empty list", { a: [] }],
+		["a list with a non-string", { a: ["x", 1] }],
+		["an empty program", { a: [""] }],
+		["an object with no command", { a: { env: ["E"] } }],
+		["an env that is not a list", { a: { command: ["x"], env: "E" } }],
+		["null", { a: null }],
+	])("refuses %s, naming the variable", (_why, raw) => {
+		expect(() => normalizeSecretCommands(raw as Record<string, unknown>, {})).toThrow(/secretCommands\.a/);
+	});
+
+	it("refuses a variable that secretRefs also gives an entry", () => {
+		expect(() => normalizeSecretCommands({ s: ["x"] }, { s: "S_ENTRY" })).toThrow(/secretRefs already gives s/);
 	});
 });

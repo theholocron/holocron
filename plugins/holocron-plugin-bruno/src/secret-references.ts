@@ -18,10 +18,20 @@ export function referencedName(value: string | undefined): string | undefined {
 	return value === undefined ? undefined : REFERENCE.exec(value.trim())?.[1];
 }
 
+/** A command that makes a secret variable's value when Bruno starts. */
+export interface SecretCommand {
+	/** The program and its arguments, run without a shell. */
+	run: string[];
+	/** Names of the layer's Environment entries the command gets in its environment; none by default. */
+	env: string[];
+}
+
 /** Where each secret variable's value comes from, and which layer each Bruno environment is. */
 export interface SecretWiring {
 	/** Secret variable name to the vault entry that holds its value, e.g. `webhookSecret` to `SENTINEL_WEBHOOK_SECRET`. */
 	refs: Record<string, string>;
+	/** Secret variable name to the command whose output is its value, e.g. `authToken` to `rando create token`. */
+	commands?: Record<string, SecretCommand>;
 	/** Bruno environment name to the vault layer its secrets come from, e.g. `Sentinel (prod)` to `prod`. */
 	layers: Record<string, string>;
 }
@@ -33,6 +43,58 @@ export interface SecretWiring {
  * own layer's value and a layer that was not loaded leaves its variable unresolved.
  */
 export const layeredName = (layer: string, entry: string): string => `${layer.toUpperCase()}_${entry}`;
+
+/**
+ * The label a command's value has in place of an entry's name, from the variable's: `authToken` gives `AUTH_TOKEN`, so
+ * the reference is `{{process.env.PREVIEW_AUTH_TOKEN}}`.
+ */
+export const commandLabel = (variable: string): string =>
+	variable
+		.replaceAll(/([a-z0-9])([A-Z])/g, "$1_$2")
+		.replaceAll(/[^A-Za-z0-9]+/g, "_")
+		.replaceAll(/^_+|_+$/g, "")
+		.toUpperCase();
+
+/** What a secret variable's reference is built from: its entry's name, or the label of its command; `undefined` when neither. */
+export function sourceKey(wiring: SecretWiring, variable: string): string | undefined {
+	if (wiring.refs[variable] !== undefined) return wiring.refs[variable];
+	return wiring.commands?.[variable] === undefined ? undefined : commandLabel(variable);
+}
+
+/**
+ * The `secretCommands` option as commands: each value is the command as a list (`["rando", "create", "token"]`) or
+ * `{ command: [...], env: ["CLERK_SECRET_KEY"] }`, which also names the entries of the layer's Environment the command
+ * gets in its environment.
+ *
+ * @throws {Error} Naming the variable, for a value of another shape, a command with no program, or a variable that
+ * `refs` already gives an entry.
+ */
+export function normalizeSecretCommands(
+	raw: Record<string, unknown>,
+	refs: Record<string, string>
+): Record<string, SecretCommand> {
+	const strings = (value: unknown): value is string[] =>
+		Array.isArray(value) && value.every((item) => typeof item === "string" && item !== "");
+	const commands: Record<string, SecretCommand> = {};
+	for (const [variable, value] of Object.entries(raw)) {
+		if (refs[variable] !== undefined) {
+			throw new Error(
+				`secretCommands.${variable}: secretRefs already gives ${variable} an entry; use one of them`
+			);
+		}
+		const spec = (value ?? {}) as { command?: unknown; env?: unknown };
+		const run = Array.isArray(value) ? (value as unknown) : spec.command;
+		const env = Array.isArray(value) || spec.env === undefined ? [] : spec.env;
+		if (!strings(run) || run.length === 0) {
+			throw new Error(
+				`secretCommands.${variable}: a command is a list of strings, program first (["rando", "create", "token"]), or { command: [...], env: [...] }`
+			);
+		}
+		if (!strings(env)) throw new Error(`secretCommands.${variable}.env: a list of entry names`);
+		commands[variable] = { run, env };
+	}
+	return commands;
+}
 
 /** The part of a Bruno environment variable this reads and writes. */
 interface EnvironmentVariable {
@@ -54,7 +116,7 @@ function wantedReference(
 	wiring: SecretWiring
 ): string | undefined {
 	const layer = environmentName === undefined ? undefined : wiring.layers[environmentName];
-	const entry = wiring.refs[variableName];
+	const entry = sourceKey(wiring, variableName);
 	return layer === undefined || entry === undefined ? undefined : referenceTo(layeredName(layer, entry));
 }
 

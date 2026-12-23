@@ -5,7 +5,7 @@ import type { ToolingOpenInput, ToolingOpenPlan, ToolingOpenWant } from "@thehol
 import { parseEnvironment } from "@usebruno/filestore";
 
 import { readBaseline } from "./baseline.js";
-import { layeredName, referencedName, type SecretWiring } from "./secret-references.js";
+import { layeredName, referencedName, type SecretWiring, sourceKey } from "./secret-references.js";
 
 /** The folder at the repo root that holds the workspace Bruno opens. */
 const WORKSPACE = ".bruno";
@@ -21,7 +21,12 @@ export interface OpenPlanOptions {
 	platform?: NodeJS.Platform | undefined;
 	/** Which secret variables are filled from outside and which layer each Bruno environment is. */
 	wiring?: SecretWiring | undefined;
+	/** The domains a base URL given for one session may be under; without any, the workspace takes no such URL. */
+	baseUrlDomains?: string[] | undefined;
 }
+
+/** The variable of the file Bruno reads that a base URL for one session is given as; the collection's script applies it. */
+export const BASE_URL_VARIABLE = "HOLOCRON_BASE_URL";
 
 /** The `.yml` files of a folder, sorted; none when the folder is not there. */
 async function environmentFiles(dir: string): Promise<string[]> {
@@ -70,14 +75,27 @@ export async function openPlan(input: ToolingOpenInput, options: OpenPlanOptions
 			const layer = options.wiring?.layers[environment.name];
 			for (const variable of environment.variables as NonNullable<typeof environment.variables>) {
 				const name = referencedName(variable.value);
-				const entry = options.wiring?.refs[variable.name];
+				const entry = options.wiring ? sourceKey(options.wiring, variable.name) : undefined;
 				if (name === undefined) {
 					if (variable.secret) unfilled.add(`${folder} (${environment.name}): ${variable.name}`);
 				} else if (layer !== undefined && entry !== undefined && name === layeredName(layer, entry)) {
 					const seen = wants.some(
 						(w) => w.collection === folder && w.variable === variable.name && w.layer === layer
 					);
-					if (!seen) wants.push({ collection: folder, variable: variable.name, layer, entry, name });
+					const command =
+						options.wiring?.refs[variable.name] === undefined
+							? options.wiring?.commands?.[variable.name]
+							: undefined;
+					if (!seen) {
+						wants.push({
+							collection: folder,
+							variable: variable.name,
+							layer,
+							entry,
+							name,
+							...(command ? { command: { run: command.run, env: command.env } } : {}),
+						});
+					}
 				} else {
 					// A reference the config does not account for would never be filled: say so rather than skip it.
 					unfilled.add(
@@ -94,5 +112,8 @@ export async function openPlan(input: ToolingOpenInput, options: OpenPlanOptions
 		targets: folders.map((folder) => join(repoRoot, WORKSPACE, folder, ".env")),
 		launch: { command, args: [join(repoRoot, WORKSPACE)] },
 		running: command,
+		...(options.baseUrlDomains && options.baseUrlDomains.length > 0
+			? { urlOverride: { name: BASE_URL_VARIABLE, domains: options.baseUrlDomains } }
+			: {}),
 	};
 }

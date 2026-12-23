@@ -151,3 +151,79 @@ describe("BrunoTooling.open", () => {
 		expect(plan.running).toBe("/opt/bruno");
 	});
 });
+
+describe("BrunoTooling with secretCommands and baseUrlDomains (#3426)", () => {
+	const commands = { secret: ["mint", "token"], other: { command: ["mint2"], env: ["KEY"] } };
+	const withCommands = (extra: Record<string, unknown> = {}) =>
+		new BrunoTooling({
+			repoRoot: root,
+			// A fixed program, so the test is the same on a platform with no default one.
+			app: "/opt/bruno",
+			secretCommands: commands,
+			environmentLayers: LAYERS,
+			...extra,
+		});
+
+	it("writes a command's variable as a reference, keeps the request file's secret blank, and is a no-op again", async () => {
+		await withCommands().workspace(input());
+		const text = read(ENV_FILE);
+		expect(text).toContain('value: "{{process.env.DEV_SECRET}}"');
+		expect(text).toContain('value: "{{process.env.DEV_OTHER}}"');
+		expect(read("apps/a/api/webhook.environment.json")).not.toContain("process.env");
+		const again = await withCommands().workspace(input());
+		expect(new Set(again.files.map((f) => f.state))).toEqual(new Set(["unchanged"]));
+	});
+
+	it("opens with a want per command that carries the command and the entries it may be given", async () => {
+		await withCommands().workspace(input());
+		const plan = await withCommands({ baseUrlDomains: ["rando-id.dev"] }).open(input());
+		expect(plan.wants).toEqual([
+			{
+				collection: "collections/app-a",
+				variable: "secret",
+				layer: "dev",
+				entry: "SECRET",
+				name: "DEV_SECRET",
+				command: { run: ["mint", "token"], env: [] },
+			},
+			{
+				collection: "collections/app-a",
+				variable: "other",
+				layer: "dev",
+				entry: "OTHER",
+				name: "DEV_OTHER",
+				command: { run: ["mint2"], env: ["KEY"] },
+			},
+		]);
+		expect(plan.urlOverride).toEqual({ name: "HOLOCRON_BASE_URL", domains: ["rando-id.dev"] });
+	});
+
+	it("works together with secretRefs for other variables", async () => {
+		const both = new BrunoTooling({
+			repoRoot: root,
+			secretRefs: { secret: "A_SECRET" },
+			secretCommands: { other: ["mint"] },
+			environmentLayers: LAYERS,
+		});
+		await both.workspace(input());
+		const text = read(ENV_FILE);
+		expect(text).toContain("{{process.env.DEV_A_SECRET}}");
+		expect(text).toContain("{{process.env.DEV_OTHER}}");
+	});
+
+	it("refuses a variable named by both secretRefs and secretCommands, and a malformed command", async () => {
+		const clash = new BrunoTooling({
+			repoRoot: root,
+			secretRefs: { secret: "A_SECRET" },
+			secretCommands: { secret: ["mint"] },
+			environmentLayers: LAYERS,
+		});
+		await expect(clash.workspace(input())).rejects.toThrow(/secretRefs already gives secret/);
+		const bad = new BrunoTooling({
+			repoRoot: root,
+			secretCommands: { secret: "mint" as unknown as string[] },
+			environmentLayers: LAYERS,
+		});
+		await expect(bad.open(input())).rejects.toThrow(/secretCommands\.secret/);
+	});
+});

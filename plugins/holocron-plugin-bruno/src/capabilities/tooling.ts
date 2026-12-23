@@ -34,6 +34,7 @@ import { convertCollection } from "../convert-collection.js";
 import { openPlan } from "../open-plan.js";
 import { outputNames } from "../output-names.js";
 import type { SecretWiring } from "../secret-references.js";
+import { normalizeSecretCommands } from "../secret-references.js";
 import { type CollectionInput, syncWorkspace } from "../sync-workspace.js";
 
 /** Options for the Bruno `tooling` provider: the same two file lists the other tooling providers take. */
@@ -59,6 +60,20 @@ export interface BrunoToolingOptions {
 	 * `{ "Sentinel (prod)": "prod" }`. An environment with no layer keeps its secrets blank.
 	 */
 	environmentLayers?: Record<string, string>;
+	/**
+	 * Secret variable name to the command whose output is its value, run by `holocron open requests` each time it starts
+	 * Bruno: `{ authToken: ["rando", "create", "token"] }`, or `{ authToken: { command: [...], env: ["CLERK_SECRET_KEY"] } }`
+	 * to hand the command those entries of the layer's Environment (and no others). The program runs without a shell, its
+	 * trimmed standard output is written to the private file and nothing it prints is shown; a failing or missing command
+	 * leaves the variable blank. Needs `environmentLayers`, like `secretRefs`; a variable is in one of them, not both.
+	 */
+	secretCommands?: Record<string, string[] | { command: string[]; env?: string[] }>;
+	/**
+	 * The domains a base URL given to `holocron open requests --url` may be under (the host is one of them or a
+	 * subdomain), e.g. `["rando-id.dev", "rando.id"]`. The URL is put in the file Bruno reads as `HOLOCRON_BASE_URL`, for
+	 * the collection's script to apply. Without it `--url` is refused.
+	 */
+	baseUrlDomains?: string[];
 	/** The program that starts Bruno for `open()`. Defaults to the macOS app's; set it on any other platform. */
 	app?: string;
 	/** Working repo root. Defaults to `process.cwd()`. */
@@ -145,12 +160,22 @@ export class BrunoTooling implements Tooling {
 
 	/** The secret wiring the options give, or `undefined` without `secretRefs`. */
 	private wiring(): SecretWiring | undefined {
-		const { secretRefs, environmentLayers } = this.options;
-		return secretRefs ? { refs: secretRefs, layers: environmentLayers ?? {} } : undefined;
+		const { secretRefs, secretCommands, environmentLayers } = this.options;
+		if (!secretRefs && !secretCommands) return undefined;
+		const refs = secretRefs ?? {};
+		return {
+			refs,
+			layers: environmentLayers ?? {},
+			...(secretCommands ? { commands: normalizeSecretCommands(secretCommands, refs) } : {}),
+		};
 	}
 
-	open(input: ToolingOpenInput): Promise<ToolingOpenPlan> {
-		return openPlan(input, { app: this.options.app, wiring: this.wiring() });
+	async open(input: ToolingOpenInput): Promise<ToolingOpenPlan> {
+		return openPlan(input, {
+			app: this.options.app,
+			wiring: this.wiring(),
+			baseUrlDomains: this.options.baseUrlDomains,
+		});
 	}
 
 	async workspace(input: ToolingWorkspaceInput): Promise<ToolingWorkspaceResult> {

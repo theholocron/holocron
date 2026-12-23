@@ -6,7 +6,7 @@ import type { OpenLayer } from "./parse-open-layers.type.js";
  * The layers `open requests` can fill, in the order they are listed. `ci` and `test` are left out on purpose: the request
  * tool is a person at a machine, and neither layer is one it signs requests for.
  */
-export const OPEN_LAYERS: readonly OpenLayer[] = ["local", "dev", "prod"];
+export const OPEN_LAYERS: readonly OpenLayer[] = ["local", "dev", "prod", "preview"];
 
 /** The layer loaded when `--environment` is not given. `prod` is never a default. */
 export const DEFAULT_OPEN_LAYER: OpenLayer = "dev";

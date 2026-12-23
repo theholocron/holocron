@@ -90,6 +90,7 @@ function fakeDeps(over: Partial<OpenRequestsDeps> = {}) {
 			return true;
 		}),
 		processes: vi.fn(async () => "/usr/bin/zsh\n/usr/bin/node\n"),
+		runCommand: vi.fn(async () => ({ ok: true as const, stdout: "minted-token\n" })),
 		run: vi.fn(async () => {
 			during.text = texts.get(SECRETS);
 			during.links = [SENTINEL, COMLINK].filter((l) => state.get(l)?.kind === "symlink");
@@ -396,8 +397,8 @@ describe("runOpenRequests", () => {
 
 		it("lists nothing as not loaded when every layer with a secret is named", async () => {
 			both();
-			const { text } = await run({ environments: ["local", "dev", "prod"] });
-			expect(text).toContain("loaded: local, dev, prod; not loaded: none");
+			const { text } = await run({ environments: ["local", "dev", "prod", "preview"] });
+			expect(text).toContain("loaded: local, dev, prod, preview; not loaded: none");
 			expect(text).not.toContain("start with --environment");
 		});
 
@@ -651,5 +652,297 @@ describe("runOpenRequests", () => {
 			await run({}, { fake });
 			expect(fake.state.get(SENTINEL)).toEqual({ kind: "symlink", to: "/someone/else" });
 		});
+	});
+});
+
+describe("runOpenRequests: a preview, commands and a session URL (#3426)", () => {
+	const TOKEN_WANT = {
+		collection: "collections/api",
+		variable: "authToken",
+		layer: "preview",
+		entry: "AUTH_TOKEN",
+		name: "PREVIEW_AUTH_TOKEN",
+		command: { run: ["rando", "create", "token"], env: ["CLERK_SECRET_KEY"] },
+	};
+	const BYPASS_WANT = {
+		collection: "collections/api",
+		variable: "vercelBypass",
+		layer: "preview",
+		entry: "VERCEL_AUTOMATION_BYPASS_SECRET",
+		name: "PREVIEW_VERCEL_AUTOMATION_BYPASS_SECRET",
+	};
+	const API = "/repo/.bruno/collections/api/.env";
+	const previewPlan = (over: Partial<ToolingOpenPlan> = {}): ToolingOpenPlan => ({
+		...PLAN,
+		wants: [BYPASS_WANT, TOKEN_WANT],
+		targets: [API],
+		urlOverride: { name: "HOLOCRON_BASE_URL", domains: ["rando-id.dev", "rando.id"] },
+		...over,
+	});
+	const withPlan = (plan: ToolingOpenPlan) => ({
+		tools: [
+			tool(
+				"bruno",
+				vi.fn(async () => plan)
+			),
+		],
+	});
+	const previewValues = (extra: Record<string, string> = {}, missing: string[] = []) =>
+		readEntryValues.mockResolvedValue({
+			environmentId: "acme/demo - preview",
+			values: new Map([
+				["VERCEL_AUTOMATION_BYPASS_SECRET", "bypass-value"],
+				["CLERK_SECRET_KEY", "clerk-value"],
+				...Object.entries(extra),
+			]),
+			missing,
+		});
+
+	it("loads the preview layer, reads the entry and the command's entry in one go, and writes both values", async () => {
+		previewValues();
+		const fake = fakeDeps();
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake });
+		expect(report.status).toBe("ok");
+		expect(readEntryValues).toHaveBeenCalledTimes(1);
+		expect(readEntryValues.mock.calls[0]![0]).toMatchObject({
+			environment: "preview",
+			names: ["CLERK_SECRET_KEY", "VERCEL_AUTOMATION_BYPASS_SECRET"],
+		});
+		expect(fake.during.text).toContain("PREVIEW_VERCEL_AUTOMATION_BYPASS_SECRET=bypass-value");
+		expect(fake.during.text).toContain("PREVIEW_AUTH_TOKEN=minted-token");
+		// The command got only the entry it names, and ran in the repo.
+		expect(fake.deps.runCommand).toHaveBeenCalledWith(
+			["rando", "create", "token"],
+			{ CLERK_SECRET_KEY: "clerk-value" },
+			ROOT
+		);
+		// The Environment's other entries are never in the file, and no value is printed.
+		expect(fake.during.text).not.toContain("CLERK_SECRET_KEY");
+		expect(text).not.toContain("minted-token");
+		expect(text).not.toContain("bypass-value");
+		expect(text).not.toContain("clerk-value");
+		expect(text).toContain("authToken");
+		expect(text).toContain("filled from `rando create token`");
+	});
+
+	it("is a soft skip when the command fails, naming it, and still starts the tool", async () => {
+		previewValues();
+		const fake = fakeDeps();
+		fake.deps.runCommand = vi.fn(async () => ({ ok: false as const, reason: "was not found" }));
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake });
+		expect(report.status).toBe("ok");
+		expect(text).toContain("`rando create token` was not found; authToken stays blank");
+		expect(fake.deps.run).toHaveBeenCalledTimes(1);
+		expect(fake.during.text).toContain("PREVIEW_VERCEL_AUTOMATION_BYPASS_SECRET=bypass-value");
+		expect(fake.during.text).not.toContain("PREVIEW_AUTH_TOKEN");
+	});
+
+	it("does not run a command whose entry the layer lacks, and says so", async () => {
+		previewValues({}, ["CLERK_SECRET_KEY"]);
+		readEntryValues.mockResolvedValue({
+			environmentId: "acme/demo - preview",
+			values: new Map([["VERCEL_AUTOMATION_BYPASS_SECRET", "bypass-value"]]),
+			missing: ["CLERK_SECRET_KEY"],
+		});
+		const fake = fakeDeps();
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake });
+		expect(report.status).toBe("ok");
+		expect(fake.deps.runCommand).not.toHaveBeenCalled();
+		expect(text).toContain("preview's Environment holds no value for CLERK_SECRET_KEY; authToken stays blank");
+	});
+
+	it("still fails closed on a variable's own entry, even when a command is wired", async () => {
+		readEntryValues.mockResolvedValue({
+			environmentId: "acme/demo - preview",
+			values: new Map([["CLERK_SECRET_KEY", "clerk-value"]]),
+			missing: ["VERCEL_AUTOMATION_BYPASS_SECRET"],
+		});
+		const fake = fakeDeps();
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake });
+		expect(report.status).toBe("fail");
+		expect(text).toContain("holds no value for VERCEL_AUTOMATION_BYPASS_SECRET");
+		expect(fake.deps.runCommand).not.toHaveBeenCalled();
+		expect(fake.deps.run).not.toHaveBeenCalled();
+	});
+
+	it("skips a command that prints nothing, or more than one line", async () => {
+		previewValues();
+		const empty = fakeDeps();
+		empty.deps.runCommand = vi.fn(async () => ({ ok: true as const, stdout: "  \n" }));
+		const a = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake: empty });
+		expect(a.text).toContain("printed nothing; authToken stays blank");
+		const multi = fakeDeps();
+		multi.deps.runCommand = vi.fn(async () => ({ ok: true as const, stdout: "line one\nline two\n" }));
+		const b = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake: multi });
+		expect(b.report.status).toBe("ok");
+		expect(b.text).toContain("printed more than one line; authToken stays blank");
+		expect(multi.during.text).not.toContain("PREVIEW_AUTH_TOKEN");
+	});
+
+	it("skips a command whose single line a .env file cannot hold (every quote in it)", async () => {
+		previewValues();
+		const quoted = fakeDeps();
+		quoted.deps.runCommand = vi.fn(async () => ({ ok: true as const, stdout: "a'b\"c`d\n" }));
+		const { report, text } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake: quoted });
+		expect(report.status).toBe("ok");
+		expect(text).toContain("cannot be written to a .env file as it is; authToken stays blank");
+		expect(quoted.during.text).not.toContain("PREVIEW_AUTH_TOKEN");
+	});
+
+	it("runs a command that needs no entry without reading the vault for it", async () => {
+		const noEnv = { ...TOKEN_WANT, command: { run: ["mint"], env: [] } };
+		const fake = fakeDeps();
+		const { report } = await run(
+			{ environments: ["preview"] },
+			{ ...withPlan(previewPlan({ wants: [noEnv] })), fake, vault: undefined }
+		);
+		expect(report.status).toBe("ok");
+		expect(readEntryValues).not.toHaveBeenCalled();
+		expect(fake.deps.runCommand).toHaveBeenCalledWith(["mint"], {}, ROOT);
+		expect(fake.during.text).toContain("PREVIEW_AUTH_TOKEN=minted-token");
+	});
+
+	it("writes no file when every command is skipped and nothing else is wanted", async () => {
+		const noEnv = { ...TOKEN_WANT, command: { run: ["mint"], env: [] } };
+		const fake = fakeDeps();
+		fake.deps.runCommand = vi.fn(async () => ({ ok: false as const, reason: "ended with 1" }));
+		const { report, text } = await run(
+			{ environments: ["preview"] },
+			{ ...withPlan(previewPlan({ wants: [noEnv] })), fake, vault: undefined }
+		);
+		expect(report.status).toBe("ok");
+		expect(fake.deps.createPrivateFile).not.toHaveBeenCalled();
+		expect(fake.deps.run).toHaveBeenCalledTimes(1);
+		expect(text).toContain("`mint` ended with 1; authToken stays blank");
+	});
+
+	describe("--url", () => {
+		it("puts a valid URL in the file under the name the provider gives", async () => {
+			previewValues();
+			const fake = fakeDeps();
+			const { report, text } = await run(
+				{ environments: ["preview"], url: "https://feat-x-api.rando-id.dev/" },
+				{ ...withPlan(previewPlan()), fake }
+			);
+			expect(report.status).toBe("ok");
+			expect(fake.during.text).toContain("HOLOCRON_BASE_URL=https://feat-x-api.rando-id.dev\n");
+			expect(text).not.toContain("feat-x-api.rando-id.dev");
+		});
+
+		it("refuses a URL under no named domain before anything is read, run or written", async () => {
+			previewValues();
+			const fake = fakeDeps();
+			const { report, text } = await run(
+				{ environments: ["preview"], url: "https://evil.example.com" },
+				{ ...withPlan(previewPlan()), fake }
+			);
+			expect(report.status).toBe("fail");
+			expect(text).toContain("--url is refused");
+			expect(readEntryValues).not.toHaveBeenCalled();
+			expect(fake.deps.runCommand).not.toHaveBeenCalled();
+			expect(fake.deps.createPrivateFile).not.toHaveBeenCalled();
+			expect(fake.deps.run).not.toHaveBeenCalled();
+		});
+
+		it("refuses --url when the workspace names no domain for it", async () => {
+			const fake = fakeDeps();
+			const plan = previewPlan();
+			delete plan.urlOverride;
+			const { report, text } = await run(
+				{ environments: ["preview"], url: "https://x-api.rando-id.dev" },
+				{ ...withPlan(plan), fake }
+			);
+			expect(report.status).toBe("fail");
+			expect(text).toContain("baseUrlDomains");
+			expect(readEntryValues).not.toHaveBeenCalled();
+		});
+
+		it("is enough to write a file on its own", async () => {
+			const fake = fakeDeps();
+			const { report } = await run(
+				{ environments: ["preview"], url: "https://x-api.rando.id" },
+				{ ...withPlan(previewPlan({ wants: [] })), fake }
+			);
+			expect(report.status).toBe("ok");
+			expect(readEntryValues).not.toHaveBeenCalled();
+			expect(fake.during.text).toContain("HOLOCRON_BASE_URL=https://x-api.rando.id");
+		});
+	});
+
+	describe("--dry-run", () => {
+		it("lists the layer, each source and the URL, and reads, runs, writes and starts nothing", async () => {
+			const fake = fakeDeps();
+			const { report, text } = await run(
+				{
+					environments: ["preview"],
+					url: "https://feat-x-api.rando-id.dev",
+					context: { repoRoot: ROOT, dryRun: true },
+				},
+				{ ...withPlan(previewPlan()), fake }
+			);
+			expect(report.status).toBe("ok");
+			expect(text).toContain("loaded: preview");
+			expect(text).toContain(
+				"would fill collections/api's vercelBypass from VERCEL_AUTOMATION_BYPASS_SECRET of preview"
+			);
+			expect(text).toContain(
+				"would run `rando create token` for collections/api's authToken (with CLERK_SECRET_KEY from preview)"
+			);
+			expect(text).toContain(
+				"would give the requests the base URL https://feat-x-api.rando-id.dev as HOLOCRON_BASE_URL"
+			);
+			expect(text).toContain("would write up to 3 value(s)");
+			expect(readEntryValues).not.toHaveBeenCalled();
+			expect(fake.deps.runCommand).not.toHaveBeenCalled();
+			expect(fake.deps.createPrivateFile).not.toHaveBeenCalled();
+			expect(fake.deps.run).not.toHaveBeenCalled();
+		});
+
+		it("refuses a bad --url even in a dry run, and says a command takes no entry when it names none", async () => {
+			const bad = await run(
+				{ environments: ["preview"], url: "http://x.rando-id.dev", context: { repoRoot: ROOT, dryRun: true } },
+				withPlan(previewPlan())
+			);
+			expect(bad.report.status).toBe("fail");
+			const bare = await run(
+				{ environments: ["preview"], context: { repoRoot: ROOT, dryRun: true } },
+				withPlan(previewPlan({ wants: [{ ...TOKEN_WANT, command: { run: ["mint"], env: [] } }] }))
+			);
+			expect(bare.text).toContain("(with no entry of the Environment)");
+		});
+
+		it("says there is nothing to fill when no variable refers to an entry or a command", async () => {
+			const { text } = await run(
+				{ context: { repoRoot: ROOT, dryRun: true } },
+				withPlan(previewPlan({ wants: [] }))
+			);
+			expect(text).toContain("nothing to fill: no variable refers to an entry or a command");
+		});
+	});
+
+	it("asks before running a command, and says it will", async () => {
+		previewValues();
+		inquirerConfirm.mockResolvedValue(false);
+		const fake = fakeDeps();
+		const { report } = await run(
+			{ environments: ["preview"], yes: false, interactive: true },
+			{ ...withPlan(previewPlan()), fake }
+		);
+		expect(report.status).toBe("cancelled");
+		expect(inquirerConfirm.mock.calls[0]![0].message).toContain("run 1 command(s)");
+		expect(fake.deps.runCommand).not.toHaveBeenCalled();
+		const err = await run(
+			{ environments: ["preview"], yes: false, interactive: false },
+			withPlan(previewPlan())
+		).catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(NonInteractiveError);
+		expect((err as Error).message).toContain("runs the commands");
+	});
+
+	it("refuses to run a command on Windows, where the file cannot be made private", async () => {
+		const fake = fakeDeps({ platform: "win32" });
+		const { report } = await run({ environments: ["preview"] }, { ...withPlan(previewPlan()), fake });
+		expect(report.status).toBe("fail");
+		expect(fake.deps.runCommand).not.toHaveBeenCalled();
 	});
 });
