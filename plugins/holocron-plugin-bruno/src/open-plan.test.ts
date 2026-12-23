@@ -168,4 +168,97 @@ describe("openPlan", () => {
 		put(".bruno/collections/a/environments", "a file, not a folder");
 		await expect(openPlan(input("a"), { platform: "darwin" })).rejects.toThrow();
 	});
+
+	describe("commands and a base URL for a session (#3426)", () => {
+		const PREVIEW: SecretWiring = {
+			refs: { vercelBypass: "VERCEL_AUTOMATION_BYPASS_SECRET" },
+			commands: { authToken: { run: ["rando", "create", "token"], env: ["CLERK_SECRET_KEY"] } },
+			layers: { Preview: "preview" },
+		};
+		const seed = () => {
+			put(".bruno/.sync.json", baseline(["api"]));
+			put(
+				".bruno/collections/api/environments/Preview.yml",
+				environment(
+					"Preview",
+					plain("baseUrl", "https://api.preview.rando-id.dev"),
+					plain("vercelBypass", "{{process.env.PREVIEW_VERCEL_AUTOMATION_BYPASS_SECRET}}"),
+					plain("authToken", "{{process.env.PREVIEW_AUTH_TOKEN}}")
+				)
+			);
+		};
+
+		it("makes a command's variable a want that carries its command, and an entry's variable one that does not", async () => {
+			seed();
+			const plan = await openPlan(input("api"), { platform: "darwin", wiring: PREVIEW });
+			expect(plan.unfilled).toEqual([]);
+			expect(plan.wants).toEqual([
+				{
+					collection: "collections/api",
+					variable: "vercelBypass",
+					layer: "preview",
+					entry: "VERCEL_AUTOMATION_BYPASS_SECRET",
+					name: "PREVIEW_VERCEL_AUTOMATION_BYPASS_SECRET",
+				},
+				{
+					collection: "collections/api",
+					variable: "authToken",
+					layer: "preview",
+					entry: "AUTH_TOKEN",
+					name: "PREVIEW_AUTH_TOKEN",
+					command: { run: ["rando", "create", "token"], env: ["CLERK_SECRET_KEY"] },
+				},
+			]);
+		});
+
+		it("says a secret variable that only a command was meant for is unfilled once the reference is not the command's", async () => {
+			put(".bruno/.sync.json", baseline(["api"]));
+			put(
+				".bruno/collections/api/environments/Preview.yml",
+				environment("Preview", plain("authToken", "{{process.env.OTHER_NAME}}"), secret("loose"))
+			);
+			const plan = await openPlan(input("api"), { platform: "darwin", wiring: PREVIEW });
+			expect(plan.wants).toEqual([]);
+			expect(plan.unfilled).toEqual([
+				"collections/api (Preview): authToken refers to OTHER_NAME, which no secretRefs and environmentLayers give",
+				"collections/api (Preview): loose",
+			]);
+		});
+
+		it("lets an entry win over a command for the same variable", async () => {
+			seed();
+			const both: SecretWiring = {
+				...PREVIEW,
+				refs: { ...PREVIEW.refs, authToken: "TOKEN_ENTRY" },
+			};
+			put(
+				".bruno/collections/api/environments/Preview.yml",
+				environment("Preview", plain("authToken", "{{process.env.PREVIEW_TOKEN_ENTRY}}"))
+			);
+			const plan = await openPlan(input("api"), { platform: "darwin", wiring: both });
+			expect(plan.wants).toEqual([
+				{
+					collection: "collections/api",
+					variable: "authToken",
+					layer: "preview",
+					entry: "TOKEN_ENTRY",
+					name: "PREVIEW_TOKEN_ENTRY",
+				},
+			]);
+		});
+
+		it("offers a base URL for a session only when the domains are named", async () => {
+			seed();
+			const without = await openPlan(input("api"), { platform: "darwin", wiring: PREVIEW });
+			expect(without).not.toHaveProperty("urlOverride");
+			const empty = await openPlan(input("api"), { platform: "darwin", wiring: PREVIEW, baseUrlDomains: [] });
+			expect(empty).not.toHaveProperty("urlOverride");
+			const named = await openPlan(input("api"), {
+				platform: "darwin",
+				wiring: PREVIEW,
+				baseUrlDomains: ["rando-id.dev", "rando.id"],
+			});
+			expect(named.urlOverride).toEqual({ name: "HOLOCRON_BASE_URL", domains: ["rando-id.dev", "rando.id"] });
+		});
+	});
 });

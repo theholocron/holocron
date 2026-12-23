@@ -10,6 +10,11 @@
  * nothing can run on SIGKILL or a crash, so the file starts with a marker line and a later run removes its own leftover
  * and refuses anything without the marker. A tool that is already running is never touched: it would not see the values.
  * Names and paths are printed, never a value. `--dry-run` lists them and starts nothing.
+ *
+ * A secret variable may instead be the output of a command (`secretCommands` of the provider, #3426): it is run when the
+ * tool starts with the entries of the layer's Environment it names in its environment, its trimmed output goes to the
+ * same file, and a command that fails or is missing leaves the variable blank with a row that names it. `--url` gives the
+ * requests another base URL for the session, checked against the provider's domains before anything is read.
  */
 
 import { dirname, relative, resolve } from "node:path";
@@ -32,6 +37,7 @@ import { ignoreAdvice, PRIVATE_DIR } from "../../../private-dir/index.js";
 import { ownerEnvironments } from "../../owner-environments/index.js";
 import { OPEN_LAYERS, type OpenLayer, parseOpenLayers } from "../parse-open-layers/index.js";
 import { readEntryValues } from "../read-entry-values/index.js";
+import { validateOpenUrl } from "../validate-open-url/index.js";
 import { defaultDeps } from "./default-deps/index.js";
 import type { OpenRequestsDeps, OpenRequestsReport, RunOpenRequestsInput } from "./run-open-requests.type.js";
 
@@ -131,10 +137,35 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 		say(row(tool.providerName, "fail", describeError(err)));
 		return finish();
 	}
+	// A base URL for the session is checked first, before anything is read, so no secret is ever sent to another host.
+	let baseUrl: string | undefined;
+	if (input.url !== undefined) {
+		if (!plan.urlOverride) {
+			say(
+				row(
+					"--url",
+					"fail",
+					`${plan.app}'s workspace takes no base URL for a session: name the domains it may be under in the provider's \`baseUrlDomains\``
+				)
+			);
+			return finish();
+		}
+		try {
+			baseUrl = validateOpenUrl(input.url, plan.urlOverride.domains);
+		} catch (err) {
+			say(row("--url", "fail", describeError(err)));
+			return finish();
+		}
+	}
 	// Only the layers asked for are filled; a want of another layer is named, never read.
 	const loaded = plan.wants.filter((want) => layers.includes(want.layer as OpenLayer));
 	const notLoaded = plan.wants.filter((want) => !layers.includes(want.layer as OpenLayer));
-	const names = [...new Set(loaded.map((want) => want.name))].sort();
+	// A value is an entry of the layer's Environment, or the output of a command.
+	const entryWants = loaded.filter((want) => !want.command);
+	const commandWants = loaded.filter((want) => want.command);
+	const names = [...new Set(entryWants.map((want) => want.name))].sort();
+	const commandNames = [...new Set(commandWants.map((want) => want.name))];
+	const willWrite = names.length + commandNames.length > 0 || baseUrl !== undefined;
 	if (plan.unfilled.length > 0) {
 		say(
 			row(
@@ -164,23 +195,38 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 				row(
 					want.variable,
 					"ok",
-					`would fill ${want.collection}'s ${want.variable} from ${want.entry} of ${want.layer} as ${want.name}`
+					want.command
+						? `would run \`${want.command.run.join(" ")}\` for ${want.collection}'s ${want.variable} (${
+								want.command.env.length > 0
+									? `with ${want.command.env.join(", ")} from ${want.layer}`
+									: "with no entry of the Environment"
+							}) and write its output as ${want.name}`
+						: `would fill ${want.collection}'s ${want.variable} from ${want.entry} of ${want.layer} as ${want.name}`
 				)
 			);
 		}
-		if (names.length === 0) say(row("secrets", "ok", "nothing to fill: no variable refers to an entry"));
+		if (baseUrl !== undefined && plan.urlOverride) {
+			say(
+				row(
+					"--url",
+					"ok",
+					`would give the requests the base URL ${baseUrl} as ${plan.urlOverride.name} (under ${plan.urlOverride.domains.join(", ")})`
+				)
+			);
+		}
+		if (!willWrite) say(row("secrets", "ok", "nothing to fill: no variable refers to an entry or a command"));
 		else
 			say(
 				row(
 					"secrets",
 					"ok",
-					`would write ${names.length} value(s) to ${SECRETS_FILE} and link it from ${plan.targets.length} collection(s)`
+					`would write ${commandNames.length > 0 ? "up to " : ""}${names.length + commandNames.length + (baseUrl === undefined ? 0 : 1)} value(s) to ${SECRETS_FILE} and link it from ${plan.targets.length} collection(s)`
 				)
 			);
 		say(row(plan.app, "ok", `would start ${plan.launch.command} in the foreground`));
 		return finish();
 	}
-	if (deps.platform === "win32" && names.length > 0) {
+	if (deps.platform === "win32" && willWrite) {
 		say(
 			row(
 				plan.app,
@@ -214,13 +260,13 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 		const interactive = input.interactive ?? Boolean(process.stdin.isTTY);
 		if (!interactive) {
 			throw new NonInteractiveError(
-				`\`open requests\` writes ${names.length} secret value(s) to a private file and starts ${plan.app}; pass --yes to run it without asking, or --dry-run to preview`
+				`\`open requests\` writes ${names.length + commandNames.length} secret value(s) to a private file${commandNames.length > 0 ? ", runs the commands that make some of them" : ""} and starts ${plan.app}; pass --yes to run it without asking, or --dry-run to preview`
 			);
 		}
 		const proceed = await (input.confirm ?? ((message) => confirm({ message, default: false })))(
-			names.length === 0
+			!willWrite
 				? `Start ${plan.app} (nothing to fill)?`
-				: `Read ${names.length} value(s) from ${layers.join(", ")} and start ${plan.app} with them?`
+				: `Read ${names.length} value(s) from ${layers.join(", ")}${commandNames.length > 0 ? `, run ${commandNames.length} command(s)` : ""} and start ${plan.app} with them?`
 		);
 		if (!proceed) {
 			print(`  ${style.skip("cancelled; nothing was read or written")}`);
@@ -229,7 +275,12 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 	}
 
 	const values = new Map<string, string>();
-	if (names.length > 0) {
+	// What a command may be given from its layer's Environment: held in memory for that command only, never written.
+	const commandEnv = new Map<string, Map<string, string>>();
+	const envNames = (layer: string) => [
+		...new Set(commandWants.filter((want) => want.layer === layer).flatMap((want) => want.command?.env ?? [])),
+	];
+	if (names.length > 0 || commandWants.some((want) => (want.command?.env.length ?? 0) > 0)) {
 		const vault = loader.has("vault") ? loader.get("vault") : undefined;
 		if (!vault?.readEnvironmentEntries) {
 			say(
@@ -246,8 +297,10 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 		// Fail closed: a half-loaded set would sign with nothing, so any layer that cannot give every entry stops the run.
 		let failed = false;
 		for (const layer of layers) {
-			const wanted = loaded.filter((want) => want.layer === layer);
-			if (wanted.length === 0) continue;
+			const wanted = entryWants.filter((want) => want.layer === layer);
+			const entries = [...new Set(wanted.map((want) => want.entry))].sort();
+			const extra = envNames(layer);
+			if (entries.length === 0 && extra.length === 0) continue;
 			let read;
 			try {
 				read = await readEntryValues({
@@ -255,29 +308,79 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 					environment: layer,
 					configured: ownerEnvironments(input.loaded.resolved).names,
 					repoRoot,
-					names: [...new Set(wanted.map((want) => want.entry))].sort(),
+					names: [...new Set([...entries, ...extra])].sort(),
 				});
 			} catch (err) {
 				say(row(`vault ${layer}`, "fail", describeError(err)));
 				failed = true;
 				continue;
 			}
-			for (const entry of read.missing) {
+			// An entry a variable needs stops the run; one only a command wants leaves that command not run (below).
+			const lacking = read.missing.filter((entry) => entries.includes(entry));
+			for (const entry of lacking) {
 				say(row(`${layer} ${entry}`, "fail", `${read.environmentId} holds no value for ${entry}`));
 				failed = true;
 			}
-			if (read.missing.length > 0) continue;
+			if (lacking.length > 0) continue;
 			for (const want of wanted) values.set(want.name, read.values.get(want.entry) as string);
+			commandEnv.set(
+				layer,
+				new Map(
+					extra.filter((name) => read.values.has(name)).map((name) => [name, read.values.get(name) as string])
+				)
+			);
 			say(
 				row(
 					`vault ${read.environmentId}`,
 					"ok",
-					`${wanted.length} value(s) read: ${[...new Set(wanted.map((want) => want.name))].join(", ")}`
+					`${wanted.length + extra.length} value(s) read: ${[...new Set([...wanted.map((want) => want.name), ...extra])].join(", ")}`
 				)
 			);
 		}
 		if (failed) return finish();
 	}
+
+	// A value that is a command's output: run it now, so a token that lives a minute is fresh when the tool starts.
+	for (const want of commandWants) {
+		const command = want.command as NonNullable<typeof want.command>;
+		const shown = command.run.join(" ");
+		const given = commandEnv.get(want.layer) ?? new Map<string, string>();
+		const lacking = command.env.filter((name) => !given.has(name));
+		if (lacking.length > 0) {
+			say(
+				row(
+					want.variable,
+					"skip",
+					`did not run \`${shown}\`: ${want.layer}'s Environment holds no value for ${lacking.join(", ")}; ${want.variable} stays blank`
+				)
+			);
+			continue;
+		}
+		const outcome = await deps.runCommand(
+			command.run,
+			Object.fromEntries(command.env.map((name) => [name, given.get(name) as string])),
+			repoRoot
+		);
+		if (!outcome.ok) {
+			say(row(want.variable, "skip", `\`${shown}\` ${outcome.reason}; ${want.variable} stays blank`));
+			continue;
+		}
+		const value = outcome.stdout.trim();
+		// A token is one line: more than that is a command that printed other things too, which is not a value to trust.
+		if (value === "" || value.includes("\n") || dotenvLine(want.name, value) === null) {
+			say(
+				row(
+					want.variable,
+					"skip",
+					`\`${shown}\` ${value === "" ? "printed nothing" : value.includes("\n") ? "printed more than one line" : "printed something that cannot be written to a .env file as it is"}; ${want.variable} stays blank`
+				)
+			);
+			continue;
+		}
+		values.set(want.name, value);
+		say(row(want.variable, "ok", `filled from \`${shown}\` as ${want.name} (${want.layer})`));
+	}
+	if (baseUrl !== undefined && plan.urlOverride) values.set(plan.urlOverride.name, baseUrl);
 
 	const secrets = resolve(repoRoot, SECRETS_FILE);
 	const lock = resolve(repoRoot, LOCK_FILE);
@@ -308,7 +411,7 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 	}
 	const stop = deps.onTerminate(cleanup);
 	try {
-		if (names.length > 0) {
+		if (values.size > 0) {
 			const ignored = deps.isIgnored(secrets);
 			if (ignored === "tracked" || ignored === "unknown") {
 				say(
@@ -373,7 +476,7 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 		}
 		print("");
 		print(
-			`starting ${plan.app}${names.length > 0 ? `; the values are removed when it quits (Ctrl-C ends it too)` : ""}`
+			`starting ${plan.app}${values.size > 0 ? `; the values are removed when it quits (Ctrl-C ends it too)` : ""}`
 		);
 		let exitCode: number;
 		try {

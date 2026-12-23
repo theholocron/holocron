@@ -7,7 +7,7 @@ import { resolveOrg } from "../resolve-org/index.js";
 import { tokenContext } from "../token-context/index.js";
 import { runOpenRequests } from "./run-open-requests/index.js";
 
-type Args = GlobalArgs & { environment?: string[]; to?: string; yes?: boolean };
+type Args = GlobalArgs & { environment?: string[]; to?: string; url?: string; yes?: boolean };
 
 export const openRequestsCommand: CommandModule<GlobalArgs, Args> = {
 	command: "requests",
@@ -18,11 +18,16 @@ export const openRequestsCommand: CommandModule<GlobalArgs, Args> = {
 				type: "string",
 				array: true,
 				describe:
-					"The layers to read the secrets from: `local`, `dev` or `prod`, repeated or comma-separated (default: `dev` alone; `prod` only when named)",
+					"The layers to read the secrets from: `local`, `dev`, `prod` or `preview`, repeated or comma-separated (default: `dev` alone; `prod` only when named)",
 			})
 			.option("to", {
 				type: "string",
 				describe: "Open only for this tooling provider (needed when more than one can open its workspace)",
+			})
+			.option("url", {
+				type: "string",
+				describe:
+					"Give the requests this base URL for the session (https, under the domains the provider's `baseUrlDomains` names); refused before anything is read otherwise",
 			})
 			.option("yes", {
 				type: "boolean",
@@ -38,6 +43,7 @@ export const openRequestsCommand: CommandModule<GlobalArgs, Args> = {
 			context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens, org: resolveOrg(argv, loaded.resolved) },
 			...(argv.environment ? { environments: argv.environment } : {}),
 			...(argv.to ? { to: argv.to } : {}),
+			...(argv.url ? { url: argv.url } : {}),
 			...(argv.yes ? { yes: true } : {}),
 		});
 		if (report.status === "fail") process.exitCode = 1;

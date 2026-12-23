@@ -111,3 +111,51 @@ describe("defaultDeps ignore check", () => {
 		}
 	});
 });
+
+describe("defaultDeps runCommand (#3426)", () => {
+	const node = process.execPath;
+
+	it("returns the program's standard output and hands it the extra environment", async () => {
+		const out = await defaultDeps().runCommand(
+			[node, "-e", "process.stdout.write(process.env.EXTRA + ' ' + process.cwd())"],
+			{ EXTRA: "yes" },
+			dir
+		);
+		expect(out.ok).toBe(true);
+		expect((out as { stdout: string }).stdout).toContain("yes");
+	});
+
+	it("says a non-zero exit failed and never carries what the program printed", async () => {
+		const out = await defaultDeps().runCommand(
+			[node, "-e", "console.log('SECRET-OUT'); console.error('SECRET-ERR'); process.exit(3)"],
+			{},
+			dir
+		);
+		expect(out).toEqual({ ok: false, reason: "ended with 3" });
+	});
+
+	it("says a missing program was not found", async () => {
+		const out = await defaultDeps().runCommand(["no-such-program-3426"], {}, dir);
+		expect(out).toEqual({ ok: false, reason: "was not found" });
+	});
+
+	it("gives up on a program that takes too long", async () => {
+		const out = await defaultDeps().runCommand([node, "-e", "setTimeout(() => {}, 5000)"], {}, dir, 100);
+		expect(out).toEqual({ ok: false, reason: "took longer than 0.1s" });
+	});
+
+	it("closes the program's standard input, so it never waits for a person", async () => {
+		const out = await defaultDeps().runCommand(
+			[node, "-e", "process.stdin.on('end', () => process.stdout.write('closed')); process.stdin.resume()"],
+			{},
+			dir
+		);
+		expect(out).toEqual({ ok: true, stdout: "closed" });
+	});
+
+	it("reports a program that cannot be started", async () => {
+		writeFileSync(join(dir, "plain.txt"), "x");
+		const out = await defaultDeps().runCommand([join(dir, "plain.txt")], {}, dir);
+		expect(out).toEqual({ ok: false, reason: "could not be started" });
+	});
+});

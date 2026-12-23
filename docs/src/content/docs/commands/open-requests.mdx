@@ -4,7 +4,7 @@ description: Open the request tool's workspace with its secrets filled in from t
 ---
 
 ```bash
-holocron open requests [--environment <layer>...] [--to <provider>] [--dry-run] [--yes]
+holocron open requests [--environment <layer>...] [--to <provider>] [--url <baseUrl>] [--dry-run] [--yes]
 ```
 
 A signed request needs a secret: Sentinel's `webhookSecret`, Comlink's `sentrySecret`. The request files leave it blank on purpose (they are shared with other tools and committed), so each person used to paste it into Bruno by hand, once per environment, on every machine. `open requests` fills it from the layer's 1Password Environment (`<org/repo> - <layer>`) instead, and starts Bruno with it.
@@ -13,8 +13,8 @@ A signed request needs a secret: Sentinel's `webhookSecret`, Comlink's `sentrySe
 
 Each Bruno environment is wired to a layer, and each layer's secret has its own name in the private file: the layer word in capitals, then the entry (`DEV_SENTINEL_WEBHOOK_SECRET`, `PROD_SENTINEL_WEBHOOK_SECRET`). So Bruno's environment switcher picks the secret together with the environment: choosing `Sentinel (prod)` signs with the prod secret, never the dev one.
 
-- `--environment` names the layers to load: `local`, `dev` or `prod`, repeated or comma-separated (`--environment dev --environment local`, `--environment dev,local`). `ci`, `test` and anything else is refused with the allowed words.
-- **The default is `dev` alone. `prod` is never loaded unless you name it** (`--environment prod`). Only the named layers are read from 1Password.
+- `--environment` names the layers to load: `local`, `dev`, `prod` or `preview`, repeated or comma-separated (`--environment dev --environment local`, `--environment dev,local`). `ci`, `test` and anything else is refused with the allowed words.
+- **The default is `dev` alone. `prod` is never loaded unless you name it** (`--environment prod`), and neither is `preview` (`--environment preview`, the layer a pull request's preview deployments use). Only the named layers are read from 1Password.
 - Sentinel has `Sentinel (local)`, `Sentinel (dev)` and `Sentinel (prod)`, wired to the layers of the same name. **Comlink has one environment and is prod only for now**, so its secret loads only with `--environment prod`.
 - A layer you did not load has no value. Picking its environment in Bruno and sending a request fails with "variables that could not be resolved", naming the variable, for example `process.env.PROD_SENTINEL_WEBHOOK_SECRET`: that layer was not loaded; quit Bruno and start it again with `--environment prod`. Nothing is written in its place, because a placeholder secret would sign a request with a bogus value. The command also prints a `layers` row, `loaded: dev; not loaded: local, prod`, with the variables behind each layer that was left out.
 - It fails closed: if any layer you named cannot give a declared entry (missing, blank, or its Environment cannot be read), the run stops with a failing row that names the layer and the entry, and nothing starts. A half-loaded set would sign with nothing.
@@ -47,14 +47,62 @@ providers: {
 
 Run `holocron sync requests` after changing either option, and commit `.bruno/`. The request files keep a blank secret, so Postman is unaffected.
 
+## A secret that is a command's output
+
+Some secrets cannot be stored. A Clerk session token lasts about a minute, so a value kept in a vault is always stale. The provider's `secretCommands` option names a command whose output is the value, made fresh each time Bruno starts:
+
+```ts
+providers: {
+	tooling: [
+		[
+			"bruno",
+			{
+				collectionFiles: ["apps/api/requests/rando-api.collection.json"],
+				envFiles: ["apps/api/requests/rando-api.environment.preview.json"],
+				// The secret variable, and the 1Password entry that holds its value.
+				secretRefs: { vercelBypass: "VERCEL_AUTOMATION_BYPASS_SECRET" },
+				// The secret variable, and the command whose output is its value.
+				secretCommands: {
+					authToken: { command: ["rando", "create", "token"], env: ["CLERK_SECRET_KEY"] },
+				},
+				environmentLayers: { "Rando (preview)": "preview" },
+				// The domains `--url` may name.
+				baseUrlDomains: ["rando-id.dev", "rando.id"],
+			},
+		],
+	],
+},
+```
+
+- A command is a list (`["rando", "create", "token"]`) or `{ command: [...], env: [...] }`. It runs in the repository root with **no shell**, its standard input closed, so a program that wants to ask a question ends instead of waiting; what it prints on standard error is dropped.
+- `env` names the entries of the layer's Environment the command gets in its own environment, and **no others**. They are read with the layer's other entries in one read, held in memory for that command only, and never written to the file. A command with no `env` gets none.
+- Its trimmed standard output (one line) is written to the private file as `<LAYER>_<VARIABLE>`, such as `PREVIEW_AUTH_TOKEN`; the environment's variable is the reference `{{process.env.PREVIEW_AUTH_TOKEN}}`, which `sync requests` writes like the one for a `secretRefs` entry. The request files keep it a blank secret.
+- **It is a soft skip.** A command that is missing, ends non-zero, takes longer than two minutes, prints nothing or prints more than one line leaves its variable blank, with a row naming the command and what happened (never what it printed), and Bruno still opens. So does a command whose `env` entry the layer lacks, which is not run. An entry a `secretRefs` variable needs is still a failure, as before.
+- A variable is in `secretRefs` or in `secretCommands`, not both (the config is refused).
+- `--dry-run` shows `would run rando create token ... (with CLERK_SECRET_KEY from preview)` and runs nothing.
+
+## A base URL for one session
+
+`--url https://<branch-slug>-api.rando-id.dev` gives the requests another base URL for this session, such as a pull request's own API preview, without editing the environment by hand.
+
+- It is checked **before anything is read, run or written**, so a secret a request sends (a bypass header, a signature) never goes to a host the config did not name. It must be `https`, with no user name or password, no port, no query and no fragment, and its host must be one of the provider's `baseUrlDomains` or a subdomain of one (`evilrando-id.dev` is not under `rando-id.dev`). Anything else is a failing row and nothing starts. Without `baseUrlDomains`, `--url` is refused.
+- The URL goes into the private file as `HOLOCRON_BASE_URL`. The committed workspace is not changed (a reference in place of `baseUrl` would be read back into the request files as a blank secret), so the collection applies it itself, in its pre-request script:
+
+  ```js
+  const baseUrl = bru.getProcessEnv("HOLOCRON_BASE_URL");
+  if (baseUrl) bru.setVar("baseUrl", baseUrl);
+  ```
+
+  A runtime variable wins over the environment's, so every request that uses `{{baseUrl}}` goes to the session's address. Without `--url` the variable is not there and the script does nothing. Not verified against the real app.
+
 ## How long the values live
 
 The values are in plaintext in `.holocron/.private/requests.env` for as long as Bruno runs, which is the length of the session: the command stays in the terminal until you quit Bruno. Nothing can run on `SIGKILL` or a crash, so the file starts with a marker line, and the next run removes a leftover that has it and refuses a `.env` or values file without it.
 
 ## Rules
 
-- **A value is never printed.** Rows name entries, layers and paths only. `--dry-run` lists, for each loaded layer, the names it would fill and the route, and reads, writes and starts nothing.
-- **It asks first.** Without `--yes` it asks before it reads and writes; without a terminal and without `--yes` or `--dry-run` it refuses.
+- **A value is never printed.** Rows name entries, layers, commands and paths only. `--dry-run` lists, for each loaded layer, the names it would fill and the route (an entry, a command or the `--url`), validates `--url`, and reads, runs, writes and starts nothing.
+- **It asks first.** Without `--yes` it asks before it reads, runs a command and writes; without a terminal and without `--yes` or `--dry-run` it refuses.
 - **It never overwrites.** A `.env` in a collection folder that is not a link to the values file and has no marker line is somebody else's and is refused.
 - **Concealed values are read on purpose.** The secrets are concealed entries. This command is the one exception to "a concealed value is never handed over": it reads only the layers you name, only the names the workspace's references list, only for a process you start on your own machine, and never gives one to a plugin or a log.
 - **It needs the plugins and a vault.** It is a `workspace` command, and the `vault` provider must be able to read an Environment's entries (1Password).

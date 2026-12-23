@@ -38,6 +38,16 @@ describe("open requests", () => {
 		);
 	});
 
+	it("passes --url to the run, and leaves it out when it is not given (#3426)", async () => {
+		await go("--environment", "preview", "--url", "https://x-api.rando-id.dev");
+		expect(runOpenRequests.mock.calls[0]![0]).toMatchObject({
+			environments: ["preview"],
+			url: "https://x-api.rando-id.dev",
+		});
+		await go();
+		expect(runOpenRequests.mock.calls[1]![0]).not.toHaveProperty("url");
+	});
+
 	it("leaves the optional inputs out and passes dry-run when asked", async () => {
 		await go("--dry-run");
 		const input = runOpenRequests.mock.calls[0]![0];

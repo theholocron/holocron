@@ -8,6 +8,9 @@ import type { PluginLoader, RuntimeContext, ToolingOpenPlan } from "../../../plu
 export type PathState =
 	{ kind: "none" } | { kind: "symlink"; to: string } | { kind: "file"; firstLine: string } | { kind: "other" };
 
+/** How a command that makes a secret variable's value ended. Never carries what the command printed on failure. */
+export type CommandOutcome = { ok: true; stdout: string } | { ok: false; reason: string };
+
 /**
  * Everything `open requests` does outside its own logic: the file system, the process list, the terminal signals and the
  * program it starts. Injected so each path is tested without Bruno, 1Password or a real signal.
@@ -29,6 +32,12 @@ export interface OpenRequestsDeps {
 	takeLock(path: string, pid: number): boolean;
 	/** The command lines of the running processes, one per line. */
 	processes(): Promise<string>;
+	/**
+	 * Runs `run` (program first, no shell) in `cwd` with `env` added to this process's environment, without a terminal
+	 * on its standard input, and resolves with its standard output; what it prints on standard error is dropped. Never
+	 * rejects: a program that is missing, exits non-zero or takes longer than `timeoutMs` is `{ ok: false, reason }`.
+	 */
+	runCommand(run: string[], env: Record<string, string>, cwd: string, timeoutMs?: number): Promise<CommandOutcome>;
 	/** Starts the program and resolves with its exit code when it ends. */
 	run(launch: ToolingOpenPlan["launch"]): Promise<number>;
 	/** Calls `handler` once on SIGINT, SIGTERM, SIGHUP or exit; returns what undoes the registration. */
@@ -45,8 +54,13 @@ export interface RunOpenRequestsInput {
 	loaded: LoadedConfig;
 	/** The runtime context; `dryRun` lists the names and starts nothing. */
 	context: RuntimeContext;
-	/** The `--environment` values: layer words (`local`, `dev`, `prod`), repeated or comma-separated; default `dev` alone. */
+	/** The `--environment` values: layer words (`local`, `dev`, `prod`, `preview`), repeated or comma-separated; default `dev` alone. */
 	environments?: string[];
+	/**
+	 * A base URL for this session (`--url`), checked against the domains the provider names before anything is read or
+	 * written, and given to the requests as the variable the provider names.
+	 */
+	url?: string;
 	/** Open only for this tooling provider. */
 	to?: string;
 	/** Go ahead without asking (required without a terminal). */
