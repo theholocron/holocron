@@ -1,3 +1,9 @@
+## [6.32.1](https://github.com/theholocron/holocron/compare/v6.32.0...v6.32.1) (2026-12-23)
+
+### Chores
+
+* **deps:** bump the all-actions group across 3 directories with 6 updates ([#3428](https://github.com/theholocron/holocron/issues/3428)) ([8330b83](https://github.com/theholocron/holocron/commit/8330b8389b91151d0a45af6cea9351c1d05dc3db))
+
 ## [6.32.0](https://github.com/theholocron/holocron/compare/v6.31.1...v6.32.0) (2026-12-23)
 
 ### Features
