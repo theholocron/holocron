@@ -11,6 +11,11 @@
  * indented code example would fail one tool or the other. Markdown is left
  * to prettier and markdownlint.
  *
+ * `\.snap$` is excluded for the same reason: Vitest writes snapshot files with
+ * spaces, and nobody edits them by hand, so a repo never has to touch this
+ * Holocron-owned file to keep a snapshot change from failing the check
+ * (#3422).
+ *
  * Each entry is a regular-expression source, matched against a
  * repo-relative path, as editorconfig-checker itself treats them.
  */

@@ -19,6 +19,13 @@ describe("isEditorConfigExcluded (holocron#927)", () => {
 		expect(isEditorConfigExcluded("a/png.ts")).toBe(false);
 	});
 
+	it("excludes generated Vitest snapshots, which Vitest writes with spaces (holocron#3422)", () => {
+		expect(isEditorConfigExcluded("src/__snapshots__/page.test.tsx.snap")).toBe(true);
+		expect(isEditorConfigExcluded("button.snap")).toBe(true);
+		expect(isEditorConfigExcluded("src/snap.ts")).toBe(false);
+		expect(isEditorConfigExcluded("src/a.snapshot.ts")).toBe(false);
+	});
+
 	it("keeps checking everything else", () => {
 		expect(isEditorConfigExcluded("src/index.ts")).toBe(false);
 		expect(isEditorConfigExcluded("docs/public/x.ts")).toBe(false);
