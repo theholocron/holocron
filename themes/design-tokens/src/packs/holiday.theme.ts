@@ -8,6 +8,7 @@ import { definePack, type ThemePack } from "../themes";
 // lunar calendar and drift through the whole year (Hanukkah, Eid, Ramadan) are not packs: Hanukkah sits inside the
 // Winter Holidays window, and the others would be wrong most years. Overlaps are fine; each in-season pack is free.
 
+/** The Winter Holidays holiday scheme, in season from its window each year. */
 export const WINTER_HOLIDAYS_THEME: ThemePack = definePack({
 	id: "winter-holidays",
 	name: "Winter Holidays",
@@ -35,6 +36,7 @@ export const WINTER_HOLIDAYS_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Valentine's holiday scheme, in season from its window each year. */
 export const VALENTINES_THEME: ThemePack = definePack({
 	id: "valentines",
 	name: "Valentine's",
@@ -62,6 +64,7 @@ export const VALENTINES_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Halloween holiday scheme, in season from its window each year. */
 export const HALLOWEEN_THEME: ThemePack = definePack({
 	id: "halloween",
 	name: "Halloween",
@@ -89,6 +92,7 @@ export const HALLOWEEN_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Fireworks holiday scheme, in season from its window each year. */
 export const INDEPENDENCE_THEME: ThemePack = definePack({
 	id: "independence",
 	name: "Fireworks",
@@ -116,6 +120,7 @@ export const INDEPENDENCE_THEME: ThemePack = definePack({
 	},
 });
 
+/** The New Year holiday scheme, in season from its window each year. */
 export const NEW_YEAR_THEME: ThemePack = definePack({
 	id: "new-year",
 	name: "New Year",
@@ -143,6 +148,7 @@ export const NEW_YEAR_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Lunar New Year holiday scheme, in season from its window each year. */
 export const LUNAR_NEW_YEAR_THEME: ThemePack = definePack({
 	id: "lunar-new-year",
 	name: "Lunar New Year",
@@ -171,6 +177,7 @@ export const LUNAR_NEW_YEAR_THEME: ThemePack = definePack({
 });
 
 // The month's name; the language check reads "Black" as a possible profanity. <!--alex ignore black-->
+/** The Black History Month holiday scheme, in season from its window each year. */
 export const BLACK_HISTORY_THEME: ThemePack = definePack({
 	id: "black-history",
 	name: "Black History Month",
@@ -198,6 +205,7 @@ export const BLACK_HISTORY_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Mardi Gras holiday scheme, in season from its window each year. */
 export const MARDI_GRAS_THEME: ThemePack = definePack({
 	id: "mardi-gras",
 	name: "Mardi Gras",
@@ -225,6 +233,7 @@ export const MARDI_GRAS_THEME: ThemePack = definePack({
 	},
 });
 
+/** The St. Patrick's holiday scheme, in season from its window each year. */
 export const ST_PATRICKS_THEME: ThemePack = definePack({
 	id: "st-patricks",
 	name: "St. Patrick's",
@@ -252,6 +261,7 @@ export const ST_PATRICKS_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Easter holiday scheme, in season from its window each year. */
 export const EASTER_THEME: ThemePack = definePack({
 	id: "easter",
 	name: "Easter",
@@ -279,6 +289,7 @@ export const EASTER_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Earth Day holiday scheme, in season from its window each year. */
 export const EARTH_DAY_THEME: ThemePack = definePack({
 	id: "earth-day",
 	name: "Earth Day",
@@ -306,6 +317,7 @@ export const EARTH_DAY_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Cinco de Mayo holiday scheme, in season from its window each year. */
 export const CINCO_DE_MAYO_THEME: ThemePack = definePack({
 	id: "cinco-de-mayo",
 	name: "Cinco de Mayo",
@@ -333,6 +345,7 @@ export const CINCO_DE_MAYO_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Pride holiday scheme, in season from its window each year. */
 export const PRIDE_THEME: ThemePack = definePack({
 	id: "pride",
 	name: "Pride",
@@ -360,6 +373,7 @@ export const PRIDE_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Juneteenth holiday scheme, in season from its window each year. */
 export const JUNETEENTH_THEME: ThemePack = definePack({
 	id: "juneteenth",
 	name: "Juneteenth",
@@ -387,6 +401,7 @@ export const JUNETEENTH_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Summer holiday scheme, in season from its window each year. */
 export const SUMMER_THEME: ThemePack = definePack({
 	id: "summer",
 	name: "Summer",
@@ -414,6 +429,7 @@ export const SUMMER_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Autumn holiday scheme, in season from its window each year. */
 export const AUTUMN_THEME: ThemePack = definePack({
 	id: "autumn",
 	name: "Autumn",
@@ -441,6 +457,7 @@ export const AUTUMN_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Diwali holiday scheme, in season from its window each year. */
 export const DIWALI_THEME: ThemePack = definePack({
 	id: "diwali",
 	name: "Diwali",
@@ -468,6 +485,7 @@ export const DIWALI_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Dia de Muertos holiday scheme, in season from its window each year. */
 export const DIA_DE_MUERTOS_THEME: ThemePack = definePack({
 	id: "dia-de-muertos",
 	name: "Dia de Muertos",
@@ -495,6 +513,7 @@ export const DIA_DE_MUERTOS_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Harvest holiday scheme, in season from its window each year. */
 export const THANKSGIVING_THEME: ThemePack = definePack({
 	id: "thanksgiving",
 	name: "Harvest",
@@ -522,6 +541,7 @@ export const THANKSGIVING_THEME: ThemePack = definePack({
 	},
 });
 
+/** Every holiday scheme, in the order they were shipped. */
 export const HOLIDAY_THEMES: readonly ThemePack[] = [
 	WINTER_HOLIDAYS_THEME,
 	VALENTINES_THEME,

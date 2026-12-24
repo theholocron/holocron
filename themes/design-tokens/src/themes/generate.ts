@@ -2,6 +2,7 @@ import { contrast, hslToHex, mix, readableOn } from "./color";
 import { definePack } from "./define";
 import type { ThemePack, ThemePaletteInput } from "./theme.type";
 
+/** The least contrast, as a WCAG ratio, body text may have against its background in a generated scheme. */
 export const MIN_TEXT_CONTRAST = 4.5;
 
 // Deterministic 32-bit hash (FNV-1a) and PRNG (mulberry32): the same seed gives the same theme on every platform.
@@ -64,6 +65,12 @@ export function generateThemePack(seed: string): ThemePack {
 	});
 }
 
+/**
+ * Makes a seed for {@link generateThemePack}.
+ *
+ * @param random - A source of numbers from 0 up to 1. Defaults to `Math.random`.
+ * @returns A short base-36 string.
+ */
 export function randomSeed(random: () => number = Math.random): string {
 	return Math.floor(random() * 0xffffffff).toString(36);
 }

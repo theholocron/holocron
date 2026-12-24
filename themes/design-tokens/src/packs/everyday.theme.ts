@@ -3,6 +3,7 @@ import { definePack, type ThemePack } from "../themes";
 // Everyday packs: always available, never tied to a date. Each is saved like any other non-default theme (it takes one
 // of the user's slots). Ids are stored in user preferences, so they never change once shipped.
 
+/** The Ocean everyday scheme, always available. */
 export const OCEAN_THEME: ThemePack = definePack({
 	id: "ocean",
 	name: "Ocean",
@@ -28,6 +29,7 @@ export const OCEAN_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Forest everyday scheme, always available. */
 export const FOREST_THEME: ThemePack = definePack({
 	id: "forest",
 	name: "Forest",
@@ -53,6 +55,7 @@ export const FOREST_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Sunset everyday scheme, always available. */
 export const SUNSET_THEME: ThemePack = definePack({
 	id: "sunset",
 	name: "Sunset",
@@ -78,6 +81,7 @@ export const SUNSET_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Midnight everyday scheme, always available. */
 export const MIDNIGHT_THEME: ThemePack = definePack({
 	id: "midnight",
 	name: "Midnight",
@@ -103,6 +107,7 @@ export const MIDNIGHT_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Mono everyday scheme, always available. */
 export const MONO_THEME: ThemePack = definePack({
 	id: "mono",
 	name: "Mono",
@@ -128,6 +133,7 @@ export const MONO_THEME: ThemePack = definePack({
 	},
 });
 
+/** The High Contrast everyday scheme, always available. */
 export const HIGH_CONTRAST_THEME: ThemePack = definePack({
 	id: "high-contrast",
 	name: "High Contrast",
@@ -153,6 +159,7 @@ export const HIGH_CONTRAST_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Sepia everyday scheme, always available. */
 export const SEPIA_THEME: ThemePack = definePack({
 	id: "sepia",
 	name: "Sepia",
@@ -178,6 +185,7 @@ export const SEPIA_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Terminal everyday scheme, always available. */
 export const TERMINAL_THEME: ThemePack = definePack({
 	id: "terminal",
 	name: "Terminal",
@@ -203,6 +211,7 @@ export const TERMINAL_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Candy everyday scheme, always available. */
 export const CANDY_THEME: ThemePack = definePack({
 	id: "candy",
 	name: "Candy",
@@ -228,6 +237,7 @@ export const CANDY_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Nordic everyday scheme, always available. */
 export const NORDIC_THEME: ThemePack = definePack({
 	id: "nordic",
 	name: "Nordic",
@@ -253,6 +263,7 @@ export const NORDIC_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Nocturne everyday scheme, always available. */
 export const NOCTURNE_THEME: ThemePack = definePack({
 	id: "nocturne",
 	name: "Nocturne",
@@ -278,6 +289,7 @@ export const NOCTURNE_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Desert everyday scheme, always available. */
 export const DESERT_THEME: ThemePack = definePack({
 	id: "desert",
 	name: "Desert",
@@ -303,6 +315,7 @@ export const DESERT_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Aurora everyday scheme, always available. */
 export const AURORA_THEME: ThemePack = definePack({
 	id: "aurora",
 	name: "Aurora",
@@ -328,6 +341,7 @@ export const AURORA_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Lavender everyday scheme, always available. */
 export const LAVENDER_THEME: ThemePack = definePack({
 	id: "lavender",
 	name: "Lavender",
@@ -353,6 +367,7 @@ export const LAVENDER_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Coffee everyday scheme, always available. */
 export const COFFEE_THEME: ThemePack = definePack({
 	id: "coffee",
 	name: "Coffee",
@@ -378,6 +393,7 @@ export const COFFEE_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Sakura everyday scheme, always available. */
 export const SAKURA_THEME: ThemePack = definePack({
 	id: "sakura",
 	name: "Sakura",
@@ -403,6 +419,7 @@ export const SAKURA_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Mint everyday scheme, always available. */
 export const MINT_THEME: ThemePack = definePack({
 	id: "mint",
 	name: "Mint",
@@ -428,6 +445,7 @@ export const MINT_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Slate everyday scheme, always available. */
 export const SLATE_THEME: ThemePack = definePack({
 	id: "slate",
 	name: "Slate",
@@ -453,6 +471,7 @@ export const SLATE_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Citrus everyday scheme, always available. */
 export const CITRUS_THEME: ThemePack = definePack({
 	id: "citrus",
 	name: "Citrus",
@@ -478,6 +497,7 @@ export const CITRUS_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Blueprint everyday scheme, always available. */
 export const BLUEPRINT_THEME: ThemePack = definePack({
 	id: "blueprint",
 	name: "Blueprint",
@@ -503,6 +523,7 @@ export const BLUEPRINT_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Ember everyday scheme, always available. */
 export const EMBER_THEME: ThemePack = definePack({
 	id: "ember",
 	name: "Ember",
@@ -528,6 +549,7 @@ export const EMBER_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Glacier everyday scheme, always available. */
 export const GLACIER_THEME: ThemePack = definePack({
 	id: "glacier",
 	name: "Glacier",
@@ -553,6 +575,7 @@ export const GLACIER_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Storm everyday scheme, always available. */
 export const STORM_THEME: ThemePack = definePack({
 	id: "storm",
 	name: "Storm",
@@ -578,6 +601,7 @@ export const STORM_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Meadow everyday scheme, always available. */
 export const MEADOW_THEME: ThemePack = definePack({
 	id: "meadow",
 	name: "Meadow",
@@ -603,6 +627,7 @@ export const MEADOW_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Neon everyday scheme, always available. */
 export const NEON_THEME: ThemePack = definePack({
 	id: "neon",
 	name: "Neon",
@@ -628,6 +653,7 @@ export const NEON_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Retro everyday scheme, always available. */
 export const RETRO_THEME: ThemePack = definePack({
 	id: "retro",
 	name: "Retro",
@@ -653,6 +679,7 @@ export const RETRO_THEME: ThemePack = definePack({
 	},
 });
 
+/** The Tropical everyday scheme, always available. */
 export const TROPICAL_THEME: ThemePack = definePack({
 	id: "tropical",
 	name: "Tropical",
@@ -678,6 +705,7 @@ export const TROPICAL_THEME: ThemePack = definePack({
 	},
 });
 
+/** Every everyday scheme, in the order they were shipped. */
 export const EVERYDAY_THEMES: readonly ThemePack[] = [
 	OCEAN_THEME,
 	FOREST_THEME,
