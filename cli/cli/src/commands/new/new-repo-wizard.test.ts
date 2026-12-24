@@ -97,6 +97,7 @@ describe("askNewRepoAnswers", () => {
 		expect(offered).toEqual([
 			"node",
 			"cli",
+			"cli-adapter",
 			"monorepo",
 			"monorepo-react",
 			"monorepo-nextjs",

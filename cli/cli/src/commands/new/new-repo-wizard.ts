@@ -77,6 +77,10 @@ export async function askNewRepoAnswers(
 					name: "cli     — CLI application (inquirer, chalk, yargs)",
 					value: "cli",
 				},
+				{
+					name: "cli-adapter — CLI application built on the adapter pattern (domain interface, adapter, fake)",
+					value: "cli-adapter",
+				},
 				{ name: "monorepo — Turbo monorepo", value: "monorepo" },
 				{ name: "monorepo-react — Turbo monorepo of React libraries", value: "monorepo-react" },
 				{ name: "monorepo-nextjs — Turbo monorepo with a Next.js app", value: "monorepo-nextjs" },

@@ -1,0 +1,12 @@
+{
+  "display": "CLI Template",
+  "extends": "@theholocron/tsconfig/node-lts",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "outDir": "./dist"
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
