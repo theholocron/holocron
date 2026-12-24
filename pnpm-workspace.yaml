@@ -140,6 +140,8 @@ catalogs:
     msw: ^2.15.0
     msw-storybook-addon: ^2.0.7
     next: ^16.5.1
+    react-native: ^0.88.1
+    react-native-svg: ^15.16.2
     storybook: ^11.0.7
     vite-plugin-dts: ^5.1.2
   # configs: dependencies only configs/ uses

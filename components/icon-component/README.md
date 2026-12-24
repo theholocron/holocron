@@ -1,6 +1,6 @@
 # Icon Component
 
-The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@theholocron/symbolset-icons`](../symbolset-icons), in React. It draws an icon from a sprite or from one outline, uses no UI library, and takes the text colour, so it works under Tamagui or any other. An optional [`/tamagui` entry](#tamagui-tokens) takes Tamagui tokens.
+The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@theholocron/symbolset-icons`](../symbolset-icons), in React. It draws an icon from a sprite or from one outline, uses no UI library, and takes the text colour, so it works under Tamagui or any other. Optional [`/tamagui`](#tamagui-tokens) and [`/native`](#react-native) entries take Tamagui tokens and draw for React Native.
 
 > The icons come from the commercial Symbolset sets (Oak Studios LLC); their licence ships with `@theholocron/symbolset-icons`, which this package installs. See its [Licence](../symbolset-icons/README.md#licence). This package is not affiliated with Oak Studios.
 
@@ -10,7 +10,7 @@ The `Icon` component for the [Symbolset](https://symbolset.com) icon sets of [`@
 pnpm add @theholocron/icon-component @theholocron/symbolset-icons
 ```
 
-It expects `react` as a peer dependency (and `tamagui`, optionally, for the `/tamagui` entry). The sets are imported from `@theholocron/symbolset-icons`, so only the sets you import reach your bundle.
+It expects `react` as a peer dependency (and, optionally, `tamagui` for the `/tamagui` entry, `react-native` and `react-native-svg` for the `/native` entry). The sets are imported from `@theholocron/symbolset-icons`, so only the sets you import reach your bundle.
 
 ## Usage
 
@@ -104,6 +104,37 @@ export const Named = () => <TamaguiIcon set="standard" name="check" color="$colo
 | `size`  | A size token (`"$4"`, resolved to its pixels through `getTokens`); a number of pixels; or any CSS length.                          |
 
 A token that the theme or the config does not have leaves the icon in the text colour and at `1em`, rather than a broken value.
+
+## React Native
+
+The main entry draws a DOM `<svg>`, which React Native does not have. For a React Native app, add the optional `native` entry, which draws with [`react-native-svg`](https://github.com/software-mansion/react-native-svg):
+
+```bash
+pnpm add react-native-svg
+```
+
+`react-native` and `react-native-svg` are optional peer dependencies: only an application that imports `@theholocron/icon-component/native` needs them, and the main entry has no React Native import.
+
+```tsx
+import { makeIcon } from "@theholocron/icon-component/native";
+import { Check } from "@theholocron/symbolset-icons/standard";
+
+const CheckIcon = makeIcon("check", Check);
+
+export const Saved = () => <CheckIcon color="#0a7" size={32} title="Saved" />;
+```
+
+`makeIcon(name, outline)` is the same call as the main entry's, and the icon is drawn in the same 2048-unit square (`viewBox="0 0 2048 2048"`). There is no native `<Icon set name>`: it needs a sprite in the DOM, so import the icons you use and make one component of each.
+
+| Prop                 | What it does                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `size`               | Width and height in density-independent pixels. Default `24`, because React Native has no `1em`.                                   |
+| `color`              | The colour of the icon. React Native has no inherited text colour, so pass the colour of the text around it; the default is black. |
+| `title`              | Names the icon for VoiceOver and TalkBack. The same as `accessibilityLabel`, which wins when both are set.                         |
+| `accessibilityLabel` | Names the icon.                                                                                                                    |
+| any `Svg` prop       | `style`, `testID`, ... reach the `<Svg>`.                                                                                          |
+
+Accessibility: an icon with a name is one accessible image (`accessible`, `accessibilityRole="image"`) with that name; any other is decoration and is hidden from assistive technology on iOS (`accessibilityElementsHidden`) and on Android (`importantForAccessibility="no-hide-descendants"`). The package's tests render against a stand-in for `react-native-svg`, so they do not run on a device.
 
 ## Sprite or one component per icon?
 

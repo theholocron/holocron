@@ -121,8 +121,9 @@ const config: KnipConfig = {
 			project: ["src/**/*.ts"],
 		},
 		"components/*": {
-			// the Cypress specs have no importer; the package's own entry points come from `exports`, which point at dist/
-			entry: ["src/**/*.cy.ts", "src/**/*.test.{ts,tsx}"],
+			// the Cypress specs have no importer; the package's own entry points come from `exports`, which point at dist/;
+			// a `*.mock.*` file is a stand-in a vitest alias loads
+			entry: ["src/**/*.cy.ts", "src/**/*.test.{ts,tsx}", "src/**/*.mock.{ts,tsx}"],
 			project: ["src/**/*.{ts,tsx}", "*.{ts,cjs,mjs}"],
 		},
 		"components/bootstrap": {

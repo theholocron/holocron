@@ -1,7 +1,7 @@
 {
   "name": "@theholocron/icon-component",
   "version": "2.6.3",
-  "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library; an optional Tamagui entry takes theme and size tokens.",
+  "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library; optional Tamagui and React Native entries.",
   "keywords": [
     "react",
     "icons",
@@ -33,6 +33,12 @@
       "import": "./dist/tamagui.es.js",
       "require": "./dist/tamagui.cjs",
       "default": "./dist/tamagui.es.js"
+    },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "import": "./dist/native.es.js",
+      "require": "./dist/native.cjs",
+      "default": "./dist/native.es.js"
     }
   },
   "files": [
@@ -82,6 +88,8 @@
     "prettier": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-native": "catalog:components",
+    "react-native-svg": "catalog:components",
     "storybook": "catalog:components",
     "tamagui": "catalog:",
     "typescript": "catalog:",
@@ -90,9 +98,17 @@
   },
   "peerDependencies": {
     "react": "^19.2.0",
+    "react-native": ">=0.76",
+    "react-native-svg": ">=15",
     "tamagui": "^3"
   },
   "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "react-native-svg": {
+      "optional": true
+    },
     "tamagui": {
       "optional": true
     }

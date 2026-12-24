@@ -5,7 +5,7 @@ description: The Icon component for the Symbolset icon sets, in React, with no U
 
 export const pkg = "@theholocron/icon-component";
 
-`{pkg}` draws the icons of [symbolset-icons](/holocron/icons/symbolset-icons/) in React, from a sprite or from one outline. It uses no UI library and takes the text colour, so it works under Tamagui or any other. An optional `/tamagui` entry takes Tamagui tokens.
+`{pkg}` draws the icons of [symbolset-icons](/holocron/icons/symbolset-icons/) in React, from a sprite or from one outline. It uses no UI library and takes the text colour, so it works under Tamagui or any other. Optional `/tamagui` and `/native` entries take Tamagui tokens and draw for React Native.
 
 ## Install
 
@@ -74,3 +74,34 @@ export const Named = () => <TamaguiIcon set="standard" name="check" color="$colo
 A token that the theme or the config does not have leaves the icon in the text colour and at `1em`, rather than a broken value.
 
 See the package README for the props, accessibility notes and the size and render measurements.
+
+## React Native
+
+The main entry draws a DOM `<svg>`, which React Native does not have. For a React Native app, add the optional `native` entry, which draws with [`react-native-svg`](https://github.com/software-mansion/react-native-svg):
+
+```bash
+pnpm add react-native-svg
+```
+
+`react-native` and `react-native-svg` are optional peer dependencies: only an application that imports `@theholocron/icon-component/native` needs them, and the main entry has no React Native import.
+
+```tsx
+import { makeIcon } from "@theholocron/icon-component/native";
+import { Check } from "@theholocron/symbolset-icons/standard";
+
+const CheckIcon = makeIcon("check", Check);
+
+export const Saved = () => <CheckIcon color="#0a7" size={32} title="Saved" />;
+```
+
+`makeIcon(name, outline)` is the same call as the main entry's, and the icon is drawn in the same 2048-unit square (`viewBox="0 0 2048 2048"`). There is no native `<Icon set name>`: it needs a sprite in the DOM, so import the icons you use and make one component of each.
+
+| Prop                 | What it does                                                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `size`               | Width and height in density-independent pixels. Default `24`, because React Native has no `1em`.                                   |
+| `color`              | The colour of the icon. React Native has no inherited text colour, so pass the colour of the text around it; the default is black. |
+| `title`              | Names the icon for VoiceOver and TalkBack. The same as `accessibilityLabel`, which wins when both are set.                         |
+| `accessibilityLabel` | Names the icon.                                                                                                                    |
+| any `Svg` prop       | `style`, `testID`, ... reach the `<Svg>`.                                                                                          |
+
+Accessibility: an icon with a name is one accessible image (`accessible`, `accessibilityRole="image"`) with that name; any other is decoration and is hidden from assistive technology on iOS (`accessibilityElementsHidden`) and on Android (`importantForAccessibility="no-hide-descendants"`). The package's tests render against a stand-in for `react-native-svg`, so they do not run on a device.

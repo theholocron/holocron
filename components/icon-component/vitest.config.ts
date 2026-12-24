@@ -1,3 +1,5 @@
+import * as path from "node:path";
+
 import { tamaguiDefine } from "@theholocron/holocron-adapter-tamagui/vite";
 import { coverage, storybook } from "@theholocron/vitest-config";
 import { playwright } from "@vitest/browser-playwright";
@@ -11,7 +13,7 @@ export default defineConfig(async () => ({
 		coverage: {
 			...coverage,
 			// Index files and stories are not the code under test.
-			exclude: [...coverage.exclude, "**/*.story.*", "**/*.test.*", "**/index.ts"],
+			exclude: [...coverage.exclude, "**/*.story.*", "**/*.test.*", "**/*.mock.*", "**/index.ts"],
 			include: ["src/**/*.{ts,tsx}"],
 			thresholds: { branches: 85, functions: 90, lines: 90, statements: 90 },
 		},
@@ -30,6 +32,10 @@ export default defineConfig(async () => ({
 			defineProject({
 				// Tamagui reads `process.env`, which a browser does not have.
 				define: tamaguiDefine,
+				// The React Native entry draws with `react-native-svg`, which a browser cannot load; the tests read a stand-in.
+				resolve: {
+					alias: { "react-native-svg": path.resolve(__dirname, "src/native/react-native-svg.mock.tsx") },
+				},
 				test: {
 					browser: {
 						enabled: true,
