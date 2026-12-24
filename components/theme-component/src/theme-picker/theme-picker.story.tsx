@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
-import { TEST_PACKS, TestProviders } from "../testing/tamagui";
+import { TEST_IN_SEASON, TEST_PACKS, TestProviders } from "../testing/tamagui";
 import type { ThemePrefs } from "../theme-prefs/theme-prefs.type";
 import { DEFAULT_PREFS } from "../theme-prefs/theme-prefs.utils";
 import { ThemePicker, type ThemePickerProps } from "./theme-picker";
@@ -67,7 +67,7 @@ export const NoRoom = {
 
 /** A scheme in season is offered at the top, whatever is saved. */
 export const InSeason = {
-	args: { inSeason: [TEST_PACKS[1]] },
+	args: { inSeason: [TEST_IN_SEASON] },
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Theme" }));
 

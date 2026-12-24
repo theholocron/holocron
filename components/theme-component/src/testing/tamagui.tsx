@@ -10,6 +10,9 @@ import { createTamagui, TamaguiProvider } from "tamagui";
 /** A few real schemes: the default, two holiday ones and an everyday one. */
 export const TEST_PACKS: readonly ThemePack[] = [DEFAULT_THEME, WINTER_HOLIDAYS_THEME, HALLOWEEN_THEME, OCEAN_THEME];
 
+/** The holiday scheme the tests and stories treat as in season. */
+export const TEST_IN_SEASON: ThemePack = WINTER_HOLIDAYS_THEME;
+
 /** A Tamagui configuration with a theme for each of {@link TEST_PACKS}. */
 export const testConfig = createTamagui({
 	...defaultConfig,
