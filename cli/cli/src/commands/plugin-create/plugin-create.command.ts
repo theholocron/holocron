@@ -40,8 +40,8 @@ export const pluginCreateCommand: CommandModule<GlobalArgs, PluginCreateArgs> = 
 			);
 
 			const report = runPluginCreate({
-				slug: slug,
-				vendorName: vendor,
+				slug: slug!,
+				vendorName: vendor!,
 				capability,
 				vendorEnv,
 				baseUrl,

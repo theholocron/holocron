@@ -142,9 +142,9 @@ describe("runSyncReleases", () => {
 		expect(f.full.startThread).not.toHaveBeenCalled();
 		expect(f.full.postToThread).toHaveBeenCalledWith("t1", LINES);
 		f.full.postToThread.mockClear();
-		const g = fakes({ found: { id: "m1", channelId: "c1", threadId: "t1" }, thread: [LINES[0]] });
+		const g = fakes({ found: { id: "m1", channelId: "c1", threadId: "t1" }, thread: [LINES[0]!] });
 		await run(g);
-		expect(g.full.postToThread).toHaveBeenCalledWith("t1", [LINES[1]]);
+		expect(g.full.postToThread).toHaveBeenCalledWith("t1", [LINES[1]!]);
 	});
 
 	it("names the release by its two commits without a tag, and links nothing", async () => {

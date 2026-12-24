@@ -36,7 +36,7 @@ export function renderRelease(input: RenderReleaseInput): RenderedRelease {
 	if (message.length >= MESSAGE_LIMIT) {
 		// Even with no change the headline, link and marker do not fit (a very long tag): drop the link and cut the headline.
 		const room = MESSAGE_LIMIT - marker.length - 2;
-		message = [head[0].slice(0, room), marker].join("\n");
+		message = [head[0]!.slice(0, room), marker].join("\n");
 	}
 	return {
 		message,

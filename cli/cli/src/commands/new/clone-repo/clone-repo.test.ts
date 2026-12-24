@@ -19,14 +19,14 @@ function run(cloneUrl = "https://github.com/acme/my-tool.git") {
 
 describe("cloneRepo", () => {
 	it("clones the plain URL into the folder, from the working directory", () => {
-		const [clone] = run();
+		const clone = run()[0]!;
 		expect(clone.cmd).toBe("git");
 		expect(clone.args).toEqual(["clone", "https://github.com/acme/my-tool.git", "/work/my-tool"]);
 		expect(clone.opts.cwd).toBe("/work");
 	});
 
 	it("hands the token to git through the child's environment and a credential helper, with a clean environment", () => {
-		const [clone] = run();
+		const clone = run()[0]!;
 		expect(clone.opts.cleanEnv).toBe(true);
 		expect(clone.opts.env).toMatchObject({
 			HOLOCRON_CLONE_TOKEN: TOKEN,
@@ -42,26 +42,26 @@ describe("cloneRepo", () => {
 	it("puts the token in no argument, no URL and no configuration value", () => {
 		const calls = run();
 		for (const call of calls) expect(JSON.stringify([call.cmd, call.args])).not.toContain(TOKEN);
-		const env = calls[0].opts.env ?? {};
+		const env = calls[0]!.opts.env ?? {};
 		const holders = Object.entries(env).filter(([, value]) => value.includes(TOKEN));
 		expect(holders.map(([key]) => key)).toEqual(["HOLOCRON_CLONE_TOKEN"]);
 	});
 
 	it("strips credentials the provider put in the URL, and sets origin to the plain URL afterwards", () => {
 		const calls = run("https://user:pw@github.com/acme/my-tool.git");
-		expect(calls[0].args[1]).toBe("https://github.com/acme/my-tool.git");
+		expect(calls[0]!.args[1]).toBe("https://github.com/acme/my-tool.git");
 		expect(calls[1]).toMatchObject({
 			cmd: "git",
 			args: ["remote", "set-url", "origin", "https://github.com/acme/my-tool.git"],
 		});
-		expect(calls[1].opts.cwd).toBe("/work/my-tool");
-		expect(calls[1].opts.env).toBeUndefined();
+		expect(calls[1]!.opts.cwd).toBe("/work/my-tool");
+		expect(calls[1]!.opts.env).toBeUndefined();
 	});
 
 	it("checks the clone has a commit, in the clone", () => {
 		const calls = run();
 		expect(calls[2]).toMatchObject({ cmd: "git", args: ["cat-file", "-e", "HEAD"] });
-		expect(calls[2].opts.cwd).toBe("/work/my-tool");
+		expect(calls[2]!.opts.cwd).toBe("/work/my-tool");
 	});
 
 	it("fails on a clone with no commit, before anything is renamed (#3064)", () => {

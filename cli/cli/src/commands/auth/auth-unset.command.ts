@@ -12,6 +12,6 @@ export const authUnsetCommand: CommandModule<GlobalArgs, AuthUnsetArgs> = {
 	builder: authUnsetArgs,
 	handler: async (argv) => {
 		const [provider] = await promptForPositionals(getEntry("remove token"), argv);
-		runAuthUnset({ provider: provider });
+		runAuthUnset({ provider: provider! });
 	},
 };

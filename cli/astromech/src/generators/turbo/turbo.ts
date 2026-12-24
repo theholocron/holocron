@@ -76,7 +76,7 @@ function validatedGlobList(
  */
 function turboRef(ref: string): string {
 	const prefix = ref.startsWith("^") ? "^" : "";
-	const [task, ...scope] = ref.slice(prefix.length).split("#").reverse();
+	const [task, ...scope] = ref.slice(prefix.length).split("#").reverse() as [string, ...string[]];
 	const known = TASKS[task] ? scriptName(task) : task;
 	return `${prefix}${[known, ...scope].reverse().join("#")}`;
 }
@@ -151,7 +151,7 @@ export function turboConfig(config: TasksConfig, options: TurboConfigOptions = {
 		// arrays rather than deduping by name, so the same task can
 		// legitimately appear twice (once from holocron.config.ts's own
 		// `tasks`, once from a dedicated astromech.config.ts merged on top).
-		const current = tasks[key] ?? turbo;
+		const current: TurboTask = tasks[key] ?? turbo;
 		const passThroughEnv =
 			extraEnv.length > 0 ? [...(current.passThroughEnv ?? []), ...extraEnv] : current.passThroughEnv;
 		// Appended, not replaced — a flat-layout package adds its own glob

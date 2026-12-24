@@ -143,7 +143,7 @@ export async function runDev(input: RunDevInput): Promise<DevReport> {
 	try {
 		({ exitCode } = await (input.runProcesses ?? superviseProcesses)({
 			primary: {
-				command: program,
+				command: program!,
 				args,
 				env: {
 					// Both names, the same value (as with PORT): a vault that sets either one decides for both.

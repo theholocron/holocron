@@ -30,7 +30,7 @@ export async function newInstance(
 		print: (line) => console.error(line),
 	};
 	const result = await (io.run ?? runNewInstance)({
-		app: app,
+		app: app!,
 		target: argv.env,
 		deps: io.createDeps(context),
 		...(argv.yes ? { yes: true } : {}),

@@ -66,7 +66,7 @@ function markSentinelTasks(config: { tasks: { name?: string; sentinel?: boolean 
 
 type NotificationsTuple = { options: { guildId: string; layout?: NotificationsLayout } };
 const notificationsOf = (resolved: Resolved) =>
-	(resolved.providers.notifications as unknown as { tuples: NotificationsTuple[] }).tuples[0];
+	(resolved.providers.notifications as unknown as { tuples: NotificationsTuple[] }).tuples[0]!;
 
 /** The raw default export of `holocron.config.ts`: what the file itself says, before the loader places `.holocron/`. */
 async function rawConfig() {

@@ -29,7 +29,7 @@ export const notificationsChannelAddCommand: CommandModule<GlobalArgs, Notificat
 				...tokens,
 				org: resolveOrg(argv, loaded.resolved),
 			},
-			name: name,
+			name: name!,
 			...(argv.category ? { category: argv.category } : {}),
 			...(argv.topic ? { topic: argv.topic } : {}),
 			...(argv.withWebhook ? { withWebhook: true } : {}),

@@ -121,7 +121,7 @@ export async function runOpenRequests(input: RunOpenRequestsInput): Promise<Open
 		);
 		return finish();
 	}
-	const tool = openable[0];
+	const tool = openable[0]!;
 	const tuple = chosen.find((t) => t.provider === tool.providerName) as ResolvedTuple;
 	const list = (value: unknown): string[] =>
 		Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];

@@ -31,7 +31,7 @@ function versionAt(cwd: string, rev: string, dir: string): { version?: string; p
 /** The dist-tag a version publishes under: its prerelease identifier (`5.0.0-alpha.3` is `alpha`), else `latest`. */
 export function distTagOf(version: string): string {
 	const pre = version.split("-").slice(1).join("-");
-	return pre ? pre.split(".")[0] : "latest";
+	return pre ? pre.split(".")[0]! : "latest";
 }
 
 /**

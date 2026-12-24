@@ -42,14 +42,14 @@ describe("defineConfig", () => {
 		const config = defineConfig(baseInput) as unknown as {
 			integrations: Array<{ config: { title: string } }>;
 		};
-		expect(config.integrations[0].config.title).toBe("Clients");
+		expect(config.integrations[0]!.config.title).toBe("Clients");
 	});
 
 	it("builds the social link under docs.org when given", () => {
 		const config = defineConfig({ ...baseInput, docs: { ...mockDocs, org: "acme" } }) as unknown as {
 			integrations: Array<{ config: { social: Array<{ href: string }> } }>;
 		};
-		expect(config.integrations[0].config.social[0].href).toBe("https://github.com/acme/clients");
+		expect(config.integrations[0]!.config.social[0]!.href).toBe("https://github.com/acme/clients");
 	});
 
 	it("falls back to DEFAULT_ORG without docs.org", () => {
@@ -60,7 +60,7 @@ describe("defineConfig", () => {
 		const config = defineConfig(baseInput) as unknown as {
 			integrations: Array<{ config: { social: Array<{ href: string }> } }>;
 		};
-		expect(config.integrations[0].config.social[0].href).toBe("https://github.com/theholocron/clients");
+		expect(config.integrations[0]!.config.social[0]!.href).toBe("https://github.com/theholocron/clients");
 	});
 
 	it("adds the docs theme first, then any further plugins", () => {
@@ -68,21 +68,21 @@ describe("defineConfig", () => {
 		const config = defineConfig({ ...baseInput, plugins: [extra] }) as unknown as {
 			integrations: Array<{ config: { plugins: unknown[] } }>;
 		};
-		expect(config.integrations[0].config.plugins).toEqual([{ name: "@theholocron/docs-theme" }, extra]);
+		expect(config.integrations[0]!.config.plugins).toEqual([{ name: "@theholocron/docs-theme" }, extra]);
 	});
 
 	it("adds only the docs theme when no plugins are given", () => {
 		const config = defineConfig(baseInput) as unknown as {
 			integrations: Array<{ config: { plugins: unknown[] } }>;
 		};
-		expect(config.integrations[0].config.plugins).toEqual([{ name: "@theholocron/docs-theme" }]);
+		expect(config.integrations[0]!.config.plugins).toEqual([{ name: "@theholocron/docs-theme" }]);
 	});
 
 	it("passes docs.sidebar directly to starlight", () => {
 		const config = defineConfig(baseInput) as unknown as {
 			integrations: Array<{ config: { sidebar: unknown } }>;
 		};
-		expect(config.integrations[0].config.sidebar).toBe(mockDocs.sidebar);
+		expect(config.integrations[0]!.config.sidebar).toBe(mockDocs.sidebar);
 	});
 
 	it("does not include site when omitted", () => {

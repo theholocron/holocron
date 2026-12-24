@@ -8,7 +8,7 @@ const tasks = mockTasks.slice(0, 3);
 
 describe("reducer", () => {
 	it("replaces the tasks", () => {
-		expect(reducer(tasks, { type: "UPDATE_TASKS", tasks: [tasks[0]] })).toEqual([tasks[0]]);
+		expect(reducer(tasks, { type: "UPDATE_TASKS", tasks: [tasks[0]!] })).toEqual([tasks[0]]);
 	});
 
 	it.each([
@@ -18,13 +18,13 @@ describe("reducer", () => {
 	] as const)("%s sets the state of that task only", (type, state) => {
 		const result = reducer(tasks, { type, id: "2" });
 
-		expect(result[1].state).toBe(state);
+		expect(result[1]!.state).toBe(state);
 		expect(result[0]).toBe(tasks[0]);
 		expect(result[2]).toBe(tasks[2]);
 	});
 
 	it("edits a title", () => {
-		expect(reducer(tasks, { type: "EDIT_TITLE", id: "1", title: "New" })[0].title).toBe("New");
+		expect(reducer(tasks, { type: "EDIT_TITLE", id: "1", title: "New" })[0]!.title).toBe("New");
 	});
 
 	it("deletes a task", () => {

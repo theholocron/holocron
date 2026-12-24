@@ -48,13 +48,13 @@ describe("renderScreenshotBlock", () => {
 	});
 
 	it("says so when nothing changed, and omits the table", () => {
-		expect(renderScreenshotBlock({ ...base, rows: [rows[2]] })).toEqual([
+		expect(renderScreenshotBlock({ ...base, rows: [rows[2]!] })).toEqual([
 			"## Screenshots (none changed, 1 unchanged)",
 		]);
 	});
 
 	it("leaves the unchanged count out of the heading when every page changed", () => {
-		expect(renderScreenshotBlock({ ...base, rows: [rows[0]] })[0]).toBe("## Screenshots (1 changed)");
+		expect(renderScreenshotBlock({ ...base, rows: [rows[0]!] })[0]).toBe("## Screenshots (1 changed)");
 	});
 
 	it("never makes a blank line, which the managed block cannot hold", () => {

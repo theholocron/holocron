@@ -1120,7 +1120,7 @@ describe("runNew — the children read the credentials of the repository it ran 
 		const setup = calls.filter((c) => c.args.includes("setup"));
 		expect(sync).toHaveLength(1);
 		expect(setup).toHaveLength(1);
-		return [sync[0], setup[0]];
+		return [sync[0]!, setup[0]!];
 	};
 	const fs = () =>
 		makeFs({

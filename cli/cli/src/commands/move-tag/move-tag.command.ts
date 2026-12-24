@@ -20,7 +20,7 @@ export const moveTagCommand: CommandModule<GlobalArgs, MoveTagArgs> = {
 	handler: async (argv) => {
 		const [group] = await promptForPositionals(getEntry("publish tag"), argv);
 		const report = await runMoveTag({
-			group: group,
+			group: group!,
 			cwd: argv.cwd,
 			dryRun: argv.dryRun,
 			remote: argv.remote,

@@ -53,7 +53,7 @@ export function scriptsFor(
 		out[task.script] = `holocron run ${runWords(task.id)} --`;
 	}
 	for (const task of planned) {
-		const suite = registry[task.id].suite;
+		const suite = registry[task.id]!.suite;
 		if (suite !== undefined) out[suite] = `holocron run ${suite} --`;
 	}
 	return out;

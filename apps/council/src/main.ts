@@ -14,7 +14,7 @@ import { StatusModal } from "./status-modal.js";
  * decisions are in `filing/` and `frontmatter/`.
  */
 export default class HolocronIdeasPlugin extends Plugin {
-	settings: IdeasSettings = { ...DEFAULT_SETTINGS };
+	override settings: IdeasSettings = { ...DEFAULT_SETTINGS };
 
 	/**
 	 * True while a filing run is going, for any note. It is in memory, so it covers this Obsidian instance only: two
@@ -23,7 +23,7 @@ export default class HolocronIdeasPlugin extends Plugin {
 	private filing = false;
 
 	/** Loads the settings and registers the commands, the ribbon button and the settings tab. */
-	async onload(): Promise<void> {
+	override async onload(): Promise<void> {
 		await this.loadSettings();
 		this.addRibbonIcon("file-input", "File this idea", () => void this.fileActiveNote());
 		this.addCommand({ id: "file-idea", name: "File this idea", callback: () => void this.fileActiveNote() });

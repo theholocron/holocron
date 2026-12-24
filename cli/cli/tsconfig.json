@@ -2,6 +2,8 @@
   "display": "Holocron CLI",
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "allowArbitraryExtensions": true,
     "module": "esnext",
     "moduleResolution": "bundler",

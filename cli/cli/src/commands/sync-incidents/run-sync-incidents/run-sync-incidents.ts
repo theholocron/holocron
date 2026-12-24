@@ -48,7 +48,7 @@ function feedOf(
 	if (fed.length > 1) {
 		return { problem: `several forums have \`feeds.incidents\` (${fed.map((c) => `\`${c.name}\``).join(", ")})` };
 	}
-	const channel = fed[0];
+	const channel = fed[0]!;
 	const named = channel.feeds!.incidents;
 	if (typeof named === "string") {
 		const page = pages.find((p) => p.name === named);
@@ -66,7 +66,7 @@ function feedOf(
 					: `\`feeds.incidents\` is \`true\` but ${pages.length} status pages are declared; name one`,
 		};
 	}
-	return { channel: channel.name, page: pages[0] };
+	return { channel: channel.name, page: pages[0]! };
 }
 
 export async function runSyncIncidents(input: RunSyncIncidentsInput): Promise<SyncIncidentsReport> {

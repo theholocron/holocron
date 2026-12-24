@@ -45,7 +45,7 @@ function readAttributes(tag: string): Map<string, string> {
 	const attributes = new Map<string, string>();
 
 	for (const match of tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) {
-		attributes.set(match[1], decodeEntities(match[2]));
+		attributes.set(match[1]!, decodeEntities(match[2]!));
 	}
 
 	return attributes;

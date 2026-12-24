@@ -61,7 +61,7 @@ async function listOrgRepos(org: string, token: string, fetchFn: typeof globalTh
 
 		const link = res.headers.get("link");
 		const next = link?.match(/<([^>]+)>;\s*rel="next"/);
-		url = next ? next[1] : null;
+		url = next ? next[1]! : null;
 	}
 
 	return repos;
@@ -200,7 +200,7 @@ export async function runClone(input: RunCloneInput): Promise<CloneReport> {
 	);
 
 	if (input.confirmOpen) {
-		const openTarget = input.repo ? join(targetDir, repoDirName(repos[0])) : targetDir;
+		const openTarget = input.repo ? join(targetDir, repoDirName(repos[0]!)) : targetDir;
 		if (existsSync(openTarget)) await input.confirmOpen(openTarget, dryRun && cloned > 0);
 	}
 

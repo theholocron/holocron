@@ -1,7 +1,11 @@
 {
   "display": "Discord Webhooks API Client",
   "extends": "@theholocron/tsconfig/node-lts",
-  "compilerOptions": { "outDir": "./dist" },
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "outDir": "./dist"
+  },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

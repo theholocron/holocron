@@ -2,6 +2,8 @@
   "display": "@theholocron/kyber",
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "outDir": "./dist"
   },
   "include": ["src/**/*.ts"],

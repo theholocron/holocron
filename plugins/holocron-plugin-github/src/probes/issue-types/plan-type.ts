@@ -23,7 +23,7 @@ export function planType(item: Pick<BackfillItem, "type" | "labels">, kinds: Kin
 		const found = matching(item.labels, table);
 		if (found.length === 0) continue;
 		if (new Set(found.map((l) => table[l])).size > 1) return { skip: "ambiguous", labels: found };
-		return { set: table[found[0]] };
+		return { set: table[found[0]!]! };
 	}
 	return { skip: "no-kind-label" };
 }

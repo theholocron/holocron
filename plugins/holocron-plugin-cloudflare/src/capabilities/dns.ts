@@ -72,7 +72,7 @@ export class CloudflareDns implements Dns {
 			// When multiple same-type records exist (e.g. TXT for SPF + DKIM),
 			// update only the first match. Callers managing multiple TXT records
 			// should use listRecords + deleteRecord + explicit upserts.
-			const updated = await client.dns.update(zoneId, existing[0].id, {
+			const updated = await client.dns.update(zoneId, existing[0]!.id, {
 				type: record.type,
 				name: record.name,
 				content: record.content,

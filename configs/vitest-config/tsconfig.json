@@ -1,6 +1,11 @@
 {
   "extends": "@theholocron/tsconfig/node-lts",
-  "compilerOptions": { "rootDir": ".", "outDir": "dist" },
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "rootDir": ".",
+    "outDir": "dist"
+  },
   "include": ["**/*.ts"],
   "exclude": ["dist", "node_modules", "tsdown.config.ts", "eslint.config.ts"]
 }

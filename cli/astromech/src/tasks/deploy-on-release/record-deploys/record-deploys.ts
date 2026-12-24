@@ -56,7 +56,7 @@ export function recordDeploys(
 					: { pkg, status: "ok", message: `recorded ${tag}.` }
 			);
 		}
-		const last = results[results.length - 1];
+		const last = results[results.length - 1]!;
 		print(`${last.status === "fail" ? "✗ " : ""}${pkg}: ${last.message}`);
 	}
 	return { status: results.some((r) => r.status === "fail") ? "fail" : "ok", results };

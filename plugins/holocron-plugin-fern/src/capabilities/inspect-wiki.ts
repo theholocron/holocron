@@ -105,7 +105,7 @@ export async function inspectWiki(input: InspectWikiInput): Promise<WikiInspecti
 	if (docs !== null) {
 		const listed = new Set(
 			[...docs.matchAll(/^[ \t-]*path:[ \t]*(\S+)/gm)].map((m) =>
-				relative(input.repoRoot, resolve(fernDir, m[1].replace(/^["']|["']$/g, "")))
+				relative(input.repoRoot, resolve(fernDir, m[1]!.replace(/^["']|["']$/g, "")))
 			)
 		);
 		const missing: string[] = [];

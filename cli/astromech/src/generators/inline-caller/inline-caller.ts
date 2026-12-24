@@ -20,5 +20,5 @@ export function inlineCaller(caller: string, key: string): string {
 	if (file === undefined || id === undefined) {
 		throw new Error(`inline: the caller of ${key} names no reusable workflow Holocron hosts`);
 	}
-	return inlineWorkflow(caller, WORKFLOWS[id], file);
+	return inlineWorkflow(caller, WORKFLOWS[id]!, file);
 }

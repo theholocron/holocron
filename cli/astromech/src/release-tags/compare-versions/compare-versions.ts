@@ -22,7 +22,7 @@ export function compareVersions(a: string, b: string): number {
 	const right = parseVersion(b);
 	if (!left || !right) throw new TypeError(`not a semver version: ${left ? b : a}`);
 	for (let i = 0; i < 3; i++) {
-		const diff = left.numbers[i] - right.numbers[i];
+		const diff = left.numbers[i]! - right.numbers[i]!;
 		if (diff !== 0) return diff;
 	}
 	if (left.pre.length === 0 || right.pre.length === 0) return right.pre.length - left.pre.length;

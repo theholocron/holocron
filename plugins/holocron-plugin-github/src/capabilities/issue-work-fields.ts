@@ -25,7 +25,7 @@ export interface WorkFieldReader {
 
 /** Makes the reader for the issues of `repo` (`owner/name`); the organization's field list is read once, on first use. */
 export function createWorkFieldReader(client: GitHubClient, repo: string): WorkFieldReader {
-	const org = repo.split("/")[0];
+	const org = repo.split("/")[0]!;
 	let fields: Promise<GitHubIssueField[]> | undefined;
 	const listFields = (): Promise<GitHubIssueField[]> =>
 		(fields ??= client.issueFields.list(org).catch((err: unknown): GitHubIssueField[] => {

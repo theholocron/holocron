@@ -42,7 +42,7 @@ async function loadFresh(input: LoadPrFeedInput): Promise<LoadPrFeedResult> {
 
 	const repo = env.SENTINEL_REPO;
 	if (!repo) return { ok: false, reason: "the pull request feed is off: SENTINEL_REPO is not set" };
-	if (repo.split("/")[0].toLowerCase() !== org.toLowerCase()) {
+	if (repo.split("/")[0]!.toLowerCase() !== org.toLowerCase()) {
 		return {
 			ok: false,
 			reason: `the pull request feed is configured for ${repo}, not for the ${org} organisation`,

@@ -15,7 +15,7 @@ export function pickStatusPage(
 			? { page }
 			: { problem: `no status page named "${name}" (declared: ${pages.map((p) => p.name).join(", ")})` };
 	}
-	if (pages.length === 1) return { page: pages[0] };
+	if (pages.length === 1) return { page: pages[0]! };
 	return {
 		problem: `${pages.length} status pages are declared; name one with --page (${pages.map((p) => p.name).join(", ")})`,
 	};

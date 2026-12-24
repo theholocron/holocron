@@ -80,9 +80,9 @@ function splitCaller(caller: string, reusableFile: string): CallerParts {
 	const withEntries = new Map<string, string>();
 	const jobLines = jobsText.split("\n");
 	const withAt = jobLines.indexOf("    with:");
-	for (let i = withAt + 1; withAt !== -1 && i < jobLines.length && jobLines[i].startsWith("      "); i++) {
-		const entry = /^ {6}([A-Za-z0-9_-]+): (.*)$/.exec(jobLines[i]);
-		if (entry) withEntries.set(entry[1], entry[2]);
+	for (let i = withAt + 1; withAt !== -1 && i < jobLines.length && jobLines[i]!.startsWith("      "); i++) {
+		const entry = /^ {6}([A-Za-z0-9_-]+): (.*)$/.exec(jobLines[i]!);
+		if (entry) withEntries.set(entry[1]!, entry[2]!);
 	}
 	const jobIf = /^ {4}if: (.*)$/m.exec(jobsText)?.[1];
 	return { top, with: withEntries, jobIf: jobIf === undefined ? undefined : stripExpression(jobIf) };
@@ -95,7 +95,7 @@ function reusableInputs(reusable: string): Map<string, string> {
 	const start = lines.indexOf("    inputs:");
 	let current: string | undefined;
 	for (let i = start + 1; start !== -1 && i < lines.length; i++) {
-		const line = lines[i];
+		const line = lines[i]!;
 		if (line !== "" && !line.startsWith("      ")) break;
 		const name = /^ {6}([A-Za-z0-9_-]+):$/.exec(line)?.[1];
 		if (name !== undefined) {
@@ -175,7 +175,7 @@ function withIf(job: string, callerIf: string | undefined): string {
 	if (callerIf === undefined) return job;
 	const own = /^ {4}if: (.*)$/m.exec(job);
 	if (own) {
-		return job.replace(own[0], `    if: \${{ (${callerIf}) && (${stripExpression(own[1])}) }}`);
+		return job.replace(own[0], `    if: \${{ (${callerIf}) && (${stripExpression(own[1]!)}) }}`);
 	}
 	return job.replace(/^( {2}[A-Za-z0-9_-]+:\n)((?: {4}name: [^\n]*\n)?)/, `$1$2    if: \${{ ${callerIf} }}\n`);
 }

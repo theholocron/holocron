@@ -46,7 +46,7 @@ function make(responses: Response[], channels: DiscordChannel[] = [FORUM], deps:
 	// Each read of the active threads starts the next listing, so a test can show a forum that changed.
 	const listings = responses.flatMap((r) => (r.listing ? [r.listing] : []));
 	let reads = 0;
-	const routes = () => listings[Math.min(Math.max(reads, 1), listings.length) - 1];
+	const routes = () => listings[Math.min(Math.max(reads, 1), listings.length) - 1]!;
 	const firsts = new Map(responses.flatMap((r) => (r.routed ? [[r.routed.id, r.routed.content] as const] : [])));
 	const stub = stubFetch(responses.filter((r) => !r.listing && !r.routed));
 	const calls: typeof stub.calls = [];

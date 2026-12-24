@@ -23,7 +23,7 @@ export function screenshotJobs(config: ScreenshotsConfig, options: ScreenshotJob
 	return names
 		.filter((name) => options.app === undefined || name === options.app)
 		.flatMap((name) => {
-			const app = config.apps[name];
+			const app = config.apps[name]!;
 			const baseUrl = (options.baseUrl ?? app.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
 			return app.pages.map((page): ScreenshotJob => ({
 				app: name,

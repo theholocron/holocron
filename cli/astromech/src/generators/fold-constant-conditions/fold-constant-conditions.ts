@@ -36,20 +36,20 @@ const indentOf = (line: string): number => line.length - line.trimStart().length
 
 /** Removes the step or job whose `if: false` is on line `at`, unless another job needs that job. */
 function removeOwner(lines: string[], at: number): void {
-	const dashed = lines[at].trimStart().startsWith("- ");
-	const keyColumn = indentOf(lines[at]) + (dashed ? 2 : 0);
+	const dashed = lines[at]!.trimStart().startsWith("- ");
+	const keyColumn = indentOf(lines[at]!) + (dashed ? 2 : 0);
 	// Where the owner begins: this line for a step that opens with its `if:`, else the nearest line above that is less indented.
 	let start = at;
 	if (!dashed) {
-		while (start > 0 && (lines[start].trim() === "" || indentOf(lines[start]) >= keyColumn)) start--;
+		while (start > 0 && (lines[start]!.trim() === "" || indentOf(lines[start]!) >= keyColumn)) start--;
 	}
-	const isStep = lines[start].trimStart().startsWith("- ");
+	const isStep = lines[start]!.trimStart().startsWith("- ");
 	let end = at + 1;
-	while (end < lines.length && (lines[end].trim() === "" || indentOf(lines[end]) >= keyColumn)) end++;
+	while (end < lines.length && (lines[end]!.trim() === "" || indentOf(lines[end]!) >= keyColumn)) end++;
 	// The blank line before the next owner stays with it.
-	while (lines[end - 1].trim() === "") end--;
+	while (lines[end - 1]!.trim() === "") end--;
 	if (!isStep) {
-		const id = lines[start].trim().replace(/:$/, "");
+		const id = lines[start]!.trim().replace(/:$/, "");
 		const outside = [...lines.slice(0, start), ...lines.slice(end)].map((line) => line.trim());
 		if (outside.some((line) => neededBy(line, id))) return;
 	}
@@ -75,8 +75,8 @@ function verdictOf(line: string): boolean | undefined {
 	const inner = line.slice("if: ${{ ".length, -" }}".length);
 	for (const op of [" == ", " != "]) {
 		const parts = inner.split(op);
-		if (parts.length !== 2 || !LITERAL.test(parts[0]) || !LITERAL.test(parts[1])) continue;
-		const quoted = [parts[0], parts[1]].map((side) => side.startsWith("'"));
+		if (parts.length !== 2 || !LITERAL.test(parts[0]!) || !LITERAL.test(parts[1]!)) continue;
+		const quoted = [parts[0]!, parts[1]!].map((side) => side.startsWith("'"));
 		if (quoted[0] !== quoted[1]) return undefined;
 		return (parts[0] === parts[1]) === (op === " == ");
 	}

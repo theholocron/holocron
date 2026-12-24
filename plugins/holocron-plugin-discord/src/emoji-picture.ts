@@ -51,12 +51,13 @@ export function decodePng(bytes: Uint8Array): Pixels {
 	// Undo the per-row filters.
 	const rows = new Uint8Array(stride * height);
 	for (let y = 0; y < height; y++) {
-		const filter = raw[y * (stride + 1)];
+		// The length check above guarantees every index below is inside `raw` and `rows`.
+		const filter = raw[y * (stride + 1)]!;
 		for (let x = 0; x < stride; x++) {
-			const value = raw[y * (stride + 1) + 1 + x];
-			const left = x >= samples ? rows[y * stride + x - samples] : 0;
-			const up = y > 0 ? rows[(y - 1) * stride + x] : 0;
-			const upLeft = y > 0 && x >= samples ? rows[(y - 1) * stride + x - samples] : 0;
+			const value = raw[y * (stride + 1) + 1 + x]!;
+			const left = x >= samples ? rows[y * stride + x - samples]! : 0;
+			const up = y > 0 ? rows[(y - 1) * stride + x]! : 0;
+			const upLeft = y > 0 && x >= samples ? rows[(y - 1) * stride + x - samples]! : 0;
 			rows[y * stride + x] = (value + predictor(filter, left, up, upLeft)) & 0xff;
 		}
 	}
@@ -66,13 +67,13 @@ export function decodePng(bytes: Uint8Array): Pixels {
 		const s = i * samples;
 		const o = i * 4;
 		if (colorType === 6) data.set(rows.subarray(s, s + 4), o);
-		else if (colorType === 2) data.set([rows[s], rows[s + 1], rows[s + 2], 255], o);
-		else if (colorType === 0) data.set([rows[s], rows[s], rows[s], 255], o);
-		else if (colorType === 4) data.set([rows[s], rows[s], rows[s], rows[s + 1]], o);
+		else if (colorType === 2) data.set([rows[s]!, rows[s + 1]!, rows[s + 2]!, 255], o);
+		else if (colorType === 0) data.set([rows[s]!, rows[s]!, rows[s]!, 255], o);
+		else if (colorType === 4) data.set([rows[s]!, rows[s]!, rows[s]!, rows[s + 1]!], o);
 		else {
-			const p = rows[s] * 3;
+			const p = rows[s]! * 3;
 			if (p + 2 >= palette.length) throw new Error("PNG palette index out of range");
-			data.set([palette[p], palette[p + 1], palette[p + 2], alphas[rows[s]] ?? 255], o);
+			data.set([palette[p]!, palette[p + 1]!, palette[p + 2]!, alphas[rows[s]!] ?? 255], o);
 		}
 	}
 	return { width, height, data };
@@ -109,9 +110,10 @@ export function samePixels(a: Pixels, b: Pixels): boolean {
 	let differing = 0;
 	for (let i = 0; i < a.width * a.height; i++) {
 		const o = i * 4;
-		let far = Math.abs(a.data[o + 3] - b.data[o + 3]) > CHANNEL_TOLERANCE;
-		if (!far && a.data[o + 3] >= OPAQUE_ENOUGH && b.data[o + 3] >= OPAQUE_ENOUGH) {
-			far = [0, 1, 2].some((c) => Math.abs(a.data[o + c] - b.data[o + c]) > CHANNEL_TOLERANCE);
+		// Both pictures have the same size, so every index is inside both buffers.
+		let far = Math.abs(a.data[o + 3]! - b.data[o + 3]!) > CHANNEL_TOLERANCE;
+		if (!far && a.data[o + 3]! >= OPAQUE_ENOUGH && b.data[o + 3]! >= OPAQUE_ENOUGH) {
+			far = [0, 1, 2].some((c) => Math.abs(a.data[o + c]! - b.data[o + c]!) > CHANNEL_TOLERANCE);
 		}
 		if (far) differing++;
 	}
@@ -122,5 +124,5 @@ export function samePixels(a: Pixels, b: Pixels): boolean {
 export function readDataUri(uri: string): { mime: string; bytes: Uint8Array } {
 	const match = /^data:([^;,]+);base64,(.*)$/s.exec(uri);
 	if (!match) throw new Error("not a base64 data: URI");
-	return { mime: match[1], bytes: Buffer.from(match[2], "base64") };
+	return { mime: match[1]!, bytes: Buffer.from(match[2]!, "base64") };
 }

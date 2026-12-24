@@ -40,7 +40,7 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 	for (const name of named.length > 0 ? named : [undefined]) {
 		lookups.push({ name, lookup: await resolveApp(name, argv.cwd) });
 	}
-	if (!lookups[0].lookup.app && argv.env === undefined) return false;
+	if (!lookups[0]!.lookup.app && argv.env === undefined) return false;
 	const fail = (message: string) => {
 		reportError(`deploy: ${message}`);
 		process.exitCode = 1;
@@ -76,7 +76,7 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 	const previewApiEnv = env.get("HOLOCRON_PREVIEW_API_ENV");
 	const previewApiApp = env.get("HOLOCRON_PREVIEW_API_APP");
 	// `deploy` is run from the CLI of the repository, so the workspace root is the one every lookup found.
-	const repoRoot = lookups[0].lookup.repoRoot;
+	const repoRoot = lookups[0]!.lookup.repoRoot;
 	const results: DeployAppResult[] = apps.map((app) => ({ app: app.name }));
 	try {
 		for (const [index, app] of apps.entries()) {
@@ -119,7 +119,7 @@ export async function deployApp(argv: GlobalArgs & DeployArgs): Promise<boolean>
 				deployFiles: runDeployFromFiles,
 				deployGit: runDeploy,
 			});
-			results[index].status = report.status;
+			results[index]!.status = report.status;
 			if (report.status === "fail") process.exitCode = 1;
 		}
 	} finally {
