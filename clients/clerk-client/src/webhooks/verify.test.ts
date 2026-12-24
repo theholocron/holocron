@@ -46,6 +46,17 @@ describe("verifyWebhook", () => {
 		expect(verifyWebhook(BODY, upper, SECRET, { now: NOW_MS }).type).toBe("user.created");
 	});
 
+	it("reports a plain object with no headers, and a Headers object missing one, as missing headers", () => {
+		expect(codeOf(() => verifyWebhook(BODY, {}, SECRET, { now: NOW_MS }))).toBe("missing_headers");
+		const partial = new Headers({ "svix-id": "msg_1" });
+		expect(codeOf(() => verifyWebhook(BODY, partial, SECRET, { now: NOW_MS }))).toBe("missing_headers");
+	});
+
+	it("accepts a signing secret given without the whsec_ prefix", () => {
+		const bare = SECRET.slice("whsec_".length);
+		expect(verifyWebhook(BODY, headers(BODY, NOW_S, SECRET), bare, { now: NOW_MS }).type).toBe("user.created");
+	});
+
 	it("accepts any matching signature in a space-separated list", () => {
 		const h = { ...headers(), "svix-signature": `v1,AAAA ${sign(BODY, "msg_1", NOW_S)}` };
 		expect(verifyWebhook(BODY, h, SECRET, { now: NOW_MS }).type).toBe("user.created");
