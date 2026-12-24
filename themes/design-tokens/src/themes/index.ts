@@ -4,6 +4,8 @@ import type { ThemePack } from "./theme.type";
 export * from "./color";
 export * from "./default.theme";
 export * from "./define";
+export * from "./generate";
+export * from "./seasons";
 export type * from "./theme.type";
 
 /** The identifier of the colour scheme used when none is chosen. */

@@ -45,3 +45,25 @@ import { definePack } from "@theholocron/design-tokens";
 
 const ocean = definePack({ id: "ocean", name: "Ocean", light: {/* seven colours */}, dark: {/* seven colours */} });
 ```
+
+## Packs
+
+The 46 schemes besides the default (19 holiday and 27 everyday) are a separate export, so a consumer that wants only the default does not load them:
+
+```ts
+import { generateThemePack, getActiveSeasonalPacks, randomSeed } from "@theholocron/design-tokens";
+import { ALL_THEME_PACKS, EVERYDAY_THEMES, HOLIDAY_THEMES } from "@theholocron/design-tokens/packs";
+
+getActiveSeasonalPacks(ALL_THEME_PACKS, new Date()); // the holiday schemes in season today
+generateThemePack(randomSeed()); // a readable scheme from a seed; the same seed gives the same scheme
+```
+
+| Export                                    | From     | What it is                                                                                        |
+| ----------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `ALL_THEME_PACKS`                         | `/packs` | The default, the holiday schemes and the everyday ones                                            |
+| `HOLIDAY_THEMES`, `EVERYDAY_THEMES`       | `/packs` | The 19 seasonal schemes (each with a yearly window) and the 27 that are always available          |
+| `generateThemePack(seed)`, `randomSeed()` | the root | A complete, readable scheme from a seed string, and a new seed                                    |
+| `getActiveSeasonalPacks(packs, now)`      | the root | The seasonal schemes whose yearly window covers `now`, including a window that wraps the new year |
+| `isWithinSeasonalWindow(from, to, m, d)`  | the root | Whether a month and day fall in a window                                                          |
+
+A scheme's `id` is stored in cookies and accounts, so it never changes once shipped; a test pins the list. Whether a scheme in season is free is the consumer's pricing rule: the tokens only say which schemes are in season. To add a scheme, copy `src/packs/example.theme.ts`; the test over every registered scheme holds it to WCAG AA.
