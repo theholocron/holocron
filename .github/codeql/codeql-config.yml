@@ -4,3 +4,8 @@ name: Holocron CodeQL configuration
 # message handling (`js/missing-origin-check`), not anything of ours.
 paths-ignore:
   - "**/mockServiceWorker.js"
+
+  # The OpenAPI spec fetch writes a response body to a temporary file by design (`js/network-data-written-to-file`). It
+  # refuses redirects and non-JSON, parses the body and writes the re-serialised object to a `mkdtemp` directory under a
+  # literal name. CodeQL does not model that as a sanitizer, and the config can only ignore a file.
+  - "cli/astromech/src/lint/fetch-spec-to-file/fetch-spec-to-file.ts"

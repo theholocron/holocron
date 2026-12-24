@@ -355,6 +355,19 @@ config surface don't pull `@commitlint/*` in:
   `EDITORCONFIG_CHECKER_EXCLUDE` and `isEditorConfigExcluded(path)` — read
   from the same templates `holocron setup` writes, so Sentinel's central
   checks skip exactly what each repo's own CI skips.
+- `fetchSpecToFile(url)` — fetches a live OpenAPI spec into a temporary
+  `openapi.json` and returns `{ path, cleanup }`, so Spectral (which reads a
+  file, not a URL) can lint a deployed API: `spectral lint <path>`, then
+  `cleanup()` (it never throws). It refuses a redirect (`redirect: "error"`),
+  a response whose Content-Type is not JSON, and a body that does not parse,
+  and it writes the re-serialised parsed object, not the raw text. It sends
+  Vercel's `x-vercel-protection-bypass` header when
+  `VERCEL_AUTOMATION_BYPASS_SECRET` is set, which a protected preview
+  deployment needs. CodeQL flags any network-to-file flow, so the write lives
+  alone in `src/lint/fetch-spec-to-file/fetch-spec-to-file.ts`, which
+  `.github/codeql/codeql-config.yml` ignores; a consuming repo that scans
+  its own code needs the same entry only if it copies the helper, not if it
+  imports it.
 
 The root entry also exports the config-file generators `holocron setup`
 writes (`createEditorconfig`, `createPrePush`, …) and
