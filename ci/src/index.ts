@@ -10,6 +10,7 @@ import gitIdentityAction from "../actions/git-identity/action.yml";
 import holocronAction from "../actions/holocron/action.yml";
 import installAction from "../actions/install/action.yml";
 import notifyAction from "../actions/notify/action.yml";
+import opEnvAction from "../actions/op-env/action.yml";
 import setupAction from "../actions/setup/action.yml";
 import setupNodeAction from "../actions/setup-node/action.yml";
 import { idFromSource } from "./id-from-source/index.js";
@@ -35,6 +36,7 @@ export const ACTIONS: Record<string, string> = {
 	holocron: holocronAction,
 	install: installAction,
 	notify: notifyAction,
+	"op-env": opEnvAction,
 	setup: setupAction,
 	"setup-node": setupNodeAction,
 };

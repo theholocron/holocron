@@ -2,8 +2,8 @@ import { transformTemplate } from "@theholocron/rollup-plugin-transform-template
 import { library } from "@theholocron/tsdown-config/presets/library";
 
 // The inlined reusable workflows are most of the bundle (about 513 KB), so each input a workflow gains counts toward the
-// default 512 KB limit. 560 KB still catches a dependency that fails to externalize (it adds megabytes).
-const MAX_BUNDLE_BYTES = 560_000;
+// default 512 KB limit. 580 KB still catches a dependency that fails to externalize (it adds megabytes).
+const MAX_BUNDLE_BYTES = 580_000;
 
 export default library(
 	{
