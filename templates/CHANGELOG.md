@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/theholocron/holocron/compare/templates-v1.5.0...templates-v1.6.0) (2026-12-24)
+
+### Features
+
+* **templates:** add a cli-adapter template with the adapter pattern ([#3454](https://github.com/theholocron/holocron/issues/3454)) ([814829f](https://github.com/theholocron/holocron/commit/814829f35f16edd05c4afcb15c68d15db1bf0c8b)), references [#3446](https://github.com/theholocron/holocron/issues/3446) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
 ## [1.5.0](https://github.com/theholocron/holocron/compare/templates-v1.4.0...templates-v1.5.0) (2026-12-17)
 
 ### Features
