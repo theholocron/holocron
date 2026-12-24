@@ -1,3 +1,9 @@
+## [2.8.0](https://github.com/theholocron/holocron/compare/components-v2.7.0...components-v2.8.0) (2026-12-24)
+
+### Features
+
+* **theme-component:** add the theme picker, provider and system scheme handling ([#3460](https://github.com/theholocron/holocron/issues/3460)) ([e345468](https://github.com/theholocron/holocron/commit/e345468f7d598be51aac8d9d9c5b58b6ac9a7199)), references [#3436](https://github.com/theholocron/holocron/issues/3436) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3459](https://github.com/theholocron/holocron/issues/3459)
+
 ## [2.7.0](https://github.com/theholocron/holocron/compare/components-v2.6.3...components-v2.7.0) (2026-12-24)
 
 ### Features

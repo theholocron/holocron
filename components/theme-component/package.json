@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/theme-component",
-  "version": "2.6.3",
+  "version": "2.8.0",
   "description": "A theme picker, a provider that applies the chosen colour scheme, and the system light and dark handling, for the components. It holds no scheme data: the schemes come from the design tokens.",
   "keywords": [
     "react",

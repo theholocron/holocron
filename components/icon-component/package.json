@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/icon-component",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "The Icon component for the Symbolset icon sets: React, drawn from a sprite or from one outline, with no UI library; optional Tamagui and React Native entries.",
   "keywords": [
     "react",
