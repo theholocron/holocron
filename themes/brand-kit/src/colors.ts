@@ -3,13 +3,36 @@
  * `surface` is what text sits on, `ink` is the text and line colour, `accent` is for emphasis.
  */
 export type BrandColors = {
-	surface: { base: string; subtle: string };
-	ink: { primary: string; muted: string };
-	accent: { primary: string; secondary: string };
+	/** What text sits on. */
+	surface: {
+		/** The main background. */
+		base: string;
+		/** A secondary background, such as a card. */
+		subtle: string;
+	};
+	/** The text and line colours. */
+	ink: {
+		/** The main text colour. */
+		primary: string;
+		/** A quieter text colour for secondary copy. */
+		muted: string;
+	};
+	/** The colours for emphasis. */
+	accent: {
+		/** The main accent. */
+		primary: string;
+		/** A second accent. */
+		secondary: string;
+	};
 };
 
 /** A brand: one set of colours for each mode. */
-export type Brand<C extends BrandColors = BrandColors> = { light: C; dark: C };
+export type Brand<C extends BrandColors = BrandColors> = {
+	/** The colours on a light background. */
+	light: C;
+	/** The colours on a dark background. */
+	dark: C;
+};
 
 /** WCAG 2.x AA minimum contrast for normal-size text. */
 export const WCAG_AA = 4.5;
