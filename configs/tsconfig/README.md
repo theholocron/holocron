@@ -39,3 +39,22 @@ Targets browser environments for React component libraries and apps. Sets `DOM` 
   "extends": "@theholocron/tsconfig/react"
 }
 ```
+
+## Index and override checks
+
+Every preset (`astro`, `nextjs`, `node-lts` and `react`) sets two strictness flags:
+
+- `noUncheckedIndexedAccess` adds `undefined` to the type of an array element or an index-signature property you read by index, so `items[0]` is `T | undefined` until you check it.
+- `noImplicitOverride` requires the `override` keyword on a class member that overrides one from its base class, so a rename in the base class is an error instead of a silent new method.
+
+Both are on by default, so a consumer's typecheck may report new errors: code that indexes an array or overrides a method without `override` now reports errors. A project that cannot adopt them yet sets them to `false` in its own `tsconfig.json`:
+
+```json
+{
+  "extends": "@theholocron/tsconfig/node-lts",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "noImplicitOverride": false
+  }
+}
+```
