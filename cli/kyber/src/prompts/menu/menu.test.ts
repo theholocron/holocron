@@ -106,6 +106,6 @@ describe("searchChoices — the `source` callback pickMenuItem hands to search()
 
 	it("leaves short equal to name for a non-group item (no trailing ›)", () => {
 		const [choice] = searchChoices(items, "doctor");
-		expect(choice.name).toBe(choice.short);
+		expect(choice!.name).toBe(choice!.short);
 	});
 });

@@ -75,7 +75,7 @@ export function deriveVariants(slug: string, name: string): Array<[string, strin
 		[sw.join("_"), nw.join("_")],
 		[sw.join("_").toUpperCase(), nw.join("_").toUpperCase()],
 		[sw.map(cap).join(""), nw.map(cap).join("")],
-		[sw[0].toLowerCase() + sw.slice(1).map(cap).join(""), nw[0].toLowerCase() + nw.slice(1).map(cap).join("")],
+		[sw[0]!.toLowerCase() + sw.slice(1).map(cap).join(""), nw[0]!.toLowerCase() + nw.slice(1).map(cap).join("")],
 		[sw.map(cap).join(" "), nw.map(cap).join(" ")],
 	];
 
@@ -314,7 +314,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 	const readFn = input.readFile ?? defaultReadFile;
 	const writeFn = input.writeFile ?? defaultWriteFile;
 	const walkFn = input.walkFiles ?? defaultWalkFiles;
-	const self = input.selfCommand ?? [process.execPath, process.argv[1]];
+	const self = input.selfCommand ?? [process.execPath, process.argv[1]!];
 
 	// The admin token comes first, before anything is created, on a dry run too: a repository made without it has
 	// no workflows, because `sync` cannot run (#3052). `--token`, then the environment, `.env` and the credentials
@@ -598,7 +598,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print("");
 		print("  Running holocron sync…");
 		try {
-			execFn(self[0], [...self.slice(1), "sync"], {
+			execFn(self[0]!, [...self.slice(1), "sync"], {
 				cwd: repoDir,
 				stdio: "inherit",
 				env: tokenEnv,
@@ -611,7 +611,7 @@ export async function runNew(input: RunNewInput): Promise<NewReport> {
 		print("  Running holocron setup…");
 		try {
 			// The same CLI that is scaffolding, as `sync` above, not whatever `holocron` is first on PATH.
-			execFn(self[0], [...self.slice(1), "setup"], { cwd: repoDir, stdio: "inherit", env: tokenEnv });
+			execFn(self[0]!, [...self.slice(1), "setup"], { cwd: repoDir, stdio: "inherit", env: tokenEnv });
 		} catch {
 			print("  ✗ holocron setup failed — run it manually after checking your config");
 		}

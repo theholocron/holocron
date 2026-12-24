@@ -25,7 +25,7 @@ export function findFooter(content: string): Footer | null {
 	let lineStart = 0;
 	for (;;) {
 		let lineEnd = lineStart;
-		while (lineEnd < content.length && !"\n\r\u2028\u2029".includes(content[lineEnd])) lineEnd += 1;
+		while (lineEnd < content.length && !"\n\r\u2028\u2029".includes(content[lineEnd]!)) lineEnd += 1;
 		const line = content.slice(lineStart, lineEnd);
 		if (line.startsWith(MARKER)) {
 			const rest = line.slice(MARKER.length);

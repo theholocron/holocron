@@ -48,7 +48,7 @@ describe("setupMSWBrowser", () => {
 			}),
 		};
 		setupMSWBrowser(worker, annotations);
-		await hooks.beforeAll[0]();
+		await hooks.beforeAll[0]!();
 		expect(order).toEqual(["annotations", "start"]);
 		expect(worker.start).toHaveBeenCalledWith({ onUnhandledRequest: "warn" });
 	});
@@ -60,7 +60,7 @@ describe("setupMSWBrowser", () => {
 			stop: vi.fn(),
 		};
 		setupMSWBrowser(worker);
-		await hooks.beforeAll[0]();
+		await hooks.beforeAll[0]!();
 		expect(worker.start).toHaveBeenCalledWith({ onUnhandledRequest: "warn" });
 	});
 
@@ -71,7 +71,7 @@ describe("setupMSWBrowser", () => {
 			stop: vi.fn(),
 		};
 		setupMSWBrowser(worker);
-		hooks.afterEach[0]();
+		hooks.afterEach[0]!();
 		expect(worker.resetHandlers).toHaveBeenCalledOnce();
 	});
 
@@ -82,7 +82,7 @@ describe("setupMSWBrowser", () => {
 			stop: vi.fn(),
 		};
 		setupMSWBrowser(worker);
-		hooks.afterAll[0]();
+		hooks.afterAll[0]!();
 		expect(worker.stop).toHaveBeenCalledOnce();
 	});
 });
@@ -109,7 +109,7 @@ describe("setupMSWNode", () => {
 			}),
 		};
 		setupMSWNode(server, annotations);
-		await hooks.beforeAll[0]();
+		await hooks.beforeAll[0]!();
 		expect(order).toEqual(["annotations", "listen"]);
 		expect(server.listen).toHaveBeenCalledWith({ onUnhandledRequest: "warn" });
 	});
@@ -121,7 +121,7 @@ describe("setupMSWNode", () => {
 			close: vi.fn(),
 		};
 		setupMSWNode(server);
-		await hooks.beforeAll[0]();
+		await hooks.beforeAll[0]!();
 		expect(server.listen).toHaveBeenCalledWith({ onUnhandledRequest: "warn" });
 	});
 
@@ -132,7 +132,7 @@ describe("setupMSWNode", () => {
 			close: vi.fn(),
 		};
 		setupMSWNode(server);
-		hooks.afterEach[0]();
+		hooks.afterEach[0]!();
 		expect(server.resetHandlers).toHaveBeenCalledOnce();
 	});
 
@@ -143,7 +143,7 @@ describe("setupMSWNode", () => {
 			close: vi.fn(),
 		};
 		setupMSWNode(server);
-		hooks.afterAll[0]();
+		hooks.afterAll[0]!();
 		expect(server.close).toHaveBeenCalledOnce();
 	});
 });

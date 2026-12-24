@@ -126,7 +126,7 @@ export function pickProvider(
 			`several \`notifications\` providers can ${verb.infinitive} (${names(capable)}) — pass --provider <name>`
 		);
 	}
-	return capable[0];
+	return capable[0]!;
 }
 
 /** Pick the provider that can provision. Any ensure* method counts: a role-only layout needs no channel support. */

@@ -126,7 +126,7 @@ export const issueUpdateCommand: CommandModule<GlobalArgs, Args> = {
 			...(argv.assignee ? { assignees: argv.assignee.map(String) } : {}),
 			...(argv.milestone ? { milestone: String(argv.milestone) } : {}),
 			...(argv.unblock ? { unblock: argv.unblock.map(String) } : {}),
-			...(argv.clear ? { clear: argv.clear.map((c) => CLEARABLE[String(c)]) } : {}),
+			...(argv.clear ? { clear: argv.clear.map((c) => CLEARABLE[String(c)]!) } : {}),
 			...readIssueFieldArgs(argv),
 			...(argv.yes ? { yes: true } : {}),
 		});

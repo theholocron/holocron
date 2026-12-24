@@ -2,6 +2,8 @@
   "display": "Symbolset Icons",
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "allowImportingTsExtensions": true,
     "module": "ESNext",
     "moduleResolution": "bundler",

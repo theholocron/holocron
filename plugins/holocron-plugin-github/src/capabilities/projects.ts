@@ -375,8 +375,8 @@ export class GitHubProjects implements Projects {
 					description: w.description ?? have.description,
 				});
 				if (
-					next[next.length - 1].color !== have.color ||
-					next[next.length - 1].description !== have.description
+					next[next.length - 1]!.color !== have.color ||
+					next[next.length - 1]!.description !== have.description
 				) {
 					changes.push(`${have.name} updated`);
 				}

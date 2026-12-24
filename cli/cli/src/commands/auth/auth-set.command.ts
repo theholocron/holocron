@@ -31,7 +31,7 @@ export const authSetCommand: CommandModule<GlobalArgs, AuthSetArgs> = {
 		const [provider] = await promptForPositionals(getEntry("new token"), argv);
 		const credentials = await credentialsOf(argv.cwd);
 		const result = await runAuthSet({
-			provider: provider,
+			provider: provider!,
 			...(argv.value ? { positional: argv.value } : {}),
 			...(argv.org ? { org: argv.org } : {}),
 			...(credentials ? { credentials } : {}),

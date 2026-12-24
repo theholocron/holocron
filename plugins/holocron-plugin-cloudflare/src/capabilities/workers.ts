@@ -95,7 +95,7 @@ export class CloudflareWorkers implements Workers {
 
 	/** Idempotent create-or-update for one route pattern — shared by both public methods. */
 	private async upsertRoute(pattern: string, scriptName: string): Promise<void> {
-		const hostname = pattern.split("/")[0];
+		const hostname = pattern.split("/")[0]!;
 		const zoneId = await resolveZone(this.client, this.zoneCache, hostname);
 		const routes = await this.client().workers.listRoutes(zoneId);
 		const existing = routes.find((r) => r.pattern === pattern);

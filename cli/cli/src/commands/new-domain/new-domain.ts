@@ -77,7 +77,7 @@ export async function runNewDomain(input: RunNewDomainInput): Promise<NewDomainR
 				? `  + ${entry.type} ${entry.name} -> ${entry.value} is new`
 				: same
 					? `  = ${entry.type} ${entry.name} already holds that value`
-					: `  ~ ${entry.type} ${entry.name} holds ${held[0].content}; it would become ${entry.value}`
+					: `  ~ ${entry.type} ${entry.name} holds ${held[0]!.content}; it would become ${entry.value}`
 		);
 		if (replaced) print(`  ~ the list already has this record (${replaced.value}); its entry is replaced`);
 

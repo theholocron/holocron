@@ -37,7 +37,7 @@ export function transformTemplate(options: TransformTemplateOptions = {}) {
 		name: "rollup-plugin-transform-template",
 		transform(_code: string, id: string) {
 			// Drop bundler query suffixes (`?raw`, `?v=123`) so the checks and the read see the real path.
-			const file = id.split("?")[0];
+			const file = id.split("?")[0]!;
 			// Virtual modules and anything pulled in from a dependency are never templates;
 			// reading them would let a dependency inline arbitrary local files.
 			if (file.startsWith("\0") || file.includes("/node_modules/")) return null;

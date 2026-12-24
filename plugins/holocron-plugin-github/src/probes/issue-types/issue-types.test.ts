@@ -72,7 +72,7 @@ describe("the issue-types probe", () => {
 			await issueTypesProbe({ makeApi, config: labelled, repo: REPO }).run(ctx);
 			expect(built).toEqual([REPO]);
 			expect(lines(rows).includes(`heading ${REPO}`)).toBe(false);
-			expect(apis[REPO].writes).toEqual(["labels 1 area:cli", "type 1 Bug"]);
+			expect(apis[REPO]!.writes).toEqual(["labels 1 area:cli", "type 1 Bug"]);
 			expect(lines(rows).join("\n")).not.toContain("--repo");
 		});
 
@@ -101,8 +101,8 @@ describe("the issue-types probe", () => {
 				`heading ${other}`,
 			]);
 			expect(text).toContain("info area labels: read from .holocron/repo.json");
-			expect(apis[REPO].writes).toEqual(["labels 1 area:cli", "type 1 Bug"]);
-			expect(apis[other].writes).toEqual(["type 1 Bug"]);
+			expect(apis[REPO]!.writes).toEqual(["labels 1 area:cli", "type 1 Bug"]);
+			expect(apis[other]!.writes).toEqual(["type 1 Bug"]);
 		});
 
 		it("lets --repo win over the configured list, names the repository in a resume command and skips areas it cannot read", async () => {

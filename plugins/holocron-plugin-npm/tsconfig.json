@@ -2,6 +2,8 @@
   "display": "Holocron Plugin: npm",
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
     "outDir": "./dist",
     "paths": {
       "@/*": ["./src/*"]

@@ -207,7 +207,7 @@ async function checkDomain(
 			domainRow.bind(undefined, hostname),
 			request.alsoAccepted ? { [keyOf(request.record)]: request.alsoAccepted } : undefined
 		);
-		return { row: row, wanted: request.record };
+		return { row: row!, wanted: request.record };
 	} catch (err) {
 		const noToken = missingTokenReason(err);
 		return {

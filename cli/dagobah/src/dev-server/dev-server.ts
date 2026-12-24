@@ -47,7 +47,7 @@ export async function startDevServer<E>(input: DevServerInput<E>): Promise<DevSe
 
 		const headers = new Headers();
 		// rawHeaders is [name, value, name, value, ...], with a header sent twice kept as two entries.
-		for (let i = 0; i < req.rawHeaders.length; i += 2) headers.append(req.rawHeaders[i], req.rawHeaders[i + 1]);
+		for (let i = 0; i < req.rawHeaders.length; i += 2) headers.append(req.rawHeaders[i]!, req.rawHeaders[i + 1]!);
 		try {
 			const response = await input.handle(
 				new Request(`http://${req.headers.host}${req.url}`, { method, headers, ...(body ? { body } : {}) }),

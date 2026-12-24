@@ -4,5 +4,5 @@
  */
 export function parsePrKey(key: string | undefined): { repo: string; number: number } | undefined {
 	const match = /^([^/#\s]+\/[^/#\s]+)#(\d+)$/.exec(key ?? "");
-	return match ? { repo: match[1], number: Number(match[2]) } : undefined;
+	return match ? { repo: match[1]!, number: Number(match[2]) } : undefined;
 }

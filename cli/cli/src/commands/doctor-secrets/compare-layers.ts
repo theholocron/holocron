@@ -34,16 +34,18 @@ export function compareLayers(layers: LayerSecrets[], allow: string[]): SharedPa
 		for (let earlier = 0; earlier < later; earlier++) {
 			const names = new Set<string>();
 			// `allow` never excuses a pair that includes the agent layer.
-			const exempt = layers[later].layer !== "agent" && layers[earlier].layer !== "agent";
-			for (const [digest, laterNames] of digests[later]) {
+			const laterLayer = layers[later]!.layer;
+			const earlierLayer = layers[earlier]!.layer;
+			const exempt = laterLayer !== "agent" && earlierLayer !== "agent";
+			for (const [digest, laterNames] of digests[later]!) {
 				for (const a of laterNames) {
-					for (const b of digests[earlier].get(digest) ?? []) {
+					for (const b of digests[earlier]!.get(digest) ?? []) {
 						if (exempt && (allowed.has(a.toUpperCase()) || allowed.has(b.toUpperCase()))) continue;
 						names.add(a.toUpperCase() === b.toUpperCase() ? a : `${a} = ${b}`);
 					}
 				}
 			}
-			pairs.push({ layer: layers[later].layer, other: layers[earlier].layer, names: [...names].sort() });
+			pairs.push({ layer: laterLayer, other: earlierLayer, names: [...names].sort() });
 		}
 	}
 	return pairs;

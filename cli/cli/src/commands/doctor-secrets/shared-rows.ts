@@ -86,7 +86,9 @@ export async function sharedRows(input: SharedRowsInput): Promise<SharedRowsResu
 			const pairs = input.ignoreAllowed
 				? compareLayers(read.layers, []).map((pair, i) => ({
 						...pair,
-						names: pair.names.map((name) => (excused[i].names.includes(name) ? name : `${name} (allowed)`)),
+						names: pair.names.map((name) =>
+							excused[i]!.names.includes(name) ? name : `${name} (allowed)`
+						),
 					}))
 				: excused;
 			for (const pair of pairs) {

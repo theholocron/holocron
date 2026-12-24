@@ -21,7 +21,7 @@ export const cleanupEmbedsArgs = (y: Argv<GlobalArgs>) =>
 			const words = argv.words as string[];
 			if (words.length > 0) {
 				throw new Error(
-					`cleanup embeds takes its channels with --channel, not as words (got: ${words.join(" ")}). Try: --channel ${words[0].replace(/^#/, "")}`
+					`cleanup embeds takes its channels with --channel, not as words (got: ${words.join(" ")}). Try: --channel ${words[0]!.replace(/^#/, "")}`
 				);
 			}
 			return true;

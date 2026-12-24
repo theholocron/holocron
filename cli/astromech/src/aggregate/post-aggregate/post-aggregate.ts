@@ -121,7 +121,7 @@ export async function postAggregate(input: PostAggregateInput): Promise<PostAggr
 			const ordered = [...mine].sort(
 				(a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? "") || a.id - b.id
 			);
-			runId = ordered[0]?.id; // `mine` has more than one run
+			runId = ordered[0]!.id; // `mine` has more than one run
 			for (const extra of ordered.slice(1)) {
 				await input.api.updateCheckRun(extra.id, {
 					status: "completed",

@@ -70,7 +70,7 @@ describe("lint-staged-config", () => {
 		vi.doMock("node:fs", () => ({ existsSync: () => true }));
 		const { default: config } = await import("./index.js");
 		const [prettierCmd] = config["*.{ts,tsx}"] as string[];
-		const configPath = prettierCmd.split(" ")[2];
+		const configPath = prettierCmd!.split(" ")[2];
 		expect(configPath).toMatch(/^\//);
 	});
 });

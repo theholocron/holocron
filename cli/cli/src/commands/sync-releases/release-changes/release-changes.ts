@@ -38,8 +38,8 @@ export function releaseChanges(
 	if (fields.length % 2 === 1) fields.push("");
 	for (let at = 0; at < fields.length; at += 2) {
 		const rawSubject = fields[at];
-		const body = fields[at + 1];
-		let subject = rawSubject.trim();
+		const body = fields[at + 1]!;
+		let subject = rawSubject!.trim();
 		if (!subject || RELEASE_COMMIT.test(subject)) continue;
 		const issues: number[] = [];
 		const pr = TRAILING_PR.exec(subject);
@@ -50,7 +50,7 @@ export function releaseChanges(
 		for (const line of body.split("\n")) {
 			const refs = REFERENCE_LINE.exec(line.trim());
 			if (!refs) continue;
-			for (const m of refs[1].matchAll(/#(\d+)/g)) issues.push(Number(m[1]));
+			for (const m of refs[1]!.matchAll(/#(\d+)/g)) issues.push(Number(m[1]));
 		}
 		changes.push({ subject, issues: [...new Set(issues)] });
 	}

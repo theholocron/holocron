@@ -663,7 +663,7 @@ export async function runDoctorNotifications(input: RunDoctorNotificationsInput)
 					else if (have.state === "missing") {
 						pinnedProblems.push(`#${shown(have.channel)}: no pinned message from the bot`);
 					} else if (have.state === "different") {
-						const source = wantPinned[i].file;
+						const source = wantPinned[i]!.file;
 						pinnedProblems.push(
 							`#${shown(have.channel)}: the pinned messages differ from ${source ? shown(source) : "the layout"}`
 						);
@@ -1010,7 +1010,7 @@ export async function runDoctorNotifications(input: RunDoctorNotificationsInput)
 			problems,
 			mode === "all"
 				? `${targets.length} of ${targets.length} delivered`
-				: `delivered through #${shown(targets[0].channel.name)} (left there)`
+				: `delivered through #${shown(targets[0]!.channel.name)} (left there)`
 		);
 	}
 

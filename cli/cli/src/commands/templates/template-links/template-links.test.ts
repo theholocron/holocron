@@ -26,7 +26,7 @@ const files = markdownFiles(TEMPLATES).map((path) => ({
 
 /** The target of every `](...)` link and every bare `https://` URL in a file. */
 function targets(text: string): string[] {
-	const links = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]);
+	const links = [...text.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
 	const urls = [...text.matchAll(/https?:\/\/[^\s)"'>`\]]+/g)].map((match) => match[0].replace(/[.,;]+$/, ""));
 	return [...new Set([...links, ...urls])];
 }

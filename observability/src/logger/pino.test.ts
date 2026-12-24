@@ -100,7 +100,7 @@ describe("createPinoInstance", () => {
 		const { lines, stream } = capture();
 		const logger = new PinoLogger(createPinoInstance({ ...baseInput, destination: stream }));
 		logger.info("now");
-		expect(lines[0].time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+		expect(lines[0]!.time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 	});
 
 	it("redacts sensitive fields before they reach the stream", () => {

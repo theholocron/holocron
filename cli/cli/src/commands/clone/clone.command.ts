@@ -33,7 +33,7 @@ export const cloneCommand: CommandModule<GlobalArgs, CloneArgs> = {
 			return;
 		}
 		const [targetInput] = await promptForPositionals(getEntry("clone"), argv);
-		const { org, repo } = parseCloneTarget(targetInput);
+		const { org, repo } = parseCloneTarget(targetInput!);
 		const report = await runClone({
 			org,
 			...(repo ? { repo } : {}),

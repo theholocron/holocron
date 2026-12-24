@@ -36,7 +36,7 @@ function readNumber(source: string, from: number, flag: boolean): { value: numbe
 function skipSeparators(source: string, from: number): number {
 	let index = from;
 
-	while (index < source.length && /[\s,]/.test(source[index])) {
+	while (index < source.length && /[\s,]/.test(source[index]!)) {
 		index += 1;
 	}
 
@@ -53,7 +53,7 @@ export function parsePath(d: string): Segment[] {
 	let index = skipSeparators(d, 0);
 
 	while (index < d.length) {
-		const command = d[index];
+		const command = d[index]!;
 		const arity = ARITY[command.toLowerCase()];
 
 		if (arity === undefined) {
@@ -95,7 +95,7 @@ export function parsePath(d: string): Segment[] {
 
 			segment.groups.push(group);
 
-			if (index >= d.length || /[a-z]/i.test(d[index])) {
+			if (index >= d.length || /[a-z]/i.test(d[index]!)) {
 				break;
 			}
 		}
@@ -142,9 +142,9 @@ function transformGroup(command: string, group: number[], options: TransformPath
 
 	switch (command.toLowerCase()) {
 		case "h":
-			return [x(group[0])];
+			return [x(group[0]!)];
 		case "v":
-			return [y(group[0])];
+			return [y(group[0]!)];
 		case "a": {
 			const [rx, ry, rotation, large, sweep, ex, ey] = group as [
 				number,

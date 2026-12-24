@@ -14,7 +14,7 @@ function numbersOf(text: string): number[] | undefined {
 	const out: number[] = [];
 	for (const part of text.split(",")) {
 		const [from, to, ...rest] = part.trim().split("-");
-		if (rest.length > 0 || !INTEGER.test(from)) return undefined;
+		if (rest.length > 0 || !INTEGER.test(from!)) return undefined;
 		const end = to === undefined ? Number(from) : INTEGER.test(to) ? Number(to) : -1;
 		if (end < Number(from) || end - Number(from) > MAX_RANGE) return undefined;
 		for (let n = Number(from); n <= end; n++) out.push(n);
@@ -31,7 +31,7 @@ export function parseArgs(args: readonly string[]): ParsedArgs {
 		repos: [],
 	};
 	for (let i = 0; i < args.length; i++) {
-		const flag = args[i];
+		const flag = args[i]!;
 		if (flag === "--pull-requests") {
 			options.pullRequests = true;
 			continue;

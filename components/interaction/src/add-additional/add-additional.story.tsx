@@ -83,7 +83,7 @@ export const KeepsRowState = {
 		await userEvent.click(canvas.getByRole("button", { name: "Add" }));
 		await userEvent.type(canvas.getByRole("textbox", { name: "Name 1" }), "Han");
 
-		await userEvent.click(canvas.getAllByRole("button", { name: "Remove" })[0]);
+		await userEvent.click(canvas.getAllByRole("button", { name: "Remove" })[0]!);
 
 		await expect(canvas.queryByRole("textbox", { name: "Name 0" })).not.toBeInTheDocument();
 		await expect(canvas.getByRole("textbox", { name: "Name 1" })).toHaveValue("Han");

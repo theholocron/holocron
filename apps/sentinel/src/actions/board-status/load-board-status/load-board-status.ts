@@ -28,11 +28,11 @@ export const DEFAULT_BOARD_FACTORIES: BoardStatusFactories = {
 export async function loadBoardStatus(input: LoadBoardStatusInput): Promise<LoadBoardStatusResult> {
 	const { client, env, repo } = input;
 	const factories = input.factories ?? DEFAULT_BOARD_FACTORIES;
-	const org = repo.split("/")[0];
+	const org = repo.split("/")[0]!;
 
 	const home = env.SENTINEL_REPO;
 	if (!home) return { ok: false, reason: "board status is off: SENTINEL_REPO is not set" };
-	if (home.split("/")[0].toLowerCase() !== org.toLowerCase()) {
+	if (home.split("/")[0]!.toLowerCase() !== org.toLowerCase()) {
 		return { ok: false, reason: `board status is configured for ${home}, not for the ${org} organisation` };
 	}
 

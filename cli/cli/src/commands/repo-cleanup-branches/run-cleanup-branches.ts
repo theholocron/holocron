@@ -150,7 +150,7 @@ export async function runCleanupBranches(input: RunCleanupBranchesInput): Promis
 				];
 			}),
 		});
-		chosen = picked.map((index) => entries[index]);
+		chosen = picked.map((index) => entries[index]!);
 	}
 
 	for (const entry of chosen) {

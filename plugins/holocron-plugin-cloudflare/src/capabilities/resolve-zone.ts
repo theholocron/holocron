@@ -54,8 +54,8 @@ export async function resolveZone(
 		const candidate = parts.slice(i).join(".");
 		const zones = await client().zones.list({ name: candidate });
 		if (zones.length > 0) {
-			cache.set(domain, zones[0].id);
-			return zones[0].id;
+			cache.set(domain, zones[0]!.id);
+			return zones[0]!.id;
 		}
 	}
 	throw await zoneNotFound(client, domain);

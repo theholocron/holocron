@@ -156,7 +156,7 @@ export async function readClosingPullRequests(
 	let next = 0;
 	const worker = async () => {
 		for (let i = next++; i < contentIds.length; i = next++) {
-			const id = contentIds[i];
+			const id = contentIds[i]!;
 			try {
 				const data = await graphql.query<ClosingData>(requiredInput ? CLOSING_REQUIRED_QUERY : CLOSING_QUERY, {
 					id,

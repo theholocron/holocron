@@ -15,7 +15,7 @@ describe("loadSource", () => {
 		const importer = vi.fn(async () => ({ createPlugin })) as unknown as PluginImporter;
 		const loaded = await loadSource({ ...BASE, importer });
 		expect(loaded).toEqual({ source: sourceImpl });
-		expect(createPlugin.mock.calls[0][0]).toMatchObject({ repo: "acme/my-tool", cliToken: "ghp_x", org: "acme" });
+		expect(createPlugin.mock.calls[0]![0]).toMatchObject({ repo: "acme/my-tool", cliToken: "ghp_x", org: "acme" });
 	});
 
 	it("returns a problem that says why the provider could not be loaded", async () => {

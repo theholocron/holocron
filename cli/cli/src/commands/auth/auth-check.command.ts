@@ -13,7 +13,7 @@ export const authCheckCommand: CommandModule<GlobalArgs, AuthCheckArgs> = {
 	handler: async (argv) => {
 		const [provider] = await promptForPositionals(getEntry("check token"), argv);
 		const result = await runAuthCheck({
-			provider: provider,
+			provider: provider!,
 			...(argv.org ? { org: argv.org } : {}),
 		});
 		if (result.status === "fail") process.exitCode = 1;

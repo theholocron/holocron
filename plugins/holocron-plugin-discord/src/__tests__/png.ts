@@ -60,7 +60,7 @@ export function makePng(spec: PngSpec): Uint8Array {
 	for (let y = 0; y < spec.height; y++) {
 		raw.push(filter);
 		for (let x = 0; x < stride; x++) {
-			const at = (yy: number, xx: number) => (yy < 0 || xx < 0 ? 0 : spec.samples[yy * stride + xx]);
+			const at = (yy: number, xx: number) => (yy < 0 || xx < 0 ? 0 : spec.samples[yy * stride + xx]!);
 			raw.push((at(y, x) - predict(filter, at(y, x - per), at(y - 1, x), at(y - 1, x - per))) & 255);
 		}
 	}

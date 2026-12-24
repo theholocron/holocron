@@ -11,7 +11,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 export function reactConfig(): Linter.FlatConfig[] {
 	const files = ["**/*.{js,jsx,ts,tsx,mjs,cjs}"];
 	return [
-		...fixupConfigRules([react.configs.flat.recommended, react.configs.flat["jsx-runtime"]]).map((config) => ({
+		...fixupConfigRules([react.configs.flat.recommended!, react.configs.flat["jsx-runtime"]!]).map((config) => ({
 			...config,
 			files,
 		})),

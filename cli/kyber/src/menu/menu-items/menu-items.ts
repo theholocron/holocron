@@ -36,7 +36,7 @@ export function menuItems(entries: MenuEntry[], path: string[] = []): MenuItem[]
 			haystack: haystackOf([own]),
 		});
 	}
-	const words = [...new Set(under.map((e) => e.name.split(" ")[path.length]))];
+	const words = [...new Set(under.map((e) => e.name.split(" ")[path.length]))] as string[];
 	for (const word of words) {
 		const full = [...path, word].join(" ");
 		const family = under.filter((e) => e.name === full || e.name.startsWith(`${full} `));
