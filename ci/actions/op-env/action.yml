@@ -1,0 +1,59 @@
+name: Load 1Password Environment
+description: >
+  Install the `op` CLI (pinned to a version that supports `op environment read`) and write every KEY=VALUE of the named
+  1Password Environment into $GITHUB_ENV, so the steps after it see them as plain environment variables. Every value
+  is masked first. Use this instead of `1password/load-secrets-action`, which reads vault references only, not
+  Environments.
+
+inputs:
+  service-account-token:
+    description: >
+      1Password service account token. A composite action cannot read the `secrets` context, so the calling workflow
+      passes `${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}` in here.
+    required: true
+  environment-id:
+    description: The ID of the 1Password Environment to read (`op environment list`). Required, with no default, so a workflow names the layer it reads.
+    required: true
+  version:
+    # THE PIN. `op environment read` is in the beta channel only, and 2.35.0-beta.01 is the first build that has it
+    # (Rando's TODO #73, issue #3442). Drop this pin, and change the default to `latest`, once a stable `op` release
+    # ships `op environment read`: check `op --version` on the stable channel and the release notes at
+    # https://app-updates.agilebits.com/product_history/CLI2. This is the only place the version is written.
+    description: op CLI version. Pinned to the beta that ships `op environment read` until a stable release does.
+    required: false
+    default: 2.35.0-beta.01
+  min-mask-length:
+    description: >
+      Values shorter than this are settings (`preview`, `ci`, `true`), not secrets, and are not masked, because a mask
+      of a short value would blank it everywhere in the logs.
+    required: false
+    default: "8"
+
+runs:
+  using: composite
+  steps:
+    - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+      with:
+        version: ${{ inputs.version }}
+
+    - name: Read the 1Password Environment
+      shell: bash
+      env:
+        OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.service-account-token }}
+        ENVIRONMENT_ID: ${{ inputs.environment-id }}
+        MIN_MASK_LENGTH: ${{ inputs.min-mask-length }}
+      # Every value is registered as a mask BEFORE it reaches $GITHUB_ENV: a value that arrives through $GITHUB_ENV is
+      # not a secret to GitHub, so a later step's `env:` listing, or any command that echoes it, would print it in the
+      # clear. `op environment read` writes one `KEY=value` per line; the file is private and removed on exit.
+      run: |
+        set -euo pipefail
+        umask 077
+        file="$(mktemp)"
+        trap 'rm -f "$file"' EXIT
+        op environment read "$ENVIRONMENT_ID" > "$file"
+        while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in *=*) ;; *) continue ;; esac
+          value="${line#*=}"
+          if [ "${#value}" -ge "$MIN_MASK_LENGTH" ]; then printf '::add-mask::%s\n' "$value"; fi
+        done < "$file"
+        cat "$file" >> "$GITHUB_ENV"

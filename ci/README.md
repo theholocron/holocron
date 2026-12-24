@@ -9,11 +9,24 @@ The reusable GitHub Actions workflows and the composite actions that every repos
 | Path                        | What it holds                                                                                                                                                                                                                           |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`workflows/`](./workflows) | The reusable workflows, one per task: `lint/`, `validate/`, `test/`, `measure/` and `scan/` folders for the suite tasks, and flat files such as `build.yml`, `typecheck.yml`, `release.yml`, `deploy.yml` and `ci.yml` (the aggregate). |
-| [`actions/`](./actions)     | The composite actions the workflows share: `setup`, `setup-node`, `install`, `holocron`, `format`, `auto-commit`, `git-identity`, `codecov-upload` and `notify`.                                                                        |
+| [`actions/`](./actions)     | The composite actions the workflows share: `setup`, `setup-node`, `install`, `holocron`, `format`, `auto-commit`, `git-identity`, `codecov-upload`, `notify` and `op-env`.                                                              |
 | [`matchers/`](./matchers)   | The ESLint and actionlint problem matchers that `lint:code` registers.                                                                                                                                                                  |
 | [`src/`](./src)             | The tests that check the workflows (the aggregate, notifications, secret scanning and others) and the id-to-file naming.                                                                                                                |
 
 The workflows are the source: the callers in each repository's `.github/workflows/` are thin files generated from the `tasks` array of the config (`holocron sync`), and they call a reusable workflow here. This repository's own `.github/workflows/<id>.yml` copies are generated from these files under flat names.
+
+## The `op-env` action
+
+`ci/actions/op-env` reads a 1Password Environment into the job's environment (`op environment read` into `$GITHUB_ENV`), masking every value of 8 characters or more first (`min-mask-length`). The calling workflow passes the token and names the Environment:
+
+```yaml
+- uses: theholocron/holocron/ci/actions/op-env@ci-v1
+  with:
+    service-account-token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
+```
+
+`op environment read` exists only in the beta channel of `op`, so the `version` input defaults to `2.35.0-beta.01`, the one place the pin is written. When a stable `op` release ships the command, change the default to `latest` and drop the comment (issue #3442; Rando's TODO #73). A value shorter than the mask length is treated as a setting, not a secret.
 
 ## The `ci-v1` tag
 
