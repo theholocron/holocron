@@ -683,3 +683,117 @@ describe("createRestClient defaults and unreadable bodies", () => {
 		expect((err as ProviderApiError).details).toBe("");
 	});
 });
+
+describe("createRestClient — abort signal", () => {
+	const failing = (code: string) => Object.assign(new TypeError("fetch failed"), { cause: { code } });
+	const make = (f: typeof globalThis.fetch, extra: Partial<Parameters<typeof createRestClient>[0]> = {}) =>
+		createRestClient({ baseUrl: "https://api.test", token: "t", fetch: f, retryDelayMs: 0, ...extra });
+	/** A fetch that never answers, and rejects like the real one when its signal aborts. */
+	const hanging = () =>
+		vi.fn(
+			(_url: string | URL, init?: RequestInit) =>
+				new Promise<Response>((_resolve, reject) => {
+					init?.signal?.addEventListener("abort", () => reject(init.signal!.reason), { once: true });
+				})
+		);
+
+	it("hands the signal to fetch", async () => {
+		const f = stubFetch([{}]);
+		const controller = new AbortController();
+		const spy = vi.fn(f.fetch);
+		await make(spy as unknown as typeof fetch).request("/x", { signal: controller.signal });
+		expect(spy.mock.calls[0]![1]!.signal).toBe(controller.signal);
+	});
+
+	it("sends nothing when the signal is already aborted", async () => {
+		const f = stubFetch([{}]);
+		const spy = vi.fn(f.fetch);
+		const err = await make(spy as unknown as typeof fetch)
+			.request("/x", { signal: AbortSignal.abort() })
+			.catch((e: unknown) => e);
+		expect((err as Error).name).toBe("AbortError");
+		expect(spy).not.toHaveBeenCalled();
+	});
+
+	it("rejects with the abort, unwrapped and unreported, when aborted during the request", async () => {
+		const fetchMock = hanging();
+		const errors = { captureException: vi.fn(), captureMessage: vi.fn(), init: vi.fn(), flush: vi.fn() };
+		const controller = new AbortController();
+		const pending = make(fetchMock as unknown as typeof fetch, { errors: errors as never }).request("/x", {
+			signal: controller.signal,
+		});
+		controller.abort();
+		const err = await pending.catch((e: unknown) => e);
+		expect(err).not.toBeInstanceOf(ProviderApiError);
+		expect((err as Error).name).toBe("AbortError");
+		expect(errors.captureException).not.toHaveBeenCalled();
+	});
+
+	it("throws the reason given to abort()", async () => {
+		const fetchMock = hanging();
+		const controller = new AbortController();
+		const pending = make(fetchMock as unknown as typeof fetch).request("/x", { signal: controller.signal });
+		const reason = new Error("moved the pin");
+		controller.abort(reason);
+		await expect(pending).rejects.toBe(reason);
+	});
+
+	it("does not retry an aborted request, even one that looks like a retryable failure", async () => {
+		const controller = new AbortController();
+		const fetchMock = vi.fn(async () => {
+			controller.abort();
+			throw failing("ECONNRESET");
+		});
+		const heard: RetryEvent[] = [];
+		const stop = onRetry((e) => heard.push(e));
+		const err = await make(fetchMock as unknown as typeof fetch)
+			.request("/x", { signal: controller.signal })
+			.catch((e: unknown) => e);
+		stop();
+		expect(err).not.toBeInstanceOf(ProviderApiError);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(heard).toEqual([]);
+	});
+
+	it("still honours the signal on a retry path: the signal is passed to every attempt", async () => {
+		const controller = new AbortController();
+		let n = 0;
+		const fetchMock = vi.fn(async (_url: string | URL, _init?: RequestInit) => {
+			if (n++ === 0) throw failing("ECONNRESET");
+			return new Response("{}", { status: 200 });
+		});
+		await make(fetchMock as unknown as typeof fetch).request("/x", { signal: controller.signal });
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(fetchMock.mock.calls[0]![1]!.signal).toBe(controller.signal);
+		expect(fetchMock.mock.calls[1]![1]!.signal).toBe(controller.signal);
+	});
+
+	it("stops a retry that is waiting when the signal aborts", async () => {
+		const controller = new AbortController();
+		const fetchMock = vi.fn(async () => {
+			throw failing("ECONNRESET");
+		});
+		const pending = make(fetchMock as unknown as typeof fetch, { retryDelayMs: 60_000 }).request("/x", {
+			signal: controller.signal,
+		});
+		const stop = onRetry(() => controller.abort());
+		const err = await pending.catch((e: unknown) => e);
+		stop();
+		expect((err as Error).name).toBe("AbortError");
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not retry an aborted read on a listed status", async () => {
+		const controller = new AbortController();
+		const fetchMock = vi.fn(async () => {
+			const res = new Response("", { status: 503 });
+			controller.abort();
+			return res;
+		});
+		const err = await make(fetchMock as unknown as typeof fetch, { retryStatuses: [503] })
+			.request("/x", { signal: controller.signal })
+			.catch((e: unknown) => e);
+		expect((err as Error).name).toBe("AbortError");
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+});
