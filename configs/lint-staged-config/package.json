@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/lint-staged-config",
-  "version": "9.2.2",
+  "version": "9.3.0",
   "description": "A Lint Staged configuration for linting code that has been staged in Git within the Galaxy.",
   "keywords": [
     "lint-staged",

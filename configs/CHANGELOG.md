@@ -1,3 +1,13 @@
+## [9.3.0](https://github.com/theholocron/holocron/compare/configs-v9.2.2...configs-v9.3.0) (2026-12-24)
+
+### Features
+
+* **tsconfig:** set noUncheckedIndexedAccess and noImplicitOverride in every preset ([#3431](https://github.com/theholocron/holocron/issues/3431)) ([539d937](https://github.com/theholocron/holocron/commit/539d937d40d5594df4847f7f960f4d536e5c8433)), closes [#3417](https://github.com/theholocron/holocron/issues/3417), references [#3430](https://github.com/theholocron/holocron/issues/3430) [#3430](https://github.com/theholocron/holocron/issues/3430)
+
+### Chores
+
+* type the repository for noUncheckedIndexedAccess and noImplicitOverride ([#3430](https://github.com/theholocron/holocron/issues/3430)) ([a8adf34](https://github.com/theholocron/holocron/commit/a8adf3460fb3ca57420de1fd2168c8bc86c6f552)), references [#3417](https://github.com/theholocron/holocron/issues/3417)
+
 ## [9.2.2](https://github.com/theholocron/holocron/compare/configs-v9.2.1...configs-v9.2.2) (2026-12-18)
 
 ### Chores

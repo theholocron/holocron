@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/prettier-config",
-  "version": "9.2.2",
+  "version": "9.3.0",
   "description": "A Prettier configuration for formatting libraries in the Galaxy.",
   "keywords": [
     "prettier",

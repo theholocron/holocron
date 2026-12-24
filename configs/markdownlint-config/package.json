@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/markdownlint-config",
-  "version": "9.2.2",
+  "version": "9.3.0",
   "description": "A markdownlint configuration for documentation in the Galaxy.",
   "keywords": [
     "markdownlint",
