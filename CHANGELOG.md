@@ -1,3 +1,15 @@
+## [6.33.0](https://github.com/theholocron/holocron/compare/v6.32.2...v6.33.0) (2026-12-24)
+
+### Features
+
+* **ci:** add the op-env composite action that reads a 1Password Environment ([#3452](https://github.com/theholocron/holocron/issues/3452)) ([e455d35](https://github.com/theholocron/holocron/commit/e455d35cb744dd890f1101dbd5f084f7f5e38b78)), references [#73](https://github.com/theholocron/holocron/issues/73) [#3442](https://github.com/theholocron/holocron/issues/3442) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **clerk-client:** verify Clerk webhooks ([#3447](https://github.com/theholocron/holocron/issues/3447)) ([68dc9eb](https://github.com/theholocron/holocron/commit/68dc9ebc49da0b58b2757418d2fd156756a7ed78)), references [#3438](https://github.com/theholocron/holocron/issues/3438) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **tsconfig:** set noUncheckedIndexedAccess and noImplicitOverride in every preset ([#3431](https://github.com/theholocron/holocron/issues/3431)) ([539d937](https://github.com/theholocron/holocron/commit/539d937d40d5594df4847f7f960f4d536e5c8433)), closes [#3417](https://github.com/theholocron/holocron/issues/3417), references [#3430](https://github.com/theholocron/holocron/issues/3430) [#3430](https://github.com/theholocron/holocron/issues/3430)
+
+### Chores
+
+* type the repository for noUncheckedIndexedAccess and noImplicitOverride ([#3430](https://github.com/theholocron/holocron/issues/3430)) ([a8adf34](https://github.com/theholocron/holocron/commit/a8adf3460fb3ca57420de1fd2168c8bc86c6f552)), references [#3417](https://github.com/theholocron/holocron/issues/3417)
+
 ## [6.32.2](https://github.com/theholocron/holocron/compare/v6.32.1...v6.32.2) (2026-12-24)
 
 ### Bug Fixes
