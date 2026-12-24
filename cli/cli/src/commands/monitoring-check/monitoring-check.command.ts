@@ -37,7 +37,7 @@ export const monitoringCheckCommand: CommandModule<GlobalArgs, MonitoringCheckAr
 		// project. This is the exact same gate `monitoring
 		// check resolved` uses for the CI split.
 		const { headers } = await resolveVercelBypassHeaders({
-			url: url,
+			url: url!,
 			...(argv.vercelProject ? { vercelProject: argv.vercelProject } : {}),
 			...resolveVercelCredentials(loaded.resolved),
 		});
@@ -49,7 +49,7 @@ export const monitoringCheckCommand: CommandModule<GlobalArgs, MonitoringCheckAr
 				...tokens,
 				org: resolveOrg(argv, loaded.resolved),
 			},
-			url: url,
+			url: url!,
 			...(headers ? { headers } : {}),
 		});
 		if (report.status === "fail") {

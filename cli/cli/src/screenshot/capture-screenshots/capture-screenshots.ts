@@ -50,7 +50,7 @@ export async function captureScreenshots(input: CaptureScreenshotsInput): Promis
 	const apps = [...new Set(input.jobs.map((job) => job.app))];
 	for (const app of apps) {
 		const jobs = input.jobs.filter((job) => job.app === app);
-		const session = await input.driver.open(jobs[0].viewport);
+		const session = await input.driver.open(jobs[0]!.viewport);
 		try {
 			// One sign-in per app. Once it has failed the app's other signed-in pages fail with the same reason, not with a
 			// new ticket each.

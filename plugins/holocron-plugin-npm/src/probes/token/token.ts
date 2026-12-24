@@ -79,7 +79,7 @@ export function tokenProbe(ctx: TokenProbeContext): Probe {
 
 			probe.say({ status: "heading", label: "Rotation" });
 			// The token is declared for one layer, so a layer it is not declared for is judged by the same policy.
-			const { rotation } = declared[0] ?? tokenExpectations(tokens)[0];
+			const { rotation } = declared[0] ?? tokenExpectations(tokens)[0]!;
 			for (const row of tokenRotationRows(undefined, rotation, (ctx.now ?? (() => new Date()))())) probe.say(row);
 
 			probe.say({

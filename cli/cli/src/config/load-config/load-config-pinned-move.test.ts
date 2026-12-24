@@ -24,7 +24,7 @@ describe("RULES.md and the webhook avatar moved into .holocron/ (#1788)", () => 
 		const notifications = resolved.providers.notifications as unknown as {
 			tuples: { options: { layout: NotificationsLayout } }[];
 		};
-		return notifications.tuples[0].options.layout;
+		return notifications.tuples[0]!.options.layout;
 	}
 
 	it("names the new paths in the real config", async () => {

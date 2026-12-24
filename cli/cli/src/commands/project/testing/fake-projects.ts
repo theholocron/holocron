@@ -31,7 +31,7 @@ export function loaderWith(loaded: LoadedConfig, caps: Record<string, unknown>):
 /** A template directory held in memory. */
 export const memoryIo = (files: Record<string, string> = {}): TemplatesIo => ({
 	listFiles: async () => Object.keys(files),
-	readFile: async (path) => files[path.split("/").pop() as string],
+	readFile: async (path) => files[path.split("/").pop() as string] as string,
 });
 
 export const board = (name: string, over: Partial<BoardSummary> = {}): BoardSummary => ({

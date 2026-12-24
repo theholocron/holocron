@@ -83,7 +83,7 @@ describe("captureScreenshots", () => {
 			auth: auth({ createSignInToken: undefined }),
 		});
 		expect(results[0]).toMatchObject({ status: "fail", message: expect.stringMatching(/no `auth` provider/) });
-		expect(results[1].status).toBe("ok");
+		expect(results[1]!.status).toBe("ok");
 	});
 
 	it("fails a signed-in page when the app names no test user", async () => {
@@ -135,7 +135,7 @@ describe("captureScreenshots", () => {
 			}),
 		});
 		const [ok] = await captureScreenshots({ jobs: [job({ auth: true })], driver, auth: sloppy });
-		expect(ok.status).toBe("ok");
+		expect(ok!.status).toBe("ok");
 	});
 
 	it("works with a provider that has no revoke method", async () => {
@@ -145,7 +145,7 @@ describe("captureScreenshots", () => {
 			driver,
 			auth: auth({ revokeSignInToken: undefined }),
 		});
-		expect(result.status).toBe("ok");
+		expect(result!.status).toBe("ok");
 	});
 
 	it("fails a page that must be redacted and has no marked element", async () => {
@@ -163,6 +163,6 @@ describe("captureScreenshots", () => {
 		});
 		const results = await captureScreenshots({ jobs: [job(), job({ file: "a/two.screenshot.png" })], driver });
 		expect(results[0]).toMatchObject({ status: "fail", message: "net::ERR_CONNECTION_REFUSED" });
-		expect(results[1].status).toBe("ok");
+		expect(results[1]!.status).toBe("ok");
 	});
 });

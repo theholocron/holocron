@@ -29,7 +29,7 @@ function inspect(path: string): PathState {
 	}
 	if (stat.isSymbolicLink()) return { kind: "symlink", to: readlinkSync(path) };
 	if (!stat.isFile()) return { kind: "other" };
-	return { kind: "file", firstLine: readFileSync(path, "utf8").split("\n")[0] };
+	return { kind: "file", firstLine: readFileSync(path, "utf8").split("\n")[0]! };
 }
 
 /** Whether a process with this id is running. */
@@ -80,7 +80,7 @@ function runCommand(
 			resolve(outcome);
 		};
 		// The program is never run through a shell, its input is closed and what it says on standard error is dropped.
-		const child = spawn(run[0], run.slice(1), {
+		const child = spawn(run[0]!, run.slice(1), {
 			cwd,
 			env: { ...process.env, ...env },
 			stdio: ["ignore", "pipe", "ignore"],

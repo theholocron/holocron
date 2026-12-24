@@ -15,11 +15,11 @@ export function parseCssNames(css: string): CssName[] {
 	const names: CssName[] = [];
 
 	for (const match of css.matchAll(/\.ss-([a-z0-9-]+):before\s*,[^{]*\{\s*content:\s*(['"])(.*?)\2\s*\}/g)) {
-		const character = match[3];
+		const character = match[3]!;
 
 		// A rule with no character in it has nothing to draw (the stylesheet's own helper rules).
 		if (character !== "") {
-			names.push({ character, name: match[1] });
+			names.push({ character, name: match[1]! });
 		}
 	}
 

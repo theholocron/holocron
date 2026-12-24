@@ -10,7 +10,7 @@ const isObject = (value: unknown): value is Json =>
 function runsDcg(hook: unknown): boolean {
 	if (!isObject(hook) || typeof hook.command !== "string") return false;
 	// `split` always returns at least one piece, so the first is there even for an empty command.
-	const program = hook.command.trim().split(/\s+/)[0];
+	const program = hook.command.trim().split(/\s+/)[0]!;
 	return program === DCG_COMMAND || program.endsWith(`/${DCG_COMMAND}`);
 }
 

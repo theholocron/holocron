@@ -11,14 +11,14 @@ export function catalogReference(workspaceYaml: string, name: string): string | 
 		if (/^\s*(#|$)/.test(line)) continue;
 		const top = /^([A-Za-z]+):/.exec(line);
 		if (top) {
-			section = top[1];
+			section = top[1]!;
 			named = "";
 			continue;
 		}
 		if (section === "catalogs") {
 			const heading = /^ {2}"?([^"\s:]+)"?:\s*$/.exec(line);
 			if (heading) {
-				named = heading[1];
+				named = heading[1]!;
 				continue;
 			}
 		}

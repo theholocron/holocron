@@ -45,7 +45,7 @@ export async function runDoctorEnvironments(input: RunDoctorEnvironmentsInput): 
 		input.loaded.resolved.repo?.environments ?? [],
 		input.loaded.resolved.doctor?.manualEnvironments ?? []
 	);
-	const row = rows[0];
+	const row = rows[0]!;
 
 	printCheckRows(rows, print);
 	const summary = summariseChecks(rows);

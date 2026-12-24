@@ -74,7 +74,7 @@ function feedOf(notifications: Notifications): { channel: NotificationsChannelLa
 	if (fed.length > 1) {
 		return { problem: `several forums have \`feeds.prs\` (${fed.map((c) => `\`${c.name}\``).join(", ")})` };
 	}
-	return { channel: fed[0] };
+	return { channel: fed[0]! };
 }
 
 export async function runSyncPrs(input: RunSyncPrsInput): Promise<SyncPrsReport> {

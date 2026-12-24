@@ -27,11 +27,11 @@ function contentLines(text: string): string[] {
 
 /** The lines nested under `lines[index]`: every following line indented deeper than it. */
 function childrenOf(lines: string[], index: number): string[] {
-	const parent = indentOf(lines[index]);
+	const parent = indentOf(lines[index]!);
 	const out: string[] = [];
 	for (let i = index + 1; i < lines.length; i++) {
-		if (indentOf(lines[i]) <= parent) break;
-		out.push(lines[i]);
+		if (indentOf(lines[i]!) <= parent) break;
+		out.push(lines[i]!);
 	}
 	return out;
 }
@@ -50,11 +50,11 @@ function keyOf(line: string): { key: string; value: string } | undefined {
 /** The keys of a block at its own first indent, each with the lines nested below it. */
 function entriesOf(lines: string[]): { key: string; value: string; body: string[] }[] {
 	if (lines.length === 0) return [];
-	const indent = indentOf(lines[0]);
+	const indent = indentOf(lines[0]!);
 	const entries: { key: string; value: string; body: string[] }[] = [];
 	for (let i = 0; i < lines.length; i++) {
-		if (indentOf(lines[i]) !== indent) continue;
-		const parsed = keyOf(lines[i]);
+		if (indentOf(lines[i]!) !== indent) continue;
+		const parsed = keyOf(lines[i]!);
 		if (parsed) entries.push({ ...parsed, body: childrenOf(lines, i) });
 	}
 	return entries;

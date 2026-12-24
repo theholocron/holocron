@@ -157,7 +157,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 							source.syncLabels!(CANONICAL_LABELS, STALE_LABELS)
 						)
 					);
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else {
 					steps.push({
 						capability: "source",
@@ -165,7 +165,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "provider does not implement syncLabels",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 			}
 
@@ -178,7 +178,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: propertiesSkip,
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else if (source.syncProperties) {
 					const repo = config.repo;
 					const properties: Record<string, string | string[]> = {};
@@ -218,7 +218,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					steps.push(
 						await runSyncStep("source", "sync properties", dryRun, () => source.syncProperties!(properties))
 					);
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else {
 					steps.push({
 						capability: "source",
@@ -226,7 +226,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "provider does not implement syncProperties",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 			}
 
@@ -239,10 +239,10 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "no teams configured",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else if (source.syncTeams) {
 					steps.push(await runSyncStep("source", "sync teams", dryRun, () => source.syncTeams!(teams)));
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 
 					const repoCoord = input.context.repo ?? config.repo?.name ?? "";
 					const org = repoCoord.includes("/") ? repoCoord.split("/")[0] : "";
@@ -256,7 +256,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 								await source.writeRepoFile(".github/CODEOWNERS", content);
 							})
 						);
-						print(formatSyncStep(steps[steps.length - 1]));
+						print(formatSyncStep(steps[steps.length - 1]!));
 					}
 				} else {
 					steps.push({
@@ -265,7 +265,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "provider does not implement syncTeams",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 			}
 
@@ -278,10 +278,10 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "no topics configured",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else if (source.syncTopics) {
 					steps.push(await runSyncStep("source", "sync topics", dryRun, () => source.syncTopics!(topics)));
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else {
 					steps.push({
 						capability: "source",
@@ -289,7 +289,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "provider does not implement syncTopics",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 			}
 		}
@@ -304,7 +304,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: `unknown step "${name}"`,
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 			}
 		}
@@ -343,7 +343,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "no topics configured",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			} else {
 				steps.push(
 					await runSyncStep("local", "sync keywords", dryRun, async () => {
@@ -353,7 +353,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 							: `${topics.length} topics (no package.json)`;
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -366,7 +366,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "no description configured",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			} else {
 				const source = loader.has("source") ? loader.get("source") : null;
 				steps.push(
@@ -387,7 +387,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						return parts.length > 0 ? parts.join(", ") + " updated" : "description synced";
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -400,7 +400,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "no homepage configured",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			} else {
 				const source = loader.has("source") ? loader.get("source") : null;
 				steps.push(
@@ -415,7 +415,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						return parts.length > 0 ? parts.join(", ") + " updated" : "homepage synced";
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -433,7 +433,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						? { message: report.message }
 						: {}),
 			});
-			print(formatSyncStep(steps[steps.length - 1]));
+			print(formatSyncStep(steps[steps.length - 1]!));
 		}
 
 		if (stepName === "workflows") {
@@ -456,7 +456,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "no tasks configured",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 			for (const entry of entries) {
 				if (entry.kind === "skip") {
@@ -472,7 +472,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 			// `.github/actionlint.yaml` goes with the callers that need it (#3006): `setup` writes it, and a repo that is
 			// only synced would fail `lint:code` on `cache-mode` without it.
@@ -483,7 +483,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						await writeFile(join(gitRoot, entry.path), entry.content, "utf8");
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 			// A generated caller whose task left the config or a preset is removed (#2338). With no tasks there is nothing
 			// to compare against, and a task with no template leaves its file unaccounted for, so neither removes anything.
@@ -496,7 +496,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "a task has no template, so no workflow is removed",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				} else {
 					try {
 						const obsolete = findObsoleteWorkflows({
@@ -510,7 +510,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 									unlink(join(gitRoot, ".github", "workflows", filename))
 								)
 							);
-							print(formatSyncStep(steps[steps.length - 1]));
+							print(formatSyncStep(steps[steps.length - 1]!));
 						}
 					} catch (err) {
 						steps.push({
@@ -519,7 +519,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 							status: "fail",
 							message: errorMessage(err),
 						});
-						print(formatSyncStep(steps[steps.length - 1]));
+						print(formatSyncStep(steps[steps.length - 1]!));
 					}
 				}
 			}
@@ -535,7 +535,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 				continue;
 			}
 			const coverageFiles = coverageConfigFiles({
@@ -561,7 +561,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -573,7 +573,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "syncScripts: false",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			} else {
 				const tasksConfig: TasksConfig = { tasks: config.tasks };
 				if (config.holocronScript !== undefined) tasksConfig.holocronScript = config.holocronScript;
@@ -600,7 +600,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						return `${changed.join(", ")} set`;
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -621,7 +621,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "--cwd is a monorepo subpackage, not the git root — run from the root to sync turbo.json",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 				continue;
 			}
 
@@ -641,7 +641,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -654,7 +654,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 				continue;
 			}
 			for (const entry of await generatePrettierFiles({
@@ -671,7 +671,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -684,7 +684,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 				continue;
 			}
 			for (const entry of await generateAgentFiles({
@@ -701,7 +701,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -714,7 +714,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 					status: "skip",
 					message: "--cwd is a monorepo subpackage, not the git root — run from the root",
 				});
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 				continue;
 			}
 			for (const entry of await generatePrivateDirFiles({
@@ -728,7 +728,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						await writeFile(join(gitRoot, entry.path), entry.content, "utf8");
 					})
 				);
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -742,7 +742,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						status: "skip",
 						message: "--cwd is a monorepo subpackage, not the git root — run from the root",
 					});
-					print(formatSyncStep(steps[steps.length - 1]));
+					print(formatSyncStep(steps[steps.length - 1]!));
 				}
 				continue;
 			}
@@ -761,7 +761,7 @@ export async function runSync(input: RunSyncInput): Promise<SetupReport> {
 						})
 					);
 				}
-				print(formatSyncStep(steps[steps.length - 1]));
+				print(formatSyncStep(steps[steps.length - 1]!));
 			}
 		}
 

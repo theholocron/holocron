@@ -9,7 +9,9 @@ const NOT_ALLOWED = /Value '([^']+)' is not allowed for property '([^']+)'/g;
  */
 export function propertyFixHints(githubMessage: string): string[] {
 	const byProperty = new Map<string, string[]>();
-	for (const [, value, property] of githubMessage.matchAll(NOT_ALLOWED)) {
+	for (const found of githubMessage.matchAll(NOT_ALLOWED)) {
+		const value = found[1]!;
+		const property = found[2]!;
 		const values = byProperty.get(property) ?? [];
 		if (!values.includes(value)) values.push(value);
 		byProperty.set(property, values);

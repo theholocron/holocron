@@ -69,7 +69,7 @@ export const deployCommand: CommandModule<GlobalArgs, DeployArgs> = {
 			loaded,
 			context,
 			projectId: argv.projectId,
-			branch: branch,
+			branch: branch!,
 			...(argv.target ? { target: argv.target } : {}),
 			...(env.get("HOLOCRON_PREVIEW_KEY") ? { previewKey: env.get("HOLOCRON_PREVIEW_KEY") } : {}),
 		});

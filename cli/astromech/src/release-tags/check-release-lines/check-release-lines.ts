@@ -16,7 +16,7 @@ function newestTags(line: ReleaseLine, tags: CheckReleaseLinesInput["tags"]) {
 		const parsed = parseVersion(version);
 		if (!parsed) continue;
 		// A stable release publishes to `latest`, a prerelease to its first identifier (`alpha`).
-		const distTag = parsed.pre.length === 0 ? "latest" : parsed.pre[0];
+		const distTag = parsed.pre.length === 0 ? "latest" : parsed.pre[0]!;
 		const current = newest.get(distTag);
 		if (current && compareVersions(current.version, version) >= 0) continue;
 		newest.set(distTag, { distTag, tag: name, version, ...(createdAt === undefined ? {} : { createdAt }) });

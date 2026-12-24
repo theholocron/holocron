@@ -151,14 +151,14 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					{ skipCodes: SECURITY_SKIP_CODES[method] }
 				)
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		const usesAdvancedCodeQL = (config.tasks ?? [])
 			.map((e) => (typeof e === "string" ? e : e.name))
 			.some((name) => isTask(name, "scan:code"));
 		steps.push(await defaultCodeScanningStep(source, usesAdvancedCodeQL, dryRun));
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 
 		if (effectivePreset && effectivePreset !== "none") {
 			steps.push(
@@ -169,7 +169,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					});
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 
 			// A list the repo writes down is the whole list; otherwise it is derived from the tasks.
 			const requiredChecks =
@@ -186,7 +186,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					repo?.ruleset
 				)
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 			for (const result of await upsertProtectedBranches(
 				source,
 				dryRun,
@@ -205,7 +205,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					status: "skip",
 					message: pinPlan.problem,
 				});
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			}
 		}
 	}
@@ -257,7 +257,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					})
 				);
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 
 			if (
 				entry.kind === "file" &&
@@ -272,7 +272,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 							: "already runs husky";
 					})
 				);
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -294,7 +294,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					status: "skip",
 					message: "a task has no template, so no workflow is removed",
 				});
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			} else {
 				try {
 					const workflows = new Map<string, string>();
@@ -313,7 +313,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 								await source.removeWorkflowFile(filename);
 							})
 						);
-						print(formatStep(steps[steps.length - 1]));
+						print(formatStep(steps[steps.length - 1]!));
 					}
 				} catch (err) {
 					steps.push({
@@ -322,7 +322,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						status: "fail",
 						message: errorMessage(err),
 					});
-					print(formatStep(steps[steps.length - 1]));
+					print(formatStep(steps[steps.length - 1]!));
 				}
 			}
 		}
@@ -337,7 +337,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return source.syncLabels!(CANONICAL_LABELS, STALE_LABELS);
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		// The `area:<name>` labels this repo declares: made when missing, never patched or deleted, and never part of
@@ -356,7 +356,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					message: `the \`${source.providerName}\` provider cannot make labels one by one`,
 				});
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		// The labels the `deploy-preview` tasks name (#3423): the reusable deploys only a pull request that carries its
@@ -377,7 +377,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					message: `the \`${source.providerName}\` provider cannot make labels one by one`,
 				});
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		// The saved views of the Issues page: GitHub has no API for them, so each is a skipped step that carries the
@@ -435,16 +435,16 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 		const propertiesSkip = source.syncProperties ? await propertySyncSkip(config, source) : undefined;
 		if (propertiesSkip !== undefined) {
 			steps.push({ capability: "source", step: "sync properties", status: "skip", message: propertiesSkip });
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		} else if (source.syncProperties) {
 			steps.push(await runStep("source", "sync properties", dryRun, () => source.syncProperties!(properties)));
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		const topics = repo?.topics ?? [];
 		if (topics.length > 0 && source.syncTopics) {
 			steps.push(await runStep("source", "sync topics", dryRun, () => source.syncTopics!(topics)));
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		const variables = repo?.variables;
@@ -472,7 +472,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					)
 				);
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 		if (declares(variables?.org)) {
 			const org = config.org ?? (input.context.repo ?? repo?.name ?? "").split("/")[0];
@@ -505,19 +505,19 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					)
 				);
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		if (config.description && source.syncDescription) {
 			steps.push(
 				await runStep("source", "sync description", dryRun, () => source.syncDescription!(config.description!))
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		if (config.homepage && source.syncHomepage) {
 			steps.push(await runStep("source", "sync homepage", dryRun, () => source.syncHomepage!(config.homepage!)));
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		const teams = repo?.teams ?? [];
@@ -526,7 +526,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				steps.push(
 					await runStep("source", "sync teams", dryRun, () => source.syncTeams!(teams), { skipCodes: [422] })
 				);
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 
 				const repoCoord = input.context.repo ?? repo?.name ?? "";
 				const org = repoCoord.includes("/") ? repoCoord.split("/")[0] : "";
@@ -540,7 +540,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 							await source.writeRepoFile(".github/CODEOWNERS", content);
 						})
 					);
-					print(formatStep(steps[steps.length - 1]));
+					print(formatStep(steps[steps.length - 1]!));
 				}
 			} else {
 				steps.push({
@@ -549,7 +549,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					status: "skip",
 					message: "provider does not implement syncTeams",
 				});
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			}
 		}
 	}
@@ -565,7 +565,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					await envs.upsertEnvironment(environment);
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -591,7 +591,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				message:
 					"no deploy token found — set HOLOCRON_DEPLOY_TOKEN or run: holocron new token github.deploy <PAT>",
 			});
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		} else if (source.configurePages) {
 			steps.push(
 				await runStep("source", "configure GitHub Pages", dryRun, async () => {
@@ -602,7 +602,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return parts.join(", ");
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -615,7 +615,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				return await wiki.provision({ name: config.name });
 			})
 		);
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 
 		const wikiDns = wiki.dnsRecord?.();
 		const wikiProxy = wiki.proxyConfig?.();
@@ -630,7 +630,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					});
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		if (wikiProxy && wikiDns && loader.has("workers")) {
@@ -640,7 +640,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					await workers.upsertProxy(wikiDns.record.name, wikiProxy);
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -674,7 +674,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					await deploy.ensureProject({ name: project });
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 			if (deploy.domain) {
 				await ensureCustomDomain(project, deploy.domain);
 			}
@@ -689,7 +689,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					await deploy.ensureProject({ name: previewCfg.project });
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		if (previewCfg?.domain) {
@@ -721,7 +721,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					});
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 			steps.push(
 				await runStep("dns", `upsertRecord ${wildcardDomain}`, dryRun, async () => {
 					await dns.upsertRecord(previewCfg.domain!, {
@@ -732,7 +732,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					});
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -747,7 +747,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `webhook ${result.alreadyExists ? "exists" : "created"}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		} else {
 			steps.push({
 				capability: "auth",
@@ -755,7 +755,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				status: "skip",
 				message: "provider does not implement ensureWebhookApp",
 			});
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -771,7 +771,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `project ${result.alreadyExists ? "exists" : "created"}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		if (vault.ensureEnvironment) {
@@ -782,7 +782,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						return `${envName} ${result.alreadyExists ? "exists" : "created"}`;
 					})
 				);
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			}
 		}
 
@@ -802,7 +802,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				message: describeProviderError(err),
 			});
 		}
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 	}
 
 	// ── errors: provision the tracker project + push the DSN to secrets ─
@@ -819,7 +819,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `project ${result.alreadyExists ? "exists" : "created"}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 
 			if (dsn && loader.has("secrets")) {
 				const secrets = loader.get("secrets");
@@ -843,7 +843,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						status: "skip",
 						message: `workspace packages not read (${errorMessage(err)}); using the root package.json only`,
 					});
-					print(formatStep(steps[steps.length - 1]));
+					print(formatStep(steps[steps.length - 1]!));
 				}
 				const stack = deriveRepoStack(rootPackageJson, workspacePackageJsons);
 				const { keys, unknown } = errorsEnvKeys(await errors.describe(), stack);
@@ -854,7 +854,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						status: "skip",
 						message: `"${name}" is not a known framework name (${KNOWN_STACK_DEPS.join(", ")}); its keys are not pushed`,
 					});
-					print(formatStep(steps[steps.length - 1]));
+					print(formatStep(steps[steps.length - 1]!));
 				}
 				for (const key of keys) {
 					steps.push(
@@ -862,7 +862,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 							await secrets.setSecret({ kind: "repo" }, key, dsn!);
 						})
 					);
-					print(formatStep(steps[steps.length - 1]));
+					print(formatStep(steps[steps.length - 1]!));
 				}
 			}
 		}
@@ -891,7 +891,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					message: "no dataset named (set HOLOCRON_AXIOM_DATASET or AXIOM_DATASET)",
 				});
 			}
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -954,7 +954,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `${checkInput.name} ${result.alreadyExists ? "exists" : "created"}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 
 		// Dashboards: private unless declared otherwise. A key the provider returns is handed over, never shown.
@@ -966,7 +966,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					status: "skip",
 					message: "provider has no dashboards",
 				});
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 				continue;
 			}
 			let key: string | undefined;
@@ -978,7 +978,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `${dashboard.name} ${result.created ? "created" : "exists"}${changed}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 			if (key !== undefined) {
 				// Not inside `runStep`: its spinner would draw over the wait for the 1Password import.
 				const step = `hand over dashboard key for ${dashboard.name}`;
@@ -988,7 +988,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				} catch (err) {
 					steps.push({ capability: "monitoring", step, status: "fail", message: errorMessage(err) });
 				}
-				print(formatStep(steps[steps.length - 1]));
+				print(formatStep(steps[steps.length - 1]!));
 			}
 		}
 		// Status pages after the checks, whose tags their rules match (and their domain's DNS record).
@@ -1008,7 +1008,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					return `${beat.name} ${result.alreadyExists ? "exists" : "created"}`;
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 		if (pings.length > 0) {
 			const handed = await (input.handOffHeartbeats ?? handOffHeartbeats)({
@@ -1026,7 +1026,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 						? `${handed.written.join(", ")} written for import, not printed`
 						: handed.reason,
 			});
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -1040,7 +1040,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 					await tool.sync();
 				})
 			);
-			print(formatStep(steps[steps.length - 1]));
+			print(formatStep(steps[steps.length - 1]!));
 		}
 	}
 
@@ -1065,7 +1065,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				})
 			);
 		}
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 	}
 
 	// ── prompts: write agent role prompts to .agents/prompts/ ────────────
@@ -1076,7 +1076,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				return await installAgentPrompts({ repoRoot: input.context.repoRoot });
 			})
 		);
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 	}
 
 	// ── engineering: provision docs/decisions/ and docs/engineering/ ─────
@@ -1087,7 +1087,7 @@ export async function runSetup(input: RunSetupInput): Promise<SetupReport> {
 				return await installEngineeringStructure({ repoRoot: input.context.repoRoot });
 			})
 		);
-		print(formatStep(steps[steps.length - 1]));
+		print(formatStep(steps[steps.length - 1]!));
 	}
 
 	const summary = steps.reduce(

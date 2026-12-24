@@ -9,7 +9,7 @@ export function orderKeys(keys: readonly string[], order: IssueOrder): string[] 
 	const numbered = keys.map((key, index) => {
 		const trimmed = key.trimEnd();
 		let start = trimmed.length;
-		while (start > 0 && trimmed[start - 1] >= "0" && trimmed[start - 1] <= "9") start -= 1;
+		while (start > 0 && trimmed[start - 1]! >= "0" && trimmed[start - 1]! <= "9") start -= 1;
 		if (start === trimmed.length) throw new Error(`Cannot order "${key}" by creation: it has no issue number.`);
 		return { key, index, n: Number(trimmed.slice(start)) };
 	});

@@ -62,7 +62,7 @@ describe("createBackfillApi", () => {
 			},
 		});
 		const [first, second] = await api.list(2);
-		expect(calls[0].url).toBe(
+		expect(calls[0]!.url).toBe(
 			"/repos/acme/widgets/issues?state=all&sort=created&direction=asc&per_page=100&page=2"
 		);
 		expect(first).toEqual({
@@ -155,7 +155,7 @@ describe("createBackfillApi", () => {
 				["N2", []],
 			])
 		);
-		expect(calls[0].body).toMatchObject({ variables: { ids: ["N1", "N2"] } });
+		expect(calls[0]!.body).toMatchObject({ variables: { ids: ["N1", "N2"] } });
 	});
 
 	it("reads the organization's issue fields once, and which an issue has a value for", async () => {
@@ -214,7 +214,7 @@ describe("createBackfillApi", () => {
 			},
 		});
 		expect(await api.typeNames()).toEqual(new Set(["Bug", "Task"]));
-		expect(calls[0].body).toMatchObject({ variables: { org: "acme" } });
+		expect(calls[0]!.body).toMatchObject({ variables: { org: "acme" } });
 		for (const data of [{ organization: { issueTypes: null } }, { organization: null }]) {
 			const none = fake({ "GRAPHQL query": { body: { data } } });
 			expect(await none.api.typeNames()).toEqual(new Set());

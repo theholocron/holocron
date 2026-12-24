@@ -192,20 +192,20 @@ describe("keepOriginal", () => {
 
 	it("rewrites only the request that changed, and only the part of it that changed", () => {
 		const derived = structuredClone(carried);
-		derived.item[0].item[0] = item("one", "http://x/changed");
+		derived.item[0]!.item[0] = item("one", "http://x/changed");
 		const merged = keepOriginal(derived, carried, original) as Loose;
-		expect(merged.item[0].item[0].request.url.raw).toBe("http://x/changed");
-		expect(merged.item[0].item[0].event[0].script.exec).toEqual(["orig one"]);
-		expect(merged.item[0].item[1]).toEqual(original.item[0].item[1]);
+		expect(merged.item[0]!.item[0].request.url.raw).toBe("http://x/changed");
+		expect(merged.item[0]!.item[0].event[0]!.script.exec).toEqual(["orig one"]);
+		expect(merged.item[0]!.item[1]).toEqual(original.item[0]!.item[1]);
 		expect(merged.info).toEqual(original.info);
 	});
 
 	it("takes a folder's own change and keeps what is below it", () => {
 		const derived = structuredClone(carried);
-		derived.item[0].description = "changed";
+		derived.item[0]!.description = "changed";
 		const merged = keepOriginal(derived, carried, original) as Loose;
-		expect(merged.item[0].description).toBe("changed");
-		expect(merged.item[0].item).toEqual(original.item[0].item);
+		expect(merged.item[0]!.description).toBe("changed");
+		expect(merged.item[0]!.item).toEqual(original.item[0]!.item);
 	});
 
 	it("keeps an original key the derived collection changed the value of, but with the original's other keys", () => {
@@ -217,10 +217,10 @@ describe("keepOriginal", () => {
 
 	it("takes an item the original does not have as it is, and drops one the workspace removed", () => {
 		const derived = structuredClone(carried);
-		derived.item[0].item = [derived.item[0].item[1]!, item("three", "http://x/3")];
+		derived.item[0]!.item = [derived.item[0]!.item[1]!, item("three", "http://x/3")];
 		const merged = keepOriginal(derived, carried, original) as Loose;
-		expect(merged.item[0].item.map((i: Loose) => i.name)).toEqual(["two", "three"]);
-		expect(merged.item[0].item[0]).toEqual(original.item[0].item[1]);
+		expect(merged.item[0]!.item.map((i: Loose) => i.name)).toEqual(["two", "three"]);
+		expect(merged.item[0]!.item[0]).toEqual(original.item[0]!.item[1]);
 	});
 
 	it("takes a collection key the original does not have", () => {

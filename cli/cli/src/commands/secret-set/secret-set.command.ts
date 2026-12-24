@@ -32,7 +32,7 @@ export const secretSetCommand: CommandModule<GlobalArgs, SecretSetArgs> = {
 				...tokens,
 				org: resolveOrg(argv, loaded.resolved),
 			},
-			name: name,
+			name: name!,
 			...(argv.value ? { value: argv.value } : {}),
 			...(argv.fromStdin ? { fromStdin: true } : {}),
 			...(argv.fromEnv ? { fromEnv: argv.fromEnv } : {}),

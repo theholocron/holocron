@@ -13,7 +13,7 @@ export const npmBumpVersionsCommand: CommandModule<GlobalArgs, NpmBumpVersionsAr
 	handler: async (argv) => {
 		const [newVersion] = await promptForPositionals(getEntry("publish bump-versions"), argv);
 		const report = await runNpmBumpVersions({
-			version: newVersion,
+			version: newVersion!,
 			cwd: argv.cwd,
 			dryRun: argv.dryRun,
 			...(argv.group ? { group: argv.group } : {}),

@@ -330,7 +330,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 						nameCheck(source!.providerName)
 					)
 				);
-				print(formatRow(rows[rows.length - 1]));
+				print(formatRow(rows[rows.length - 1]!));
 			}
 		}
 	}
@@ -367,7 +367,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 							await deploy.setEnvVar(input.projectId!, target, key, value);
 						})
 					);
-					print(formatRow(rows[rows.length - 1]));
+					print(formatRow(rows[rows.length - 1]!));
 				}
 			}
 		}
@@ -412,7 +412,7 @@ export async function runSecretsSync(input: RunSecretsSyncInput): Promise<SyncRe
 						}
 					)
 				);
-				print(formatRow(rows[rows.length - 1]));
+				print(formatRow(rows[rows.length - 1]!));
 			}
 		}
 	}

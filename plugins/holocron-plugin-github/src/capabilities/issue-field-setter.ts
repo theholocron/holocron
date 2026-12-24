@@ -62,7 +62,7 @@ const DATA_TYPE = { select: "single_select", date: "date" } as const;
 
 /** Makes the setter for the issues of `repo` (`owner/name`); the organization's field list is read on first use and kept. */
 export function createFieldSetter(client: GitHubClient, repo: string): FieldSetter {
-	const org = repo.split("/")[0];
+	const org = repo.split("/")[0]!;
 	let fields: Promise<GitHubIssueField[] | string> | undefined;
 	const listFields = (): Promise<GitHubIssueField[] | string> =>
 		(fields ??= client.issueFields.list(org).then(

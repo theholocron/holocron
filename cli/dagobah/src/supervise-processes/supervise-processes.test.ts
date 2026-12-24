@@ -27,9 +27,11 @@ describe("superviseProcesses", () => {
 	it("starts both in the foreground with their own variables added to the environment", () => {
 		const { input, spawnImpl, primary, companion } = setup();
 		void superviseProcesses(input);
-		const [[primaryCmd, primaryArgs, primaryOpts], [conCmd, conArgs, conOpts]] = spawnImpl.mock.calls as Array<
-			[string, string[], { stdio: string; env: Record<string, string> }]
-		>;
+		type Call = [string, string[], { stdio: string; env: Record<string, string> }];
+		const [[primaryCmd, primaryArgs, primaryOpts], [conCmd, conArgs, conOpts]] = spawnImpl.mock.calls as [
+			Call,
+			Call,
+		];
 		expect([primaryCmd, primaryArgs, primaryOpts.stdio, primaryOpts.env["A"]]).toEqual([
 			"main",
 			["run", "serve"],

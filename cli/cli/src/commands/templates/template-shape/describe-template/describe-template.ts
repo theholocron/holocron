@@ -265,7 +265,7 @@ export function describeTemplate(type: string, options: TemplateShapeOptions = {
 			expect(fernConfig.organization).toBe(fernOrg);
 			expect(fernConfig.version).toMatch(/^\d+\.\d+\.\d+$/);
 			// Every page the navigation names is a file the template keeps.
-			const pages = [...docs.matchAll(/^\s+path: (\S+)$/gm)].map((match) => match[1]);
+			const pages = [...docs.matchAll(/^\s+path: (\S+)$/gm)].map((match) => match[1]!);
 			expect(pages.length).toBeGreaterThan(0);
 			for (const page of pages) expect(existsSync(join(template, "fern", page)), page).toBe(true);
 		});

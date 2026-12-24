@@ -15,14 +15,14 @@ describe("circleciTasks", () => {
 			context: "typecheck / Run tsc --noEmit",
 			runs: ["typecheck"],
 		});
-		expect(tasks[2].job).toBe("test-unit");
-		expect(tasks[2].context).toBe("test:unit / Conclusion");
+		expect(tasks[2]!.job).toBe("test-unit");
+		expect(tasks[2]!.context).toBe("test:unit / Conclusion");
 	});
 
 	it("folds a task with no workflow of its own into its host, with --check where it writes", () => {
 		const tasks = circleciTasks({ ci, tasks: ["lint:code", "format"] });
 		expect(tasks).toHaveLength(1);
-		expect(tasks[0].runs).toEqual(["lint:code", "format --check"]);
+		expect(tasks[0]!.runs).toEqual(["lint:code", "format --check"]);
 	});
 
 	it("leaves a task with no runner out, so a job never passes by doing nothing", () => {

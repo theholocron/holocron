@@ -13,6 +13,8 @@
     "allowJs": true,
     "noEmit": true,
     "strictNullChecks": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true
   }
 }

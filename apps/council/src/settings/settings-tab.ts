@@ -22,7 +22,7 @@ export class IdeasSettingTab extends PluginSettingTab {
 	}
 
 	/** Draws the fields. */
-	display(): void {
+	override display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
 

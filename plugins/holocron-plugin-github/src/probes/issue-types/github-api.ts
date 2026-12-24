@@ -40,7 +40,7 @@ function toItem(issue: GitHubIssue): BackfillItem {
  * fixed few, its name says, so the probe's logic is tested against a fake of {@link BackfillApi} and this stays thin.
  */
 export function createBackfillApi(client: GitHubClient, orgClient: GitHubClient, repo: string): BackfillApi {
-	const org = repo.split("/")[0];
+	const org = repo.split("/")[0]!;
 	const projects = new GitHubProjects(orgClient.graphql, { repo });
 	let fieldList: ReturnType<typeof client.issueFields.list> | undefined;
 	const fields = async () => (fieldList ??= client.issueFields.list(org));

@@ -58,7 +58,7 @@ export const dependabot: Source = {
 		if (!delivery || typeof delivery.action !== "string")
 			throw new MalformedDelivery("dependabot_alert without an action");
 		if (!Object.hasOwn(ACTIONS, delivery.action)) return null;
-		const event = ACTIONS[delivery.action];
+		const event = ACTIONS[delivery.action]!;
 		const alert = delivery.alert;
 		if (!alert) throw new MalformedDelivery(`${delivery.action} without alert`);
 

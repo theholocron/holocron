@@ -27,7 +27,7 @@ const FLAGLESS_FOLDERS = new Set(["docs"]);
  * tests one package of a group would otherwise drop the group's other packages.
  */
 export function codecovFlagNames(packages: WorkspacePackage[]): string[] {
-	return packages.filter((pkg) => !FLAGLESS_FOLDERS.has(packageLocation(pkg).split("/")[0])).map((pkg) => pkg.slug);
+	return packages.filter((pkg) => !FLAGLESS_FOLDERS.has(packageLocation(pkg).split("/")[0]!)).map((pkg) => pkg.slug);
 }
 
 /**

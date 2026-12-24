@@ -112,14 +112,14 @@ const LOW_TRUST_TRIGGERS = new Set([
 export function workflowTriggers(yaml: string): string[] {
 	const onMatch = yaml.match(/^on:[^\S\n]*([^#\n]*)(?:#[^\n]*)?\n((?:[ \t]+[^\n]*\n|\n)*)/m);
 	if (!onMatch) return [];
-	const inline = onMatch[1].trim();
+	const inline = onMatch[1]!.trim();
 	if (inline) {
 		return inline
 			.replace(/[[\]{}]/g, "")
 			.split(",")
 			.map((t) => t.trim());
 	}
-	return [...onMatch[2].matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]);
+	return [...onMatch[2]!.matchAll(/^ {2}([a-z_]+):/gm)].map((m) => m[1]!);
 }
 
 /**
@@ -203,13 +203,13 @@ export function generateThinCallerContent(
 	const existingMatch = result.match(withBlockRe);
 	if (existingMatch) {
 		const existingEntries = new Map(
-			existingMatch[2]
+			existingMatch[2]!
 				.split("\n")
 				.filter(Boolean)
 				.filter((line) => !line.trim().startsWith("#"))
 				.map((line) => {
 					const m = line.match(/^ {6}([^:]+):\s*(.*)/);
-					return m ? ([m[1].trim(), m[2].trim()] as [string, string]) : null;
+					return m ? ([m[1]!.trim(), m[2]!.trim()] as [string, string]) : null;
 				})
 				.filter((e): e is [string, string] => e !== null)
 		);
