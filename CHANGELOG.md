@@ -1,3 +1,14 @@
+## [6.34.0](https://github.com/theholocron/holocron/compare/v6.33.0...v6.34.0) (2026-12-24)
+
+### Features
+
+* **astromech:** fetch a live OpenAPI spec into a file for Spectral ([#3456](https://github.com/theholocron/holocron/issues/3456)) ([cb408f6](https://github.com/theholocron/holocron/commit/cb408f6f0c898fbba6672733e952f2382bffbd43)), references [#3444](https://github.com/theholocron/holocron/issues/3444) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **brand-kit:** add a package for brand colour roles and a typed asset registry ([#3453](https://github.com/theholocron/holocron/issues/3453)) ([2d6e134](https://github.com/theholocron/holocron/commit/2d6e134531d878e9120278f40bebafffd238fa84)), references [#3441](https://github.com/theholocron/holocron/issues/3441) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **clients:** add @theholocron/maps-client with a MapsAdapter and Nominatim implementation ([#3451](https://github.com/theholocron/holocron/issues/3451)) ([54f961e](https://github.com/theholocron/holocron/commit/54f961e69dfcfd62c2f69ce9711dea5684be45f4)), references [#725](https://github.com/theholocron/holocron/issues/725) [#3440](https://github.com/theholocron/holocron/issues/3440) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **icon-component:** add a React Native entry drawn with react-native-svg ([#3455](https://github.com/theholocron/holocron/issues/3455)) ([f0a777f](https://github.com/theholocron/holocron/commit/f0a777f998d04e9f513aa81393098a63dc38ad2f)), references [#3445](https://github.com/theholocron/holocron/issues/3445) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **plugin-bruno:** generate the collection pre-request script ([#3450](https://github.com/theholocron/holocron/issues/3450)) ([ae2f808](https://github.com/theholocron/holocron/commit/ae2f80886d39596fca085d0c8710a20bbcc073de)), references [rando-id/rando.id#698](https://github.com/rando-id/rando.id/issues/698) [#3443](https://github.com/theholocron/holocron/issues/3443) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **templates:** add a cli-adapter template with the adapter pattern ([#3454](https://github.com/theholocron/holocron/issues/3454)) ([814829f](https://github.com/theholocron/holocron/commit/814829f35f16edd05c4afcb15c68d15db1bf0c8b)), references [#3446](https://github.com/theholocron/holocron/issues/3446) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
 ## [6.33.0](https://github.com/theholocron/holocron/compare/v6.32.2...v6.33.0) (2026-12-24)
 
 ### Features
