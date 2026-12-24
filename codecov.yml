@@ -39,6 +39,7 @@ coverage:
           - infisical-client
           - jira-client
           - linear-client
+          - maps-client
           - neon-client
           - netlify-client
           - posthog-client
@@ -157,6 +158,7 @@ coverage:
           - infisical-client
           - jira-client
           - linear-client
+          - maps-client
           - neon-client
           - netlify-client
           - posthog-client
@@ -279,6 +281,7 @@ flag_management:
     - name: infisical-client
     - name: jira-client
     - name: linear-client
+    - name: maps-client
     - name: neon-client
     - name: netlify-client
     - name: posthog-client
@@ -503,6 +506,11 @@ component_management:
       name: "linear-client"
       paths:
         - clients/linear-client/**
+
+    - component_id: maps-client
+      name: "maps-client"
+      paths:
+        - clients/maps-client/**
 
     - component_id: neon-client
       name: "neon-client"

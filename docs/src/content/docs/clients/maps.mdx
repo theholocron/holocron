@@ -1,0 +1,36 @@
+---
+title: Maps Client
+description: A MapsAdapter type and a Nominatim (OpenStreetMap) implementation over @theholocron/http-client.
+---
+
+A `MapsAdapter` type (`reverseGeocode`, `search`) and a Nominatim (OpenStreetMap) implementation of it. Another provider (Mapbox, Google) is a second implementation of the same type, so a caller does not change when the provider does.
+
+## Installation
+
+```bash
+pnpm add @theholocron/maps-client
+```
+
+## Usage
+
+```ts
+import { createNominatimAdapter, type MapsAdapter } from "@theholocron/maps-client";
+
+const maps: MapsAdapter = createNominatimAdapter({ userAgent: "my-app/1.0 (https://my-app.example)" });
+
+const place = await maps.reverseGeocode({ lat: 39.78, lng: -89.65 });
+const matches = await maps.search("coffee shop");
+```
+
+`userAgent` is required: Nominatim's usage policy asks for one that names the application. No credential is sent, and no `Authorization` header.
+
+A failed response rejects with a `ProviderApiError` (re-exported from the package) whose `status` is the HTTP status, or `0` when no response came back.
+
+The public instance is rate limited (about one request a second) and is not meant for production traffic; set `baseUrl` to a self-hosted Nominatim for that.
+
+## Methods
+
+| Method                   | Covers                                                   |
+| ------------------------ | -------------------------------------------------------- |
+| `reverseGeocode(coords)` | `GET /reverse`; the place at a point, or `null`          |
+| `search(query)`          | `GET /search`; the places matching free text, best first |
