@@ -9,6 +9,9 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	// What Codecov's own uploader reads; the vite-config preset falls back to it after `HOLOCRON_CODECOV_UPLOAD_TOKEN`.
 	// It cannot go through `holocronEnv()`, which would also read the prefixed name of a different credential.
 	"CODECOV_TOKEN",
+	// The secret a Vercel project's Deployment Protection Bypass is configured with; `fetchSpecToFile` (astromech) sends it
+	// as `x-vercel-protection-bypass` to a live spec URL. A consuming repo names it, so it has no Holocron prefix.
+	"VERCEL_AUTOMATION_BYPASS_SECRET",
 	// Set in the processes Claude Code, Codex and Gemini CLI start; `detectActor()` reads only whether one is present.
 	"CLAUDECODE",
 	"CODEX_SANDBOX",
