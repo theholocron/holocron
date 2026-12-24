@@ -1,3 +1,13 @@
+## [2.1.0](https://github.com/theholocron/holocron/compare/utils-v2.0.2...utils-v2.1.0) (2026-12-24)
+
+### Features
+
+* **uri-utils:** add an origin matcher for CORS allow-lists ([#3448](https://github.com/theholocron/holocron/issues/3448)) ([52349a3](https://github.com/theholocron/holocron/commit/52349a3062bf1c5851bbb5d4485a990ed965cdde)), references [#3439](https://github.com/theholocron/holocron/issues/3439) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
+### Documentation
+
+* **repo:** 📚️ add a README to each group folder and AGENTS.md to the groups without one ([#3253](https://github.com/theholocron/holocron/issues/3253)) ([5a27e62](https://github.com/theholocron/holocron/commit/5a27e62f8bd2237cc2d1d0e9c0c3f556370fd0c4)), closes [#3251](https://github.com/theholocron/holocron/issues/3251), references [#3214](https://github.com/theholocron/holocron/issues/3214)
+
 ## [2.0.2](https://github.com/theholocron/holocron/compare/utils-v2.0.1...utils-v2.0.2) (2026-12-09)
 
 ### Bug Fixes
