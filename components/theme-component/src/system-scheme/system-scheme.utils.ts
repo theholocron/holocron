@@ -11,7 +11,7 @@ export const DEFAULT_SCHEME_COOKIE = "theme-scheme";
 /** The attribute the script sets on `<html>` while the page waits for the real scheme. */
 export const PENDING_ATTR = "data-theme-pending";
 
-/** How long the page stays hidden, at most, in milliseconds. A failed hydration can never leave it blank. */
+/** How long the page stays hidden, at most, in milliseconds. A stalled hydration can never leave it blank. */
 export const REVEAL_FALLBACK_MS = 3000;
 
 /**

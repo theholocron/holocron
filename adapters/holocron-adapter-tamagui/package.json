@@ -36,7 +36,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@tamagui/config": "catalog:adapters",
+    "@tamagui/config": "catalog:",
     "@tamagui/web": "catalog:adapters",
     "@theholocron/design-tokens": "workspace:^"
   },

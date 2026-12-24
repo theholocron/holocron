@@ -93,7 +93,7 @@ function Header() {
 With the mode set to `system` the server cannot know the colour scheme of the operating system. It renders from the hint
 cookie, the scheme this browser last resolved, so a repeat visit paints right. When the hint is missing or wrong, the
 blocking script hides the page (`PENDING_CSS`) before first paint and the provider reveals it once it has applied the
-real scheme. A timeout of three seconds (`REVEAL_FALLBACK_MS`) reveals it anyway, so a failed hydration never leaves it
+real scheme. A timeout of three seconds (`REVEAL_FALLBACK_MS`) reveals it anyway, so a stalled hydration never leaves it
 blank.
 
 ### The cookie

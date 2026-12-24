@@ -66,7 +66,7 @@ describe("systemSchemeScript", () => {
 		expect(document.documentElement).not.toHaveAttribute(PENDING_ATTR);
 	});
 
-	it("reveals the page by itself after the timeout, so a failed hydration never leaves it blank", () => {
+	it("reveals the page by itself after the timeout, so a stalled hydration never leaves it blank", () => {
 		run("light");
 		vi.advanceTimersByTime(REVEAL_FALLBACK_MS - 1);
 

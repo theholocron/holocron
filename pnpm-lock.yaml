@@ -6,9 +6,6 @@ settings:
 
 catalogs:
   adapters:
-    '@tamagui/config':
-      specifier: ^3.3.3
-      version: 3.3.3
     '@tamagui/web':
       specifier: ^3.3.3
       version: 3.3.3
@@ -213,6 +210,9 @@ catalogs:
     '@semantic-release/git':
       specifier: ^11.0.1
       version: 11.0.1
+    '@tamagui/config':
+      specifier: ^3.3.3
+      version: 3.3.3
     '@tsconfig/node-lts':
       specifier: ^26.0.1
       version: 26.0.1
@@ -587,7 +587,7 @@ importers:
   adapters/holocron-adapter-tamagui:
     dependencies:
       '@tamagui/config':
-        specifier: catalog:adapters
+        specifier: 'catalog:'
         version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@tamagui/web':
         specifier: catalog:adapters
@@ -3537,7 +3537,7 @@ importers:
         specifier: catalog:components
         version: 11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1)))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(typescript@6.0.3)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.3)(tsx@4.23.15)(yaml@2.9.1))
       '@tamagui/config':
-        specifier: catalog:adapters
+        specifier: 'catalog:'
         version: 3.3.3(react-dom@19.3.1(react@19.3.1))(react-native-reanimated@4.8.1(react-native-worklets@0.14.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native@0.88.1(@babel/core@7.29.7)(@react-native/metro-config@0.89.0(@babel/core@7.29.7))(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)
       '@testing-library/jest-dom':
         specifier: catalog:components
