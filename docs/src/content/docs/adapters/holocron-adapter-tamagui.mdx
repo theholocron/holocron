@@ -30,6 +30,22 @@ export function Root({ children }: { children: ReactNode }) {
 }
 ```
 
+Many schemes at once, with `buildThemes(packs)`. Each scheme becomes `light_<id>` and `dark_<id>` (see `themeName()`) with the same sub-themes beneath, `light_<id>_primary` and so on. A scheme's theme is Tamagui's own with the palette applied on top (`paletteToSlots()`: the `background`, `color` and `borderColor` states and the twelve-step `color1` to `color12` scale), so what a scheme does not colour keeps a reasonable value. The base themes are Tamagui's v5 `light` and `dark` unless you pass your own:
+
+```ts
+import { defaultConfig } from "@tamagui/config/v5";
+import { ALL_THEME_PACKS } from "@theholocron/design-tokens/packs";
+import { buildThemes } from "@theholocron/holocron-adapter-tamagui";
+import { createTamagui } from "tamagui";
+
+export const config = createTamagui({
+  ...defaultConfig,
+  themes: { ...defaultConfig.themes, ...buildThemes(ALL_THEME_PACKS) },
+});
+```
+
+A scheme that is not known when you build (one generated from a seed with `generateThemePack()`) has no theme of its own. Apply it with CSS variables instead: `themeCssVars(palette)` returns `{ "--background": "...", ... }` to set as the inline `style` of a wrapper element, and Tamagui's web output reads them.
+
 A Vite config (Storybook, Vitest in a browser, a dev app) needs Tamagui's `process.env` constants defined:
 
 ```ts
