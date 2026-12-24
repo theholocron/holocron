@@ -169,3 +169,31 @@ describe("convertCollection with the script", () => {
 		expect(json).not.toContain("HOLOCRON_BASE_URL");
 	});
 });
+
+describe("a collection script written as one string, or an event with no script", () => {
+	it("keeps a string script after the block and takes the block out again", () => {
+		const added = withRequestScript(
+			{ event: [{ listen: "prerequest", script: { exec: "const a = 1;\nconst b = 2;" } }] },
+			{ secrets: [] }
+		) as { event: { script: { exec: string[] } }[] };
+		expect(added.event[0]?.script.exec.slice(-2)).toEqual(["const a = 1;", "const b = 2;"]);
+		const back = withoutRequestScript(added as unknown as Record<string, unknown>) as {
+			event: { script: { exec: string[] } }[];
+		};
+		expect(back.event[0]?.script.exec).toEqual(["const a = 1;", "const b = 2;"]);
+	});
+
+	it("reads a string script that is only the block as empty", () => {
+		const block = requestScript({ secrets: [] }).join("\n");
+		expect(withoutRequestScript({ event: [{ listen: "prerequest", script: { exec: block } }] })).toEqual({});
+	});
+
+	it("adds the block to a pre-request event that has no script, and leaves one with none alone on the way out", () => {
+		const added = withRequestScript({ event: [{ listen: "prerequest" }] }, { secrets: [] }) as {
+			event: { script: { exec: string[] } }[];
+		};
+		expect(added.event[0]?.script.exec[0]).toBe(SCRIPT_BEGIN);
+		const bare = { event: [{ listen: "prerequest" }] };
+		expect(withoutRequestScript(bare)).toEqual(bare);
+	});
+});
