@@ -2,8 +2,6 @@
   "display": "Bootstrap Component",
   "extends": "@theholocron/tsconfig/nextjs",
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
     "types": ["cypress", "node", "vitest"],
     "plugins": [
       {

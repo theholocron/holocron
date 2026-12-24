@@ -2,8 +2,6 @@
   "display": "Holocron Plugin: Bruno",
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
     "outDir": "./dist",
     "paths": {
       "@/*": ["./src/*"]

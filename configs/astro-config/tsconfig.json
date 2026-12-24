@@ -1,8 +1,6 @@
 {
   "extends": "@theholocron/tsconfig/node-lts",
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
     "rootDir": ".",
     "outDir": "dist",
     "module": "preserve",

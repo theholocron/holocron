@@ -2,8 +2,6 @@
   "display": "Interaction Components",
   "extends": "@theholocron/tsconfig/react",
   "compilerOptions": {
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
     "outDir": "./dist",
     "paths": {
       "@/package": ["./package.json"],
