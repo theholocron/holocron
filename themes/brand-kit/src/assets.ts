@@ -47,7 +47,15 @@ function deepFreeze<T extends object>(value: T): T {
 	return Object.freeze(value);
 }
 
+function trimSlashes(value: string, end: "start" | "end"): string {
+	let from = 0;
+	let to = value.length;
+	if (end === "start") while (from < to && value[from] === "/") from++;
+	else while (to > from && value[to - 1] === "/") to--;
+	return value.slice(from, to);
+}
+
 /** Joins a base URL (or directory) and a registry path with exactly one slash between them. */
 export function resolveAsset(base: string, path: string): string {
-	return `${base.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+	return `${trimSlashes(base, "end")}/${trimSlashes(path, "start")}`;
 }

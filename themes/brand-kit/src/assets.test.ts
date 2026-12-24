@@ -30,5 +30,6 @@ describe("resolveAsset", () => {
 	it("joins with exactly one slash", () => {
 		expect(resolveAsset("https://cdn.example.com/", "/v0/logo.svg")).toBe("https://cdn.example.com/v0/logo.svg");
 		expect(resolveAsset("/assets", "v0/logo.svg")).toBe("/assets/v0/logo.svg");
+		expect(resolveAsset("/assets//", "//v0/logo.svg")).toBe("/assets/v0/logo.svg");
 	});
 });
