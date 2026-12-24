@@ -31,4 +31,11 @@ await client.users.ban("user_abc123");
 | `users`    | Listing, counting, creating, updating and deleting users, and banning or locking them |
 | `webhooks` | The Svix app behind Clerk's webhooks                                                  |
 
+## Verifying inbound webhooks
+
+`verifyWebhook(body, headers, secret)` checks a Clerk webhook's Svix signature against the raw body and returns a typed
+event (`user.created`, `user.updated`, `user.deleted`; other types come back as `ClerkOtherEvent`). It rejects missing
+headers, a timestamp more than 300 seconds off (`toleranceSeconds` changes that) and a bad signature with a
+`ClerkWebhookVerificationError` whose `code` says why. It uses `node:crypto` and adds no dependency.
+
 The full [API reference](/holocron/clients/clerk-client/api/readme/) is generated from the package's TSDoc comments.
