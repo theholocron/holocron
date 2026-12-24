@@ -17,6 +17,20 @@ export type {
 	UpdateClerkUserInput,
 } from "./users/users.js";
 export type { ClerkClientOptions } from "./utils.js";
+export type {
+	ClerkOtherEvent,
+	ClerkUserCreatedEvent,
+	ClerkUserDeletedEvent,
+	ClerkUserUpdatedEvent,
+	ClerkWebhookDeleted,
+	ClerkWebhookErrorCode,
+	ClerkWebhookEvent,
+	ClerkWebhookEventOf,
+	ClerkWebhookHeaders,
+	ClerkWebhookUser,
+	VerifyWebhookOptions,
+} from "./webhooks/verify.js";
+export { ClerkWebhookVerificationError, verifyWebhook } from "./webhooks/verify.js";
 export type { ClerkSvixApp, ClerkSvixUrl } from "./webhooks/webhooks.js";
 
 /** Creates a Clerk Backend API client with `instance`, `signInTokens`, `users` and `webhooks` groups, all sharing one REST transport. */
