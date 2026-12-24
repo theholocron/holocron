@@ -4,15 +4,16 @@ The Holocron React components, one package per concern, each with its own Storyb
 
 ## What is in this folder
 
-| Package                                               | Version | Published | What it is for                                  |
-| ----------------------------------------------------- | ------- | --------- | ----------------------------------------------- |
-| [`@theholocron/bootstrap-component`](./bootstrap)     | 2.0.0   | public    | A set of components to bootstrap an application |
-| [`@theholocron/display-component`](./display)         | 2.0.0   | public    | A set of components to display data             |
-| [`@theholocron/icon-component`](./icon-component)     | 2.0.0   | public    | The `Icon` component for the Symbolset icons    |
-| [`@theholocron/form-component`](./forms)              | 2.0.0   | public    | A component to handle forms                     |
-| [`@theholocron/interaction-component`](./interaction) | 2.0.0   | public    | A component to handle interactions              |
-| [`@theholocron/page-component`](./page)               | 2.0.0   | public    | A component to display pages                    |
-| [`@theholocron/sounds-component`](./sounds)           | 2.1.0   | public    | Click and toggle sounds, off by default         |
+| Package                                               | Version | Published | What it is for                                   |
+| ----------------------------------------------------- | ------- | --------- | ------------------------------------------------ |
+| [`@theholocron/bootstrap-component`](./bootstrap)     | 2.0.0   | public    | A set of components to bootstrap an application  |
+| [`@theholocron/display-component`](./display)         | 2.0.0   | public    | A set of components to display data              |
+| [`@theholocron/icon-component`](./icon-component)     | 2.0.0   | public    | The `Icon` component for the Symbolset icons     |
+| [`@theholocron/form-component`](./forms)              | 2.0.0   | public    | A component to handle forms                      |
+| [`@theholocron/interaction-component`](./interaction) | 2.0.0   | public    | A component to handle interactions               |
+| [`@theholocron/page-component`](./page)               | 2.0.0   | public    | A component to display pages                     |
+| [`@theholocron/sounds-component`](./sounds)           | 2.1.0   | public    | Click and toggle sounds, off by default          |
+| [`@theholocron/theme-component`](./theme-component)   | 2.6.3   | public    | A theme picker and provider, with no scheme data |
 
 Docs: [https://docs.theholocron.dev/holocron/components/overview/](https://docs.theholocron.dev/holocron/components/overview/).
 

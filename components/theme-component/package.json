@@ -1,0 +1,105 @@
+{
+  "name": "@theholocron/theme-component",
+  "version": "2.6.3",
+  "description": "A theme picker, a provider that applies the chosen colour scheme, and the system light and dark handling, for the components. It holds no scheme data: the schemes come from the design tokens.",
+  "keywords": [
+    "react",
+    "tamagui",
+    "theme",
+    "theme-picker",
+    "dark-mode",
+    "color-scheme",
+    "theholocron"
+  ],
+  "homepage": "https://docs.theholocron.dev/holocron/components/theme-component/",
+  "bugs": "https://github.com/theholocron/holocron/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/theholocron/holocron.git",
+    "directory": "components/theme-component"
+  },
+  "license": "MIT",
+  "author": "Newton Koumantzelis",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.es.js"
+    },
+    "./prefs": {
+      "types": "./dist/prefs.d.ts",
+      "import": "./dist/prefs.es.js",
+      "require": "./dist/prefs.cjs",
+      "default": "./dist/prefs.es.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/*"
+  ],
+  "scripts": {
+    "build": "vite build && tsc --project tsconfig.build.json",
+    "build:storybook": "storybook build",
+    "lint:code": "eslint .",
+    "start:storybook": "storybook dev",
+    "test:storybook": "vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@theholocron/design-tokens": "workspace:^",
+    "@theholocron/holocron-adapter-tamagui": "workspace:^"
+  },
+  "devDependencies": {
+    "@chromatic-com/storybook": "catalog:components",
+    "@storybook/addon-a11y": "catalog:components",
+    "@storybook/addon-coverage": "catalog:components",
+    "@storybook/addon-designs": "catalog:components",
+    "@storybook/addon-docs": "catalog:components",
+    "@storybook/addon-links": "catalog:components",
+    "@storybook/addon-themes": "catalog:components",
+    "@storybook/addon-vitest": "catalog:components",
+    "@storybook/react-vite": "catalog:components",
+    "@tamagui/config": "catalog:",
+    "@testing-library/jest-dom": "catalog:components",
+    "@testing-library/react": "catalog:components",
+    "@testing-library/user-event": "catalog:components",
+    "@theholocron/eslint-config": "workspace:^",
+    "@theholocron/tsconfig": "workspace:^",
+    "@theholocron/vitest-config": "workspace:^",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:components",
+    "@vitejs/plugin-react": "catalog:",
+    "@vitest/browser": "catalog:components",
+    "@vitest/browser-playwright": "catalog:components",
+    "@vitest/coverage-v8": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-cypress": "catalog:components",
+    "eslint-plugin-react": "catalog:",
+    "eslint-plugin-react-hooks": "catalog:",
+    "eslint-plugin-storybook": "catalog:components",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "storybook": "catalog:components",
+    "tamagui": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tamagui": "^3"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

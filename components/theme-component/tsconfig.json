@@ -1,0 +1,20 @@
+{
+  "display": "Theme Component",
+  "extends": "@theholocron/tsconfig/react",
+  "compilerOptions": {
+    "noEmit": true,
+    "outDir": "./dist",
+    "paths": {
+      "@/package": ["./package.json"],
+      "@/*": ["./src/*"]
+    },
+    "types": ["node", "vite/client"]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "dist", "public", "coverage", "storybook-static"]
+}

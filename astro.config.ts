@@ -285,6 +285,7 @@ export default defineConfig({
 					{ label: "Overview", slug: "components/overview" },
 					{ label: "icon-component", slug: "components/icon-component" },
 					{ label: "sounds-component", slug: "components/sounds-component" },
+					{ label: "theme-component", slug: "components/theme-component" },
 					{ label: "Migrating to 2.0", slug: "components/migrating-to-2" },
 				],
 			},
