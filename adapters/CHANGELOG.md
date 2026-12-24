@@ -1,3 +1,10 @@
+## [2.2.0](https://github.com/theholocron/holocron/compare/adapters-v2.1.0...adapters-v2.2.0) (2026-12-24)
+
+### Features
+
+* **holocron-adapter-tamagui:** build a theme per scheme from a list of packs ([#3459](https://github.com/theholocron/holocron/issues/3459)) ([a3b9b1a](https://github.com/theholocron/holocron/commit/a3b9b1a32228ca0d55700d018525ccef17612a9f)), references [#3435](https://github.com/theholocron/holocron/issues/3435) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3458](https://github.com/theholocron/holocron/issues/3458)
+* **theme-component:** add the theme picker, provider and system scheme handling ([#3460](https://github.com/theholocron/holocron/issues/3460)) ([e345468](https://github.com/theholocron/holocron/commit/e345468f7d598be51aac8d9d9c5b58b6ac9a7199)), references [#3436](https://github.com/theholocron/holocron/issues/3436) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3459](https://github.com/theholocron/holocron/issues/3459)
+
 ## [2.1.0](https://github.com/theholocron/holocron/compare/adapters-v2.0.0...adapters-v2.1.0) (2026-12-17)
 
 ### Features
