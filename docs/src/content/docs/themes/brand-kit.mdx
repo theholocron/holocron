@@ -1,0 +1,51 @@
+---
+title: brand-kit
+description: A typed brand colour set with a WCAG AA contrast check, and a typed, versioned asset-path registry.
+---
+
+export const pkg = "@theholocron/brand-kit";
+
+`{pkg}` is the shape of a brand without the brand. An app keeps its own colours and file names and calls it. It imports no UI library and has no runtime dependencies.
+
+## Install
+
+```bash
+pnpm add @theholocron/brand-kit
+```
+
+## Usage
+
+```ts
+import { defineAssets, defineBrand, resolveAsset } from "@theholocron/brand-kit";
+
+export const brand = defineBrand({
+  light: {
+    surface: { base: "#ffffff", subtle: "#f4f4f5" },
+    ink: { primary: "#111111", muted: "#52525b" },
+    accent: { primary: "#1d4ed8", secondary: "#be123c" },
+  },
+  dark: {
+    surface: { base: "#09090b", subtle: "#18181b" },
+    ink: { primary: "#fafafa", muted: "#a1a1aa" },
+    accent: { primary: "#93c5fd", secondary: "#fda4af" },
+  },
+});
+
+export const assets = defineAssets({
+  v0: { logo: { svg: "v0/logo/logo.svg" } },
+});
+
+resolveAsset("https://cdn.example.com/brand", assets.v0.logo.svg);
+```
+
+`defineBrand` checks every `ink` role against every `surface` role in both modes. A pair under 4.5:1 (WCAG AA) throws an error that names the mode and the pair. Extra roles are allowed and are checked too.
+
+`defineAssets` requires version keys (`v0`, `v1`) at the top and relative paths below them (no leading `/`, no URL, no `..`), keeps each path as a literal type and freezes the result.
+
+| Export                                          | What it is                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------ |
+| `BrandColors`, `Brand`                          | The colour roles, and a `light` and `dark` pair of them            |
+| `defineBrand(brand)`                            | Checks WCAG AA for ink on surface in both modes, returns the brand |
+| `contrastRatio`, `relativeLuminance`, `WCAG_AA` | The contrast maths, for `#rgb` and `#rrggbb` colours               |
+| `defineAssets(registry)`                        | Validates and freezes a versioned asset registry                   |
+| `resolveAsset(base, path)`                      | Joins a base URL or directory and a registry path                  |

@@ -270,6 +270,7 @@ export default {
 			// The design tokens are in `themes/`, so their scopes name that area.
 			tokens: "themes",
 			"design-tokens": "themes",
+			"brand-kit": "themes",
 			adapters: "adapters",
 			tamagui: "adapters",
 			icons: "icons",

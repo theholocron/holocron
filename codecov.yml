@@ -111,6 +111,7 @@ coverage:
           - templates
           - circleci-client
           - holocron-plugin-circleci
+          - brand-kit
           - design-tokens
           - holocron-adapter-tamagui
           - symbolset-icons
@@ -229,6 +230,7 @@ coverage:
           - templates
           - circleci-client
           - holocron-plugin-circleci
+          - brand-kit
           - design-tokens
           - holocron-adapter-tamagui
           - symbolset-icons
@@ -353,6 +355,7 @@ flag_management:
     - name: templates
     - name: circleci-client
     - name: holocron-plugin-circleci
+    - name: brand-kit
     - name: design-tokens
     - name: holocron-adapter-tamagui
     - name: symbolset-icons
@@ -841,6 +844,11 @@ component_management:
         - templates/**
 
     # themes
+    - component_id: brand-kit
+      name: "brand-kit"
+      paths:
+        - themes/brand-kit/**
+
     - component_id: design-tokens
       name: "design-tokens"
       paths:

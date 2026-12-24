@@ -271,6 +271,7 @@ export default defineConfig({
 			{
 				label: "Themes",
 				items: [
+					{ label: "brand-kit", slug: "themes/brand-kit" },
 					{ label: "design-tokens", slug: "themes/design-tokens" },
 					{
 						label: "docs-theme",
