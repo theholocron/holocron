@@ -35,6 +35,7 @@ const CLIENTS = [
 	"infisical-client",
 	"jira-client",
 	"linear-client",
+	"maps-client",
 	"neon-client",
 	"netlify-client",
 	"posthog-client",
