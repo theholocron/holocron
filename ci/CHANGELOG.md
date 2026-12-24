@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/theholocron/holocron/compare/ci-v1.13.1...ci-v1.14.0) (2026-12-24)
+
+### Features
+
+* **ci:** add the op-env composite action that reads a 1Password Environment ([#3452](https://github.com/theholocron/holocron/issues/3452)) ([e455d35](https://github.com/theholocron/holocron/commit/e455d35cb744dd890f1101dbd5f084f7f5e38b78)), references [#73](https://github.com/theholocron/holocron/issues/73) [#3442](https://github.com/theholocron/holocron/issues/3442) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
 ## [1.13.1](https://github.com/theholocron/holocron/compare/ci-v1.13.0...ci-v1.13.1) (2026-12-23)
 
 ### Chores
