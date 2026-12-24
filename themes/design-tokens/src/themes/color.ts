@@ -13,11 +13,10 @@ const clamp = (n: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, n
  * @throws When the string is not a hex colour.
  */
 export function hexToRgb(hex: string): Rgb {
-	const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
-	if (!match) {
+	const digits = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+	if (digits === undefined) {
 		throw new Error(`Not a hex colour: "${hex}"`);
 	}
-	const digits = match[1];
 	const full = digits.length === 3 ? [...digits].map((c) => c + c).join("") : digits;
 	return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
 }
