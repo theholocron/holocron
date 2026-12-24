@@ -1,3 +1,9 @@
+## [6.32.2](https://github.com/theholocron/holocron/compare/v6.32.1...v6.32.2) (2026-12-24)
+
+### Bug Fixes
+
+* **editorconfig:** exclude generated .snap files by default ([#3429](https://github.com/theholocron/holocron/issues/3429)) ([a2495d8](https://github.com/theholocron/holocron/commit/a2495d8d82cda24987c47138474533c7a95ca276))
+
 ## [6.32.1](https://github.com/theholocron/holocron/compare/v6.32.0...v6.32.1) (2026-12-23)
 
 ### Chores
