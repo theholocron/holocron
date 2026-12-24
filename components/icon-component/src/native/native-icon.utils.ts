@@ -3,10 +3,15 @@ export const DEFAULT_SIZE = 24;
 
 /** The accessibility props of an icon's `<Svg>`. */
 export interface NativeIconAccessibility {
+	/** Hides the icon from VoiceOver on iOS. */
 	accessibilityElementsHidden?: true;
+	/** The name VoiceOver and TalkBack read out. */
 	accessibilityLabel?: string;
+	/** `image` for a named icon. */
 	accessibilityRole?: "image";
+	/** Whether the icon is one accessible element: `true` only when it has a name. */
 	accessible: boolean;
+	/** Hides the icon and its parts from TalkBack on Android. */
 	importantForAccessibility?: "no-hide-descendants";
 }
 
