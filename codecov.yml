@@ -122,6 +122,7 @@ coverage:
           - interaction
           - page
           - sounds
+          - theme-component
         target: auto
         if_not_found: success
         threshold: 2%
@@ -241,6 +242,7 @@ coverage:
           - interaction
           - page
           - sounds
+          - theme-component
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -366,6 +368,7 @@ flag_management:
     - name: interaction
     - name: page
     - name: sounds
+    - name: theme-component
 
 component_management:
   default_rules:
@@ -600,6 +603,11 @@ component_management:
       name: "sounds"
       paths:
         - components/sounds/**
+
+    - component_id: theme-component
+      name: "theme-component"
+      paths:
+        - components/theme-component/**
 
     # configs
     - component_id: astro-config
