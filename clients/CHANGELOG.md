@@ -1,3 +1,10 @@
+## [2.21.0](https://github.com/theholocron/holocron/compare/clients-v2.20.0...clients-v2.21.0) (2026-12-24)
+
+### Features
+
+* **clerk-client:** verify Clerk webhooks ([#3447](https://github.com/theholocron/holocron/issues/3447)) ([68dc9eb](https://github.com/theholocron/holocron/commit/68dc9ebc49da0b58b2757418d2fd156756a7ed78)), references [#3438](https://github.com/theholocron/holocron/issues/3438) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **clients:** add @theholocron/maps-client with a MapsAdapter and Nominatim implementation ([#3451](https://github.com/theholocron/holocron/issues/3451)) ([54f961e](https://github.com/theholocron/holocron/commit/54f961e69dfcfd62c2f69ce9711dea5684be45f4)), references [#725](https://github.com/theholocron/holocron/issues/725) [#3440](https://github.com/theholocron/holocron/issues/3440) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
 ## [2.20.0](https://github.com/theholocron/holocron/compare/clients-v2.19.0...clients-v2.20.0) (2026-12-24)
 
 ### Features

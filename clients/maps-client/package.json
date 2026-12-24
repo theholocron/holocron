@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/maps-client",
-  "version": "2.19.0",
+  "version": "2.21.0",
   "description": "A TypeScript maps client: a MapsAdapter type and a Nominatim (OpenStreetMap) implementation",
   "keywords": [
     "maps",
