@@ -33,6 +33,7 @@ import { rootVersion } from "../collection-version.js";
 import { convertCollection } from "../convert-collection.js";
 import { openPlan } from "../open-plan.js";
 import { outputNames } from "../output-names.js";
+import type { RequestScriptOptions } from "../request-script.js";
 import type { SecretWiring } from "../secret-references.js";
 import { normalizeSecretCommands } from "../secret-references.js";
 import { type CollectionInput, syncWorkspace } from "../sync-workspace.js";
@@ -74,6 +75,13 @@ export interface BrunoToolingOptions {
 	 * the collection's script to apply. Without it `--url` is refused.
 	 */
 	baseUrlDomains?: string[];
+	/**
+	 * Whether the collections the plugin writes carry its generated pre-request script: it applies `HOLOCRON_BASE_URL`
+	 * and does not send a header whose `{{process.env.X}}` secret was never filled in. The script goes first in the
+	 * collection's own pre-request script, which stays. The default is on when `baseUrlDomains` is set (the repo uses the
+	 * base URL override) and off otherwise, so a repo's generated files change only when it opts in.
+	 */
+	requestScript?: boolean;
 	/** The program that starts Bruno for `open()`. Defaults to the macOS app's; set it on any other platform. */
 	app?: string;
 	/** Working repo root. Defaults to `process.cwd()`. */
@@ -142,11 +150,13 @@ export class BrunoTooling implements Tooling {
 		const files: string[] = [];
 		const issues: ToolingExportIssue[] = [];
 		for (const [index, file] of collectionFiles.entries()) {
-			const converted = await convertCollection(await readJson(repoRoot, file), environments).catch(
-				(err: unknown) => {
-					throw new Error(`${file}: ${message(err)}`, { cause: err });
-				}
-			);
+			const converted = await convertCollection(
+				await readJson(repoRoot, file),
+				environments,
+				this.requestScript()
+			).catch((err: unknown) => {
+				throw new Error(`${file}: ${message(err)}`, { cause: err });
+			});
 			for (const issue of converted.issues) issues.push({ file, message: issue });
 			const name = names[index]!;
 			if (!input.dryRun) {
@@ -168,6 +178,14 @@ export class BrunoTooling implements Tooling {
 			layers: environmentLayers ?? {},
 			...(secretCommands ? { commands: normalizeSecretCommands(secretCommands, refs) } : {}),
 		};
+	}
+
+	/** What the generated pre-request script is told, or `undefined` when the collections do not carry it. */
+	private requestScript(): RequestScriptOptions | undefined {
+		const { requestScript, baseUrlDomains } = this.options;
+		if (!(requestScript ?? (baseUrlDomains !== undefined && baseUrlDomains.length > 0))) return undefined;
+		const wiring = this.wiring();
+		return { secrets: [...Object.keys(wiring?.refs ?? {}), ...Object.keys(wiring?.commands ?? {})] };
 	}
 
 	async open(input: ToolingOpenInput): Promise<ToolingOpenPlan> {
@@ -202,6 +220,7 @@ export class BrunoTooling implements Tooling {
 			repoRoot,
 			...(version === undefined ? {} : { version }),
 			...(this.wiring() ? { secretRefs: this.wiring() } : {}),
+			...(this.requestScript() ? { requestScript: this.requestScript() } : {}),
 			...(input.dryRun ? { dryRun: true } : {}),
 			...(input.prefer ? { prefer: input.prefer } : {}),
 		});

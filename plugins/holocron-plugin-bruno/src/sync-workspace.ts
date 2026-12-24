@@ -9,6 +9,7 @@ import { type Baseline, BASELINE_FILE, type BaselinePair, readBaseline, serializ
 import { collectionFiles } from "./collection-files.js";
 import { stripVersion, withVersion } from "./collection-version.js";
 import { formatJson } from "./format-json.js";
+import { type RequestScriptOptions, withoutRequestScript } from "./request-script.js";
 import { healReferences, type SecretWiring, withSecretReferences } from "./secret-references.js";
 import { comparableDocs, DOCS_FILE, normalizeDocs, readDocs, withDocs } from "./workspace-docs.js";
 import { canonicalJson, environmentToSource, hashOf, keepOriginal, workspaceToSource } from "./workspace-to-source.js";
@@ -56,6 +57,11 @@ export interface SyncWorkspaceInput {
 	 * request file keeps it blank.
 	 */
 	secretRefs?: SecretWiring;
+	/**
+	 * Puts the generated pre-request script (`request-script.ts`) in each collection's own script. It is part of what the
+	 * workspace is generated from, so adopting it regenerates the workspace; it is never written back to a request file.
+	 */
+	requestScript?: RequestScriptOptions;
 }
 
 /** What {@link syncWorkspace} found. */
@@ -221,8 +227,8 @@ const sameFiles = (a: Map<string, string>, b: Map<string, string>): boolean =>
 	a.size === b.size && [...a].every(([path, text]) => b.get(path) === text);
 
 /** A request file as the workspace can carry it: what its own conversion gives back, as a stable text. */
-async function carriedCollection(json: unknown): Promise<{ canon: string }> {
-	const files = await collectionFiles(json, []);
+async function carriedCollection(json: unknown, requestScript?: RequestScriptOptions): Promise<{ canon: string }> {
+	const files = await collectionFiles(json, [], undefined, requestScript);
 	return { canon: canonicalJson(workspaceToSource(requestFiles(files.files))) };
 }
 
@@ -311,7 +317,8 @@ export async function syncWorkspace(input: SyncWorkspaceInput): Promise<SyncWork
 				: await collectionFiles(
 						c.json,
 						environmentsPresent.map((env) => env.json),
-						input.secretRefs
+						input.secretRefs,
+						input.requestScript
 					).catch((err: unknown) => {
 						throw new Error(`${c.source}: ${(err as Error).message}`, { cause: err });
 					});
@@ -381,16 +388,18 @@ export async function syncWorkspace(input: SyncWorkspaceInput): Promise<SyncWork
 				const fromWorkspace = derive();
 				name = String((fromWorkspace.info as { name?: unknown } | undefined)?.name ?? name);
 				if (c.json === undefined || canonicalJson(fromWorkspace) !== sourceCanon) {
-					const text = formatJson(
-						isObject(c.json)
-							? keepOriginal(fromWorkspace, workspaceToSource(generatedRequests), c.json)
-							: fromWorkspace
-					);
+					const merged = isObject(c.json)
+						? keepOriginal(fromWorkspace, workspaceToSource(generatedRequests), c.json)
+						: fromWorkspace;
+					// The generated script is the plugin's, not the request file's: it is not written back.
+					const text = formatJson(input.requestScript ? withoutRequestScript(merged) : merged);
 					plan.files.push({ path: c.source, state: c.json === undefined ? "new" : "changed" });
 					plan.write(c.source, text);
 					const written = JSON.parse(text) as unknown;
-					finalSourceHash = hashOf((await carriedCollection(written)).canon);
-					const regenerated = requestFiles((await collectionFiles(written, [])).files);
+					finalSourceHash = hashOf((await carriedCollection(written, input.requestScript)).canon);
+					const regenerated = requestFiles(
+						(await collectionFiles(written, [], undefined, input.requestScript)).files
+					);
 					for (const [path, text] of currentRequests) {
 						if (regenerated.get(path) !== text) {
 							plan.issues.push({
