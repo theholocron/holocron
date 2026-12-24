@@ -1,7 +1,9 @@
 import { DEFAULT_THEME } from "./default.theme";
 import type { ThemePack } from "./theme.type";
 
+export * from "./color";
 export * from "./default.theme";
+export * from "./define";
 export type * from "./theme.type";
 
 /** The identifier of the colour scheme used when none is chosen. */
