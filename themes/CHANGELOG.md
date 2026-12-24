@@ -1,3 +1,9 @@
+## [2.2.0](https://github.com/theholocron/holocron/compare/themes-v2.1.0...themes-v2.2.0) (2026-12-24)
+
+### Features
+
+* **brand-kit:** add a package for brand colour roles and a typed asset registry ([#3453](https://github.com/theholocron/holocron/issues/3453)) ([2d6e134](https://github.com/theholocron/holocron/commit/2d6e134531d878e9120278f40bebafffd238fa84)), references [#3441](https://github.com/theholocron/holocron/issues/3441) [#3432](https://github.com/theholocron/holocron/issues/3432)
+
 ## [2.1.0](https://github.com/theholocron/holocron/compare/themes-v2.0.2...themes-v2.1.0) (2026-12-12)
 
 ### Features

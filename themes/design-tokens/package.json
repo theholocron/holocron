@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/design-tokens",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "The colour schemes and the spacing, radius and type scales of the components, as plain data with no UI library.",
   "keywords": [
     "design-tokens",
