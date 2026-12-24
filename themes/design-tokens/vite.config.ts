@@ -12,11 +12,14 @@ const NAME = "design-tokens";
 export default defineConfig({
 	build: {
 		lib: {
-			entry: path.resolve(__dirname, "src/index.ts"),
+			// Two entries: the tokens, and the packs behind `/packs`, so a consumer of the default never loads the packs.
+			entry: {
+				[NAME]: path.resolve(__dirname, "src/index.ts"),
+				packs: path.resolve(__dirname, "src/packs/index.ts"),
+			},
 			// The package is `"type": "module"`, so the CommonJS build must not end in `.js`.
-			fileName: (format) => (format === "es" ? `${NAME}.es.js` : `${NAME}.cjs`),
+			fileName: (format, entryName) => (format === "es" ? `${entryName}.es.js` : `${entryName}.cjs`),
 			formats: ["es", "cjs"],
-			name: NAME,
 		},
 	},
 	publicDir: false,

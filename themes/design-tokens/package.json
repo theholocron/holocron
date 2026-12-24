@@ -22,6 +22,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./packs": "./src/packs/index.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -54,6 +55,12 @@
         "import": "./dist/design-tokens.es.js",
         "require": "./dist/design-tokens.cjs",
         "default": "./dist/design-tokens.es.js"
+      },
+      "./packs": {
+        "types": "./dist/packs/index.d.ts",
+        "import": "./dist/packs.es.js",
+        "require": "./dist/packs.cjs",
+        "default": "./dist/packs.es.js"
       },
       "./package.json": "./package.json"
     }
