@@ -77,6 +77,17 @@ const client = createRestClient({ baseUrl: "...", token: "...", logger, errors }
 typically expected and already handled by the caller (a 404 from a
 "does this exist" check, etc.).
 
+**Cancelling a request.** Pass `signal` in the options of `request` to cancel it, for example a lookup the user abandons:
+
+```ts
+const controller = new AbortController();
+const pending = client.request("/geocode", { query: { q: "10 Downing St" }, signal: controller.signal });
+controller.abort();
+await pending.catch((err) => err.name); // "AbortError"
+```
+
+The signal is passed to `fetch`. An abort is the caller's choice, not a transport failure, so it is never sent again, never reported to `errors`, and the signal's rejection (an `AbortError`, or the `reason` given to `abort()`) is thrown as it is, not wrapped in a `ProviderApiError`. A signal that is already aborted sends nothing, and aborting during the wait before a retry stops the retry.
+
 ### `onRetry(listener)`
 
 Hear about every retry any client in this process is about to make, so a command line can say "retrying GitHub, attempt 2 of 3" instead of sitting silent. Returns a function that stops listening.

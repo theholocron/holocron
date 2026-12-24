@@ -76,6 +76,13 @@ export interface RequestOptions {
 	 * and does not call it.
 	 */
 	onResponse?: (headers: Headers) => void;
+	/**
+	 * Cancels the request. It is handed to `fetch`, so aborting while the request is in flight rejects it. An abort
+	 * is the caller's choice, not a transport failure: it is never sent again, not reported to the error sink, and
+	 * the signal's own rejection (a `DOMException` named `AbortError`, or the `reason` given to `abort()`) is thrown
+	 * as it is rather than wrapped in a `ProviderApiError`. An abort during the wait before a retry stops it too.
+	 */
+	signal?: AbortSignal;
 }
 
 /** A JSON REST client bound to one vendor's base URL and credentials. */
@@ -143,6 +150,8 @@ export function createRestClient(config: RestClientConfig): RestClient {
 
 			const headers = { ...staticHeaders };
 			const init: RequestInit = { method: opts.method ?? "GET", headers };
+			const { signal } = opts;
+			if (signal) init.signal = signal;
 			if (opts.body !== undefined) {
 				headers["content-type"] = "application/json";
 				init.body = JSON.stringify(opts.body);
@@ -164,15 +173,30 @@ export function createRestClient(config: RestClientConfig): RestClient {
 					of: maxRetries + 1,
 					delayMs,
 				});
-				await new Promise((resolve) => setTimeout(resolve, delayMs));
+				signal?.throwIfAborted();
+				// An abort ends the wait early; the next line then throws its reason.
+				await new Promise<void>((resolve) => {
+					const timer = setTimeout(done, delayMs);
+					function done() {
+						clearTimeout(timer);
+						signal?.removeEventListener("abort", done);
+						resolve();
+					}
+					signal?.addEventListener("abort", done, { once: true });
+				});
+				signal?.throwIfAborted();
 			};
 
 			let res: Response;
 			let attempt = 0;
 			for (; ; attempt++) {
+				// Aborted before the send, or during the wait before this one: nothing goes out.
+				signal?.throwIfAborted();
 				try {
 					res = await fetchImpl(url.toString(), init);
 				} catch (err) {
+					// An abort is the caller's choice, not a failure to report or repeat.
+					if (signal?.aborted) throw err;
 					const code = transportCode(err);
 					if (attempt < maxRetries && worthRetrying(code, init.method!)) {
 						await pause(attempt, code!);
