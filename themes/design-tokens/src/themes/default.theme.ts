@@ -6,6 +6,8 @@ import type { ThemePack } from "./theme.type";
 export const DEFAULT_THEME: ThemePack = {
 	id: "default",
 	name: "Holocron",
+	kind: "default",
+	isPaid: false,
 	light: {
 		background: "#ffffff",
 		foreground: "#000000",
