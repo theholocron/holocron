@@ -1,3 +1,12 @@
+## [6.35.0](https://github.com/theholocron/holocron/compare/v6.34.0...v6.35.0) (2026-12-24)
+
+### Features
+
+* **design-tokens:** add pack fields and derived contrast, success and danger slots ([#3457](https://github.com/theholocron/holocron/issues/3457)) ([9657c0f](https://github.com/theholocron/holocron/commit/9657c0ff154112f6b1028c5e1f0c74b2f1306b08)), references [#3433](https://github.com/theholocron/holocron/issues/3433) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3458](https://github.com/theholocron/holocron/issues/3458) [#3459](https://github.com/theholocron/holocron/issues/3459) [#3460](https://github.com/theholocron/holocron/issues/3460)
+* **design-tokens:** add the theme generator, season windows and a packs export ([#3458](https://github.com/theholocron/holocron/issues/3458)) ([a3c07bc](https://github.com/theholocron/holocron/commit/a3c07bc636b44532b6e0681661c1a76c84999d4d)), references [#3434](https://github.com/theholocron/holocron/issues/3434) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3457](https://github.com/theholocron/holocron/issues/3457)
+* **holocron-adapter-tamagui:** build a theme per scheme from a list of packs ([#3459](https://github.com/theholocron/holocron/issues/3459)) ([a3b9b1a](https://github.com/theholocron/holocron/commit/a3b9b1a32228ca0d55700d018525ccef17612a9f)), references [#3435](https://github.com/theholocron/holocron/issues/3435) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3458](https://github.com/theholocron/holocron/issues/3458)
+* **theme-component:** add the theme picker, provider and system scheme handling ([#3460](https://github.com/theholocron/holocron/issues/3460)) ([e345468](https://github.com/theholocron/holocron/commit/e345468f7d598be51aac8d9d9c5b58b6ac9a7199)), references [#3436](https://github.com/theholocron/holocron/issues/3436) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3459](https://github.com/theholocron/holocron/issues/3459)
+
 ## [6.34.0](https://github.com/theholocron/holocron/compare/v6.33.0...v6.34.0) (2026-12-24)
 
 ### Features
