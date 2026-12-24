@@ -30,7 +30,7 @@ export function Root({ children }: { children: ReactNode }) {
 }
 ```
 
-Many schemes at once, with `buildThemes(packs)`. Each scheme becomes `light_<id>` and `dark_<id>` (see `themeName()`) with the same sub-themes beneath, `light_<id>_primary` and so on. A scheme's theme is Tamagui's own with the palette laid over it (`paletteToSlots()`: the `background`, `color` and `borderColor` states and the twelve-step `color1` to `color12` scale), so what a scheme does not colour stays sane. The base themes are Tamagui's v5 `light` and `dark` unless you pass your own:
+Many schemes at once, with `buildThemes(packs)`. Each scheme becomes `light_<id>` and `dark_<id>` (see `themeName()`) with the same sub-themes beneath, `light_<id>_primary` and so on. A scheme's theme is Tamagui's own with the palette applied on top (`paletteToSlots()`: the `background`, `color` and `borderColor` states and the twelve-step `color1` to `color12` scale), so what a scheme does not colour keeps a reasonable value. The base themes are Tamagui's v5 `light` and `dark` unless you pass your own:
 
 ```ts
 import { defaultConfig } from "@tamagui/config/v5";
