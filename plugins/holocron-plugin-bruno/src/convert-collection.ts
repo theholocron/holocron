@@ -2,6 +2,7 @@ import { postmanToBruno, postmanToBrunoEnvironment } from "@usebruno/converters"
 
 import { describeIssue } from "./describe-issue.js";
 import { repairSigningBody } from "./repair-signing-body.js";
+import { type RequestScriptOptions, withRequestScript } from "./request-script.js";
 
 /** What {@link convertCollection} produced. */
 export interface ConvertedCollection {
@@ -30,10 +31,15 @@ function brunoJson(bruno: { name?: string; environments?: unknown[] } & Record<s
 /**
  * Converts one v2.1 collection (and the environments that go with it) to Bruno's own JSON export: Bruno's reader turns
  * it into a Bruno collection and rewrites its `pm.*` scripts to `bru.*` / `req.*`, and the environments go inside the
- * file (a secret-type variable is marked `secret`).
+ * file (a secret-type variable is marked `secret`). With `requestScript`, the collection's pre-request script gets the
+ * generated block (`request-script.ts`).
  */
-export async function convertCollection(collection: unknown, environments: unknown[]): Promise<ConvertedCollection> {
-	const read = await postmanToBruno(collection, { preserveScripts: false });
+export async function convertCollection(
+	collection: unknown,
+	environments: unknown[],
+	requestScript?: RequestScriptOptions
+): Promise<ConvertedCollection> {
+	const read = await postmanToBruno(withRequestScript(collection, requestScript), { preserveScripts: false });
 	const bruno = read.collection;
 	repairSigningBody(bruno);
 	const converted = await Promise.all(environments.map((env) => postmanToBrunoEnvironment(env)));

@@ -86,14 +86,9 @@ providers: {
 `--url https://<branch-slug>-api.rando-id.dev` gives the requests another base URL for this session, such as a pull request's own API preview, without editing the environment by hand.
 
 - It is checked **before anything is read, run or written**, so a secret a request sends (a bypass header, a signature) never goes to a host the config did not name. It must be `https`, with no user name or password, no port, no query and no fragment, and its host must be one of the provider's `baseUrlDomains` or a subdomain of one (`evilrando-id.dev` is not under `rando-id.dev`). Anything else is a failing row and nothing starts. Without `baseUrlDomains`, `--url` is refused.
-- The URL goes into the private file as `HOLOCRON_BASE_URL`. The committed workspace is not changed (a reference in place of `baseUrl` would be read back into the request files as a blank secret), so the collection applies it itself, in its pre-request script:
+- The URL goes into the private file as `HOLOCRON_BASE_URL`. The committed workspace is not changed (a reference in place of `baseUrl` would be read back into the request files as a blank secret), so the collection applies it itself, in its pre-request script. The Bruno plugin [generates that script](/holocron/plugins/bruno/#the-generated-pre-request-script) when `baseUrlDomains` is set: it sets `baseUrl` with `bru.setVar` and rewrites each request's URL to the session's host, the path kept.
 
-  ```js
-  const baseUrl = bru.getProcessEnv("HOLOCRON_BASE_URL");
-  if (baseUrl) bru.setVar("baseUrl", baseUrl);
-  ```
-
-  A runtime variable wins over the environment's, so every request that uses `{{baseUrl}}` goes to the session's address. Without `--url` the variable is not there and the script does nothing. Not verified against the real app.
+  Without `--url` the variable is not there and the script leaves the collection's URL alone. The script was verified by hand in Bruno desktop in Rando; the generated copy is tested against a stand-in for Bruno's `bru` and `req`, not the real app.
 
 ## How long the values live
 
