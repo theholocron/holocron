@@ -2,36 +2,57 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** The Clerk user fields a webhook carries (the subset that is stable across API versions). */
 export interface ClerkWebhookUser {
+	/** The Clerk user id (`user_...`). */
 	id: string;
+	/** The user's first name. */
 	first_name?: string | null;
+	/** The user's last name. */
 	last_name?: string | null;
+	/** The URL of the user's avatar. */
 	image_url?: string | null;
+	/** The user's username, when the instance uses them. */
 	username?: string | null;
+	/** The id of the entry in `email_addresses` that is the user's primary address. */
 	primary_email_address_id?: string | null;
+	/** The user's email addresses, each with its own id. */
 	email_addresses?: { id: string; email_address: string }[];
+	/** Metadata the app set on the user, readable by the client. */
 	public_metadata?: Record<string, unknown>;
+	/** When the user was created, in milliseconds since the epoch. */
 	created_at?: number;
+	/** When the user was last updated, in milliseconds since the epoch. */
 	updated_at?: number;
 }
 
 /** What Clerk sends for a deleted object. */
 export interface ClerkWebhookDeleted {
+	/** The id of the object that was deleted. */
 	id?: string;
+	/** What kind of object it was (`user`). */
 	object?: string;
+	/** Always `true` for a deletion. */
 	deleted?: boolean;
 }
 
 /** A Clerk webhook event: `type` names it, `data` is its payload. */
 export interface ClerkWebhookEventOf<Type extends string, Data> {
+	/** The event's name, such as `user.created`. */
 	type: Type;
+	/** Always `event`. */
 	object?: "event";
+	/** The event's payload. */
 	data: Data;
+	/** When the event happened, in milliseconds since the epoch. */
 	timestamp?: number;
+	/** The Clerk instance that sent the event. */
 	instance_id?: string;
 }
 
+/** A user was created. */
 export type ClerkUserCreatedEvent = ClerkWebhookEventOf<"user.created", ClerkWebhookUser>;
+/** A user was updated. */
 export type ClerkUserUpdatedEvent = ClerkWebhookEventOf<"user.updated", ClerkWebhookUser>;
+/** A user was deleted; the payload names only what was deleted. */
 export type ClerkUserDeletedEvent = ClerkWebhookEventOf<"user.deleted", ClerkWebhookDeleted>;
 
 /** An event type this package does not model; its `data` is untyped. */
@@ -52,8 +73,13 @@ export type ClerkWebhookErrorCode =
 
 /** Thrown by `verifyWebhook`; `code` says why the webhook was rejected. */
 export class ClerkWebhookVerificationError extends Error {
+	/** Why the webhook was rejected. */
 	readonly code: ClerkWebhookErrorCode;
 
+	/**
+	 * @param code Why the webhook was rejected.
+	 * @param message A sentence for a log; it never carries the secret or the body.
+	 */
 	constructor(code: ClerkWebhookErrorCode, message: string) {
 		super(message);
 		this.name = "ClerkWebhookVerificationError";
@@ -64,6 +90,7 @@ export class ClerkWebhookVerificationError extends Error {
 /** The three Svix headers Clerk signs a webhook with, as a plain object or a `Headers`. */
 export type ClerkWebhookHeaders = Headers | Record<string, string | string[] | undefined>;
 
+/** Options for `verifyWebhook`. */
 export interface VerifyWebhookOptions {
 	/** Seconds a timestamp may differ from now, either way. Defaults to 300. */
 	toleranceSeconds?: number;
