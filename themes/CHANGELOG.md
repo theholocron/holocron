@@ -1,3 +1,10 @@
+## [2.3.0](https://github.com/theholocron/holocron/compare/themes-v2.2.0...themes-v2.3.0) (2026-12-24)
+
+### Features
+
+* **design-tokens:** add pack fields and derived contrast, success and danger slots ([#3457](https://github.com/theholocron/holocron/issues/3457)) ([9657c0f](https://github.com/theholocron/holocron/commit/9657c0ff154112f6b1028c5e1f0c74b2f1306b08)), references [#3433](https://github.com/theholocron/holocron/issues/3433) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3458](https://github.com/theholocron/holocron/issues/3458) [#3459](https://github.com/theholocron/holocron/issues/3459) [#3460](https://github.com/theholocron/holocron/issues/3460)
+* **design-tokens:** add the theme generator, season windows and a packs export ([#3458](https://github.com/theholocron/holocron/issues/3458)) ([a3c07bc](https://github.com/theholocron/holocron/commit/a3c07bc636b44532b6e0681661c1a76c84999d4d)), references [#3434](https://github.com/theholocron/holocron/issues/3434) [#3432](https://github.com/theholocron/holocron/issues/3432) [#3457](https://github.com/theholocron/holocron/issues/3457)
+
 ## [2.2.0](https://github.com/theholocron/holocron/compare/themes-v2.1.0...themes-v2.2.0) (2026-12-24)
 
 ### Features

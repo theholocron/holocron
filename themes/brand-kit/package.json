@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/brand-kit",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "A typed brand colour set with a WCAG AA contrast check, and a typed, versioned asset-path registry.",
   "keywords": [
     "brand",
