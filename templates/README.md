@@ -8,7 +8,7 @@ A release tags `templates-v1.x.y` and moves the major tag `templates-v1`, from `
 [the template repos spec](../docs/wiki/specifications/tech-template-repos.spec.md) and
 [`AGENTS.md`](../AGENTS.md).
 
-The template content is added one type per pull request (epic #2906). So far: `node/`, `base/`, `cli/`, `react/`, `nextjs/`, `monorepo/`, `monorepo-react/` and `monorepo-nextjs/`.
+The template content is added one type per pull request (epic #2906). So far: `node/`, `base/`, `cli/`, `cli-adapter/`, `react/`, `nextjs/`, `monorepo/`, `monorepo-react/` and `monorepo-nextjs/`.
 
 ## How a template is shaped
 
@@ -39,6 +39,7 @@ and checks the rename. Adding a type is one test file and one folder.
 `base/` is the one template with no `package.json`, so its config is `holocron.config.json` (its tasks are
 `scan:secrets`, `release` with `run-build: false` and `sync-repo`) and `.releaserc.json` configures semantic-release.
 
+`cli-adapter/` is the `cli/` shape with the adapter pattern in place of the sample commands (#3446): one command per file in `src/commands/` over an interface in `src/domain/` and an implementation in `src/adapters/`, built by the `Adapters` factory in `src/config.ts`, with an `Io` abstraction (`src/output.ts`), three domain errors mapped to exit codes in `src/run.ts`, soft-skip when a dependency is missing and idempotent steps (409 is success). It has one example command (`ensure item`), one example adapter and an in-memory fake for its tests, and no Conf, Winston, Sentry or kyber.
 `react/` adds the Vite, Storybook, Cypress, Chromatic, Lighthouse and Stylelint setup to the `node/` shape, composes `withReact()` and keeps `app/`, `src/`, `public/` and `index.html`.
 `nextjs/` is the Next.js application template: the same shape as `node/`, plus the Next.js source (`app/`, `page/`, `src/`, `public/`), `next.config.ts`, Storybook, Cypress, Chromatic, Lighthouse and Stylelint configs and `.env.example`. Its config composes the `withNextjs` preset (React, Storybook and Vercel deployment) with docs and wiki.
 `monorepo/` adds `packages/` (a sample `package-a`) to the node shape. Its root scripts call `turbo run`, but `turbo.json` is
