@@ -1,14 +1,16 @@
 # Themes
 
-The visual layer shared by the components and the docs sites: the design tokens and the Starlight docs theme.
+The visual layer shared by the components and the docs sites: the design tokens, the brand kit and the Starlight docs theme.
 
 ## What is in this folder
 
 | Package                                         | Version | Published | What it is for                                                                                                 |
 | ----------------------------------------------- | ------- | --------- | -------------------------------------------------------------------------------------------------------------- |
+| [`@theholocron/brand-kit`](./brand-kit)         | 0.0.0   | public    | A typed brand colour set with a WCAG AA contrast check, and a typed, versioned asset-path registry             |
 | [`@theholocron/design-tokens`](./design-tokens) | 1.9.0   | public    | The colour schemes and the spacing, radius and type scales of the components, as plain data with no UI library |
 | [`@theholocron/docs-theme`](./docs-theme)       | 2.0.2   | public    | Starlight plugin providing the shared docs theme                                                               |
 
+- [`brand-kit/`](./brand-kit) holds the shape of a brand (the `BrandColors` roles, a `defineBrand` helper that checks WCAG AA, a typed asset registry builder) and no brand values. Docs: [https://docs.theholocron.dev/holocron/themes/brand-kit/](https://docs.theholocron.dev/holocron/themes/brand-kit/)
 - [`design-tokens/`](./design-tokens) holds colour schemes and the spacing, radius and type scales as plain data, with no UI library. Docs: [https://docs.theholocron.dev/holocron/themes/design-tokens/](https://docs.theholocron.dev/holocron/themes/design-tokens/).
 - [`docs-theme/`](./docs-theme) is the Starlight plugin that gives the docs sites their shared look. Docs: [https://docs.theholocron.dev/holocron/themes/docs-theme/](https://docs.theholocron.dev/holocron/themes/docs-theme/).
 
