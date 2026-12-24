@@ -1,3 +1,14 @@
+## [2.20.0](https://github.com/theholocron/holocron/compare/clients-v2.19.0...clients-v2.20.0) (2026-12-24)
+
+### Features
+
+* **http-client:** accept an AbortSignal per request ([#3449](https://github.com/theholocron/holocron/issues/3449)) ([ac78b48](https://github.com/theholocron/holocron/commit/ac78b483336ff3072e86be57f94770e84702454f)), references [#3437](https://github.com/theholocron/holocron/issues/3437) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **tsconfig:** set noUncheckedIndexedAccess and noImplicitOverride in every preset ([#3431](https://github.com/theholocron/holocron/issues/3431)) ([539d937](https://github.com/theholocron/holocron/commit/539d937d40d5594df4847f7f960f4d536e5c8433)), closes [#3417](https://github.com/theholocron/holocron/issues/3417), references [#3430](https://github.com/theholocron/holocron/issues/3430) [#3430](https://github.com/theholocron/holocron/issues/3430)
+
+### Chores
+
+* type the repository for noUncheckedIndexedAccess and noImplicitOverride ([#3430](https://github.com/theholocron/holocron/issues/3430)) ([a8adf34](https://github.com/theholocron/holocron/commit/a8adf3460fb3ca57420de1fd2168c8bc86c6f552)), references [#3417](https://github.com/theholocron/holocron/issues/3417)
+
 ## [2.19.0](https://github.com/theholocron/holocron/compare/clients-v2.18.1...clients-v2.19.0) (2026-12-22)
 
 ### Features
