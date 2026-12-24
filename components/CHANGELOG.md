@@ -1,3 +1,14 @@
+## [2.7.0](https://github.com/theholocron/holocron/compare/components-v2.6.3...components-v2.7.0) (2026-12-24)
+
+### Features
+
+* **icon-component:** add a React Native entry drawn with react-native-svg ([#3455](https://github.com/theholocron/holocron/issues/3455)) ([f0a777f](https://github.com/theholocron/holocron/commit/f0a777f998d04e9f513aa81393098a63dc38ad2f)), references [#3445](https://github.com/theholocron/holocron/issues/3445) [#3432](https://github.com/theholocron/holocron/issues/3432)
+* **tsconfig:** set noUncheckedIndexedAccess and noImplicitOverride in every preset ([#3431](https://github.com/theholocron/holocron/issues/3431)) ([539d937](https://github.com/theholocron/holocron/commit/539d937d40d5594df4847f7f960f4d536e5c8433)), closes [#3417](https://github.com/theholocron/holocron/issues/3417), references [#3430](https://github.com/theholocron/holocron/issues/3430) [#3430](https://github.com/theholocron/holocron/issues/3430)
+
+### Chores
+
+* type the repository for noUncheckedIndexedAccess and noImplicitOverride ([#3430](https://github.com/theholocron/holocron/issues/3430)) ([a8adf34](https://github.com/theholocron/holocron/commit/a8adf3460fb3ca57420de1fd2168c8bc86c6f552)), references [#3417](https://github.com/theholocron/holocron/issues/3417)
+
 ## [2.6.3](https://github.com/theholocron/holocron/compare/components-v2.6.2...components-v2.6.3) (2026-12-18)
 
 ### Chores
