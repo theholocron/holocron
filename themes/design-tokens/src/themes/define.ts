@@ -2,14 +2,24 @@ import { readableOn } from "./color";
 import type { ThemePack, ThemePackInput, ThemePalette, ThemePaletteInput } from "./theme.type";
 
 /** The success colour of a scheme that sets none: the default scheme's, one per mode. */
-export const DEFAULT_SUCCESS = { light: "#40c057", dark: "#2f9e44" } as const;
+export const DEFAULT_SUCCESS = {
+	/** In the light palette. */
+	light: "#40c057",
+	/** In the dark palette. */
+	dark: "#2f9e44",
+} as const;
 
 /** The danger colour of a scheme that sets none. */
-export const DEFAULT_DANGER = { light: "#e03131", dark: "#e03131" } as const;
+export const DEFAULT_DANGER = {
+	/** In the light palette. */
+	light: "#e03131",
+	/** In the dark palette. */
+	dark: "#e03131",
+} as const;
 
 /**
- * Fills the colours a palette leaves out. `success` and `danger` take the shared defaults; `contrast` is white or black,
- * whichever reads better on `primary` (the fill it is mostly drawn on). A colour the palette does set is kept.
+ * Fills the colours a palette leaves out. `success` and `danger` take the shared defaults; `contrast` is
+ * the more readable of `#ffffff` and `#000000` on `primary` (the fill it is mostly drawn on). A colour the palette does set is kept.
  *
  * @param palette - The palette as written.
  * @param mode - Which mode it is for, because the success colour differs between them.

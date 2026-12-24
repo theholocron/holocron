@@ -1,9 +1,17 @@
 // Small hex-colour helpers for theme work. Hex in, hex out: every ThemePalette value is a `#RRGGBB` string.
 
+/** A colour as its red, green and blue channels, each 0 to 255. */
 export type Rgb = readonly [number, number, number];
 
 const clamp = (n: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, n));
 
+/**
+ * Reads a hex colour.
+ *
+ * @param hex - `#RGB` or `#RRGGBB`.
+ * @returns The channels.
+ * @throws When the string is not a hex colour.
+ */
 export function hexToRgb(hex: string): Rgb {
 	const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
 	if (!match) {
@@ -14,6 +22,12 @@ export function hexToRgb(hex: string): Rgb {
 	return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];
 }
 
+/**
+ * Writes channels as an upper-case hex colour, rounding and clamping each to 0 to 255.
+ *
+ * @param rgb - The channels.
+ * @returns `#RRGGBB`.
+ */
 export function rgbToHex([r, g, b]: Rgb): string {
 	const part = (n: number) =>
 		Math.round(clamp(n, 0, 255))

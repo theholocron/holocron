@@ -38,7 +38,7 @@ A palette has `background`, `foreground`, `primary`, `secondary`, `accent`, `mut
 
 A scheme may also carry `kind` (`default`, `seasonal` or `custom`), `activeFrom` and `activeTo` (a month and a day, repeating every year) and `isPaid`. All four are optional, so a scheme without them is unchanged. What `isPaid` means is the consumer's rule; the tokens only record it.
 
-`definePack` takes a scheme written with the seven core colours per mode (`background`, `foreground`, `primary`, `secondary`, `accent`, `muted`, `border`) and returns a full `ThemePack`: `success` and `danger` take shared defaults and `contrast` is white or black, whichever reads better on `primary`. A colour the scheme sets itself is kept.
+`definePack` takes a scheme written with the seven core colours per mode (`background`, `foreground`, `primary`, `secondary`, `accent`, `muted`, `border`) and returns a full `ThemePack`: `success` and `danger` take shared defaults and `contrast` is `#ffffff` or `#000000`, whichever reads better on `primary`. A colour the scheme sets itself is kept.
 
 ```ts
 import { definePack } from "@theholocron/design-tokens";
