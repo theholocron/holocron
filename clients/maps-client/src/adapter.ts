@@ -1,6 +1,8 @@
 /** A point on the map, in degrees. */
 export interface LatLng {
+	/** Latitude, from -90 to 90. */
 	lat: number;
+	/** Longitude, from -180 to 180. */
 	lng: number;
 }
 
@@ -10,6 +12,7 @@ export interface GeocodeResult {
 	name: string;
 	/** The full, human-readable address. */
 	address: string;
+	/** Where the place is. */
 	coordinates: LatLng;
 }
 
