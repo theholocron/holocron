@@ -1,0 +1,68 @@
+---
+title: Better Auth Plugin
+description: Implements the auth capability against an application's own Better Auth admin API.
+---
+
+import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
+import { getPlugins } from "../../../lib/registry.ts";
+
+<PluginHeader entry={getPlugins()["holocron-plugin-better-auth"]} capability="auth" />
+
+<Installation package={getPlugins()["holocron-plugin-better-auth"].package} dev />
+
+<CapabilitiesTable rows={[{ capability: "auth", token: "HOLOCRON_BETTER_AUTH_API_KEY (better-auth)" }]} />
+
+## Config
+
+```ts
+providers: {
+  auth: "better-auth",
+}
+```
+
+To move a repository from Clerk, change `auth: "clerk"` to `auth: "better-auth"`. Options, both optional: `baseUrl` (the
+application's address) and `basePath` (default `/api/auth`).
+
+Better Auth is a library the application hosts itself, so unlike Clerk there is no vendor API. The plugin talks to
+`<BETTER_AUTH_URL>/api/auth` of your own application.
+
+## Authentication
+
+The credential is an **API key of an admin user**, sent as `x-api-key`. The application needs the admin plugin, a user with
+the `admin` role to own the key, and the API-key plugin with `enableSessionForAPIKeys: true`.
+
+```bash
+holocron new token better-auth <key>
+```
+
+Or via env var:
+
+```bash
+export HOLOCRON_BETTER_AUTH_API_KEY=<key>
+export HOLOCRON_BETTER_AUTH_URL=https://app.example.com   # or BETTER_AUTH_URL
+```
+
+`BETTER_AUTH_SECRET` is **not** read and must not be used as the token: it signs the application's sessions and cookies,
+and sending it to a server would hand over the signing secret.
+
+## What `auth` provides
+
+- `describe()` — the runtime env keys an application using Better Auth with Sign in with Apple needs: `BETTER_AUTH_SECRET`,
+  `BETTER_AUTH_URL`, `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`
+- `whoami()` — lists one user through `GET /admin/list-users`, which proves the key reaches the admin routes, and returns the user count
+- `createUser(input)` — check, then create: a user with that email (matched exactly, ignoring case) is returned as it is, otherwise `POST /admin/create-user`
+
+Not implemented, because Better Auth has no equivalent: `ensureWebhookApp`, `getWebhookDashboardUrl`, `ensureRelaySource` and
+`syncWebhook` (the application writes its own users; there is no Svix-like service), and `createSignInToken` and
+`revokeSignInToken` (the docs read have no one-time sign-in ticket, so `holocron screenshot` cannot sign in through it).
+`holocron setup` records a skip for each missing step. The plugin exports no `parseWebhook`.
+
+## `holocron provider better-auth whoami`
+
+Read-only. An `identity` row names the application and its user count (a refused key fails the run). Better Auth does not say
+when an API key was made or when it expires, so the `expiry` and `age` rows say the provider does not expose it. No key is printed.
+
+Nothing here has run against a live Better Auth instance. `pnpm --filter @theholocron/holocron-plugin-better-auth validate:plugin`
+is a read-only run that settles what the spec `tech-better-auth-provider` marks unverified.
+
+The full [API reference](/holocron/plugins/holocron-plugin-better-auth/api/readme/) is generated from the package's TSDoc comments.

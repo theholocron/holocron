@@ -215,6 +215,7 @@ const config: KnipConfig = {
 		"@theholocron/holocron-plugin-1password",
 		"@theholocron/holocron-plugin-apple",
 		"@theholocron/holocron-plugin-axiom",
+		"@theholocron/holocron-plugin-better-auth",
 		"@theholocron/holocron-plugin-bruno",
 		"@theholocron/holocron-plugin-checkly",
 		"@theholocron/holocron-plugin-circleci",
