@@ -9,7 +9,8 @@ inputs:
   service-account-token:
     description: >
       1Password service account token. A composite action cannot read the `secrets` context, so the calling workflow
-      passes `${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}` in here.
+      passes its OP_SERVICE_ACCOUNT_TOKEN secret in here. (No expression in this text: GitHub evaluates them in a
+      description and refuses to load the action.)
     required: true
   environment-id:
     description: The ID of the 1Password Environment to read (`op environment list`). Required, with no default, so a workflow names the layer it reads.
