@@ -1,3 +1,9 @@
+## [1.14.1](https://github.com/theholocron/holocron/compare/ci-v1.14.0...ci-v1.14.1) (2026-12-25)
+
+### Bug Fixes
+
+* **ci:** load the op-env action: drop the expression from an input description ([#3465](https://github.com/theholocron/holocron/issues/3465)) ([d56e768](https://github.com/theholocron/holocron/commit/d56e768e7f44cd06522a2fab9d25673684505bca)), closes [#3464](https://github.com/theholocron/holocron/issues/3464)
+
 ## [1.14.0](https://github.com/theholocron/holocron/compare/ci-v1.13.1...ci-v1.14.0) (2026-12-24)
 
 ### Features
