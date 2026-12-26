@@ -20,6 +20,7 @@ const UTILS = [
 ] as const;
 
 const CLIENTS = [
+	"app-store-connect-client",
 	"axiom-client",
 	"checkly-client",
 	"circleci-client",

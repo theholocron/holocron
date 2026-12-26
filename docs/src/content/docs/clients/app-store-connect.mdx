@@ -1,0 +1,42 @@
+---
+title: App Store Connect Client
+description: A TypeScript client for the App Store Connect API.
+---
+
+A TypeScript client for the App Store Connect API — apps, builds, TestFlight groups, App Store versions and build uploads. It signs its own tokens, so a long-lived client never sends one Apple would refuse.
+
+## Installation
+
+```bash
+pnpm add @theholocron/app-store-connect-client
+```
+
+## Usage
+
+```ts
+import { createAppStoreConnectClient } from "@theholocron/app-store-connect-client";
+
+const client = createAppStoreConnectClient({
+  keyId: process.env.KEY_ID!,
+  issuerId: process.env.ISSUER_ID!,
+  privateKey: process.env.PRIVATE_KEY!, // the .p8 file's text
+});
+
+const app = await client.apps.findByBundleId("com.example.app");
+const latest = await client.builds.latestNumber(app!.id, "IOS");
+const draft = await client.appStoreVersions.findDraft(app!.id, "IOS");
+```
+
+## Signing in
+
+Every request carries a JWT signed with ES256 and the team's key: the header has `alg`, `kid` and `typ`, the payload `iss`, `iat`, `exp` and `aud: "appstoreconnect-v1"`. Apple rejects a token that lasts more than 20 minutes, so the client signs one for 15, reuses it until 2 minutes before it ends and then signs another. It uses Web Crypto, whose ES256 signature is already the raw form a JWT needs, so there is no JWT library and nothing to convert. This is what the `token` function of [`@theholocron/http-client`](/holocron/clients/http/) is for.
+
+Only a **team key** works. An individual key has a different payload (`sub: "user"`, no `iss`), cannot use the provisioning endpoints, and is reported to be refused by Xcode's upload.
+
+## What it covers
+
+Only what the [Apple plugin](/holocron/plugins/apple/) needs to release: finding an app by bundle ID, the builds and the latest build number, TestFlight groups, the App Store version being prepared and the build attached to it, and Apple's records of builds that were sent. Lists follow `links.next` only while the link is on Apple's own host. Errors are `ProviderApiError` with Apple's explanation in the message.
+
+It has been tested with a stubbed `fetch` and not against the live API.
+
+The full [API reference](/holocron/clients/app-store-connect-client/api/readme/) is generated from the package's TSDoc comments.

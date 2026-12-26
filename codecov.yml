@@ -124,6 +124,7 @@ coverage:
           - sounds
           - theme-component
           - holocron-plugin-apple
+          - app-store-connect-client
         target: auto
         if_not_found: success
         threshold: 2%
@@ -245,6 +246,7 @@ coverage:
           - sounds
           - theme-component
           - holocron-plugin-apple
+          - app-store-connect-client
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -372,6 +374,7 @@ flag_management:
     - name: sounds
     - name: theme-component
     - name: holocron-plugin-apple
+    - name: app-store-connect-client
 
 component_management:
   default_rules:
@@ -436,6 +439,11 @@ component_management:
         - cli/kyber/**
 
     # clients
+    - component_id: app-store-connect-client
+      name: "app-store-connect-client"
+      paths:
+        - clients/app-store-connect-client/**
+
     - component_id: axiom-client
       name: "axiom-client"
       paths:
