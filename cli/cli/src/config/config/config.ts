@@ -11,6 +11,7 @@ import {
 	type TeamPermission,
 } from "../../plugin/capabilities/index.js";
 import { splitAgent } from "../split-agent/index.js";
+import { validateApps } from "../validate-apps/index.js";
 import { validateCommandLog } from "../validate-command-log/index.js";
 import { validateCommandThreads } from "../validate-command-threads/index.js";
 import { validateEnvironmentChoice } from "../validate-environment-choice/index.js";
@@ -375,6 +376,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateCommandLog(raw.notifications);
 	validateCommandThreads(raw.notifications);
 	validateNotificationsWorkflow(raw.notifications);
+	validateApps(raw.apps);
 	validateScreenshots(raw.screenshots);
 	validateRepoEnvironments(raw.repo?.environments);
 	validateRepoDependabot(raw.repo?.dependabot);

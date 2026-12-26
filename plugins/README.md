@@ -7,6 +7,7 @@ The vendor capability providers of the Holocron CLI, one package per provider, n
 | Package                                                                   | Version | Published | What it is for                               |
 | ------------------------------------------------------------------------- | ------- | --------- | -------------------------------------------- |
 | [`@theholocron/holocron-plugin-1password`](./holocron-plugin-1password)   | 6.0.0   | public    | Holocron plugin for 1Password                |
+| [`@theholocron/holocron-plugin-apple`](./holocron-plugin-apple)           | 6.35.0  | public    | Holocron plugin for Apple apps               |
 | [`@theholocron/holocron-plugin-axiom`](./holocron-plugin-axiom)           | 6.0.0   | public    | Holocron plugin for Axiom                    |
 | [`@theholocron/holocron-plugin-bruno`](./holocron-plugin-bruno)           | 6.0.0   | public    | Holocron plugin for Bruno                    |
 | [`@theholocron/holocron-plugin-checkly`](./holocron-plugin-checkly)       | 6.0.0   | public    | Holocron plugin for Checkly                  |

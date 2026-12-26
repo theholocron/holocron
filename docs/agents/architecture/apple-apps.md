@@ -1,0 +1,38 @@
+# Apple apps (the `native` capability)
+
+Spec `tech-apple-apps` (`.notes/tech-apple-apps.spec.md`), issue #3466. Built in four phases, each its own pull request:
+(1) the capability, the `apps` validation and `build` and `test`; (2) `install`, `open`, `probe apple devices` and
+`doctor native`; (3) the App Store Connect client; (4) `deploy` to TestFlight and the App Store.
+
+## What exists after phase 1
+
+- **`native` is a single, optional capability** (`CARDINALITY`, `Native` in `capabilities.type.ts`). It is not
+  `deployment`, whose methods are about web projects, branches and environment variables. Its methods take a `NativeApp`
+  (`name`, `dir`, `repoRoot` and the provider's own block `options`, which the CLI never reads) and a `NativeRunOptions`
+  (`dryRun`, `onOutput`), and answer a `NativeResult` (`status` `ok`, `fail` or `skip`, a message, and the commands that
+  ran or, on a dry run, would). Nothing in the interface says Apple.
+- **Apps are declared in the root `apps` list**, the key that existed and that nothing read. `AppConfig` gained an optional
+  `apple` block, typed as an open record in the CLI and checked by the plugin (`parseAppleApp()`). An app belongs to the
+  `native` provider when its `kind` is the provider's name (`findNativeApp()`, `commands/native-app/`), so an app of any
+  other kind is left alone. `validateApps()` (`config/validate-apps/`, called from `resolveConfig()`) refuses an entry with
+  no name or folder, a name used twice and a name that is a subcommand of `install`, `open` or `deploy`
+  (`RESERVED_APP_NAMES`; its test compares the list with `COMMAND_REGISTRY`, so a new subcommand fails the test until it
+  is listed).
+- **`run` learns that a word can be an app.** When `run <task> <job>` is given a job, `runNativeApp()` loads the config and,
+  for an app of the `native` provider named by the job (or by the first word after `test unit`), runs `build` for `build`
+  and `test` for `test:unit` (also `test unit`). Anything else, no config, no `native` provider, another kind or an unknown
+  word, is `{ handled: false }` and `run` goes on as it always did. A `ConfigError` is not swallowed. A task other than the
+  two is a failure that says what a native app runs.
+- **The plugin, `plugins/holocron-plugin-apple`,** has `shell.ts` (an injected `Runner`: `stream` for a build, `capture` for
+  a short call; `spawn` with an argument list, never a shell), `apple-app.ts`, `destination.ts` (`pickSimulator()` reads
+  `xcrun simctl list devices available --json`; a build with no named simulator uses the platform's generic one),
+  `xcodebuild.ts` (the arguments, and `derivedDataPath()`: one folder for each repository and app under the user's cache)
+  and `capabilities/native.ts`. A build is unsigned (`CODE_SIGNING_ALLOWED=NO`) and touches no installed app. `generate`
+  runs first, in the app's folder; a missing `requires` file stops the command before Xcode starts. A real run off a Mac is
+  `skip` with the reason; a dry run works anywhere.
+- **Tests inject the runner and the file check**, so none needs Xcode and all pass on Linux. The simulator list fixture is
+  `src/fixtures/simctl-devices.json`, shaped like real `simctl` output with invented names and IDs.
+
+## Not verified
+
+A real `xcodebuild` build and test run on a Mac, and `simctl` output from every Xcode version.

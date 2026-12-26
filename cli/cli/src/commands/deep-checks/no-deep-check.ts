@@ -19,6 +19,7 @@ export const NO_DEEP_CHECK: NoDeepCheck = {
 	coverage: "checked by the `probe codecov token` and `probe codecov repo` probes; there is no `doctor coverage` yet",
 	cache: "checked by the `probe turbo token` probe",
 	registry: "checked by the `probe npm token` probe; there is no `doctor registry`",
+	native: "`doctor native` is added with the install and open commands (spec tech-apple-apps, phase 2)",
 	credentials:
 		"`doctor secrets` reads the credentials providers (`credentialsRows()`) and fills its `local` and `dev` columns",
 };

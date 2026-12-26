@@ -39,7 +39,8 @@ export type CapabilityKey =
 	| "ideas"
 	| "coverage"
 	| "cache"
-	| "registry";
+	| "registry"
+	| "native";
 
 /** How many providers a capability resolves to: one (`"single"`) or several at once (`"many"`). */
 export type Cardinality = "single" | "many";
@@ -2573,6 +2574,61 @@ export interface Registry extends ProviderIdentity {
 	 * about the package (a refused token, the network, a 5xx) throws.
 	 */
 	latestVersion(name: string): Promise<string | undefined>;
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// native — apps built with a platform's own toolchain (Xcode), not a web project
+// ───────────────────────────────────────────────────────────────────────
+
+/**
+ * An app of the repository that a `native` provider builds. The CLI knows only where it is; the provider's own block of
+ * the app's config (`apps[].<provider>`, for `apple` the project, scheme and bundle ID) arrives unread in `options`, and
+ * the provider validates it, so the CLI never learns what an Xcode project is.
+ */
+export interface NativeApp {
+	/** The app's name from `apps[].name`, the word a command takes (`holocron run build <name>`). */
+	readonly name: string;
+	/** The app's folder, absolute. */
+	readonly dir: string;
+	/** The repository root, absolute. */
+	readonly repoRoot: string;
+	/** The provider's block of the app's config, as written. Nothing in it is checked by the CLI. */
+	readonly options: Readonly<Record<string, unknown>>;
+}
+
+/** What a `native` command is told besides the app. */
+export interface NativeRunOptions {
+	/** Print the exact commands that would run, with secrets left out, and run none of them. */
+	readonly dryRun: boolean;
+	/** Where a long command's output goes, line by line, as it arrives. Left out, the provider's own default. */
+	readonly onOutput?: (line: string) => void;
+}
+
+/**
+ * How a `native` command ended. `skip` is not a failure: the work cannot run here (not a Mac, no Xcode) and the
+ * reason says so, the way a task that only runs in CI is reported.
+ */
+export interface NativeResult {
+	/** `ok` it ran, `fail` it ran and failed, `skip` it could not run on this machine. */
+	readonly status: "ok" | "fail" | "skip";
+	/** One line for a person: what happened, or why nothing did. */
+	readonly message: string;
+	/** The commands that ran (or, on a dry run, would), each one line with arguments quoted and secrets left out. */
+	readonly commands: readonly string[];
+}
+
+/**
+ * Apps built with a platform's own toolchain, such as an Xcode app: a provider runs the tools on this machine. It is
+ * not `deployment`, whose methods are about web projects, branches and environment variables. Optional: a repository
+ * with no such app has no `native`. Nothing here says Apple, so a second provider could cover another platform.
+ */
+export interface Native extends ProviderIdentity {
+	/** Identifies this provider as the `native` capability. */
+	readonly key: "native";
+	/** Builds the app without signing, for the simulator or this machine, and touches no installed app. */
+	build(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
+	/** Runs the app's tests the same way as {@link Native.build}. */
+	test(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
 }
 
 // ───────────────────────────────────────────────────────────────────────
@@ -5311,6 +5367,8 @@ export interface CapabilityImpls {
 	cache: Cache;
 	/** The `registry` provider. */
 	registry: Registry;
+	/** The `native` provider. */
+	native: Native;
 }
 
 /** The cardinality (`"single"` or `"many"`) of the capability `K`. */

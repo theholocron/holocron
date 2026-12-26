@@ -5,6 +5,8 @@ import type { CommandModule } from "yargs";
 
 import { buildCliLogger, reportError } from "../../observability/logger/index.js";
 import { type GlobalArgs } from "../global-args/index.js";
+import { runNativeApp } from "../native-app/index.js";
+import { tokenContext } from "../token-context/index.js";
 import { type RunArgs, runArgs } from "./run.args.js";
 
 export const runCommand: CommandModule<GlobalArgs, RunArgs> = {
@@ -55,6 +57,23 @@ export const runCommand: CommandModule<GlobalArgs, RunArgs> = {
 			});
 			if (report.status === "fail") process.exitCode = 1;
 			return;
+		}
+		// `run build <app>` and `run test:unit <app>` for an app the `native` provider builds (spec `tech-apple-apps`): the
+		// word is looked up in `apps` before turbo and before the job, and anything that is no such app goes on below.
+		if (argv.job !== undefined) {
+			const tokens = tokenContext(argv.token);
+			if (!tokens) return;
+			const native = await runNativeApp({
+				task: argv.task,
+				job: argv.job,
+				args,
+				cwd: argv.cwd,
+				context: { repoRoot: argv.cwd, dryRun: argv.dryRun, ...tokens },
+			});
+			if (native.handled) {
+				if (native.status === "fail") process.exitCode = 1;
+				return;
+			}
 		}
 		// The task manifest drives `lint`'s linter set; other tasks are
 		// filesystem-driven and ignore it. Missing / unparseable config → undefined.

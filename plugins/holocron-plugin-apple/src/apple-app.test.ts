@@ -1,0 +1,88 @@
+import type { NativeApp } from "@theholocron/cli";
+import { describe, expect, it } from "vitest";
+
+import { AppleConfigError, parseAppleApp } from "./apple-app.js";
+
+const app = (options: Record<string, unknown>): NativeApp => ({
+	name: "ios",
+	dir: "/repo/apps/ios",
+	repoRoot: "/repo",
+	options,
+});
+
+const VALID = { platform: "ios", project: "Example.xcodeproj", scheme: "Example", bundleId: "com.example.app" };
+
+const message = (options: Record<string, unknown>): string => {
+	try {
+		parseAppleApp(app(options));
+	} catch (error) {
+		expect(error).toBeInstanceOf(AppleConfigError);
+		return (error as Error).message;
+	}
+	return "";
+};
+
+describe("parseAppleApp", () => {
+	it("reads a project app and a workspace app", () => {
+		expect(parseAppleApp(app(VALID))).toEqual({
+			name: "ios",
+			dir: "/repo/apps/ios",
+			repoRoot: "/repo",
+			platform: "ios",
+			container: { kind: "project", path: "Example.xcodeproj" },
+			scheme: "Example",
+			bundleId: "com.example.app",
+			requires: [],
+		});
+		const { project: _project, ...rest } = VALID;
+		expect(parseAppleApp(app({ ...rest, workspace: "Example.xcworkspace" })).container).toEqual({
+			kind: "workspace",
+			path: "Example.xcworkspace",
+		});
+	});
+
+	it("keeps the optional fields: generate, requires and simulator", () => {
+		const parsed = parseAppleApp(
+			app({
+				...VALID,
+				generate: ["xcodegen", "generate", "--quiet"],
+				requires: [
+					{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." },
+					{ path: "Other" },
+				],
+				simulator: "iPhone 17",
+			})
+		);
+		expect(parsed.generate).toEqual(["xcodegen", "generate", "--quiet"]);
+		expect(parsed.requires).toEqual([
+			{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." },
+			{ path: "Other" },
+		]);
+		expect(parsed.simulator).toBe("iPhone 17");
+	});
+
+	it("accepts every platform", () => {
+		for (const platform of ["ios", "macos", "visionos", "watchos", "tvos"]) {
+			expect(parseAppleApp(app({ ...VALID, platform })).platform).toBe(platform);
+		}
+	});
+
+	it("names the field of each mistake", () => {
+		expect(message({ ...VALID, platform: "android" })).toMatch(
+			/apps\[ios\]\.apple\.platform` must be one of ios, macos/
+		);
+		expect(message({ ...VALID, workspace: "A.xcworkspace" })).toMatch(/exactly one of `project` and `workspace`/);
+		const { project: _project, ...none } = VALID;
+		expect(message(none)).toMatch(/exactly one of/);
+		expect(message({ ...VALID, project: " " })).toMatch(/\.project` must be a path/);
+		expect(message({ ...VALID, scheme: "" })).toMatch(/\.scheme/);
+		expect(message({ ...VALID, bundleId: 3 })).toMatch(/\.bundleId/);
+		expect(message({ ...VALID, generate: [] })).toMatch(/\.generate` must be a command as a list/);
+		expect(message({ ...VALID, generate: "xcodegen generate" })).toMatch(/\.generate/);
+		expect(message({ ...VALID, requires: "Artwork" })).toMatch(/\.requires` must be a list/);
+		expect(message({ ...VALID, requires: [{ hint: "x" }] })).toMatch(/requires\[0\]\.path/);
+		expect(message({ ...VALID, requires: ["Artwork"] })).toMatch(/requires\[0\]\.path/);
+		expect(message({ ...VALID, requires: [{ path: "a", hint: 1 }] })).toMatch(/requires\[0\]\.hint/);
+		expect(message({ ...VALID, simulator: "" })).toMatch(/\.simulator/);
+	});
+});

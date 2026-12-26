@@ -703,8 +703,16 @@ export interface AppConfig {
 	name: string;
 	/** The application's directory. */
 	path: string;
-	/** What kind of application it is. */
+	/**
+	 * What kind of application it is. An app whose `kind` is the name of the `native` provider (`"apple"`) is built by
+	 * that provider; any other kind is left alone by the commands that take an app's name.
+	 */
 	kind?: string;
+	/**
+	 * The `apple` provider's block (project, scheme, bundle ID, ...). The CLI passes it on unread and the provider
+	 * validates it, so the CLI never learns what an Xcode project is. See spec `tech-apple-apps`.
+	 */
+	apple?: Record<string, unknown>;
 }
 
 /** One entry of `doctor.unusedTokens`. */

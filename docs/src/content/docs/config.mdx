@@ -757,7 +757,43 @@ Any repo with a docs site gets the structure — it costs nothing and is ready w
 | `analytics`     | **many**    | Analytics providers                                                                                                               |
 | `credentials`   | **many**    | Where this machine reads its own tokens (a 1Password Environment), tried in order before the keyring                              |
 
+| `native` | single | Apps built with a platform's own toolchain (an Xcode app); optional |
+
 `many` capabilities accept a list of providers; `single` accept exactly one.
+
+## Native apps
+
+The root `apps` list names the apps of the repository. An app whose `kind` is the name of the `native` provider
+(`"apple"`) is built by that provider, and the provider's own block (`apple`) says how. Anything else about one person,
+a device ID or a team ID, stays out of the config and comes from the environment.
+
+```ts
+export default defineConfig({
+  apps: [
+    {
+      name: "ios",
+      path: "apps/ios",
+      kind: "apple",
+      apple: {
+        platform: "ios", // ios | macos | visionos | watchos | tvos
+        project: "Example.xcodeproj", // or `workspace`
+        scheme: "Example",
+        bundleId: "com.example.app",
+        generate: ["xcodegen", "generate", "--quiet"], // optional, runs before every command
+        requires: [{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." }], // optional
+        simulator: "iPhone 17", // optional
+      },
+    },
+  ],
+  providers: { native: "apple" },
+});
+```
+
+- `kind` is a free string; an app of any other kind is ignored by `run`, `install`, `open` and `deploy`.
+- `requires` lists files a clone may not have, relative to the app's folder. A missing one stops the command with its
+  hint before Xcode starts.
+- A name may not be a subcommand of the verb it is typed after (`install skills`, `open requests`, `deploy stage`,
+  `deploy on-release`, `deploy cleanup-preview`): that is a `ConfigError` at load, as is a name used twice.
 
 `errors` and `logs` are self-contained: they activate at runtime when their env
 vars are present, regardless of whether a provider entry exists in config. The
