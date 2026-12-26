@@ -797,3 +797,78 @@ describe("createRestClient — abort signal", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe("createRestClient — a token function", () => {
+	it("is called for each request, so a token that changes while the client lives is read fresh", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }, { body: {} }]);
+		let n = 0;
+		const client = createRestClient({ baseUrl: "https://api.example.com", token: () => `jwt-${++n}`, fetch });
+		await client.request("/a");
+		await client.request("/b");
+		expect(calls.map((call) => call.headers.authorization)).toEqual(["Bearer jwt-1", "Bearer jwt-2"]);
+	});
+
+	it("may be async, and is not called at creation", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }]);
+		const token = vi.fn(async () => "later");
+		const client = createRestClient({ baseUrl: "https://api.example.com", token, fetch });
+		expect(token).not.toHaveBeenCalled();
+		await client.request("/ping");
+		expect(token).toHaveBeenCalledTimes(1);
+		expect(calls[0]?.headers.authorization).toBe("Bearer later");
+	});
+
+	it("is read once for a request, and a retry sends the same value", async () => {
+		const { fetch, calls } = stubFetch([{ status: 503, body: {} }, { body: {} }]);
+		const token = vi.fn(() => "once");
+		await createRestClient({
+			baseUrl: "https://api.example.com",
+			token,
+			fetch,
+			retryStatuses: [503],
+			retryDelayMs: 0,
+		}).request("/ping");
+		expect(token).toHaveBeenCalledTimes(1);
+		expect(calls.map((call) => call.headers.authorization)).toEqual(["Bearer once", "Bearer once"]);
+	});
+
+	it("follows the token scheme, and leaves extraHeaders the last word", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }, { body: {} }, { body: {} }]);
+		await createRestClient({
+			baseUrl: "https://api.example.com",
+			token: () => "k",
+			tokenScheme: "apikey",
+			apiKeyHeader: "x-key",
+			fetch,
+		}).request("/a");
+		await createRestClient({
+			baseUrl: "https://api.example.com",
+			token: () => "dXNlcg==",
+			tokenScheme: "basic",
+			fetch,
+		}).request("/b");
+		await createRestClient({
+			baseUrl: "https://api.example.com",
+			token: () => "t",
+			extraHeaders: { authorization: "Custom override" },
+			fetch,
+		}).request("/c");
+		expect(calls[0]?.headers["x-key"]).toBe("k");
+		expect(calls[0]?.headers.authorization).toBeUndefined();
+		expect(calls[1]?.headers.authorization).toBe("Basic dXNlcg==");
+		expect(calls[2]?.headers.authorization).toBe("Custom override");
+	});
+
+	it("sends nothing and rejects with the function's own error when it throws", async () => {
+		const { fetch, calls } = stubFetch([{ body: {} }]);
+		const client = createRestClient({
+			baseUrl: "https://api.example.com",
+			token: () => {
+				throw new Error("cannot sign");
+			},
+			fetch,
+		});
+		await expect(client.request("/ping")).rejects.toThrow("cannot sign");
+		expect(calls).toEqual([]);
+	});
+});

@@ -30,21 +30,21 @@ const data = await client.request<{ id: string }>("/widgets/42");
 
 **Config options:**
 
-| Option          | Type                     | Default            | Description                                                  |
-| --------------- | ------------------------ | ------------------ | ------------------------------------------------------------ |
-| `baseUrl`       | `string`                 | —                  | Base URL, trailing slashes trimmed automatically             |
-| `token`         | `string`                 | —                  | Auth token                                                   |
-| `tokenScheme`   | `"bearer" \| "apikey"`   | `"bearer"`         | How the token is sent                                        |
-| `apiKeyHeader`  | `string`                 | `"x-api-key"`      | Header name when `tokenScheme` is `"apikey"`                 |
-| `extraHeaders`  | `Record<string, string>` | —                  | Static headers merged into every request                     |
-| `defaultQuery`  | `Record<string, string>` | —                  | Query params appended to every request URL                   |
-| `vendor`        | `string`                 | —                  | Vendor label for error messages                              |
-| `fetch`         | `typeof fetch`           | `globalThis.fetch` | Override fetch for testing                                   |
-| `logger`        | `Logger`                 | no-op              | Structured request/response diagnostics (`debug`)            |
-| `errors`        | `ErrorSink`              | no-op              | Reports transport failures + unexpected 5xx                  |
-| `retries`       | `number`                 | `2`                | Times a request is sent again (see Retries); `0` is off      |
-| `retryDelayMs`  | `number`                 | `300`              | Wait before the first retry; each later one waits 3× as long |
-| `retryStatuses` | `readonly number[]`      | none               | HTTP statuses a **read** is sent again on (see Retries)      |
+| Option          | Type                                        | Default            | Description                                                                                                                |
+| --------------- | ------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `baseUrl`       | `string`                                    | —                  | Base URL, trailing slashes trimmed automatically                                                                           |
+| `token`         | `string \| () => string \| Promise<string>` | —                  | Auth token, or a function called for each request for one that changes while the client lives (a short-lived signed token) |
+| `tokenScheme`   | `"bearer" \| "apikey"`                      | `"bearer"`         | How the token is sent                                                                                                      |
+| `apiKeyHeader`  | `string`                                    | `"x-api-key"`      | Header name when `tokenScheme` is `"apikey"`                                                                               |
+| `extraHeaders`  | `Record<string, string>`                    | —                  | Static headers merged into every request                                                                                   |
+| `defaultQuery`  | `Record<string, string>`                    | —                  | Query params appended to every request URL                                                                                 |
+| `vendor`        | `string`                                    | —                  | Vendor label for error messages                                                                                            |
+| `fetch`         | `typeof fetch`                              | `globalThis.fetch` | Override fetch for testing                                                                                                 |
+| `logger`        | `Logger`                                    | no-op              | Structured request/response diagnostics (`debug`)                                                                          |
+| `errors`        | `ErrorSink`                                 | no-op              | Reports transport failures + unexpected 5xx                                                                                |
+| `retries`       | `number`                                    | `2`                | Times a request is sent again (see Retries); `0` is off                                                                    |
+| `retryDelayMs`  | `number`                                    | `300`              | Wait before the first retry; each later one waits 3× as long                                                               |
+| `retryStatuses` | `readonly number[]`                         | none               | HTTP statuses a **read** is sent again on (see Retries)                                                                    |
 
 **Retries.** A request is sent again, up to `retries` times, after a transport failure that cannot have applied it twice (the connection never opened, or a read was dropped). By default an HTTP error status is never retried. List statuses in `retryStatuses` (for example `[500, 502, 503, 504]`) to ask for a read again when the server answers one of them. Only `GET` and `HEAD` are repeated on a status: a write may already have been applied, so it fails at once. A status that is not listed (a 4xx, a 429) fails at once too; `Retry-After` is not honoured.
 
