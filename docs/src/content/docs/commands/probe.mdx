@@ -148,6 +148,12 @@ holocron probe discord token --environment ci
 
 A probe whose output is data on stdout reports its rows on stderr, so a pipe carries only the data.
 
+## Apple
+
+| Probe                          | Changes things | What it does                                                                                                                                                                                                                         |
+| ------------------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `holocron probe apple devices` | no             | Lists the physical devices this Mac can see (name, kind, version, whether it is connected) and the available simulators by runtime, for [`install --device`](/holocron/commands/install-app/). Read-only; installs and opens nothing |
+
 ## Sentry
 
 `token` takes the general token (or `--environment`, `--token sentry=<token>`); the others use the same token as the Comlink relay (`sentry.comlink`, the general Sentry token as a last resort) and the `org` of the `sentry` provider.

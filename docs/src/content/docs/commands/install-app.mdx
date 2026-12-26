@@ -1,0 +1,36 @@
+---
+title: "install"
+description: Build an Xcode app signed and install it on a device or this Mac, over the copy that is there.
+---
+
+```bash
+holocron install <app> [--device <which>] [--register] [--yes] [--dry-run]
+```
+
+For an app of the repository's `native` provider (an Xcode app declared in [`apps`](/holocron/config/#native-apps)):
+builds it signed, and installs it **over the copy that is there**. `holocron install skills` is a different command, [`install skills`](/holocron/commands/install-skills/); an app may not be named `skills`.
+
+People keep real data in the apps this installs, so the rules are not options:
+
+- **It never uninstalls.** Nothing here calls `devicectl device uninstall`, which deletes the app's data.
+- **A failed build leaves the installed app alone.** Nothing is installed until the build is done. On a Mac the new copy is made beside the old one under a temporary name and swapped in only when it is complete; the old copy is removed last, and put back if the swap fails.
+- **It asks first.** It names the device (or the folder), then asks before it builds anything. Without a terminal it needs `--yes`, and says so before it reads the config or loads a provider. `--dry-run` needs neither: it prints the commands and runs none.
+- **A locked device is not a failure.** The app is installed; opening it needs the device unlocked, so the message is "Unlock it and open the app."
+- **Registering a device uses one of the account's yearly device places**, so it is done only with `--register`. Without it, a build that cannot be signed for an unknown device says why and names the flag.
+
+## Choosing a device
+
+`--device` takes a kind (`iphone`, `ipad`, `watch`, `vision`, `tv`), a device's name or its ID. The list comes from `xcrun devicectl list devices --json-output <file>`, never from the printed table, and only physical devices count: the simulators of this Mac are left out. [`holocron probe apple devices`](/holocron/commands/probe/) lists what this Mac can see.
+
+- **One match:** it is used, and its name is printed before the build starts.
+- **Several:** a terminal is asked which; without one the command fails and lists them.
+- **None:** it says what to check: plugged in, unlocked, trusted by this Mac, Developer Mode on.
+- **No `--device`:** `HOLOCRON_APPLE_DEVICE` (a kind, a name or an ID, set on this machine and never in the config), then the only connected device that fits the app.
+
+A `macos` app installs in `/Applications` and has no device.
+
+## What it runs
+
+For a device: the app's `generate` command if it has one, then `xcodebuild build -destination id=<device> -allowProvisioningUpdates` (with `-allowProvisioningDeviceRegistration` only for `--register`), `xcrun devicectl device install app`, and `xcrun devicectl device process launch`. For a Mac: the same build for this Mac, then `ditto` into `/Applications` as described above. The build goes in the same per-repository folder as [`run build`](/holocron/commands/run/#an-xcode-app).
+
+Not verified: a real install on a device. The commands are checked against stubs on Linux.

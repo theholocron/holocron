@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+
+import { vi } from "vitest";
+
+import type { AppleContext, FileOps } from "./context.js";
+import type { CapturedResult, ProcessResult, Runner } from "./shell.js";
+
+/** What `xcrun simctl list devices available --json` writes, with invented names and IDs. */
+export const SIMCTL = readFileSync(new URL("./fixtures/simctl-devices.json", import.meta.url), "utf8");
+
+/** What `xcrun devicectl list devices --json-output` writes, with invented names and IDs. */
+export const DEVICECTL = readFileSync(new URL("./fixtures/devicectl-devices.json", import.meta.url), "utf8");
+
+/** What `xcodebuild -showBuildSettings -json` prints for the example app. */
+export const BUILD_SETTINGS = JSON.stringify([
+	{
+		action: "build",
+		target: "Example",
+		buildSettings: {
+			FULL_PRODUCT_NAME: "Example.app",
+			PRODUCT_BUNDLE_IDENTIFIER: "com.example.app",
+			TARGET_BUILD_DIR: "/cache/dd/Build/Products/Debug-iphoneos",
+		},
+	},
+]);
+
+/** One call the capability made to the fake machine. */
+export interface Call {
+	program: string;
+	args: readonly string[];
+	cwd?: string;
+}
+
+/** How a test shapes the fake machine. */
+export interface MachineOptions {
+	platform?: string;
+	/** The results of the streamed commands, in order; a command with none left exits 0. */
+	streams?: ProcessResult[];
+	/** Answers a captured command; `undefined` falls back to the defaults below. */
+	capture?: (program: string, args: readonly string[]) => Partial<CapturedResult> | undefined;
+	/** Which paths exist. Left out, all do. */
+	exists?: (path: string) => boolean;
+	/** What the devicectl JSON file holds. */
+	devices?: string;
+	/** Lines a streamed command writes. */
+	output?: string[];
+	/** Makes a rename fail. */
+	renameFails?: (from: string, to: string) => boolean;
+	env?: Record<string, string>;
+}
+
+/**
+ * A machine for the capability's tests: a runner that records every command and answers it, a file system that records
+ * what was renamed and removed, and the environment. No test needs Xcode, a device or an account.
+ */
+export function fakeMachine(over: MachineOptions = {}) {
+	const calls = { stream: [] as Call[], capture: [] as Call[] };
+	const files: string[] = [];
+	const streams = [...(over.streams ?? [])];
+	const runner: Runner = {
+		stream: vi.fn(async (program, args, options) => {
+			calls.stream.push({ program, args, ...(options?.cwd ? { cwd: options.cwd } : {}) });
+			for (const line of over.output ?? [`${program} says hello`]) options?.onOutput?.(line);
+			return streams.shift() ?? { code: 0 };
+		}),
+		capture: vi.fn(async (program, args) => {
+			calls.capture.push({ program, args });
+			const answered = over.capture?.(program, args);
+			const defaults: Partial<CapturedResult> =
+				program === "xcodebuild" && args.includes("-showBuildSettings")
+					? { stdout: BUILD_SETTINGS }
+					: args.includes("simctl")
+						? { stdout: SIMCTL }
+						: {};
+			return { code: 0, stdout: "", stderr: "", ...defaults, ...answered };
+		}),
+	};
+	const fileOps: FileOps = {
+		makeTempDir: vi.fn(async (prefix: string) => {
+			files.push(`mkdtemp ${prefix}`);
+			return "/tmp/holocron-apple-test";
+		}),
+		read: vi.fn(async () => over.devices ?? DEVICECTL),
+		remove: vi.fn(async (path: string) => {
+			files.push(`remove ${path}`);
+		}),
+		rename: vi.fn(async (from: string, to: string) => {
+			if (over.renameFails?.(from, to)) throw new Error("operation not permitted");
+			files.push(`rename ${from} ${to}`);
+		}),
+	};
+	const ctx: AppleContext = {
+		runner,
+		platform: over.platform ?? "darwin",
+		exists: over.exists ?? (() => true),
+		cacheRoot: "/cache",
+		files: fileOps,
+		installDir: "/Applications",
+		env: (name) => over.env?.[name],
+	};
+	return { ctx, calls, files, runner };
+}

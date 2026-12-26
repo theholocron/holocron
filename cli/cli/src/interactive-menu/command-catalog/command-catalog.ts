@@ -28,6 +28,7 @@ import { doctorErrorsEntry } from "../../commands/doctor-errors/doctor-errors.en
 import { doctorGitHubAppEntry } from "../../commands/doctor-github-app/doctor-github-app.entry.js";
 import { doctorLogsEntry } from "../../commands/doctor-logs/doctor-logs.entry.js";
 import { doctorMonitoringEntry } from "../../commands/doctor-monitoring/doctor-monitoring.entry.js";
+import { doctorNativeEntry } from "../../commands/doctor-native/doctor-native.entry.js";
 import { doctorNotificationsEntry } from "../../commands/doctor-notifications/doctor-notifications.entry.js";
 import { doctorProjectEntry } from "../../commands/doctor-project/doctor-project.entry.js";
 import { doctorReleasesEntry } from "../../commands/doctor-releases/doctor-releases.entry.js";
@@ -39,6 +40,7 @@ import { doctorWorkersEntry } from "../../commands/doctor-workers/doctor-workers
 import { githubAppCreateEntry } from "../../commands/github-app-create/github-app-create.entry.js";
 import { ideasPromoteEntry } from "../../commands/ideas-promote/ideas-promote.entry.js";
 import { ideasSyncEntry } from "../../commands/ideas-sync/ideas-sync.entry.js";
+import { installEntry } from "../../commands/install/install.entry.js";
 import { issueCreateEntry } from "../../commands/issue-create/issue-create.entry.js";
 import { issueUpdateEntry } from "../../commands/issue-update/issue-update.entry.js";
 import { migrateIssueEntry } from "../../commands/migrate/migrate-issue/migrate-issue.entry.js";
@@ -58,6 +60,7 @@ import { notificationsLinkEntry } from "../../commands/notifications-link/notifi
 import { notificationsSetupEntry } from "../../commands/notifications-setup/notifications-setup.entry.js";
 import { notificationsSyncRolesEntry } from "../../commands/notifications-sync-roles/notifications-sync-roles.entry.js";
 import { npmBumpVersionsEntry } from "../../commands/npm-bump-versions/npm-bump-versions.entry.js";
+import { openEntry } from "../../commands/open/open.entry.js";
 import { openRequestsEntry } from "../../commands/open-requests/open-requests.entry.js";
 import { pluginCreateEntry } from "../../commands/plugin-create/plugin-create.entry.js";
 import { probeEntry } from "../../commands/probe/probe.entry.js";
@@ -140,6 +143,9 @@ const registry = createCommandRegistry(
 		doctorGitHubAppEntry,
 		doctorLogsEntry,
 		doctorWikiEntry,
+		doctorNativeEntry,
+		installEntry,
+		openEntry,
 		doctorErrorsEntry,
 		doctorWorkersEntry,
 		projectMoveEntry,

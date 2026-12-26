@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { NativeApp } from "@theholocron/cli";
 import { describe, expect, it, vi } from "vitest";
 
+import { fakeMachine } from "../machine.testing.js";
 import type { CapturedResult, ProcessResult, Runner } from "../shell.js";
 import { type AppleContext, AppleNative } from "./native.js";
 
@@ -48,6 +49,9 @@ function context(
 		platform: over.platform ?? "darwin",
 		exists: over.exists ?? (() => true),
 		cacheRoot: "/cache",
+		files: fakeMachine().ctx.files,
+		installDir: "/Applications",
+		env: () => undefined,
 	};
 	return { native: new AppleNative(ctx), calls, runner };
 }
@@ -243,5 +247,17 @@ describe("AppleNative", () => {
 			const result = await native.test(app(), RUN);
 			expect(result).toMatchObject({ status: "fail", message: "xcrun simctl exited with code 1" });
 		});
+	});
+});
+
+describe("AppleNative devices and checks", () => {
+	it("lists the physical devices and checks the apps through the same machine", async () => {
+		const machine = fakeMachine({
+			capture: (program) => (program === "xcodebuild" ? { stdout: "Xcode 26.2\n" } : undefined),
+		});
+		const native = new AppleNative(machine.ctx);
+		expect((await native.listDevices()).map((device) => device.name)).toContain("Example iPhone");
+		const rows = await native.check([app()]);
+		expect(rows[0]).toMatchObject({ id: "xcode", status: "ok", detail: "Xcode 26.2" });
 	});
 });

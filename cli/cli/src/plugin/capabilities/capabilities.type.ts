@@ -2617,6 +2617,44 @@ export interface NativeResult {
 	readonly commands: readonly string[];
 }
 
+/** A device a `native` provider can put an app on, as it reports it. */
+export interface NativeDevice {
+	/** The provider's own identifier for it (for Apple, the CoreDevice identifier). A person types it only by choice. */
+	readonly id: string;
+	/** The name its owner gave it, shown to a person. */
+	readonly name: string;
+	/** What it is, in the provider's words (`iphone`, `ipad`, `watch`, `vision`, `mac`, `tv`): what `--device iphone` matches. */
+	readonly kind: string;
+	/** Whether this machine can reach it now (plugged in or on the network). */
+	readonly connected: boolean;
+	/** Its OS version, when the provider reports one. */
+	readonly osVersion?: string;
+}
+
+/** What `install` is told besides the app: where a person's choice and a person's yes come from. */
+export interface NativeInstallOptions extends NativeRunOptions {
+	/** `--device`: a kind, a device's name or its id. Left out, the provider's own default (`HOLOCRON_APPLE_DEVICE`, then the only connected device that fits). */
+	readonly device?: string;
+	/** `--register`: allow registering the device with the account, which uses one of the account's yearly places. */
+	readonly register: boolean;
+	/** Asks a person to pick among several matching devices. Absent without a terminal, so the provider fails and lists them. */
+	readonly choose?: (devices: readonly NativeDevice[]) => Promise<NativeDevice | undefined>;
+	/** Asks a person to confirm what is about to be touched, after the device is named and before anything is built or changed. */
+	readonly confirm: (summary: string) => Promise<boolean>;
+}
+
+/** One line of what `doctor native` found: the same shape as every deep check's row. */
+export interface NativeCheck {
+	/** A short identifier (`xcode`, `signing`). */
+	readonly id: string;
+	/** `skip` when the check cannot run here or needs a key that is not set; not a failure. */
+	readonly status: "ok" | "fail" | "skip";
+	/** One line for a person. */
+	readonly detail: string;
+	/** What to do about a failure, one line each. */
+	readonly problems?: readonly string[];
+}
+
 /**
  * Apps built with a platform's own toolchain, such as an Xcode app: a provider runs the tools on this machine. It is
  * not `deployment`, whose methods are about web projects, branches and environment variables. Optional: a repository
@@ -2629,6 +2667,17 @@ export interface Native extends ProviderIdentity {
 	build(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
 	/** Runs the app's tests the same way as {@link Native.build}. */
 	test(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
+	/** The devices and simulators this machine can see. Read-only: it installs and opens nothing. */
+	listDevices(): Promise<NativeDevice[]>;
+	/**
+	 * Builds the app signed and installs it over the copy that is there, never uninstalling, so the app's data stays.
+	 * A failed build leaves the installed app alone. It asks `options.confirm` before it touches anything.
+	 */
+	install(app: NativeApp, options: NativeInstallOptions): Promise<NativeResult>;
+	/** Makes the project if it is generated and opens it in the platform's own editor. Asks `options.confirm` first. */
+	open(app: NativeApp, options: NativeRunOptions & Pick<NativeInstallOptions, "confirm">): Promise<NativeResult>;
+	/** What is missing on this machine for these apps, one row each. Read-only: it changes nothing. */
+	check(apps: readonly NativeApp[]): Promise<NativeCheck[]>;
 }
 
 // ───────────────────────────────────────────────────────────────────────

@@ -21,8 +21,14 @@ export const PROGRESS_EXEMPT: readonly ProgressExemption[] = [
 	{ command: "new plugin", reason: "asks its own questions and runs the package manager" },
 	{ command: "clone", reason: "runs git, which writes its own progress" },
 	{ command: "install skills", reason: "runs the skills installer, which writes to the terminal" },
+	{
+		command: "install",
+		exact: true,
+		reason: "builds the app with Xcode, whose output goes to the terminal, and asks before it touches a device",
+	},
 	{ command: "update skills", reason: "runs the skills installer, which writes to the terminal" },
 	{ command: "open requests", reason: "holds the terminal for the request tool until it is closed" },
+	{ command: "open", exact: true, reason: "asks before it opens Xcode" },
 	{ command: "start agent", reason: "hands the terminal to the agent" },
 ];
 

@@ -27,6 +27,9 @@ export const COMMAND_CONTEXTS = {
 	"export requests": "workspace",
 	// `open requests` loads the `tooling` providers to read the workspace and the `vault` to read the Environment, so their packages must be resolvable.
 	"open requests": "workspace",
+	// `install <app>` and `open <app>` call the `native` provider, so its package must be resolvable (`install skills` stays global).
+	install: "workspace",
+	open: "workspace",
 	// `upload coverage` loads the `coverage` provider and calls its `upload`, so its package must be resolvable.
 	"upload coverage": "workspace",
 	// `new github-app` talks to GitHub through the browser and a one-shot local server: no plugin is involved.
@@ -115,6 +118,8 @@ export const COMMAND_CONTEXTS = {
 	"doctor logs": "workspace",
 	// Reads the wiki's own files and site through the `wiki` provider.
 	"doctor wiki": "workspace",
+	// Asks the `native` provider what is missing on this machine for the Xcode apps the config declares.
+	"doctor native": "workspace",
 	// Reads the tracker's organization, projects and alert rules through the `errors` provider.
 	"doctor errors": "workspace",
 	// Reads the declared Workers and deployment projects through the `workers` and `deployment` providers.

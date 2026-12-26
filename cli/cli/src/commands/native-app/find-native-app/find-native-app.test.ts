@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveConfig } from "../../../config/index.js";
-import { findNativeApp } from "./find-native-app.js";
+import { findNativeApp, nativeApps, nativeProviderName } from "./find-native-app.js";
 
 type Raw = Parameters<typeof resolveConfig>[0];
 
@@ -57,5 +57,20 @@ describe("a native entry that lists several providers", () => {
 	it("uses the first provider, and finds nothing when it lists none", () => {
 		expect(findNativeApp(many([{ provider: "apple" }]), "ios", "/repo")?.provider).toBe("apple");
 		expect(findNativeApp(many([]), "ios", "/repo")).toBeUndefined();
+	});
+});
+
+describe("nativeProviderName and nativeApps", () => {
+	it("names the provider and lists the apps of its kind, with their folders and blocks", () => {
+		expect(nativeProviderName(config())).toBe("apple");
+		expect(nativeApps(config(), "/repo")).toEqual([
+			{ name: "ios", dir: "/repo/apps/ios", repoRoot: "/repo", options: { scheme: "Example" } },
+			{ name: "bare", dir: "/repo/apps/bare", repoRoot: "/repo", options: {} },
+		]);
+	});
+
+	it("has no provider and no apps without a native provider", () => {
+		expect(nativeProviderName(config({ providers: {} }))).toBeUndefined();
+		expect(nativeApps(config({ providers: {} }), "/repo")).toEqual([]);
 	});
 });

@@ -1,44 +1,31 @@
 /**
- * `native` capability for Apple: builds and tests an Xcode app with Xcode's own command line tools.
+ * `native` capability for Apple: builds, tests, installs and opens an Xcode app with Xcode's own command line tools.
  *
  * A build or a test never touches an installed app: it builds unsigned, for the simulator or for this Mac, into a
- * folder of its own under the user's cache. Everything runs as a program and an argument list, never through a shell.
+ * folder of its own under the user's cache. `install` and `open` act on a real device or the Applications folder and
+ * follow the rules at the top of `install.ts`. Everything runs as a program and an argument list, never through a shell.
  */
 
-import { join } from "node:path";
+import type {
+	Native,
+	NativeApp,
+	NativeCheck,
+	NativeDevice,
+	NativeInstallOptions,
+	NativeResult,
+	NativeRunOptions,
+} from "@theholocron/cli";
 
-import type { Native, NativeApp, NativeResult, NativeRunOptions } from "@theholocron/cli";
-
-import { type AppleApp, AppleConfigError, parseAppleApp } from "../apple-app.js";
+import { checkApps } from "../check.js";
+import { type AppleContext, failure, result } from "../context.js";
 import { destinationFor, pickSimulator } from "../destination.js";
-import { displayCommand, type ProcessResult, type Runner } from "../shell.js";
+import { listDevices } from "../devices.js";
+import { installOnDevice, installOnMac, openInXcode } from "../install.js";
+import { prepare } from "../prepare.js";
+import { displayCommand } from "../shell.js";
 import { derivedDataPath, xcodebuildArgs } from "../xcodebuild.js";
 
-/** What the capability needs from the machine; tests replace each part. */
-export interface AppleContext {
-	/** Runs the tools. */
-	readonly runner: Runner;
-	/** The operating system, as Node's `process.platform` names it. Only `darwin` has Xcode. */
-	readonly platform: string;
-	/** Whether a path exists. */
-	readonly exists: (path: string) => boolean;
-	/** The user's cache folder, where builds put their products. */
-	readonly cacheRoot: string;
-}
-
-const result = (status: NativeResult["status"], message: string, commands: readonly string[] = []): NativeResult => ({
-	status,
-	message,
-	commands,
-});
-
-/** Why a process that did not exit with 0 did not finish, in a sentence. */
-function failure(tool: string, run: ProcessResult): string {
-	if (run.spawnError !== undefined) {
-		return `${tool} could not start (${run.spawnError}); install Xcode and its command line tools`;
-	}
-	return run.code === undefined ? `${tool} was stopped` : `${tool} exited with code ${run.code}`;
-}
+export type { AppleContext } from "../context.js";
 
 /** The `native` capability, backed by Xcode on this Mac. */
 export class AppleNative implements Native {
@@ -57,26 +44,39 @@ export class AppleNative implements Native {
 		return this.run("test", app, options);
 	}
 
+	/** The physical devices this Mac can see. Read-only. */
+	listDevices(): Promise<NativeDevice[]> {
+		return listDevices(this.ctx);
+	}
+
+	/** Builds signed and installs over the copy that is there; never uninstalls. */
+	async install(native: NativeApp, options: NativeInstallOptions): Promise<NativeResult> {
+		const prepared = prepare(this.ctx, native, options.dryRun, "installing an Apple app");
+		if ("done" in prepared) return prepared.done;
+		return prepared.app.platform === "macos"
+			? installOnMac(this.ctx, prepared.app, options)
+			: installOnDevice(this.ctx, prepared.app, options);
+	}
+
+	/** Makes the project if it is generated and opens it in Xcode. */
+	async open(
+		native: NativeApp,
+		options: NativeRunOptions & Pick<NativeInstallOptions, "confirm">
+	): Promise<NativeResult> {
+		const prepared = prepare(this.ctx, native, options.dryRun, "opening an Apple app in Xcode");
+		if ("done" in prepared) return prepared.done;
+		return openInXcode(this.ctx, prepared.app, options);
+	}
+
+	/** The rows of `doctor native`. Read-only. */
+	check(apps: readonly NativeApp[]): Promise<NativeCheck[]> {
+		return checkApps(this.ctx, apps);
+	}
+
 	private async run(action: "build" | "test", native: NativeApp, options: NativeRunOptions): Promise<NativeResult> {
-		let app: AppleApp;
-		try {
-			app = parseAppleApp(native);
-		} catch (error) {
-			if (error instanceof AppleConfigError) return result("fail", error.message);
-			throw error;
-		}
-		// A dry run only prints what would run, so it works anywhere; a real run needs Xcode, which only a Mac has.
-		if (!options.dryRun && this.ctx.platform !== "darwin") {
-			return result("skip", `building an Apple app needs a Mac with Xcode (this is ${this.ctx.platform})`);
-		}
-		for (const required of app.requires) {
-			if (!this.ctx.exists(join(app.dir, required.path))) {
-				return result(
-					"fail",
-					`${required.path} is missing${required.hint ? `: ${required.hint}` : ""}; nothing was started`
-				);
-			}
-		}
+		const prepared = prepare(this.ctx, native, options.dryRun, "building an Apple app");
+		if ("done" in prepared) return prepared.done;
+		const app = prepared.app;
 
 		let simulator = app.simulator;
 		if (action === "test" && app.platform !== "macos" && simulator === undefined) {

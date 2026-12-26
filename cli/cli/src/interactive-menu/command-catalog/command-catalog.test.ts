@@ -98,6 +98,7 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 			"github-app",
 			"logs",
 			"wiki",
+			"native",
 			"errors",
 			"workers",
 			"dns",
