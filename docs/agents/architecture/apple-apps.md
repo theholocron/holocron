@@ -42,6 +42,12 @@ Spec `tech-apple-apps` (`.notes/tech-apple-apps.spec.md`), issue #3466. Built in
 - **`doctor native`** is a deep check (`commands/doctor-native/`, `DEEP_CHECKS`, `checkApps()` in the plugin): Xcode and its version, the license, `xcodegen` when an app generates with it, a simulator per platform, each `requires` path and a signing identity; off a Mac one skipped row. **`probe apple devices`** lists the physical devices and the simulators.
 - **Fixtures** are `devicectl-devices.json` and `simctl-devices.json` in `src/fixtures/`, shaped like the real output (checked against a real Mac's `devicectl` and `simctl`) with invented names and IDs. A real install on a device is not verified.
 
+## What phase 3 adds
+
+- **`@theholocron/http-client`'s `token` may be a function** (`string | () => string | Promise<string>`), called once for each `request()` before the first send; a retry sends the same value, a function that throws stops the request, and `extraHeaders` keep the last word. It is its own change, for any client with a credential that is renewed.
+- **`clients/app-store-connect-client`** (`createAppStoreConnectClient()`; made with the `holocron-skill-client` skill). `createTokenSigner()` (`auth/token-signer.ts`) signs an ES256 JWT with Web Crypto (header `alg`, `kid`, `typ`; payload `iss`, `iat`, `exp`, `aud: "appstoreconnect-v1"`), for 15 minutes, reused until 2 minutes before it ends; a lifetime over Apple's 20 minutes is a `RangeError`; the key is imported on first use; `\n` written as two characters is accepted. Team keys only. The REST client passes `token: () => signer.token()`, so a token that ends between two pages is replaced for the second. `listAll()` (`jsonapi.ts`) follows `links.next` only on Apple's own origin (`nextPath()`), at most 20 pages. A failed call is a `ProviderApiError` whose message carries Apple's `errors[].detail` (`details` stays the raw body).
+- **Resources, only what phase 4 needs:** `apps.findByBundleId`, `builds.list/latestNumber/get` (and `compareBuildNumbers`, dotted numbers compared as numbers), `betaGroups.list/addBuild`, `appStoreVersions.list/platforms/findDraft/createDraft/attachBuild` and `buildUploads.list/get`. Tests stub `fetch` and verify the signature with the matching public key; the client has not been run against the live API.
+
 ## Not verified
 
 A real `xcodebuild` build and test run on a Mac, a real install on a device or in `/Applications`, and `simctl` and `devicectl` output from every Xcode version.
