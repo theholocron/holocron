@@ -8,8 +8,13 @@ import { isRead, transportCode, worthRetrying } from "./transport.js";
 export interface RestClientConfig {
 	/** Default base URL (e.g. "https://api.github.com"). */
 	baseUrl: string;
-	/** Auth token. */
-	token: string;
+	/**
+	 * Auth token, or a function that returns it. A function is called once for each `request()`, before the first send, so a
+	 * credential that changes while the client lives (a short-lived signed token that is renewed before it ends) is read
+	 * fresh; a retry of the same request sends the same value. If it throws, the request is not sent and the error reaches
+	 * the caller as it is.
+	 */
+	token: string | (() => string | Promise<string>);
 	/**
 	 * How the token is sent.
 	 * - `"bearer"` (default): `Authorization: Bearer <token>`
@@ -129,12 +134,19 @@ export function createRestClient(config: RestClientConfig): RestClient {
 		accept: "application/json",
 	};
 
-	if (config.tokenScheme === "apikey") {
-		staticHeaders[config.apiKeyHeader ?? "x-api-key"] = config.token;
-	} else if (config.tokenScheme === "basic") {
-		staticHeaders["authorization"] = `Basic ${config.token}`;
-	} else {
-		staticHeaders["authorization"] = `Bearer ${config.token}`;
+	/** The header the token goes in, by scheme, as a name and a value. */
+	const authEntry = (token: string): [string, string] =>
+		config.tokenScheme === "apikey"
+			? [config.apiKeyHeader ?? "x-api-key", token]
+			: config.tokenScheme === "basic"
+				? ["authorization", `Basic ${token}`]
+				: ["authorization", `Bearer ${token}`];
+
+	// A token function is called for each request; a fixed token is set once.
+	const tokenFn = typeof config.token === "function" ? config.token : undefined;
+	if (typeof config.token === "string") {
+		const [name, value] = authEntry(config.token);
+		staticHeaders[name] = value;
 	}
 
 	// extraHeaders applied last so callers can override defaults (e.g. accept).
@@ -149,6 +161,12 @@ export function createRestClient(config: RestClientConfig): RestClient {
 			for (const [k, v] of Object.entries(opts.query ?? {})) url.searchParams.set(k, v);
 
 			const headers = { ...staticHeaders };
+			if (tokenFn) {
+				const [name, value] = authEntry(await tokenFn());
+				headers[name] = value;
+				// extraHeaders stay last, as they do for a fixed token.
+				Object.assign(headers, config.extraHeaders);
+			}
 			const init: RequestInit = { method: opts.method ?? "GET", headers };
 			const { signal } = opts;
 			if (signal) init.signal = signal;
