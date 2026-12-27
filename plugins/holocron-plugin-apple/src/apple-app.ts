@@ -25,7 +25,12 @@ export interface AppleApp {
 	/** Which platform the app is for. */
 	readonly platform: ApplePlatform;
 	/** Whether the app is built from a project or a workspace, and its path relative to the app's folder. */
-	readonly container: { readonly kind: "project" | "workspace"; readonly path: string };
+	readonly container: {
+		/** `project` for an `.xcodeproj`, `workspace` for an `.xcworkspace`. */
+		readonly kind: "project" | "workspace";
+		/** The path, relative to the app's folder. */
+		readonly path: string;
+	};
 	/** The scheme to build and test. */
 	readonly scheme: string;
 	/** The bundle ID the app installs as. */
@@ -40,6 +45,7 @@ export interface AppleApp {
 
 /** The `apple` block of an app is wrong. The message names the field. */
 export class AppleConfigError extends Error {
+	/** The error's name, `AppleConfigError`. */
 	override name = "AppleConfigError";
 }
 
