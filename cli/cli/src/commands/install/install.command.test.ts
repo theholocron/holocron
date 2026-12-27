@@ -94,3 +94,13 @@ describe("install command on a terminal", () => {
 		expect(input.pick).toBeUndefined();
 	});
 });
+
+describe("install command's config loader", () => {
+	it("hands the config it already loaded to the run, so nothing is read twice", async () => {
+		await go(["install", "ios"]);
+		await expect(runNativeCommand.mock.calls[0]![0].load()).resolves.toEqual({
+			resolved: { org: "acme" },
+			filepath: "/x",
+		});
+	});
+});

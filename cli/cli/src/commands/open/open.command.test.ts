@@ -68,3 +68,13 @@ describe("open command on a terminal", () => {
 		expect(runNativeCommand.mock.calls[1]![0].ask).toBeUndefined();
 	});
 });
+
+describe("open command's config loader", () => {
+	it("hands the config it already loaded to the run, so nothing is read twice", async () => {
+		await go(["open", "ios"]);
+		await expect(runNativeCommand.mock.calls[0]![0].load()).resolves.toEqual({
+			resolved: { org: "acme" },
+			filepath: "/x",
+		});
+	});
+});

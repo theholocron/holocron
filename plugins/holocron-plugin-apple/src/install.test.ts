@@ -287,6 +287,20 @@ describe("install on this Mac", () => {
 		expect(machine.files).not.toContain(`remove ${OLD}`);
 	});
 
+	it("still reports the failure when the old copy cannot be put back either", async () => {
+		let moved = false;
+		const machine = setup({
+			exists: (path) => (path === FINAL ? !moved : true),
+			renameFails: (from) => {
+				if (from === FINAL) moved = true;
+				return from !== FINAL;
+			},
+		});
+		const result = await machine.native.install(mac(), options());
+		expect(result.status).toBe("fail");
+		expect(result.message).toMatch(/could not put the new copy in place/);
+	});
+
 	it("does not build when the person says no", async () => {
 		const { native, calls } = setup();
 		const result = await native.install(mac(), options({ confirm: async () => false }));

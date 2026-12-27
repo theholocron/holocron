@@ -42,6 +42,12 @@ vi.mock("../doctor-project/index.js", async (importActual) => ({
 	runDoctorProject,
 }));
 
+const runDoctorNative = vi.hoisted(() => vi.fn());
+vi.mock("../doctor-native/index.js", async (importActual) => ({
+	...(await importActual<typeof import("../doctor-native/index.js")>()),
+	runDoctorNative,
+}));
+
 const runDoctorCi = vi.hoisted(() => vi.fn());
 vi.mock("../doctor-ci/index.js", async (importActual) => ({
 	...(await importActual<typeof import("../doctor-ci/index.js")>()),
@@ -534,6 +540,31 @@ describe("the notifications entry", () => {
 			status: "skip",
 			summary: { ok: 0, fail: 0, skip: 1 },
 			reason: "no notifications provider configured",
+		});
+	});
+});
+
+describe("the native entry", () => {
+	const input = { loaded: {} as never, context: {} as never };
+	const native = DEEP_CHECKS.find((c) => c.name === "native")!;
+
+	it("compares the native capability and reports the run's status and counts", async () => {
+		expect(native.capability).toBe("native");
+		runDoctorNative.mockResolvedValue({ status: "fail", rows: [], summary: { ok: 2, fail: 1, skip: 0 } });
+		expect(await native.run(input)).toEqual({ status: "fail", summary: { ok: 2, fail: 1, skip: 0 } });
+	});
+
+	it("carries the reason nothing was checked", async () => {
+		runDoctorNative.mockResolvedValue({
+			status: "skip",
+			rows: [],
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no `native` provider is configured",
+		});
+		expect(await native.run(input)).toEqual({
+			status: "skip",
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no `native` provider is configured",
 		});
 	});
 });
