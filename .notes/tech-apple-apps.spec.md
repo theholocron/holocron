@@ -1,8 +1,11 @@
 ---
+id: SPEC-0132
 status: draft
 issue: theholocron/holocron#3466
 blocked-by: []
 related: []
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1586514914191610036
 ---
 
 # Apple apps: build, test, install and release
