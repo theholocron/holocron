@@ -2,7 +2,7 @@
 
 TypeScript client for the admin routes of an application's own [Better Auth](https://better-auth.com) instance.
 
-Better Auth is a library the application hosts itself, so there is no vendor API to call, unlike Clerk's Backend API.
+Better Auth is a library the application runs itself, so there is no vendor API to call, unlike Clerk's Backend API.
 This client talks to `<BETTER_AUTH_URL>/api/auth` of one application, through the
 [admin plugin](https://better-auth.com/docs/plugins/admin).
 

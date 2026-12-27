@@ -3,7 +3,7 @@
 Better Auth plugin for [Holocron](../../cli/cli). Implements the `auth` capability against the admin routes of an
 application's own [Better Auth](https://better-auth.com) instance.
 
-Better Auth is a library the application hosts itself, so unlike Clerk there is no vendor API: the plugin talks to
+Better Auth is a library the application runs itself, so unlike Clerk there is no vendor API: the plugin talks to
 `<BETTER_AUTH_URL>/api/auth` of your application, with an admin user's API key.
 
 ## Install

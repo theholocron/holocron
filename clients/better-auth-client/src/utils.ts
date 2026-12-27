@@ -24,9 +24,18 @@ export interface BetterAuthClientOptions {
 
 /** Joins the application's address and the base path, with exactly one slash between and none at the end. */
 export function authBaseUrl(url: string, basePath: string = DEFAULT_BASE_PATH): string {
-	const origin = url.replace(/\/+$/, "");
-	const path = basePath.replace(/^\/+|\/+$/g, "");
+	const origin = trimSlashes(url);
+	const path = trimSlashes(basePath);
 	return path ? `${origin}/${path}` : origin;
+}
+
+/** Cuts slashes off both ends by index, so no regular expression runs on a caller's string. */
+function trimSlashes(value: string): string {
+	let from = 0;
+	let to = value.length;
+	while (from < to && value[from] === "/") from += 1;
+	while (to > from && value[to - 1] === "/") to -= 1;
+	return value.slice(from, to);
 }
 
 export function createBetterAuthRestClient(opts: BetterAuthClientOptions): RestClient {
