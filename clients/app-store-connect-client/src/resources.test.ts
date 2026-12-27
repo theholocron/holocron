@@ -246,3 +246,22 @@ describe("buildUploads", () => {
 		]);
 	});
 });
+
+describe("what Apple leaves out of a list, and how errors without a body read", () => {
+	it("fills a group's missing name and flag", async () => {
+		const { client } = clientWith([{ body: { data: [{ id: "g", type: "betaGroups" }] } }]);
+		expect(await client.betaGroups.list("100")).toEqual([{ id: "g", name: "", isInternal: false }]);
+	});
+
+	it("compares build numbers when the left one is the longer", () => {
+		expect(compareBuildNumbers("1.2.1", "1.2")).toBeGreaterThan(0);
+		expect(compareBuildNumbers("2", "1.9")).toBeGreaterThan(0);
+	});
+
+	it("leaves an error with no body as it is", async () => {
+		const { client } = clientWith([{ status: 500, text: "" }]);
+		const error = (await client.builds.get("b1").catch((e: unknown) => e)) as Error;
+		expect(error.message).toContain("→ 500");
+		expect(error.message).not.toContain(": ");
+	});
+});

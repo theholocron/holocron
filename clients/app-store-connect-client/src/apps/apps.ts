@@ -27,9 +27,7 @@ export function apps(rest: RestClient) {
 				query: { "filter[bundleId]": bundleId, limit: "5" },
 			});
 			const found = (page.data ?? []).find((app) => app.attributes?.bundleId === bundleId);
-			return found
-				? { id: found.id, name: found.attributes?.name ?? "", bundleId: found.attributes?.bundleId ?? bundleId }
-				: undefined;
+			return found ? { id: found.id, name: found.attributes?.name ?? "", bundleId } : undefined;
 		},
 	};
 }

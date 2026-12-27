@@ -99,3 +99,20 @@ describe("createAppStoreConnectClient", () => {
 		await expect(client.apps.findByBundleId("x")).rejects.not.toBeInstanceOf(ProviderApiError);
 	});
 });
+
+describe("a request that got no response", () => {
+	it("is still the API's error, with no explanation of Apple's to add", async () => {
+		const client = createAppStoreConnectClient({
+			keyId: KEY_ID,
+			issuerId: ISSUER_ID,
+			privateKey: PRIVATE_KEY,
+			fetch: (async () => {
+				throw new TypeError("fetch failed");
+			}) as unknown as typeof fetch,
+		});
+		const error = (await client.builds.get("b1").catch((e: unknown) => e)) as ProviderApiError;
+		expect(error).toBeInstanceOf(ProviderApiError);
+		expect(error.status).toBe(0);
+		expect(error.message).toContain("fetch failed");
+	});
+});

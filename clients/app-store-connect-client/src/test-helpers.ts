@@ -45,7 +45,7 @@ export function signatureIsValid(jwt: string, publicKey: string = PUBLIC_KEY): b
 		"sha256",
 		Buffer.from(signingInput),
 		{ key: createPublicKey(publicKey), dsaEncoding: "ieee-p1363" },
-		Buffer.from(signature ?? "", "base64url")
+		Buffer.from(signature!, "base64url")
 	);
 }
 
