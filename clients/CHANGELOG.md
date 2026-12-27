@@ -1,3 +1,10 @@
+## [2.22.0](https://github.com/theholocron/holocron/compare/clients-v2.21.0...clients-v2.22.0) (2026-12-27)
+
+### Features
+
+* **clients:** ✨ add a client for the App Store Connect API ([#3471](https://github.com/theholocron/holocron/issues/3471)) ([51be171](https://github.com/theholocron/holocron/commit/51be1714cb07b7a7b177ce386c595aea6b0ecfdc)), references [#3466](https://github.com/theholocron/holocron/issues/3466) [#3470](https://github.com/theholocron/holocron/issues/3470)
+* **http-client:** ✨ let the token be a function ([#3470](https://github.com/theholocron/holocron/issues/3470)) ([29b54ba](https://github.com/theholocron/holocron/commit/29b54ba9a5d790dd4107988956c98c0507b69629)), references [#3466](https://github.com/theholocron/holocron/issues/3466) [#3469](https://github.com/theholocron/holocron/issues/3469)
+
 ## [2.21.0](https://github.com/theholocron/holocron/compare/clients-v2.20.0...clients-v2.21.0) (2026-12-24)
 
 ### Features
