@@ -643,6 +643,22 @@ It builds unsigned and touches no installed app; `--dry-run` prints the exact Xc
 reported as skipped with the reason. An `apps` entry needs a `name` and a `path`, names are unique, and a name may not be
 a subcommand of `install`, `open` or `deploy` (`ConfigError` at load).
 
+### `holocron install <app>` and `holocron open <app>`
+
+```bash
+holocron install <app> [--device <which>] [--register] [--yes] [--dry-run]
+holocron open <app> [--yes] [--dry-run]
+```
+
+For an app of the `native` provider (spec `tech-apple-apps`). `install` builds it signed and installs it over the copy
+that is there, on a device (`--device` takes a kind, a name or an ID; `HOLOCRON_APPLE_DEVICE` is the default, then the
+only connected device that fits) or in `/Applications` for a Mac app. It never uninstalls, a failed build leaves the
+installed app alone, a Mac copy is swapped in only when it is complete, a locked device is not a failure, and a device
+is registered with the account only with `--register`. `open` makes the project and opens it in Xcode. Both ask first,
+need `--yes` without a terminal and take `--dry-run`; `install skills` and `open requests` are unchanged and their names
+may not be an app's. `holocron doctor native` checks what is missing on this machine and `holocron probe apple devices`
+lists the devices and simulators it can see.
+
 ### `holocron run ci`
 
 ```bash

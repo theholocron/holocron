@@ -1,6 +1,6 @@
 ---
 title: Apple Plugin
-description: Implements the native capability for Xcode apps — it runs Xcode's own command line tools on this Mac to build and test an app.
+description: Implements the native capability for Xcode apps — it runs Xcode's own command line tools on this Mac to build, test, install and open an app.
 ---
 
 import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
@@ -66,7 +66,15 @@ lands in a working tree.
 `--dry-run` prints the exact commands and runs none. It works on any machine; a real run off a Mac is reported as
 skipped, with the reason, like a task that only runs in CI.
 
+## Install, open and the checks
+
+- `install()` builds signed and installs over the copy that is there, on a device or in `/Applications`; it never uninstalls, leaves the installed app alone when a build fails, asks first and registers a device only with `--register`. See [`install`](/holocron/commands/install-app/).
+- `open()` makes the project and opens it in Xcode. See [`open`](/holocron/commands/open-app/).
+- `listDevices()` reads `xcrun devicectl list devices --json-output` (physical devices only) and backs `holocron probe apple devices`.
+- `check()` backs [`doctor native`](/holocron/commands/doctor-native/).
+
+A device is chosen from `--device` (a kind, a name or an ID), then `HOLOCRON_APPLE_DEVICE`, then the only connected device that fits the app. The plugin does the choosing, with the CLI handing it a `choose` question for a terminal and a `confirm` for the yes.
+
 ## Not here yet
 
-Installing on a device, opening the project and uploading to TestFlight and the App Store come in later phases of
-spec `tech-apple-apps`.
+Uploading to TestFlight and the App Store comes in a later phase of spec `tech-apple-apps`.

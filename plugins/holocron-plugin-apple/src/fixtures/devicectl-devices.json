@@ -1,0 +1,120 @@
+{
+  "info": {
+    "arguments": ["devicectl", "list", "devices", "--json-output", "devices.json"],
+    "commandType": "devicectl.list.devices",
+    "jsonVersion": 2,
+    "outcome": "success",
+    "version": "506.1"
+  },
+  "result": {
+    "devices": [
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a1",
+        "capabilities": [
+          { "featureIdentifier": "com.apple.coredevice.feature.installapp", "name": "Install and Uninstall Apps" }
+        ],
+        "connectionProperties": { "pairingState": "paired", "transportType": "wired", "tunnelState": "connected" },
+        "deviceProperties": { "bootState": "booted", "name": "Example iPhone", "osVersionNumber": "26.2" },
+        "hardwareProperties": {
+          "deviceType": "iPhone",
+          "marketingName": "iPhone 17 Pro",
+          "platform": "iOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000001"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a2",
+        "connectionProperties": {
+          "pairingState": "paired",
+          "transportType": "localNetwork",
+          "tunnelState": "connected"
+        },
+        "deviceProperties": { "bootState": "booted", "name": "Example iPad Pro", "osVersionNumber": "26.2" },
+        "hardwareProperties": {
+          "deviceType": "iPad",
+          "marketingName": "iPad Pro 13-inch (M5)",
+          "platform": "iOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000002"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a3",
+        "connectionProperties": {
+          "pairingState": "paired",
+          "transportType": "localNetwork",
+          "tunnelState": "connected"
+        },
+        "deviceProperties": { "bootState": "booted", "name": "Example iPad mini", "osVersionNumber": "26.1" },
+        "hardwareProperties": {
+          "deviceType": "iPad",
+          "marketingName": "iPad mini (A17 Pro)",
+          "platform": "iOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000003"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a4",
+        "connectionProperties": { "pairingState": "paired", "transportType": "wired", "tunnelState": "disconnected" },
+        "deviceProperties": { "bootState": "booted", "name": "Spare iPhone", "osVersionNumber": "18.6" },
+        "hardwareProperties": {
+          "deviceType": "iPhone",
+          "marketingName": "iPhone 15",
+          "platform": "iOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000004"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a5",
+        "connectionProperties": {
+          "pairingState": "paired",
+          "transportType": "localNetwork",
+          "tunnelState": "connected"
+        },
+        "deviceProperties": { "bootState": "booted", "name": "Example Vision Pro", "osVersionNumber": "27.3" },
+        "hardwareProperties": {
+          "deviceType": "realityDevice",
+          "marketingName": "Apple Vision Pro",
+          "platform": "visionOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000005"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000a6",
+        "connectionProperties": {
+          "pairingState": "paired",
+          "transportType": "localNetwork",
+          "tunnelState": "connected"
+        },
+        "deviceProperties": { "bootState": "booted", "name": "Example Watch", "osVersionNumber": "27.3" },
+        "hardwareProperties": {
+          "deviceType": "appleWatch",
+          "marketingName": "Apple Watch Series 12 (46mm)",
+          "platform": "watchOS",
+          "reality": "physical",
+          "udid": "00000000-0000000000000006"
+        }
+      },
+      {
+        "identifier": "00000000-0000-4000-8000-0000000000b1",
+        "connectionProperties": {
+          "pairingState": "paired",
+          "transportType": "sameMachine",
+          "tunnelState": "connected"
+        },
+        "deviceProperties": { "bootState": "booted", "name": "iPhone 17", "osVersionNumber": "26.2" },
+        "hardwareProperties": {
+          "deviceType": "iPhone",
+          "marketingName": "iPhone 17",
+          "platform": "iOS",
+          "reality": "simulated",
+          "udid": "00000000-0000-4000-8000-0000000000b1"
+        }
+      }
+    ]
+  }
+}

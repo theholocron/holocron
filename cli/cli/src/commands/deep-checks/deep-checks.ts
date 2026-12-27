@@ -6,6 +6,7 @@ import { doctorErrorsCommand, runDoctorErrors } from "../doctor-errors/index.js"
 import { doctorGitHubAppCommand, runDoctorGitHubApp } from "../doctor-github-app/index.js";
 import { doctorLogsCommand, runDoctorLogs } from "../doctor-logs/index.js";
 import { doctorMonitoringCommand, runDoctorMonitoring } from "../doctor-monitoring/index.js";
+import { doctorNativeCommand, runDoctorNative } from "../doctor-native/index.js";
 import { doctorNotificationsCommand, runDoctorNotifications } from "../doctor-notifications/index.js";
 import { doctorProjectCommand, runDoctorProject } from "../doctor-project/index.js";
 import { doctorReleasesCommand, runDoctorReleases } from "../doctor-releases/index.js";
@@ -204,6 +205,19 @@ export const DEEP_CHECKS: readonly DeepCheck[] = [
 		command: doctorWikiCommand as never,
 		async run(input) {
 			const report = await runDoctorWiki(input);
+			return {
+				status: report.status,
+				summary: report.summary,
+				...(report.reason ? { reason: report.reason } : {}),
+			};
+		},
+	},
+	{
+		name: "native",
+		capability: "native",
+		command: doctorNativeCommand as never,
+		async run(input) {
+			const report = await runDoctorNative(input);
 			return {
 				status: report.status,
 				summary: report.summary,

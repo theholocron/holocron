@@ -1,0 +1,14 @@
+---
+title: "open"
+description: Make an Xcode app's project and open it in Xcode.
+---
+
+```bash
+holocron open <app> [--yes] [--dry-run]
+```
+
+For an app of the repository's `native` provider (an Xcode app declared in [`apps`](/holocron/config/#native-apps)): runs the app's `generate` command if it has one (`xcodegen generate`, say), then opens its project or workspace in Xcode (`open -a Xcode <project>`). `holocron open requests` is a different command, [`open requests`](/holocron/commands/open-requests/); an app may not be named `requests`.
+
+It asks before it opens anything, and without a terminal it needs `--yes`. `--dry-run` prints the commands and runs none. It opens nothing on a device, and installs nothing.
+
+Off a Mac it is skipped with the reason.

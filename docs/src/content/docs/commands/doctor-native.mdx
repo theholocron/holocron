@@ -1,0 +1,28 @@
+---
+title: "doctor native"
+description: Check what is missing on this machine for the Xcode apps the repository declares (read-only).
+---
+
+```bash
+holocron doctor native
+```
+
+Read-only: it runs only commands that report, and changes nothing. It asks the `native` provider about the apps in the
+config's [`apps`](/holocron/config/#native-apps) whose `kind` is the provider's name, and prints one row each. For the
+[Apple plugin](/holocron/plugins/apple/):
+
+| Row              | What it checks                                                                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `xcode`          | `xcodebuild -version` answers, and its version                                                              |
+| `license`        | `xcodebuild -license check`: the Xcode license is accepted                                                  |
+| `xcodegen`       | `xcodegen --version`, only when an app's `generate` command is `xcodegen`                                   |
+| `simulator:<os>` | A simulator is available for each platform an app is for (and the one an app names in `simulator` is there) |
+| `requires:<app>` | Each file the app `requires` is there; a missing one prints its hint                                        |
+| `signing`        | `security find-identity -v -p codesigning` finds a signing identity                                         |
+| `config:<app>`   | An app's `apple` block is wrong; the row names the field                                                    |
+
+A repository with no `native` provider or no app of it, and a machine that is not a Mac, are one skipped row with the
+reason, not a failure. The exit code is 1 when a row fails. `holocron doctor` runs it with the other deep checks.
+
+The App Store Connect rows (the key works, the app exists for its bundle ID, it has the platforms the config declares)
+come with the client and `deploy`, and are skipped until there is a key.
