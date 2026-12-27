@@ -41,6 +41,8 @@ export interface AppleApp {
 	readonly requires: readonly AppleRequirement[];
 	/** The simulator to build and test for, by name. */
 	readonly simulator?: string;
+	/** The internal TestFlight group a preview release adds the build to. Needed by `deploy --env preview` only. */
+	readonly testflightGroup?: string;
 }
 
 /** The `apple` block of an app is wrong. The message names the field. */
@@ -101,6 +103,10 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 	if (simulator !== undefined && !text(simulator)) {
 		throw new AppleConfigError(`\`${at}.simulator\` must be a simulator's name`);
 	}
+	const testflightGroup = block["testflightGroup"];
+	if (testflightGroup !== undefined && !text(testflightGroup)) {
+		throw new AppleConfigError(`\`${at}.testflightGroup\` must be the internal TestFlight group's name`);
+	}
 	return {
 		name: app.name,
 		dir: app.dir,
@@ -112,5 +118,6 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 		...(generate !== undefined ? { generate: generate } : {}),
 		requires: checked,
 		...(simulator !== undefined ? { simulator: simulator } : {}),
+		...(testflightGroup !== undefined ? { testflightGroup: testflightGroup } : {}),
 	};
 }

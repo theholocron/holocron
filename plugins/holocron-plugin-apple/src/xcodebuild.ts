@@ -120,3 +120,103 @@ export function builtProductPath(json: string, bundleId: string): string | undef
 		? join(dir, chosen["FULL_PRODUCT_NAME"] as string)
 		: undefined;
 }
+
+/**
+ * The arguments of `xcodebuild archive`: the app for devices of its platform, signed automatically. The build number is
+ * passed as a build setting, so no file in the repository changes.
+ *
+ * @param app - The app.
+ * @param destination - The `-destination` value, `generic/platform=iOS` and the like.
+ * @param archivePath - Where the archive goes.
+ * @param derivedData - Where the build's products go.
+ * @param buildNumber - The `CURRENT_PROJECT_VERSION` for this archive.
+ * @param auth - The `-authenticationKey…` arguments.
+ */
+export function archiveArgs(
+	app: AppleApp,
+	destination: string,
+	archivePath: string,
+	derivedData: string,
+	buildNumber: string,
+	auth: readonly string[]
+): string[] {
+	return [
+		"archive",
+		...containerArgs(app),
+		"-destination",
+		destination,
+		"-archivePath",
+		archivePath,
+		"-derivedDataPath",
+		derivedData,
+		"-allowProvisioningUpdates",
+		...auth,
+		`CURRENT_PROJECT_VERSION=${buildNumber}`,
+	];
+}
+
+/**
+ * The arguments of `xcodebuild -exportArchive`. The export options say the destination is `upload`, so Xcode sends the
+ * build to App Store Connect itself: it already handles every platform, and uploading through the API is more to build.
+ *
+ * @param archivePath - The archive.
+ * @param optionsPlist - The export options file.
+ * @param exportPath - A folder for what the export writes.
+ * @param auth - The `-authenticationKey…` arguments.
+ */
+export function exportArchiveArgs(
+	archivePath: string,
+	optionsPlist: string,
+	exportPath: string,
+	auth: readonly string[]
+): string[] {
+	return [
+		"-exportArchive",
+		"-archivePath",
+		archivePath,
+		"-exportOptionsPlist",
+		optionsPlist,
+		"-exportPath",
+		exportPath,
+		"-allowProvisioningUpdates",
+		...auth,
+	];
+}
+
+/** The export options that make `-exportArchive` upload to App Store Connect, as the property list Xcode reads. */
+export function exportOptionsPlist(): string {
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>automatic</string>
+</dict>
+</plist>
+`;
+}
+
+/** The marketing version (`MARKETING_VERSION`) in the JSON `xcodebuild -showBuildSettings -json` prints, or `undefined`. */
+export function marketingVersion(json: string, bundleId: string): string | undefined {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(json);
+	} catch {
+		return undefined;
+	}
+	if (!Array.isArray(parsed)) return undefined;
+	const settings = (parsed as unknown[])
+		.map((entry) =>
+			typeof entry === "object" && entry !== null
+				? (entry as { buildSettings?: unknown }).buildSettings
+				: undefined
+		)
+		.filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
+	const chosen = settings.find((value) => value["PRODUCT_BUNDLE_IDENTIFIER"] === bundleId) ?? settings[0];
+	const version = chosen?.["MARKETING_VERSION"];
+	return typeof version === "string" && version !== "" ? version : undefined;
+}

@@ -86,3 +86,12 @@ describe("parseAppleApp", () => {
 		expect(message({ ...VALID, simulator: "" })).toMatch(/\.simulator/);
 	});
 });
+
+describe("parseAppleApp and the TestFlight group", () => {
+	it("keeps the internal group's name, and names the field when it is wrong", () => {
+		expect(parseAppleApp(app({ ...VALID, testflightGroup: "Team" })).testflightGroup).toBe("Team");
+		expect(message({ ...VALID, testflightGroup: "" })).toMatch(
+			/\.testflightGroup` must be the internal TestFlight group's name/
+		);
+	});
+});

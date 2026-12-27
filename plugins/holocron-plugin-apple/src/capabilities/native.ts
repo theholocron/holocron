@@ -12,6 +12,7 @@ import type {
 	NativeCheck,
 	NativeDevice,
 	NativeInstallOptions,
+	NativeReleaseOptions,
 	NativeResult,
 	NativeRunOptions,
 } from "@theholocron/cli";
@@ -22,6 +23,7 @@ import { destinationFor, pickSimulator } from "../destination.js";
 import { listDevices } from "../devices.js";
 import { installOnDevice, installOnMac, openInXcode } from "../install.js";
 import { prepare } from "../prepare.js";
+import { releaseApp } from "../release.js";
 import { displayCommand } from "../shell.js";
 import { derivedDataPath, xcodebuildArgs } from "../xcodebuild.js";
 
@@ -66,6 +68,17 @@ export class AppleNative implements Native {
 		const prepared = prepare(this.ctx, native, options.dryRun, "opening an Apple app in Xcode");
 		if ("done" in prepared) return prepared.done;
 		return openInXcode(this.ctx, prepared.app, options);
+	}
+
+	/** Uploads to TestFlight (`preview`) or prepares the App Store draft (`production`); never submits. */
+	async release(
+		native: NativeApp,
+		target: "preview" | "production",
+		options: NativeReleaseOptions
+	): Promise<NativeResult> {
+		const prepared = prepare(this.ctx, native, options.dryRun, "releasing an Apple app");
+		if ("done" in prepared) return prepared.done;
+		return releaseApp(this.ctx, prepared.app, target, options);
 	}
 
 	/** The rows of `doctor native`. Read-only. */

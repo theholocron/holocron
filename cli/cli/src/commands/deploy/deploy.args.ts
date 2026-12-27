@@ -45,6 +45,14 @@ export const deployArgs = (y: Argv<GlobalArgs>) =>
 			describe:
 				"Deploy a workspace app by name (`deploy <app> --env production`): an environment to deploy to, `production` or `preview`; repeat the flag for both. The app is found under the workspace; from inside its folder the name may be left off.",
 		})
+		.option("allow-dirty", {
+			type: "boolean",
+			default: false,
+			// Not global: `deploy on-release` and its siblings must not inherit it.
+			global: false,
+			describe:
+				"For an Xcode app (`deploy <app> --env preview|production`): release a checkout that has uncommitted changes, which is otherwise refused",
+		})
 		.option("migrate", {
 			type: "boolean",
 			default: true,

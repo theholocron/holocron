@@ -11,6 +11,7 @@ import type { NativeApp, NativeCheck } from "@theholocron/cli";
 import { type AppleApp, AppleConfigError, parseAppleApp } from "./apple-app.js";
 import type { AppleContext } from "./context.js";
 import { pickSimulator } from "./destination.js";
+import { ASC_PLATFORM } from "./release.js";
 
 const SIMULATOR_LIST = ["simctl", "list", "devices", "available", "--json"] as const;
 
@@ -140,5 +141,76 @@ export async function checkApps(ctx: AppleContext, natives: readonly NativeApp[]
 					problems: ["Sign in with an Apple ID in Xcode's Settings, Accounts, so it can make one"],
 				}
 	);
+	rows.push(...(await appStoreConnectRows(ctx, apps)));
+	return rows;
+}
+
+/**
+ * The rows that need the team's App Store Connect key: that it works, that each app exists for its bundle ID and that it
+ * has the platform the config declares. With no key set they are one skipped row, not a failure.
+ */
+async function appStoreConnectRows(ctx: AppleContext, apps: readonly AppleApp[]): Promise<NativeCheck[]> {
+	const keys = ctx.asc.credentials();
+	if (!keys.ok) {
+		return [
+			{
+				id: "app-store-connect",
+				status: "skip",
+				detail: `no App Store Connect key is set (${keys.missing.join(", ")}), so the rows that need one were skipped`,
+			},
+		];
+	}
+	if (apps.length === 0) return [];
+	const client = await ctx.asc.client(keys.credentials);
+	const rows: NativeCheck[] = [];
+	for (const [index, app] of apps.entries()) {
+		let found;
+		try {
+			found = await client.apps.findByBundleId(app.bundleId);
+		} catch (error) {
+			if (index === 0) {
+				return [
+					{
+						id: "app-store-connect",
+						status: "fail",
+						detail: `App Store Connect did not accept the key, or could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+						problems: [
+							"Check the key id, the issuer id and the .p8 file, and that the key is a team key with access to the app",
+						],
+					},
+				];
+			}
+			throw error;
+		}
+		if (index === 0)
+			rows.push({ id: "app-store-connect", status: "ok", detail: "the App Store Connect key works" });
+		if (!found) {
+			rows.push({
+				id: `app:${app.name}`,
+				status: "fail",
+				detail: `App Store Connect has no app for ${app.bundleId}`,
+				problems: ["Make the app in App Store Connect first"],
+			});
+			continue;
+		}
+		rows.push({
+			id: `app:${app.name}`,
+			status: "ok",
+			detail: `${app.bundleId} exists as ${found.name || found.id}`,
+		});
+		const wanted = ASC_PLATFORM[app.platform];
+		if (wanted === undefined) continue;
+		const has = await client.appStoreVersions.platforms(found.id);
+		rows.push(
+			has.includes(wanted)
+				? { id: `platform:${app.name}`, status: "ok", detail: `the app has ${wanted}` }
+				: {
+						id: `platform:${app.name}`,
+						status: "fail",
+						detail: `the app has no ${wanted} version (it has ${has.join(", ") || "none"})`,
+						problems: ["Add the platform to the app in App Store Connect"],
+					}
+		);
+	}
 	return rows;
 }

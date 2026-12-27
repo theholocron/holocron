@@ -1,3 +1,4 @@
+import type { AppStoreConnectClient } from "@theholocron/app-store-connect-client";
 import type { NativeResult } from "@theholocron/cli";
 
 import type { ProcessResult, Runner } from "./shell.js";
@@ -12,6 +13,38 @@ export interface FileOps {
 	remove(path: string): Promise<void>;
 	/** Renames a file or a folder in place. */
 	rename(from: string, to: string): Promise<void>;
+	/** Writes a text file that only its owner can read (mode 0600). */
+	writePrivate(path: string, text: string): Promise<void>;
+	/** Removes a file or a folder at once, without waiting, for a process that is being stopped. */
+	removeNow(path: string): void;
+}
+
+/** The team key for App Store Connect: the three values it is made of. Never printed. */
+export interface AscCredentials {
+	/** The key's id, the ten characters shown next to it in App Store Connect. */
+	readonly keyId: string;
+	/** The team's issuer id, a UUID. */
+	readonly issuerId: string;
+	/** The `.p8` file's text. */
+	readonly privateKey: string;
+}
+
+/** What a release and the App Store Connect checks need beyond Xcode; tests replace each part. */
+export interface AscContext {
+	/** The team key, or the names of the variables that are not set. Left to the caller, so a command that needs none never asks. */
+	readonly credentials: () => { ok: true; credentials: AscCredentials } | { ok: false; missing: readonly string[] };
+	/** The API client for a key. Made when asked for, so the plugin loads without the client package. */
+	readonly client: (credentials: AscCredentials) => Promise<AppStoreConnectClient>;
+	/** Waits. */
+	readonly sleep: (ms: number) => Promise<void>;
+	/** The clock, in milliseconds. */
+	readonly now: () => number;
+	/** Runs `handler` when the process is told to stop (Ctrl-C and the like), until the returned function is called. */
+	readonly onStop: (handler: () => void) => () => void;
+	/** How long to wait for Apple to process an upload, in milliseconds. */
+	readonly processingTimeoutMs: number;
+	/** How long between two looks at the upload, in milliseconds. */
+	readonly pollIntervalMs: number;
 }
 
 /** What the capability needs from the machine; tests replace each part. */
@@ -30,6 +63,8 @@ export interface AppleContext {
 	readonly installDir: string;
 	/** A Holocron variable of the environment, by its name without the prefix (`APPLE_DEVICE`). */
 	readonly env: (name: string) => string | undefined;
+	/** App Store Connect. */
+	readonly asc: AscContext;
 }
 
 /** A finished command as the capability reports it. */

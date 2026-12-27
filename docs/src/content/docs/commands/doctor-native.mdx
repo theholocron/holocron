@@ -11,18 +11,20 @@ Read-only: it runs only commands that report, and changes nothing. It asks the `
 config's [`apps`](/holocron/config/#native-apps) whose `kind` is the provider's name, and prints one row each. For the
 [Apple plugin](/holocron/plugins/apple/):
 
-| Row              | What it checks                                                                                              |
-| ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `xcode`          | `xcodebuild -version` answers, and its version                                                              |
-| `license`        | `xcodebuild -license check`: the Xcode license is accepted                                                  |
-| `xcodegen`       | `xcodegen --version`, only when an app's `generate` command is `xcodegen`                                   |
-| `simulator:<os>` | A simulator is available for each platform an app is for (and the one an app names in `simulator` is there) |
-| `requires:<app>` | Each file the app `requires` is there; a missing one prints its hint                                        |
-| `signing`        | `security find-identity -v -p codesigning` finds a signing identity                                         |
-| `config:<app>`   | An app's `apple` block is wrong; the row names the field                                                    |
+| Row                 | What it checks                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `xcode`             | `xcodebuild -version` answers, and its version                                                               |
+| `license`           | `xcodebuild -license check`: the Xcode license is accepted                                                   |
+| `xcodegen`          | `xcodegen --version`, only when an app's `generate` command is `xcodegen`                                    |
+| `simulator:<os>`    | A simulator is available for each platform an app is for (and the one an app names in `simulator` is there)  |
+| `requires:<app>`    | Each file the app `requires` is there; a missing one prints its hint                                         |
+| `signing`           | `security find-identity -v -p codesigning` finds a signing identity                                          |
+| `app-store-connect` | With a key: it works (one call to App Store Connect). Without one this is a skipped row naming the variables |
+| `app:<app>`         | With a key: App Store Connect has an app for the bundle ID                                                   |
+| `platform:<app>`    | With a key: the app has a version for the platform the config declares                                       |
+| `config:<app>`      | An app's `apple` block is wrong; the row names the field                                                     |
 
 A repository with no `native` provider or no app of it, and a machine that is not a Mac, are one skipped row with the
 reason, not a failure. The exit code is 1 when a row fails. `holocron doctor` runs it with the other deep checks.
 
-The App Store Connect rows (the key works, the app exists for its bundle ID, it has the platforms the config declares)
-come with the client and `deploy`, and are skipped until there is a key.
+The App Store Connect rows need the team key (`HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `…_ISSUER_ID`, `…_PRIVATE_KEY`); with none they are one skipped row. They make a few read-only calls and change nothing.
