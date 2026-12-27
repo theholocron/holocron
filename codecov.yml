@@ -123,6 +123,7 @@ coverage:
           - page
           - sounds
           - theme-component
+          - holocron-plugin-apple
         target: auto
         if_not_found: success
         threshold: 2%
@@ -243,6 +244,7 @@ coverage:
           - page
           - sounds
           - theme-component
+          - holocron-plugin-apple
         target: 80%
         if_not_found: success
         threshold: 2%
@@ -369,6 +371,7 @@ flag_management:
     - name: page
     - name: sounds
     - name: theme-component
+    - name: holocron-plugin-apple
 
 component_management:
   default_rules:
@@ -718,6 +721,11 @@ component_management:
       name: "holocron-plugin-1password"
       paths:
         - plugins/holocron-plugin-1password/**
+
+    - component_id: holocron-plugin-apple
+      name: "holocron-plugin-apple"
+      paths:
+        - plugins/holocron-plugin-apple/**
 
     - component_id: holocron-plugin-axiom
       name: "holocron-plugin-axiom"

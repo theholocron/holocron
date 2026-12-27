@@ -23,7 +23,7 @@ Each entry below is a summary. Where it ends with `Details:`, the full text is t
 `docs/agents/architecture/`; read it before changing that area, and put new detail there, not here. Claude Code warns
 when this file passes 150k characters, so keep an entry here to a few sentences.
 
-- **Capability/provider model.** 25 capabilities defined in
+- **Capability/provider model.** 26 capabilities defined in
   `cli/cli/src/plugin/capabilities/capabilities.type.ts`. Vendors implement N
   capabilities; ESLint-style `holocron.config.{json,js,ts}` wires them
   up. Use `defineConfig` from `@theholocron/cli` in JS/TS configs for
@@ -75,6 +75,7 @@ when this file passes 150k characters, so keep an entry here to a few sentences.
 - **Publishing templates** (`holocron sync templates [--dry-run] [--yes]`, `commands/sync-templates/`, #2926, spec `tech-template-repos` step 3). Publishes each `templates/<type>/` folder to `<org>/<type>-template` through the `source` capability (only the difference: create, replace, and remove what the folder dropped) and tags the repo `templates-v<version>` (the group version in `templates/package.json`) and moves its major tag `templates-v<major>`, idempotent, never creating or deleting a repo. Adds the optional `Source.listFiles`, `deleteFile`, `ensureTag` and `moveTag`. The `templates` release group runs it (`--yes`, `--dry-run` on a dry run) after `publish tag templates` (#2934), with the CI-only secret `HOLOCRON_TEMPLATES_TOKEN`; read the first release with `dry_run=true`, since a group with no reachable tag computes 1.0.0. Details: [sync-templates](docs/agents/architecture/sync-templates.md).
 - **Status page incidents to Discord** (`holocron sync incidents`, #2366, spec `tech-incidents-to-discord`, SPEC-0100). Polling is the only trigger (Checkly offers no push for an incident) and the bot posts into a forum. Details: [status-page-incidents-to-discord](docs/agents/architecture/status-page-incidents-to-discord.md).
 - **Opening status page incidents** (`holocron new incident`, `update incident`, `close incident`, #2591, spec `tech-open-status-page-incidents`). Details: [opening-status-page-incidents](docs/agents/architecture/opening-status-page-incidents.md).
+- **Apple apps** (`native` capability, spec `tech-apple-apps`, #3466; phase 1 built). A repository declares Xcode apps in the root `apps` list (`kind: "apple"` and an `apple` block, typed as an open record in the CLI and checked by `@theholocron/holocron-plugin-apple`), and `holocron run build <app>` and `holocron run test:unit <app>` build and test them unsigned with Xcode's own tools (`runNativeApp()`, `commands/native-app/`; the word is looked up before turbo and before the `[job]` argument, anything else goes on as before). `validateApps()` refuses a name that is a subcommand of `install`, `open` or `deploy`. The plugin needs no token and runs the tools with an argument list, never a shell; off a Mac a real run is `skip`, a dry run prints the commands anywhere. Install on a device, `doctor native`, the App Store Connect client and TestFlight come in phases 2 to 4. Details: [apple-apps](docs/agents/architecture/apple-apps.md).
 - **Release threads on Discord** (`holocron sync releases`, #2777, SPEC-0119 part 2). The optional `Notifications` methods `sendWithId`, `findMessage`, `startThread`, `postToThread` and `readThread` post a release message through the webhook, find it again by marker and thread on it as the bot; `doctor notifications` has a `release-threads` row. Details: [release-threads-on-discord](docs/agents/architecture/release-threads-on-discord.md).
 - **The command run log** (#2856, step 6 of spec `tech-discord-notifications-v2`). Every command run is one `command_run` log event (command, flag names, repo, exit code, duration, `agent` or `human`), and an agent's run is also one line in `#agent-log` (`notifications.commandLog`: `agents`, `all`, `off`). `notifications.commandThreads` (`off` default, `agents`, `all`, #521, step 7) also opens a thread in `#agent-log` per run and streams the CLI logger's lines into it, the run's line being its last post. Details: [command-run-log](docs/agents/architecture/command-run-log.md).
 - **`check release`** (`holocron check release`, `commands/check-release/`, #3380). Where each release line is after a merge: `nothing`, `not started`, `pending`, `released`, `failed` or `skipped`, with the version and the commits that count (the org's semantic-release rules written again in `commit-bump/`). Reads git, npm and, through the `ci` capability (`listRuns`, `listJobs`, the GitHub plugin gained the latter), the latest `release` run and its `release <group> / Semantic release` job; `--watch` reads again until every line is done. Details: [check-release](docs/agents/architecture/check-release.md).
@@ -415,7 +416,7 @@ check` (`pnpm exec holocron probe generated check`, the required check `validate
 <!-- prettier-ignore -->
 ```text
 cli/                              — core infrastructure (the CLI and its runtime)
-  cli/                            — @theholocron/cli                       (binary + runtime + 25 capability interfaces)
+  cli/                            — @theholocron/cli                       (binary + runtime + 26 capability interfaces)
   astromech/                      — @theholocron/astromech                 (task runner: holocron run / ci, thin callers, package scripts, linters, required checks, reusable workflows — ADR-0009, epic #581)
   datapad/                        — @theholocron/datapad                   (generic holocron.config loader — ADR-0010)
   dagobah/                        — @theholocron/dagobah                   (the local dev server behind `holocron dev serve` — env loading, a loopback handler server, request logging, and `superviseProcesses()`, the two-process foreground supervisor behind `holocron dev`, and the GitHub App manifest flow behind `holocron new github-app`; a published dependency of the CLI, #1714)
@@ -454,6 +455,7 @@ plugins/                          — vendor capability providers, one package p
   holocron-plugin-obsidian/       — ideas (files only: no token, no network)
   holocron-plugin-postman/        — tooling
   holocron-plugin-bruno/          — tooling (files only: no token, no network; `export requests` writes Bruno JSON, `sync requests` keeps the `.bruno/` workspace)
+  holocron-plugin-apple/          — native (Xcode apps: `build` and `test` run Xcode's tools on this Mac; no token, no network)
   holocron-plugin-posthog/        — analytics
   holocron-plugin-sentry/         — errors
   holocron-plugin-checkly/        — monitoring (REST)

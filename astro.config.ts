@@ -71,6 +71,7 @@ const CONFIGS_WITHOUT_API: readonly string[] = ["browserslist-config", "tsconfig
 /** Every plugin's page slug and sidebar label, in sidebar order; the package is `plugins/holocron-plugin-<slug>`. */
 const PLUGINS = [
 	["1password", "1Password"],
+	["apple", "Apple"],
 	["axiom", "Axiom"],
 	["bruno", "Bruno"],
 	["checkly", "Checkly"],

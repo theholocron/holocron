@@ -1,0 +1,72 @@
+---
+title: Apple Plugin
+description: Implements the native capability for Xcode apps — it runs Xcode's own command line tools on this Mac to build and test an app.
+---
+
+import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
+import { getPlugins } from "../../../lib/registry.ts";
+
+<PluginHeader entry={getPlugins()["holocron-plugin-apple"]} capability="native" />
+
+<Installation package={getPlugins()["holocron-plugin-apple"].package} dev />
+
+<CapabilitiesTable rows={[{ capability: "native", token: "None (runs Xcode's tools on this Mac)" }]} />
+
+A repository with an iPhone, iPad, Mac, Apple Watch, Apple TV or Vision Pro app keeps its build and test steps in
+`holocron.config.ts` instead of a shell script and a `package.json` script for each app. This plugin runs Xcode's own
+tools (`xcodebuild` and `xcrun`) with an argument list, never through a shell, so a path with a space or a quote in it
+is one argument. It needs no token and makes no network call, so it loads with nothing set.
+
+## Config
+
+```ts
+export default defineConfig({
+  apps: [
+    {
+      name: "ios",
+      path: "apps/ios",
+      kind: "apple",
+      apple: {
+        platform: "ios",
+        project: "Example.xcodeproj",
+        scheme: "Example",
+        bundleId: "com.example.app",
+      },
+    },
+  ],
+  providers: { native: "apple" },
+});
+```
+
+The `apps` list and the rules for it are in [Native apps](/holocron/config/#native-apps). The plugin reads the `apple`
+block of each app:
+
+| Field       | Required | Description                                                                                                                                                    |
+| ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`  | Yes      | `ios` (iPhone and iPad), `macos`, `visionos`, `watchos` or `tvos`                                                                                              |
+| `project`   | One of   | The `.xcodeproj`, relative to the app's folder. Give this or `workspace`, not both                                                                             |
+| `workspace` | One of   | The `.xcworkspace`, relative to the app's folder                                                                                                               |
+| `scheme`    | Yes      | The scheme to build and test                                                                                                                                   |
+| `bundleId`  | Yes      | The bundle ID the app installs as                                                                                                                              |
+| `generate`  | No       | A command that makes the project (`["xcodegen", "generate", "--quiet"]`), run in the app's folder before every other command                                   |
+| `requires`  | No       | Files a clone may not have, as `{ path, hint }`. A missing one stops the command with its hint before Xcode starts                                             |
+| `simulator` | No       | The simulator to build and test for, by name (`"iPhone 17"`). Left out, a build uses the platform's generic simulator and a test uses the newest available one |
+
+A wrong block is reported with the name of the field (`apps[ios].apple.scheme must be the scheme's name`).
+
+## What `native` provides
+
+- `build()` — `xcodebuild build -project <project> -scheme <scheme> -destination <destination> -derivedDataPath <folder> CODE_SIGNING_ALLOWED=NO`. Nothing is signed and nothing is installed. For the simulator the destination is the platform's generic simulator, or the named one; for `macos` it is this Mac.
+- `test()` — the same with `xcodebuild test`. On a platform with a simulator it asks `xcrun simctl list devices available --json` for the newest runtime's device of the right family (a booted one first), unless `simulator` names one.
+
+Build products go in `holocron/apple/<repository hash>-<app>/DerivedData` under your cache folder (`XDG_CACHE_HOME`, else
+`~/Library/Caches` on a Mac), one folder for each repository and app, so two checkouts never share one and a build never
+lands in a working tree.
+
+`--dry-run` prints the exact commands and runs none. It works on any machine; a real run off a Mac is reported as
+skipped, with the reason, like a task that only runs in CI.
+
+## Not here yet
+
+Installing on a device, opening the project and uploading to TestFlight and the App Store come in later phases of
+spec `tech-apple-apps`.

@@ -635,6 +635,14 @@ tags and pushes them, reading the token from `GITHUB_TOKEN` and handing it to
 `git push` in that command's environment only. A tag that cannot be pushed fails
 that step, naming the package. `--dry-run` writes nothing.
 
+**An Xcode app** (spec `tech-apple-apps`). `holocron run build <app>` and `holocron run test:unit <app>` (also `run test
+unit <app>`) build and test an app of the config's root `apps` list whose `kind` is the `native` provider's name
+(`"apple"`; the provider's own `apple` block says how). The word is looked up before turbo and before the `[job]`
+argument, so a word that is no such app, a repository with no `native` provider and `holocron run ci` go on as before.
+It builds unsigned and touches no installed app; `--dry-run` prints the exact Xcode commands; off a Mac the task is
+reported as skipped with the reason. An `apps` entry needs a `name` and a `path`, names are unique, and a name may not be
+a subcommand of `install`, `open` or `deploy` (`ConfigError` at load).
+
 ### `holocron run ci`
 
 ```bash
@@ -1180,7 +1188,7 @@ the local override exists to exempt.
 
 ## What's in here
 
-- `src/plugin/capabilities.ts` — the 25 capability interfaces that
+- `src/plugin/capabilities.ts` — the 26 capability interfaces that
   providers implement
 - `src/config.ts` — config schema, `defineConfig`, `resolveConfig`,
   `CapabilityConfigPackage`

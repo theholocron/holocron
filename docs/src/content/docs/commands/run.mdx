@@ -159,6 +159,22 @@ Two names don't resolve through the task registry — `run` handles them itself:
   (the `.husky/commit-msg` hook passes git's `$1`). Exits 1 on a violation.
   Works from a bare install: it needs no `holocron.config`.
 
+## An Xcode app
+
+`holocron run build <app>` and `holocron run test:unit <app>` (also `run test unit <app>`) build and test an app that
+the `native` provider builds. The word after the task is looked up in the config's [`apps`](/holocron/config/#native-apps)
+first, before turbo and before the `[job]` argument, and only an app whose `kind` is the provider's name counts. So
+`holocron run build` and `holocron run ci` do what they always did, and a repository with no such app is not affected.
+
+```bash
+holocron run build ios              # builds for the simulator, unsigned
+holocron run test:unit ios          # runs the scheme's tests
+holocron run build ios --dry-run    # prints the exact Xcode commands, runs none
+```
+
+It builds unsigned into a folder of its own under your cache and never touches an app that is installed. Off a Mac the
+task is reported as skipped, with the reason, and the exit code is 0. See the [Apple plugin](/holocron/plugins/apple/).
+
 ## Examples
 
 ```bash

@@ -39,7 +39,7 @@ describe("CARDINALITY", () => {
 	});
 
 	it("covers every capability key", () => {
-		expect(Object.keys(CARDINALITY)).toHaveLength(25);
+		expect(Object.keys(CARDINALITY)).toHaveLength(26);
 	});
 });
 

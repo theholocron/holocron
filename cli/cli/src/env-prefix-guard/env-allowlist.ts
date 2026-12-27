@@ -36,6 +36,8 @@ export const THIRD_PARTY_ENV_NAMES: ReadonlySet<string> = new Set([
 	"GITHUB_STEP_SUMMARY",
 	"GITHUB_TOKEN",
 	"NO_UPDATE_NOTIFIER",
+	// The XDG Base Directory variable for the cache folder; the Apple plugin puts a build's products under it when it is set.
+	"XDG_CACHE_HOME",
 	// Next inlines `NEXT_PUBLIC_*` itself; the bootstrap demo (`components/bootstrap`) reads its environment from it, then `NODE_ENV`, then `ENVIRONMENT`.
 	"NEXT_PUBLIC_ENVIRONMENT",
 	"NODE_ENV",
