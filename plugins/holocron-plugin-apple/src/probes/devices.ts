@@ -12,7 +12,7 @@ interface Simulator {
 
 /** `com.apple.CoreSimulator.SimRuntime.iOS-26-2` to `iOS 26.2`, and `xrOS` to `visionOS`. */
 function runtimeLabel(key: string): string {
-	const [os = key, ...version] = (key.split(".").pop() ?? key).split("-");
+	const [os, ...version] = key.split(".").pop()!.split("-");
 	return `${os === "xrOS" ? "visionOS" : os} ${version.join(".")}`.trim();
 }
 

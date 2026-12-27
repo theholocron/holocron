@@ -365,3 +365,63 @@ describe("open", () => {
 		expect(result.message).toBe("opening an Apple app in Xcode needs a Mac with Xcode (this is linux)");
 	});
 });
+
+describe("install and open with output, and the rarer failures", () => {
+	it("passes the output of every step on to the caller", async () => {
+		const lines: string[] = [];
+		const onOutput = (line: string) => lines.push(line);
+		const device = setup();
+		await device.native.install(app({ generate: ["xcodegen", "generate"] }), options({ onOutput }));
+		expect(lines).toContain("xcodegen says hello");
+		expect(lines).toContain("xcodebuild says hello");
+		expect(lines.filter((line) => line === "xcrun says hello")).toHaveLength(2);
+		const mac = setup();
+		const macLines: string[] = [];
+		await mac.native.install(app({ platform: "macos" }), options({ onOutput: (line) => macLines.push(line) }));
+		expect(macLines).toContain("ditto says hello");
+		const opened = setup();
+		const openLines: string[] = [];
+		await opened.native.open(app(), { dryRun: false, confirm: yes, onOutput: (line) => openLines.push(line) });
+		expect(openLines).toEqual(["open says hello"]);
+	});
+
+	it("fails without installing when xcodebuild cannot say what it built, on a device too", async () => {
+		const { native, calls } = setup({
+			capture: (_program, args) => (args.includes("-showBuildSettings") ? { code: 1 } : undefined),
+		});
+		const result = await native.install(app(), options());
+		expect(result.message).toMatch(/could not find the app that was made/);
+		expect(calls.stream).toHaveLength(1);
+	});
+
+	it("prints the generate command on a dry run for a Mac app", async () => {
+		const { native } = setup();
+		const result = await native.install(
+			app({ platform: "macos", generate: ["xcodegen", "generate"] }),
+			options({ dryRun: true })
+		);
+		expect(result.commands[0]).toBe("xcodegen generate");
+	});
+
+	it("does not put the old copy back when it is still in place, and reports a failure that is only text", async () => {
+		const machine = setup();
+		machine.ctx.files.rename = async () => {
+			throw "denied";
+		};
+		const result = await machine.native.install(app({ platform: "macos" }), options());
+		expect(result.status).toBe("fail");
+		expect(result.message).toContain("could not put the new copy in place (denied); the old copy is as it was");
+	});
+});
+
+describe("a long build output", () => {
+	it("keeps only the end of it to explain a failure, and still names the registration flag when the end says so", async () => {
+		const noise = Array.from({ length: 80 }, (_, i) => `compiling file ${i}`);
+		const { native } = setup({
+			streams: [{ code: 70 }],
+			output: [...noise, "error: Your team has no devices from which to generate a provisioning profile."],
+		});
+		const result = await native.install(app(), options());
+		expect(result.message).toContain("--register");
+	});
+});

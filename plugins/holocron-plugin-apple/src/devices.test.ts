@@ -91,3 +91,22 @@ describe("listDevices", () => {
 		expect(calls.capture).toEqual([]);
 	});
 });
+
+describe("parseDevices with properties that are not objects", () => {
+	it("falls back to nothing for a property block that is not an object", () => {
+		const json = JSON.stringify({
+			result: {
+				devices: [
+					{ identifier: "a", deviceProperties: "x", hardwareProperties: "y", connectionProperties: "z" },
+					{
+						identifier: "b",
+						deviceProperties: { name: "Odd", osVersionNumber: 26 },
+						hardwareProperties: { deviceType: "iPhone" },
+						connectionProperties: "z",
+					},
+				],
+			},
+		});
+		expect(parseDevices(json)).toEqual([{ id: "b", name: "Odd", kind: "iphone", connected: false }]);
+	});
+});

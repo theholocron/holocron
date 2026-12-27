@@ -118,3 +118,13 @@ describe("builtProductPath", () => {
 		expect(builtProductPath(settings([{ FULL_PRODUCT_NAME: "A.app" }]), "x")).toBeUndefined();
 	});
 });
+
+describe("signedBuildArgs for a workspace", () => {
+	it("names the workspace", () => {
+		const workspace = { ...app, container: { kind: "workspace" as const, path: "My App.xcworkspace" } };
+		expect(signedBuildArgs(workspace, "id=abc", "/cache/dd", false).slice(1, 3)).toEqual([
+			"-workspace",
+			"My App.xcworkspace",
+		]);
+	});
+});

@@ -172,3 +172,20 @@ describe("checkApps", () => {
 		await expect(checkApps(ctx, [broken as unknown as NativeApp])).rejects.toThrow("boom");
 	});
 });
+
+describe("checkApps when Xcode prints nothing", () => {
+	it("still passes the row, with a plain detail", async () => {
+		const list = await rows([app()], {
+			capture: (program, args) =>
+				program === "xcodebuild" && args[0] === "-version" ? { stdout: "" } : HEALTHY(program, args),
+		});
+		expect(byId(list, "xcode")).toMatchObject({ status: "ok", detail: "Xcode is installed" });
+	});
+});
+
+describe("checkApps for a Mac app only", () => {
+	it("asks for no simulator when no app has one", async () => {
+		const list = await rows([app({ platform: "macos" })]);
+		expect(list.some((row) => row.id.startsWith("simulator"))).toBe(false);
+	});
+});
