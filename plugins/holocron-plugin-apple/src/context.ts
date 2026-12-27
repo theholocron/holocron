@@ -21,7 +21,9 @@ export interface FileOps {
 
 /** The team key for App Store Connect: the three values it is made of. Never printed. */
 export interface AscCredentials {
+	/** The key's id, the ten characters shown next to it in App Store Connect. */
 	readonly keyId: string;
+	/** The team's issuer id, a UUID. */
 	readonly issuerId: string;
 	/** The `.p8` file's text. */
 	readonly privateKey: string;

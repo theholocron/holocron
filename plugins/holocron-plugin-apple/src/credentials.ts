@@ -5,8 +5,11 @@ import type { AscContext, AscCredentials } from "./context.js";
 
 /** The names of the three values a team key is made of, as `HOLOCRON_<NAME>` (the bare name is read too). */
 export const KEY_NAMES = {
+	/** The key's id. */
 	keyId: "APP_STORE_CONNECT_KEY_ID",
+	/** The team's issuer id. */
 	issuerId: "APP_STORE_CONNECT_ISSUER_ID",
+	/** The `.p8` file's text. */
 	privateKey: "APP_STORE_CONNECT_PRIVATE_KEY",
 } as const;
 
