@@ -26,6 +26,7 @@ export async function runNativeDeploy(input: RunNativeDeployInput): Promise<Nati
 	if (input.app === undefined) return { handled: false };
 	let loaded;
 	try {
+		/* v8 ignore next -- tests inject `load` */
 		loaded = await (input.load ?? loadConfig)(input.cwd);
 	} catch (error) {
 		// A config that is missing or cannot be read is not this command's to report: `deploy` works without one.

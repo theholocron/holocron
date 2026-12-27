@@ -346,3 +346,17 @@ describe("release dry run", () => {
 		).toBe("fail");
 	});
 });
+
+describe("release to the App Store, when xcodebuild cannot say the version", () => {
+	it("fails before building when it exits with an error", async () => {
+		const m = setup({
+			capture: (program, args) => {
+				if (program === "git") return { stdout: "" };
+				return args.includes("-showBuildSettings") ? { code: 1 } : undefined;
+			},
+		});
+		const result = await release(m, "production");
+		expect(result.message).toContain("could not read the app's marketing version");
+		expect(m.calls.stream).toEqual([]);
+	});
+});

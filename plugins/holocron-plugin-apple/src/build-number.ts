@@ -8,7 +8,7 @@
 export function nextBuildNumber(latest: string | undefined): string | undefined {
 	if (latest === undefined) return "1";
 	const parts = latest.split(".");
-	const last = parts.pop() ?? "";
+	const last = parts.pop()!;
 	if (!/^\d+$/.test(last)) return undefined;
 	return [...parts, String(Number.parseInt(last, 10) + 1)].join(".");
 }

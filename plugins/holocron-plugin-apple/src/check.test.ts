@@ -247,3 +247,50 @@ describe("checkApps and App Store Connect", () => {
 		expect(asc.calls).toEqual([]);
 	});
 });
+
+describe("checkApps and the App Store Connect rows, the rarer paths", () => {
+	it("reports a refusal that is only text", async () => {
+		const machine = fakeMachine({ capture: HEALTHY });
+		const ctx = {
+			...machine.ctx,
+			asc: {
+				...machine.ctx.asc,
+				client: async () =>
+					({
+						apps: {
+							findByBundleId: async (): Promise<never> => {
+								throw "refused";
+							},
+						},
+					}) as never,
+			},
+		};
+		const list = await checkApps(ctx, [app()]);
+		expect(byId(list, "app-store-connect")?.detail).toContain("could not be reached: refused");
+	});
+
+	it("lets a failure of a later app reach the caller: the key had already worked", async () => {
+		const machine = fakeMachine({ capture: HEALTHY });
+		const real = machine.ctx.asc.client;
+		let calls = 0;
+		const client = async (credentials: Parameters<typeof real>[0]) => {
+			const client = await real(credentials);
+			return {
+				...client,
+				apps: {
+					findByBundleId: async (id: string) => {
+						if (calls++ > 0) throw new Error("network went away");
+						return client.apps.findByBundleId(id);
+					},
+				},
+			} as typeof client;
+		};
+		const ctx = { ...machine.ctx, asc: { ...machine.ctx.asc, client } };
+		await expect(checkApps(ctx, [app({}, "ios"), app({}, "ipad")])).rejects.toThrow("network went away");
+	});
+
+	it("names an app by its id when Apple gives it no name", async () => {
+		const list = await rows([app()], { asc: { app: { id: "100", name: "", bundleId: "com.example.app" } } });
+		expect(byId(list, "app:ios")?.detail).toBe("com.example.app exists as 100");
+	});
+});
