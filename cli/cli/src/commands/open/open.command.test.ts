@@ -51,3 +51,20 @@ describe("open command", () => {
 		expect(process.exitCode).toBe(1);
 	});
 });
+
+describe("open command on a terminal", () => {
+	const setTerminal = (value: boolean) => {
+		Object.defineProperty(process.stdin, "isTTY", { value, configurable: true });
+		Object.defineProperty(process.stdout, "isTTY", { value, configurable: true });
+	};
+	afterEach(() => setTerminal(false));
+
+	it("hands the question over only on a terminal", async () => {
+		setTerminal(true);
+		await go(["open", "ios"]);
+		expect(runNativeCommand.mock.calls[0]![0]).toMatchObject({ terminal: true, ask: "ask" });
+		setTerminal(false);
+		await go(["open", "ios"]);
+		expect(runNativeCommand.mock.calls[1]![0].ask).toBeUndefined();
+	});
+});

@@ -101,3 +101,14 @@ describe("runDoctorNative", () => {
 		expect(report.reason).toContain("could not check: xcodebuild vanished");
 	});
 });
+
+describe("runDoctorNative with the default logger", () => {
+	it("logs through the command's own logger when none is given", async () => {
+		const report = await runDoctorNative({
+			loaded: loaded({ providers: {} }),
+			context: { repoRoot: "/repo" },
+			print: () => {},
+		});
+		expect(report.status).toBe("skip");
+	});
+});

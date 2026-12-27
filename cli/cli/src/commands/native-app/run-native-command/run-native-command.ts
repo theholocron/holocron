@@ -40,6 +40,7 @@ export async function runNativeCommand(input: RunNativeCommandInput): Promise<Na
 		);
 	}
 
+	/* v8 ignore next -- tests inject `load` */
 	const loaded = await (input.load ?? loadConfig)(input.cwd);
 	const repoRoot = dirname(loaded.filepath);
 	const match = findNativeApp(loaded.resolved, input.app, repoRoot);

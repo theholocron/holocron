@@ -71,3 +71,26 @@ describe("install command", () => {
 		expect(process.exitCode).toBe(1);
 	});
 });
+
+describe("install command on a terminal", () => {
+	const setTerminal = (value: boolean) => {
+		Object.defineProperty(process.stdin, "isTTY", { value, configurable: true });
+		Object.defineProperty(process.stdout, "isTTY", { value, configurable: true });
+	};
+	afterEach(() => setTerminal(false));
+
+	it("hands the questions over, so a person can say yes and pick a device", async () => {
+		setTerminal(true);
+		await go(["install", "ios"]);
+		expect(runNativeCommand.mock.calls[0]![0]).toMatchObject({ terminal: true, ask: "ask", pick: "pick" });
+	});
+
+	it("hands none over without a terminal", async () => {
+		setTerminal(false);
+		await go(["install", "ios"]);
+		const input = runNativeCommand.mock.calls[0]![0];
+		expect(input.terminal).toBe(false);
+		expect(input.ask).toBeUndefined();
+		expect(input.pick).toBeUndefined();
+	});
+});
