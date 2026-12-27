@@ -36,6 +36,7 @@ export default defineConfig({
         generate: ["xcodegen", "generate", "--quiet"], // optional, before every command
         requires: [{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." }], // optional
         simulator: "iPhone 17", // optional
+        testflightGroup: "Team", // optional; the internal TestFlight group `deploy --env preview` adds the build to
       },
     },
   ],
@@ -110,14 +111,17 @@ Made with the `holocron-skill-client` skill.
 ```ts
 interface Native extends ProviderIdentity {
   readonly key: "native";
-  build(app: NativeApp, options: NativeBuildOptions): Promise<NativeResult>;
-  test(app: NativeApp, options: NativeBuildOptions): Promise<NativeResult>;
+  build(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
+  test(app: NativeApp, options: NativeRunOptions): Promise<NativeResult>;
   listDevices(): Promise<NativeDevice[]>;
-  install(app: NativeApp, device: NativeDevice, options: NativeInstallOptions): Promise<NativeResult>;
-  open(app: NativeApp): Promise<void>;
-  release?(app: NativeApp, target: "preview" | "production"): Promise<NativeRelease>;
+  install(app: NativeApp, options: NativeInstallOptions): Promise<NativeResult>;
+  open(app: NativeApp, options: NativeRunOptions & { confirm }): Promise<NativeResult>;
+  check(apps: readonly NativeApp[]): Promise<NativeCheck[]>;
+  release?(app: NativeApp, target: "preview" | "production", options: NativeReleaseOptions): Promise<NativeResult>;
 }
 ```
+
+As built: the **provider chooses the device**, so `install` takes no `device`. "The only connected device that fits the app" needs the app's platform, which the CLI never reads, so `NativeInstallOptions` carries `device` (`--device`), `register`, and two callbacks from the CLI: `choose` (a question for a terminal) and `confirm` (the yes). `check()` backs `doctor native`, and every command returns a `NativeResult` (`ok`, `fail` or `skip`, a message and the commands run).
 
 Nothing in the interface says Apple, so Android could be a second provider later. Don't build for that now.
 
