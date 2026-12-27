@@ -84,4 +84,15 @@ describe("pickSimulator with runtimes of the same version", () => {
 		});
 		expect(pickSimulator(json, "ios")).toBe("iPhone A");
 	});
+
+	it("reads a missing part as zero whichever key is the shorter, and a part that is not a number as zero", () => {
+		const longFirst = JSON.stringify({
+			devices: {
+				"com.apple.CoreSimulator.SimRuntime.iOS-18-0": [{ name: "iPhone B", state: "Shutdown" }],
+				"com.apple.CoreSimulator.SimRuntime.iOS-18": [{ name: "iPhone A", state: "Shutdown" }],
+				"com.apple.CoreSimulator.SimRuntime.iOS-beta": [{ name: "iPhone C", state: "Shutdown" }],
+			},
+		});
+		expect(pickSimulator(longFirst, "ios")).toBe("iPhone B");
+	});
 });

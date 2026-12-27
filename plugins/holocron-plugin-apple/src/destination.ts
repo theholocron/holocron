@@ -17,7 +17,11 @@ interface SimctlDevice {
 
 /** The numbers of a runtime key, `com.apple.CoreSimulator.SimRuntime.iOS-18-2` to `[18, 2]`, so versions sort as numbers. */
 const runtimeVersion = (key: string): number[] =>
-	(key.split(".").pop()?.split("-").slice(1) ?? []).map((part) => Number.parseInt(part, 10) || 0);
+	key
+		.replace(/^.*\./, "")
+		.split("-")
+		.slice(1)
+		.map((part) => Number.parseInt(part, 10) || 0);
 
 const compareVersions = (a: number[], b: number[]): number => {
 	for (let i = 0; i < Math.max(a.length, b.length); i++) {

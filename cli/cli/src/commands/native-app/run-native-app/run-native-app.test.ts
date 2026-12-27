@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 import { ConfigError } from "@theholocron/kyber/config";
@@ -151,5 +154,18 @@ describe("runNativeApp", () => {
 				},
 			})
 		).rejects.toThrow("used by another app");
+	});
+
+	it("reads the config from the folder with the real loader when none is injected", async () => {
+		const empty = mkdtempSync(join(tmpdir(), "holocron-native-app-"));
+		const report = await runNativeApp({
+			task: "build",
+			job: "ios",
+			args: [],
+			cwd: empty,
+			context: { repoRoot: empty },
+			print: () => undefined,
+		});
+		expect(report).toEqual({ handled: false });
 	});
 });
