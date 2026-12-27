@@ -77,3 +77,19 @@ export function destinationFor(platform: ApplePlatform, simulator: string | unde
 	const name = SIMULATORS[platform].name;
 	return simulator === undefined ? `generic/platform=${name}` : `platform=${name},name=${simulator}`;
 }
+
+/**
+ * The `-destination` of an archive: the platform's devices, whichever one, with no simulator and no named device.
+ *
+ * @param platform - The app's platform.
+ */
+export function archiveDestination(platform: ApplePlatform): string {
+	const names: Record<ApplePlatform, string> = {
+		ios: "iOS",
+		macos: "macOS",
+		visionos: "visionOS",
+		watchos: "watchOS",
+		tvos: "tvOS",
+	};
+	return `generic/platform=${names[platform]}`;
+}

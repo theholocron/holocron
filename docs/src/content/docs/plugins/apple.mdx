@@ -41,16 +41,17 @@ export default defineConfig({
 The `apps` list and the rules for it are in [Native apps](/holocron/config/#native-apps). The plugin reads the `apple`
 block of each app:
 
-| Field       | Required | Description                                                                                                                                                    |
-| ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platform`  | Yes      | `ios` (iPhone and iPad), `macos`, `visionos`, `watchos` or `tvos`                                                                                              |
-| `project`   | One of   | The `.xcodeproj`, relative to the app's folder. Give this or `workspace`, not both                                                                             |
-| `workspace` | One of   | The `.xcworkspace`, relative to the app's folder                                                                                                               |
-| `scheme`    | Yes      | The scheme to build and test                                                                                                                                   |
-| `bundleId`  | Yes      | The bundle ID the app installs as                                                                                                                              |
-| `generate`  | No       | A command that makes the project (`["xcodegen", "generate", "--quiet"]`), run in the app's folder before every other command                                   |
-| `requires`  | No       | Files a clone may not have, as `{ path, hint }`. A missing one stops the command with its hint before Xcode starts                                             |
-| `simulator` | No       | The simulator to build and test for, by name (`"iPhone 17"`). Left out, a build uses the platform's generic simulator and a test uses the newest available one |
+| Field             | Required | Description                                                                                                                                                    |
+| ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform`        | Yes      | `ios` (iPhone and iPad), `macos`, `visionos`, `watchos` or `tvos`                                                                                              |
+| `project`         | One of   | The `.xcodeproj`, relative to the app's folder. Give this or `workspace`, not both                                                                             |
+| `workspace`       | One of   | The `.xcworkspace`, relative to the app's folder                                                                                                               |
+| `scheme`          | Yes      | The scheme to build and test                                                                                                                                   |
+| `bundleId`        | Yes      | The bundle ID the app installs as                                                                                                                              |
+| `generate`        | No       | A command that makes the project (`["xcodegen", "generate", "--quiet"]`), run in the app's folder before every other command                                   |
+| `requires`        | No       | Files a clone may not have, as `{ path, hint }`. A missing one stops the command with its hint before Xcode starts                                             |
+| `testflightGroup` | No       | The internal TestFlight group `deploy --env preview` adds the build to. Needed only for that                                                                   |
+| `simulator`       | No       | The simulator to build and test for, by name (`"iPhone 17"`). Left out, a build uses the platform's generic simulator and a test uses the newest available one |
 
 A wrong block is reported with the name of the field (`apps[ios].apple.scheme must be the scheme's name`).
 
@@ -75,6 +76,8 @@ skipped, with the reason, like a task that only runs in CI.
 
 A device is chosen from `--device` (a kind, a name or an ID), then `HOLOCRON_APPLE_DEVICE`, then the only connected device that fits the app. The plugin does the choosing, with the CLI handing it a `choose` question for a terminal and a `confirm` for the yes.
 
-## Not here yet
+## Releasing
 
-Uploading to TestFlight and the App Store comes in a later phase of spec `tech-apple-apps`.
+`release()` backs [`deploy <app> --env preview|production`](/holocron/commands/deploy/#an-xcode-app): TestFlight, or the App Store's draft. It never submits for review, never releases and never answers Apple's encryption, privacy or age questions. It uses [`@theholocron/app-store-connect-client`](/holocron/clients/app-store-connect/) (a peer dependency, loaded only when a release or an App Store Connect check runs, so `run`, `install` and `open` work without it) and a **team** key from `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `HOLOCRON_APP_STORE_CONNECT_ISSUER_ID` and `HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY`; nothing else in the plugin needs a token. Xcode wants the key as a file, so it is written to a new private folder for the run and removed in a `finally` and on a stop signal.
+
+Not verified: a real TestFlight upload, and the client against the live API.

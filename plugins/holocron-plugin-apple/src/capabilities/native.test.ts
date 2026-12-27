@@ -50,6 +50,7 @@ function context(
 		exists: over.exists ?? (() => true),
 		cacheRoot: "/cache",
 		files: fakeMachine().ctx.files,
+		asc: fakeMachine().ctx.asc,
 		installDir: "/Applications",
 		env: () => undefined,
 	};

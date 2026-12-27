@@ -4455,6 +4455,9 @@ importers:
         specifier: workspace:^
         version: link:../../utils/env-utils
     devDependencies:
+      '@theholocron/app-store-connect-client':
+        specifier: workspace:^
+        version: link:../../clients/app-store-connect-client
       '@theholocron/cli':
         specifier: workspace:*
         version: link:../../cli/cli

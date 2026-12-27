@@ -182,6 +182,7 @@ catalogs:
   # against `^1.58.0-alpha.0`: when the clients' alpha line moves past 1.58.0, raise these floors by hand
   # in the PR that publishes it.
   peers:
+    "@theholocron/app-store-connect-client": ^2.22.0
     "@theholocron/axiom-client": ^2.0.0
     "@theholocron/checkly-client": ^2.0.0
     "@theholocron/circleci-client": ^2.7.0

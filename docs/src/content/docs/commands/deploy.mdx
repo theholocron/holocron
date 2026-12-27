@@ -200,6 +200,25 @@ every target of that run.
 | `--no-cache`   | Build a `source: "git"` app without the provider's build cache. Off by default; refused for any other app.     |
 | `--no-migrate` | Skip the app's `deployment` option `migrate` command. By default it runs first, and a failure deploys nothing. |
 
+## An Xcode app
+
+```bash
+holocron deploy <app> --env preview [--allow-dirty] [--dry-run]     # TestFlight
+holocron deploy <app> --env production [--allow-dirty] [--dry-run]  # the App Store's draft
+```
+
+For an app of the `native` provider (an Xcode app in [`apps`](/holocron/config/#native-apps)); a word that is no such app deploys as above. `preview` is TestFlight and `production` is the App Store, so `--env` keeps its two values. One at a time: each uploads a build of its own.
+
+1. **Refuses a checkout with uncommitted changes**, unless `--allow-dirty`, before anything is built.
+2. **Asks App Store Connect for the newest build number** and uses the next one for the archive only, as a build setting. No file in the repository changes.
+3. **Archives and exports** with a generated options file whose destination is `upload`, so Xcode sends the build itself (it already handles every platform). The App Store Connect key is written to a new private folder for the run (mode 0700, the file 0600), removed afterwards, also on an error and on Ctrl-C, and never printed.
+4. **Waits until Apple has processed the build**, with progress and a limit (30 minutes). When time runs out the upload still worked: the message says so and where to look.
+5. `preview` adds the build to the **internal** TestFlight group the app's `apple.testflightGroup` names. External testers need Apple's review, so that is not automatic. `production` attaches the build to the App Store version being prepared (making it from the app's `MARKETING_VERSION` when there is none), prints what a person still has to do, and stops.
+
+**It never submits for review, never releases, and never answers Apple's encryption, privacy or age questions.** `--dry-run` prints the commands with the key and the build number left out and needs no key.
+
+The key is `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `HOLOCRON_APP_STORE_CONNECT_ISSUER_ID` and `HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY` (the `.p8` file's text), a **team** key, from the environment or a vault Environment. Only `deploy` and the App Store Connect rows of [`doctor native`](/holocron/commands/doctor-native/) ask for them. Not verified: a real TestFlight upload.
+
 ## Authentication
 
 Uses the configured `deployment` plugin's token. For Vercel: `HOLOCRON_VERCEL_TOKEN` / `vercel` keyring entry.

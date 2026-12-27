@@ -12,6 +12,8 @@ const deployApp = vi.hoisted(() => vi.fn());
 vi.mock("../../config/index.js", () => ({ loadConfig }));
 vi.mock("./index.js", () => ({ runDeploy, runDeployFromFiles }));
 vi.mock("./deploy-app.js", () => ({ deployApp }));
+const runNativeDeploy = vi.hoisted(() => vi.fn());
+vi.mock("../native-app/index.js", () => ({ runNativeDeploy }));
 vi.mock("../cleanup-preview/index.js", () => ({ runCleanupPreview }));
 vi.mock("@theholocron/astromech", () => ({ deployOnRelease, recordDeploys }));
 vi.mock("../../observability/logger/index.js", async (importActual) => ({
@@ -47,6 +49,7 @@ beforeEach(() => {
 	deployOnRelease.mockResolvedValue({ status: "ok" });
 	recordDeploys.mockReturnValue({ status: "ok" });
 	deployApp.mockResolvedValue(false);
+	runNativeDeploy.mockResolvedValue({ handled: false });
 });
 afterEach(() => void (process.exitCode = undefined));
 
@@ -252,5 +255,44 @@ describe("deploy on-release", () => {
 		await go(["deploy", "on-release", "--record", "--dry-run"]);
 		expect(recordDeploys).toHaveBeenCalledWith(expect.objectContaining({ file: "", dryRun: true }));
 		expect(process.exitCode).toBeUndefined();
+	});
+});
+
+describe("deploy of an Xcode app", () => {
+	it("hands a word that is an app of the native provider to the native release, with --env and --allow-dirty", async () => {
+		runNativeDeploy.mockResolvedValue({ handled: true, status: "ok" });
+		await go(["deploy", "ios", "--env", "preview", "--allow-dirty"]);
+		expect(runNativeDeploy.mock.calls[0]![0]).toMatchObject({
+			app: "ios",
+			env: ["preview"],
+			allowDirty: true,
+			cwd: "/repo",
+		});
+		expect(deployApp).not.toHaveBeenCalled();
+		expect(runDeploy).not.toHaveBeenCalled();
+	});
+
+	it("exits 1 when the native release failed, and not when it was skipped", async () => {
+		runNativeDeploy.mockResolvedValue({ handled: true, status: "skip" });
+		await go(["deploy", "ios", "--env", "preview"]);
+		expect(process.exitCode).toBeUndefined();
+		runNativeDeploy.mockResolvedValue({ handled: true, status: "fail" });
+		await go(["deploy", "ios", "--env", "preview"]);
+		expect(process.exitCode).toBe(1);
+		process.exitCode = undefined;
+	});
+
+	it("goes on as before for a word that is no such app, and never asks when it deploys files", async () => {
+		await go(["deploy", "main", "--project-id", "p1"]);
+		expect(runNativeDeploy).not.toHaveBeenCalled();
+		await go(["deploy", "web", "--env", "production"]);
+		expect(runNativeDeploy).toHaveBeenCalledOnce();
+		expect(deployApp).toHaveBeenCalled();
+	});
+
+	it("does nothing when the tokens cannot be parsed", async () => {
+		tokenContext.mockReturnValue(undefined);
+		await go(["deploy", "ios", "--env", "preview"]);
+		expect(runNativeDeploy).not.toHaveBeenCalled();
 	});
 });

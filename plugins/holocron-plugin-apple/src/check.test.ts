@@ -39,6 +39,9 @@ describe("checkApps", () => {
 			["simulator:ios", "ok"],
 			["requires:ios", "ok"],
 			["signing", "ok"],
+			["app-store-connect", "ok"],
+			["app:ios", "ok"],
+			["platform:ios", "ok"],
 		]);
 		expect(byId(list, "xcode")?.detail).toBe("Xcode 26.2");
 		expect(byId(list, "simulator:ios")?.detail).toBe("iPhone 17 is available for ios");
@@ -187,5 +190,60 @@ describe("checkApps for a Mac app only", () => {
 	it("asks for no simulator when no app has one", async () => {
 		const list = await rows([app({ platform: "macos" })]);
 		expect(list.some((row) => row.id.startsWith("simulator"))).toBe(false);
+	});
+});
+
+describe("checkApps and App Store Connect", () => {
+	const ascRows = (list: Awaited<ReturnType<typeof rows>>) =>
+		list.filter((row) => ["app-store-connect", "app:ios", "platform:ios"].includes(row.id));
+
+	it("skips the rows that need the key, in one row that names what is not set, when there is none", async () => {
+		const list = await rows([app()], { asc: { key: false } });
+		expect(ascRows(list)).toEqual([
+			{
+				id: "app-store-connect",
+				status: "skip",
+				detail: "no App Store Connect key is set (HOLOCRON_APP_STORE_CONNECT_KEY_ID, HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY), so the rows that need one were skipped",
+			},
+		]);
+		expect(byId(list, "xcode")?.status).toBe("ok");
+	});
+
+	it("fails the key, with what Apple said, when the first call is refused, and names no secret", async () => {
+		const list = await rows([app()], {
+			asc: { fails: "App Store Connect → 401: Authentication credentials are missing or invalid." },
+		});
+		const row = byId(list, "app-store-connect");
+		expect(row).toMatchObject({ status: "fail" });
+		expect(row?.detail).toContain("401");
+		expect(JSON.stringify(list)).not.toContain("SECRET-KEY-TEXT");
+	});
+
+	it("fails an app the team does not have, and an app that lacks the platform the config declares", async () => {
+		const none = await rows([app()], { asc: { app: null } });
+		expect(byId(none, "app:ios")).toMatchObject({
+			status: "fail",
+			detail: "App Store Connect has no app for com.example.app",
+		});
+		expect(byId(none, "platform:ios")).toBeUndefined();
+		const wrong = await rows([app()], { asc: { platforms: ["MAC_OS"] } });
+		expect(byId(wrong, "platform:ios")).toMatchObject({
+			status: "fail",
+			detail: "the app has no IOS version (it has MAC_OS)",
+		});
+		const empty = await rows([app()], { asc: { platforms: [] } });
+		expect(byId(empty, "platform:ios")?.detail).toContain("it has none");
+	});
+
+	it("asks for no platform of an app whose platform has none in App Store Connect, and checks a second app too", async () => {
+		const list = await rows([app({}, "ios"), app({ platform: "watchos" }, "watch")]);
+		expect(byId(list, "app:watch")?.status).toBe("ok");
+		expect(byId(list, "platform:watch")).toBeUndefined();
+	});
+
+	it("asks nothing of App Store Connect for a repository with no app", async () => {
+		const { ctx, asc } = fakeMachine({ capture: HEALTHY });
+		await checkApps(ctx, []);
+		expect(asc.calls).toEqual([]);
 	});
 });

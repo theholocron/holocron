@@ -23,6 +23,6 @@ export const deployEntry: MenuEntry = {
 		},
 	],
 	// `--env` deploys an app by name: this entry prompts for a branch and a project id instead.
-	skipOptions: ["files", "env", "environment", "ref", "migrate", "cache"],
+	skipOptions: ["files", "env", "environment", "ref", "migrate", "cache", "allow-dirty"],
 	supportsDryRun: true,
 };

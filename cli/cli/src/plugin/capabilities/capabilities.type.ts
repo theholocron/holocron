@@ -2643,6 +2643,12 @@ export interface NativeInstallOptions extends NativeRunOptions {
 	readonly confirm: (summary: string) => Promise<boolean>;
 }
 
+/** What `release` is told besides the app and the target. */
+export interface NativeReleaseOptions extends NativeRunOptions {
+	/** `--allow-dirty`: release a checkout that has uncommitted changes, which is otherwise refused. */
+	readonly allowDirty: boolean;
+}
+
 /** One line of what `doctor native` found: the same shape as every deep check's row. */
 export interface NativeCheck {
 	/** A short identifier (`xcode`, `signing`). */
@@ -2678,6 +2684,13 @@ export interface Native extends ProviderIdentity {
 	open(app: NativeApp, options: NativeRunOptions & Pick<NativeInstallOptions, "confirm">): Promise<NativeResult>;
 	/** What is missing on this machine for these apps, one row each. Read-only: it changes nothing. */
 	check(apps: readonly NativeApp[]): Promise<NativeCheck[]>;
+	/**
+	 * Releases the app: `preview` hands a build to the testers' service (TestFlight) and `production` prepares the store's
+	 * version. It never submits for review, never releases and never answers the store's own questions (encryption,
+	 * privacy, age); a person does those. It refuses a checkout with uncommitted changes unless
+	 * `options.allowDirty`. Optional: a provider with no store has none.
+	 */
+	release?(app: NativeApp, target: "preview" | "production", options: NativeReleaseOptions): Promise<NativeResult>;
 }
 
 // ───────────────────────────────────────────────────────────────────────

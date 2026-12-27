@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { vi } from "vitest";
 
+import { type AscOptions, fakeAsc } from "./asc.testing.js";
 import type { AppleContext, FileOps } from "./context.js";
 import type { CapturedResult, ProcessResult, Runner } from "./shell.js";
 
@@ -18,6 +19,7 @@ export const BUILD_SETTINGS = JSON.stringify([
 		target: "Example",
 		buildSettings: {
 			FULL_PRODUCT_NAME: "Example.app",
+			MARKETING_VERSION: "1.2.0",
 			PRODUCT_BUNDLE_IDENTIFIER: "com.example.app",
 			TARGET_BUILD_DIR: "/cache/dd/Build/Products/Debug-iphoneos",
 		},
@@ -47,6 +49,8 @@ export interface MachineOptions {
 	/** Makes a rename fail. */
 	renameFails?: (from: string, to: string) => boolean;
 	env?: Record<string, string>;
+	/** App Store Connect: what the fake team has. */
+	asc?: AscOptions;
 }
 
 /**
@@ -56,6 +60,9 @@ export interface MachineOptions {
 export function fakeMachine(over: MachineOptions = {}) {
 	const calls = { stream: [] as Call[], capture: [] as Call[] };
 	const files: string[] = [];
+	const written: { path: string; text: string }[] = [];
+	const stops: string[] = [];
+	const asc = fakeAsc(over.asc ?? {});
 	const streams = [...(over.streams ?? [])];
 	const runner: Runner = {
 		stream: vi.fn(async (program, args, options) => {
@@ -84,6 +91,12 @@ export function fakeMachine(over: MachineOptions = {}) {
 		remove: vi.fn(async (path: string) => {
 			files.push(`remove ${path}`);
 		}),
+		writePrivate: vi.fn(async (path: string, text: string) => {
+			written.push({ path, text });
+		}),
+		removeNow: vi.fn((path: string) => {
+			stops.push(path);
+		}),
 		rename: vi.fn(async (from: string, to: string) => {
 			if (over.renameFails?.(from, to)) throw new Error("operation not permitted");
 			files.push(`rename ${from} ${to}`);
@@ -97,6 +110,7 @@ export function fakeMachine(over: MachineOptions = {}) {
 		files: fileOps,
 		installDir: "/Applications",
 		env: (name) => over.env?.[name],
+		asc: asc.ctx,
 	};
-	return { ctx, calls, files, runner };
+	return { ctx, calls, files, runner, written, stops, asc };
 }

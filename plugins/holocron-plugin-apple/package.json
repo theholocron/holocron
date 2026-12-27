@@ -1,7 +1,7 @@
 {
   "name": "@theholocron/holocron-plugin-apple",
   "version": "6.35.0",
-  "description": "Holocron plugin for Apple. Implements the native capability: it runs Xcode's own command line tools on this Mac to build, test and install Xcode apps.",
+  "description": "Holocron plugin for Apple. Implements the native capability: it runs Xcode's own command line tools on this Mac to build, test, install and release Xcode apps.",
   "keywords": [
     "apple",
     "holocron",
@@ -41,6 +41,7 @@
     "@theholocron/env-utils": "workspace:^"
   },
   "devDependencies": {
+    "@theholocron/app-store-connect-client": "workspace:^",
     "@theholocron/cli": "workspace:*",
     "@theholocron/eslint-config": "workspace:^",
     "@theholocron/tsconfig": "workspace:^",
@@ -58,6 +59,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "@theholocron/app-store-connect-client": "catalog:peers",
     "@theholocron/cli": "workspace:*"
   },
   "engines": {

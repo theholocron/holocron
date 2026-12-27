@@ -782,6 +782,7 @@ export default defineConfig({
         generate: ["xcodegen", "generate", "--quiet"], // optional, runs before every command
         requires: [{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." }], // optional
         simulator: "iPhone 17", // optional
+        testflightGroup: "Team", // optional, the internal TestFlight group `deploy --env preview` adds a build to
       },
     },
   ],
