@@ -11,6 +11,10 @@ vi.mock("@theholocron/astromech", () => ({ createAstromech, describeTasks: () =>
 vi.mock("@theholocron/astromech/config", () => ({ loadTasksConfig }));
 vi.mock("@theholocron/astromech/lint", () => ({ lintCommitMsgFile }));
 vi.mock("../../observability/logger/index.js", () => ({ buildCliLogger, reportError }));
+const runNativeApp = vi.hoisted(() => vi.fn());
+const tokenContext = vi.hoisted(() => vi.fn());
+vi.mock("../native-app/index.js", () => ({ runNativeApp }));
+vi.mock("../token-context/index.js", () => ({ tokenContext }));
 
 import { runCommand } from "../run-command.testing.js";
 import { runCommand as runCmd } from "./run.command.js";
@@ -23,6 +27,8 @@ beforeEach(() => {
 	ci.mockReturnValue({ status: "ok" });
 	run.mockReturnValue({ status: "ok" });
 	lintCommitMsgFile.mockResolvedValue({ valid: true, violations: [] });
+	runNativeApp.mockResolvedValue({ handled: false });
+	tokenContext.mockReturnValue({});
 });
 afterEach(() => void (process.exitCode = undefined));
 
@@ -137,5 +143,38 @@ describe("run command", () => {
 		expect(reportError).toHaveBeenCalledWith(expect.stringContaining("missing <file>"));
 		expect(lintCommitMsgFile).not.toHaveBeenCalled();
 		expect(process.exitCode).toBe(1);
+	});
+});
+
+describe("run command and an Xcode app", () => {
+	it("hands the task and the job to the native app run first, and goes on when the word is no such app", async () => {
+		await go(["run", "build", "ios"]);
+		expect(runNativeApp).toHaveBeenCalledWith(
+			expect.objectContaining({
+				task: "build",
+				job: "ios",
+				cwd: "/repo",
+				context: { repoRoot: "/repo", dryRun: false },
+			})
+		);
+		expect(run).toHaveBeenCalledWith("build", expect.objectContaining({ job: "ios" }));
+	});
+
+	it("does not run the task through turbo when the word is a native app, and exits 1 only on a failure", async () => {
+		runNativeApp.mockResolvedValue({ handled: true, status: "skip" });
+		await go(["run", "build", "ios"]);
+		expect(run).not.toHaveBeenCalled();
+		expect(process.exitCode).toBeUndefined();
+		runNativeApp.mockResolvedValue({ handled: true, status: "fail" });
+		await go(["run", "build", "ios"]);
+		expect(process.exitCode).toBe(1);
+	});
+
+	it("asks nothing of the native run for a task with no job, and stops when the tokens cannot be parsed", async () => {
+		await go(["run", "build"]);
+		expect(runNativeApp).not.toHaveBeenCalled();
+		tokenContext.mockReturnValue(undefined);
+		await go(["run", "build", "ios"]);
+		expect(run).toHaveBeenCalledTimes(1);
 	});
 });

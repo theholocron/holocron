@@ -48,7 +48,7 @@ export function lineSplitter(onLine: (line: string) => void): { push(chunk: stri
 		push(chunk) {
 			rest += chunk;
 			const lines = rest.split(/\r?\n/);
-			rest = lines.pop() ?? "";
+			rest = lines.pop()!;
 			for (const line of lines) onLine(line);
 		},
 		end() {

@@ -46,3 +46,16 @@ describe("findNativeApp", () => {
 		expect(findNativeApp(odd, "ios", "/repo")?.app.options).toEqual({});
 	});
 });
+
+describe("a native entry that lists several providers", () => {
+	const many = (tuples: { provider: string }[]) =>
+		({
+			apps: [{ name: "ios", path: "apps/ios", kind: "apple" }],
+			providers: { native: { cardinality: "many", tuples } },
+		}) as unknown as Parameters<typeof findNativeApp>[0];
+
+	it("uses the first provider, and finds nothing when it lists none", () => {
+		expect(findNativeApp(many([{ provider: "apple" }]), "ios", "/repo")?.provider).toBe("apple");
+		expect(findNativeApp(many([]), "ios", "/repo")).toBeUndefined();
+	});
+});

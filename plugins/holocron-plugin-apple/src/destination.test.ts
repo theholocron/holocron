@@ -73,3 +73,15 @@ describe("destinationFor", () => {
 		expect(destinationFor("tvos", undefined)).toBe("generic/platform=tvOS Simulator");
 	});
 });
+
+describe("pickSimulator with runtimes of the same version", () => {
+	it("keeps the order it has when two runtime keys name the same version", () => {
+		const json = JSON.stringify({
+			devices: {
+				"com.apple.CoreSimulator.SimRuntime.iOS-18": [{ name: "iPhone A", state: "Shutdown" }],
+				"com.apple.CoreSimulator.SimRuntime.iOS-18-0": [{ name: "iPhone B", state: "Shutdown" }],
+			},
+		});
+		expect(pickSimulator(json, "ios")).toBe("iPhone A");
+	});
+});
