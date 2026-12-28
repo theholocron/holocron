@@ -1,0 +1,100 @@
+---
+title: "flags"
+description: Declare an app's feature flags in the config, make them through the flags provider, read them, and set a value for one environment.
+---
+
+```bash
+holocron sync flags --dry-run
+holocron sync flags
+holocron list flags
+holocron show flag web new-checkout
+holocron update flag web new-checkout --env preview --value true --yes
+holocron update flag web new-checkout --env production --value true
+holocron doctor flags
+```
+
+A feature flag is a switch an app reads while it runs. The config declares which switches exist and what each starts as; the provider holds the **current value**, which people change in its dashboard. Holocron never moves a current value except when you ask with `update flag`. The design is in the `tech-feature-flags` specification.
+
+## Declaring flags
+
+Flags belong to an app, so they sit on the app's entry in `apps`:
+
+```ts
+apps: [
+	{
+		name: "web",
+		path: "apps/web",
+		flags: [
+			{
+				key: "new-checkout",
+				type: "boolean",
+				description: "The rebuilt checkout",
+				initial: { production: false, preview: true, development: true },
+			},
+			{
+				key: "hero-copy",
+				type: "string",
+				values: ["control", "short", "long"],
+				initial: { production: "control", preview: "short", development: "short" },
+				fallback: "control",
+			},
+		],
+	},
+],
+providers: { flags: "vercel" },
+```
+
+| Field         | What it is                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `key`         | Letters, digits, dashes and underscores, up to 512 characters, used once in the app.                                            |
+| `type`        | `boolean`, `string`, `number` or `json`.                                                                                        |
+| `values`      | The allowed values. A `boolean` takes `false` and `true` and declares none; every other type lists them.                        |
+| `description` | What the flag is for. Sync keeps the provider's description equal to it.                                                        |
+| `initial`     | The value each environment starts on. Used only when the flag is made. Vercel has `production`, `preview` and `development`.    |
+| `fallback`    | What the app serves when the provider cannot be reached or does not know the flag. Defaults to the `production` starting value. |
+
+The config is checked when it loads: a key outside the pattern, a repeated key, a value of the wrong type and a starting value that is not an allowed value are each an error that names the path.
+
+## `sync flags`
+
+For each declared flag, sync compares the config with the provider:
+
+| The provider                                 | Sync                                                                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| has no such flag                             | makes it with its starting values. A starting value must be given for every environment the provider has.                                            |
+| has it with another description              | changes the description.                                                                                                                             |
+| has it with other allowed values             | adds the missing values, and removes one only when no environment serves it now; otherwise the row fails, names the environment and changes nothing. |
+| has it as another type, or archived          | fails and changes nothing.                                                                                                                           |
+| has it with a current value unlike `initial` | **does nothing.** A value switched in the dashboard is never undone.                                                                                 |
+| holds a flag the config does not declare     | reports it and leaves it. Nothing is deleted or archived.                                                                                            |
+
+A second run finds everything in step and changes nothing. `--dry-run` prints "would make" and "would change" rows and calls no method that writes.
+
+## `list flags`, `show flag` and `update flag`
+
+`list flags [app]` prints each flag with the value every environment serves now. `show flag <app> <key>` prints one flag: type, description, allowed values, each environment's value and whether the config declares it. Both are read-only.
+
+`update flag <app> <key> --env <environment> --value <value>` is the one command that changes a live value. It reads the flag, checks the value is of the flag's type and among its allowed values, prints the old and the new value, and asks.
+
+- **`production` always asks, and `--yes` does not skip the question.** With no terminal it refuses rather than going ahead.
+- Any other environment asks unless you pass `--yes`.
+- A value the environment already serves changes nothing. `--dry-run` prints the change and writes nothing.
+- An environment that serves a split or a rollout, rather than one value, is shown as "(not set)". Setting it replaces only that environment's default outcome; its rules are kept.
+
+`--value` is `true` or `false` for a boolean, a number, JSON for a `json` flag, and the text itself for a string.
+
+## `doctor flags`
+
+Read-only, one row per step, a non-zero exit on a failure: each declared flag is present, has the declared type, allowed values and description, and serves only allowed values. A flag the provider holds and the config does not declare is a skipped row. A current value unlike `initial` is not a row. When the token is refused, the row says what to check (the team that owns the project, that the provider's flags feature is on, that the token may read flags) and never prints the token.
+
+## What `setup` writes
+
+For an app that declares flags, `setup` and `sync` write one file, `flags.ts` in the app (in `src/` when it has one), with one `flag()` for each declared flag, the provider's adapter and a `defaultValue` taken from `fallback`. It is generated (`probe generated check` compares it), so change the config and run `holocron sync`. The file needs the `flags` and `@flags-sdk/vercel` packages, which the step names; add them to the app yourself. No token is written: on Vercel the deployment's own identity is used. Only Vercel Flags with Next.js has a generator; another provider is a skipped step that says so.
+
+## Requests a page view costs
+
+A flag request is billed by the provider. On Vercel Flags, one application request that reads the project's flags is **one** request, however many flags it evaluates and however often it reads the same one; a server action or API route the page calls counts again when it reads flags. The Hobby plan includes 10,000 requests a month and cannot buy more; Pro costs $0.03 per 1,000. Read the numbers on the provider's pricing page: they change.
+
+## Tokens
+
+`sync`, `update`, `list`, `show` and `doctor` use the Vercel token the plugin already reads (`HOLOCRON_VERCEL_TOKEN`) for the team that owns the project. Vercel's documentation names no flags permission, so the first `doctor flags` run says whether it needs one. Flags must also be switched on for each project in the dashboard.

@@ -15,6 +15,7 @@ import { validateApps } from "../validate-apps/index.js";
 import { validateCommandLog } from "../validate-command-log/index.js";
 import { validateCommandThreads } from "../validate-command-threads/index.js";
 import { validateEnvironmentChoice } from "../validate-environment-choice/index.js";
+import { validateFlags } from "../validate-flags/index.js";
 import { validateIssueTypes } from "../validate-issue-types/index.js";
 import { validateNotificationsWorkflow } from "../validate-notifications-workflow/index.js";
 import { validateRepoDependabot } from "../validate-repo-dependabot/index.js";
@@ -377,6 +378,7 @@ export function resolveConfig(raw: HolocronConfig): ResolvedHolocronConfig {
 	validateCommandThreads(raw.notifications);
 	validateNotificationsWorkflow(raw.notifications);
 	validateApps(raw.apps);
+	validateFlags(raw.apps);
 	validateScreenshots(raw.screenshots);
 	validateRepoEnvironments(raw.repo?.environments);
 	validateRepoDependabot(raw.repo?.dependabot);

@@ -3,7 +3,7 @@ import type { CiConfig } from "@theholocron/astromech/config";
 import type { LogLevel } from "@theholocron/observability/core";
 
 import type { EnvironmentLayer } from "../../credentials-environments/layer-environment/index.js";
-import type { CapabilityKey, PagesConfig, TeamEntry } from "../../plugin/capabilities/index.js";
+import type { CapabilityKey, FlagType, FlagValue, PagesConfig, TeamEntry } from "../../plugin/capabilities/index.js";
 
 /** Structured-logging config. The Axiom **token** never lives here — only in
  *  env vars or the OS keyring — but the non-secret dataset name may. */
@@ -697,8 +697,32 @@ export interface RepoDependabot {
 	ignore?: RepoDependabotIgnore[];
 }
 
+/** A feature flag an app reads, declared in the app's `flags` list (spec `tech-feature-flags`). */
+export interface FlagConfig {
+	/** The flag's key: letters, digits, dash and underscore, at most 512 characters. */
+	key: string;
+	/** The value type. */
+	type: FlagType;
+	/** The allowed values. A `boolean` has `false` and `true` and needs none; every other type must list them. */
+	values?: FlagValue[];
+	/** What the flag is for. Sync keeps the provider's description equal to this. */
+	description?: string;
+	/**
+	 * The value each environment starts on, by environment name (`production`, `preview`, `development` for Vercel).
+	 * Used only when the flag is made: sync never changes the value of a flag that exists.
+	 */
+	initial: Record<string, FlagValue>;
+	/**
+	 * What the app serves when the provider cannot be reached or does not know the flag. Defaults to the `production`
+	 * starting value.
+	 */
+	fallback?: FlagValue;
+}
+
 /** An application in the repo. */
 export interface AppConfig {
+	/** The feature flags the app reads (`holocron sync flags` makes them through the `flags` provider). */
+	flags?: FlagConfig[];
 	/** The application's name. */
 	name: string;
 	/** The application's directory. */

@@ -23,7 +23,7 @@ Each entry below is a summary. Where it ends with `Details:`, the full text is t
 `docs/agents/architecture/`; read it before changing that area, and put new detail there, not here. Claude Code warns
 when this file passes 150k characters, so keep an entry here to a few sentences.
 
-- **Capability/provider model.** 26 capabilities defined in
+- **Capability/provider model.** 27 capabilities defined in
   `cli/cli/src/plugin/capabilities/capabilities.type.ts`. Vendors implement N
   capabilities; ESLint-style `holocron.config.{json,js,ts}` wires them
   up. Use `defineConfig` from `@theholocron/cli` in JS/TS configs for
@@ -91,6 +91,7 @@ when this file passes 150k characters, so keep an entry here to a few sentences.
 - **`lint:openapi`** (#3346). An opt-in leaf of the `lint` suite (in no preset) that runs Spectral over the spec its `with:` names (`spec`, `ruleset`, `prepare`, `fail-severity`, `paths`); check `lint:openapi / Run spectral`, fail-closed, the local run planned from the same inputs (`spectralPlan()`, a registry `localFromWith`). Details: [lint-openapi](docs/agents/architecture/lint-openapi.md).
 - **Holocron's Prettier config decides** (#3335). Generated files are laid out for `@theholocron/prettier-config`; a repo with no Prettier config at all gets `"prettier": "@theholocron/prettier-config"` and the devDependency from `setup` and `sync` (`generatePrettierFiles()`, a `prettier` sync step), and an existing config is never replaced. `doctor repo` has a `repo-prettier-config` row, a warning (not a failure) for a config that does not name the package; `repo.prettier.reason` records why a repo overrides and the row shows it. Details: [prettier-config](docs/agents/architecture/prettier-config.md).
 - **Better Auth as the `auth` provider** (#3463, spec `tech-better-auth-provider`, SPEC-0133). `providers.auth: "better-auth"` (`@theholocron/holocron-plugin-better-auth` over `@theholocron/better-auth-client`). Better Auth is self-hosted, so there is no vendor API: the client talks to the application's own `<BETTER_AUTH_URL>/api/auth` admin routes with an admin user's API key (`x-api-key`; `HOLOCRON_BETTER_AUTH_API_KEY`, `BETTER_AUTH_API_KEY`, keyring `better-auth`) and the address from the `baseUrl` option, `HOLOCRON_BETTER_AUTH_URL` or `BETTER_AUTH_URL`. `BETTER_AUTH_SECRET` signs sessions and is never read or sent. Implemented: `describe`, `whoami` (the admin list), `createUser` (check, then create). Not implemented, with no equivalent: the webhook, relay-source and sign-in-ticket methods (`setup` records a skip). Not verified against a live instance: that `x-api-key` authorises `/admin/*`, the `create-user` response and its answer for an existing email.
+- **Feature flags** (`flags` capability, #3484, spec `tech-feature-flags`). Optional. A repo declares each app's flags in `apps[].flags` (key, type, allowed values, description, a starting value per environment); `holocron sync flags` makes what is missing and keeps descriptions and allowed values, and **never changes a current value** (the provider owns it, people switch it in a dashboard), never deletes. `list flags`, `show flag`, `update flag` (production always asks, `--yes` does not skip it) and `doctor flags` read and set; `setup` writes each app's `flags.ts` (Vercel and Next.js only). Vercel Flags is built; PostHog is not. Not verified live: the Vercel REST calls and the token permission. Details: [feature-flags](docs/agents/architecture/feature-flags.md).
 - **Plugin packages** are named `@theholocron/holocron-plugin-<provider>`.
   Each follows the proven template: `auth.ts` + `rest.ts` (or `shell.ts`
   for CLI-transport) + `capabilities/<key>.ts` + `index.ts` exporting
@@ -417,7 +418,7 @@ check` (`pnpm exec holocron probe generated check`, the required check `validate
 <!-- prettier-ignore -->
 ```text
 cli/                              — core infrastructure (the CLI and its runtime)
-  cli/                            — @theholocron/cli                       (binary + runtime + 26 capability interfaces)
+  cli/                            — @theholocron/cli                       (binary + runtime + 27 capability interfaces)
   astromech/                      — @theholocron/astromech                 (task runner: holocron run / ci, thin callers, package scripts, linters, required checks, reusable workflows — ADR-0009, epic #581)
   datapad/                        — @theholocron/datapad                   (generic holocron.config loader — ADR-0010)
   dagobah/                        — @theholocron/dagobah                   (the local dev server behind `holocron dev serve` — env loading, a loopback handler server, request logging, and `superviseProcesses()`, the two-process foreground supervisor behind `holocron dev`, and the GitHub App manifest flow behind `holocron new github-app`; a published dependency of the CLI, #1714)

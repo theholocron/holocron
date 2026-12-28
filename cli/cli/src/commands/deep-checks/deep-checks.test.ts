@@ -48,6 +48,12 @@ vi.mock("../doctor-native/index.js", async (importActual) => ({
 	runDoctorNative,
 }));
 
+const runDoctorFlags = vi.hoisted(() => vi.fn());
+vi.mock("../doctor-flags/index.js", async (importActual) => ({
+	...(await importActual<typeof import("../doctor-flags/index.js")>()),
+	runDoctorFlags,
+}));
+
 const runDoctorCi = vi.hoisted(() => vi.fn());
 vi.mock("../doctor-ci/index.js", async (importActual) => ({
 	...(await importActual<typeof import("../doctor-ci/index.js")>()),
@@ -540,6 +546,31 @@ describe("the notifications entry", () => {
 			status: "skip",
 			summary: { ok: 0, fail: 0, skip: 1 },
 			reason: "no notifications provider configured",
+		});
+	});
+});
+
+describe("the flags entry", () => {
+	const input = { loaded: {} as never, context: {} as never };
+	const flags = DEEP_CHECKS.find((c) => c.name === "flags")!;
+
+	it("compares the flags capability and reports the run's status and counts", async () => {
+		expect(flags.capability).toBe("flags");
+		runDoctorFlags.mockResolvedValue({ status: "fail", rows: [], summary: { ok: 2, fail: 1, skip: 0 } });
+		expect(await flags.run(input)).toEqual({ status: "fail", summary: { ok: 2, fail: 1, skip: 0 } });
+	});
+
+	it("carries the reason nothing was checked", async () => {
+		runDoctorFlags.mockResolvedValue({
+			status: "skip",
+			rows: [],
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no `flags` provider is configured",
+		});
+		expect(await flags.run(input)).toEqual({
+			status: "skip",
+			summary: { ok: 0, fail: 0, skip: 1 },
+			reason: "no `flags` provider is configured",
 		});
 	});
 });

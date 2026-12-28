@@ -99,6 +99,7 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 			"logs",
 			"wiki",
 			"native",
+			"flags",
 			"errors",
 			"workers",
 			"dns",
@@ -111,12 +112,13 @@ describe("COMMAND_REGISTRY as a menu (rendered by kyber's menuItems)", () => {
 		expect(valueOf("doctor (everything)", ["doctor"])).toBe("doctor all");
 	});
 
-	it("does not collapse a one-command group: `show config` is show › then config", () => {
+	it("nests `show` under its own submenu: show › then flag and config", () => {
 		expect(names()).toContain("show ›");
-		expect(names(["show"])).toEqual(["config"]);
+		expect(names(["show"])).toEqual(["flag", "config"]);
 		expect(names(["sync"])).toEqual([
 			"sync (run it)",
 			"secrets",
+			"flags",
 			"roles",
 			"specs",
 			"github",
