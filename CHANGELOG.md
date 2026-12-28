@@ -1,3 +1,22 @@
+## [6.36.0](https://github.com/theholocron/holocron/compare/v6.35.0...v6.36.0) (2026-12-28)
+
+### Features
+
+* **cli:** ✨ build and test Xcode apps with a native capability and the Apple plugin ([#3468](https://github.com/theholocron/holocron/issues/3468)) ([b7b2558](https://github.com/theholocron/holocron/commit/b7b2558507ed48c0091a74850112bf7e34aa2a16)), references [#3466](https://github.com/theholocron/holocron/issues/3466) [#3467](https://github.com/theholocron/holocron/issues/3467)
+* **cli:** ✨ deploy an Xcode app to TestFlight and the App Store ([#3472](https://github.com/theholocron/holocron/issues/3472)) ([aaf4264](https://github.com/theholocron/holocron/commit/aaf426435299f27dce25588b40f1bc7ad5ea35a2)), closes [#3466](https://github.com/theholocron/holocron/issues/3466) [#3471](https://github.com/theholocron/holocron/issues/3471)
+* **cli:** ✨ install and open an Xcode app, doctor native and probe apple devices ([#3469](https://github.com/theholocron/holocron/issues/3469)) ([e700b61](https://github.com/theholocron/holocron/commit/e700b612cf067e54a37156e4b1fc6b84b99d70a6)), references [#3466](https://github.com/theholocron/holocron/issues/3466) [#3468](https://github.com/theholocron/holocron/issues/3468)
+* **clients,plugins:** a Better Auth client and an auth plugin ([#3475](https://github.com/theholocron/holocron/issues/3475)) ([d2a2fd3](https://github.com/theholocron/holocron/commit/d2a2fd34e3a72d9da2afb9b46a915dc4a806da8a)), closes [#3463](https://github.com/theholocron/holocron/issues/3463)
+* **clients:** ✨ add a client for the App Store Connect API ([#3471](https://github.com/theholocron/holocron/issues/3471)) ([51be171](https://github.com/theholocron/holocron/commit/51be1714cb07b7a7b177ce386c595aea6b0ecfdc)), references [#3466](https://github.com/theholocron/holocron/issues/3466) [#3470](https://github.com/theholocron/holocron/issues/3470)
+
+### Documentation
+
+* **specs:** add the Apple apps spec ([#3467](https://github.com/theholocron/holocron/issues/3467)) ([77aa86f](https://github.com/theholocron/holocron/commit/77aa86f9c9c56bc27efcdf774632c218af5b7363)), references [#3466](https://github.com/theholocron/holocron/issues/3466)
+
+### Chores
+
+* **specs:** 🔄 sync spec discussions ([#3474](https://github.com/theholocron/holocron/issues/3474)) ([013ee86](https://github.com/theholocron/holocron/commit/013ee8613d5579822bb7f7527bb31a099353b371)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+* **specs:** 🔄 sync spec discussions ([#3479](https://github.com/theholocron/holocron/issues/3479)) ([a9210f6](https://github.com/theholocron/holocron/commit/a9210f6bbcee43aab0d896329b41d125c9bc4b2f)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+
 ## [6.35.0](https://github.com/theholocron/holocron/compare/v6.34.0...v6.35.0) (2026-12-24)
 
 ### Features
