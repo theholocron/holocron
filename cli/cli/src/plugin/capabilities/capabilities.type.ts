@@ -2234,6 +2234,13 @@ export interface Dns extends ProviderIdentity, RelaySourceMethods {
 	listRecords(domain: string): Promise<DnsRecord[]>;
 	/** Create the record, or update the existing one that matches it, and return the result. */
 	upsertRecord(domain: string, record: DnsRecord): Promise<DnsRecord>;
+	/**
+	 * Create the record unless one with the same type, name and value already exists, and leave every other record
+	 * of that type and name alone (`holocron new domain --add`, for a name that holds several `TXT` values). The
+	 * value is compared without case, a final dot or the quotes around a `TXT` value. Returns the record that
+	 * holds the value, made or found. Optional: a provider that omits it cannot add next to an existing value.
+	 */
+	addRecord?(domain: string, record: DnsRecord): Promise<DnsRecord>;
 	/** Delete the record with the given id from the domain's zone. */
 	deleteRecord(domain: string, id: string): Promise<void>;
 	/**

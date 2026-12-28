@@ -139,6 +139,37 @@ describe("CloudflareDns.upsertRecord — update path", () => {
 	});
 });
 
+describe("CloudflareDns.addRecord", () => {
+	const txt = { id: "rec-t", type: "TXT", name: "_v.example.com", content: '"vc=old"', ttl: 1 };
+
+	it("creates a second value and leaves the first alone", async () => {
+		const { dns, calls } = makeDns([cfOk([zone]), cfOk([txt]), cfOk({ ...txt, id: "rec-n", content: "vc=new" })]);
+		const made = await dns.addRecord(ZONE_NAME, { type: "TXT", name: "_v.example.com", content: "vc=new" });
+		expect(calls.map((c) => c.method)).toEqual(["GET", "GET", "POST"]);
+		expect(calls[2]?.body).toMatchObject({ type: "TXT", content: "vc=new" });
+		expect(made.id).toBe("rec-n");
+	});
+
+	it("sends the ttl and proxied it was given when it creates", async () => {
+		const { dns, calls } = makeDns([cfOk([zone]), cfOk([]), cfOk({ ...txt, id: "rec-n" })]);
+		await dns.addRecord(ZONE_NAME, {
+			type: "TXT",
+			name: "_v.example.com",
+			content: "vc=new",
+			ttl: 300,
+			proxied: false,
+		});
+		expect(calls[2]?.body).toMatchObject({ content: "vc=new", ttl: 300, proxied: false });
+	});
+
+	it("makes nothing when the value is there, whatever its quotes and case", async () => {
+		const { dns, calls } = makeDns([cfOk([zone]), cfOk([txt])]);
+		const found = await dns.addRecord(ZONE_NAME, { type: "TXT", name: "_v.example.com", content: "VC=Old" });
+		expect(calls).toHaveLength(2);
+		expect(found.id).toBe("rec-t");
+	});
+});
+
 describe("CloudflareDns.upsertRecord — a transient Cloudflare failure (#1398)", () => {
 	const unavailable = (status = 500) => ({ status, text: "internal error" });
 	const wanted = { type: "CNAME" as const, name: "preview", content: "pages.example.dev" };

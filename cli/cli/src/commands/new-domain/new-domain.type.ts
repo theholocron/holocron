@@ -16,6 +16,11 @@ export interface RunNewDomainInput {
 	value?: string;
 	note?: string;
 	proxied?: boolean;
+	/**
+	 * Add the value next to the ones the name holds instead of replacing one. Unset: a TXT record adds, every other
+	 * type replaces. `true` is refused for a CNAME (it holds one value); `false` makes a TXT record replace.
+	 */
+	add?: boolean;
 	/** Make the record without asking first. */
 	yes?: boolean;
 	loader: PluginLoader;

@@ -34,6 +34,11 @@ const newDomainArgs = (y: Argv<GlobalArgs>) =>
 			describe:
 				"Send traffic through the provider's proxy (default: DNS only, which a vendor's verification needs)",
 		})
+		.option("add", {
+			type: "boolean",
+			describe:
+				"Add the value next to the ones the name already holds (the default for TXT; --no-add replaces; not for CNAME)",
+		})
 		.option("yes", {
 			type: "boolean",
 			default: false,
@@ -72,6 +77,7 @@ export const newDomainCommand: CommandModule<GlobalArgs, NewDomainArgs> = {
 			...(argv.value ? { value: argv.value } : {}),
 			...(argv.note ? { note: argv.note } : {}),
 			...(argv.proxied ? { proxied: true } : {}),
+			...(argv.add !== undefined ? { add: argv.add } : {}),
 			...(argv.yes ? { yes: true } : {}),
 			...(terminal ? { ask, confirm: (message: string) => confirm({ message, default: false }) } : {}),
 		});

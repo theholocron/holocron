@@ -61,6 +61,15 @@ describe("new domain command", () => {
 		for (const key of ["type", "name", "value", "note", "proxied", "yes"]) expect(input).not.toHaveProperty(key);
 	});
 
+	it("hands --add and --no-add on, and leaves add out when neither was given", async () => {
+		await run({ add: true });
+		expect(runNewDomain.mock.calls[0]![0]).toMatchObject({ add: true });
+		await run({ add: false });
+		expect(runNewDomain.mock.calls[1]![0]).toMatchObject({ add: false });
+		await run();
+		expect(runNewDomain.mock.calls[2]![0]).not.toHaveProperty("add");
+	});
+
 	it("can ask on a terminal: a type from a list, a name and a value as text, and a yes or no", async () => {
 		process.stdin.isTTY = true;
 		prompts.select.mockResolvedValue("TXT");
@@ -91,7 +100,7 @@ describe("new domain command", () => {
 		const names: string[] = [];
 		const yargs = { option: (name: string) => (names.push(name), yargs) };
 		(newDomainCommand.builder as (y: unknown) => unknown)(yargs);
-		expect(names).toEqual(["type", "name", "value", "note", "proxied", "yes"]);
+		expect(names).toEqual(["type", "name", "value", "note", "proxied", "add", "yes"]);
 	});
 
 	it("exits 1 on a failure", async () => {

@@ -13,7 +13,18 @@ A vendor that serves a hostname of yours asks for DNS records: a `CNAME` to its 
 
 1. It reads what the zone holds for the name and says whether the record is new, already right, or would change, and whether the list already has it.
 2. It asks first (`--yes` skips the question; without a terminal `--yes` is required).
-3. It makes the record, then adds it to `.holocron/dns-records.json`, a list of `{ type, name, value, note?, proxied? }`. The values are public DNS data, so no secret goes in it. An entry with the same type and name is replaced in place.
+3. It makes the record, then adds it to `.holocron/dns-records.json`, a list of `{ type, name, value, note?, proxied? }`. The values are public DNS data, so no secret goes in it. An entry with the same type and name is replaced in place; for a name that holds several values (see below) an entry is identified by type, name and value, so a second value is a new entry and only the same value is replaced. A file written before this still reads as it did.
+
+## One value or several
+
+A name can hold several `TXT` values (one `_vercel` value per project that verifies the domain, SPF and other verification records), so replacing the record there would break the vendor whose value was replaced.
+
+- **`TXT` adds by default.** The record is made only when the name holds no record of the same type, name and value, and every other value stays. The same value again (case, a final dot and the quotes around a `TXT` value ignored) is a success that changes nothing in the zone.
+- **`--no-add` replaces**, the behaviour before this option: the first record of that type and name takes the new value.
+- **`--add` for `A` and `AAAA`**, which default to replace, adds a second address instead.
+- **`CNAME` always replaces**, since a name holds one; `--add` with `CNAME` is an error.
+
+The preview and `--dry-run` say which it is: "would be added next to 1 existing value, which stays" or "holds X; it would become Y, replacing it". `setup` adds every listed `TXT` value next to what the name holds, even a name with one entry, so a value that is not in the list (another project's `_vercel` proof) is never overwritten; a run again changes nothing. Several entries of one type and name under `A` or `AAAA` are added the same way. With a provider that cannot add, `setup` makes a `TXT` value only on a name that holds none, does nothing when the name already holds that value, and fails, naming the value to add yourself, when the name holds another one. Adding needs a `dns` provider that offers `addRecord` (the Cloudflare one does); a name with no record yet works with any provider, and with an older provider that cannot add, a name that already has a value fails and names `--no-add`. Nothing is deleted without being asked: there is no delete flag here, and an old value is removed in the zone yourself.
 
 [`setup`](/holocron/commands/setup/) makes every record in the list again (a record that is already right is left as it is), so a new zone or a lost record comes back with one command, and [`doctor dns`](/holocron/commands/doctor-dns/) checks that each one exists with its value. Nothing is ever deleted: removing an entry stops managing the record, and you delete it in the zone yourself.
 
@@ -28,6 +39,7 @@ With a flag left out, a terminal asks for it; without a terminal a missing flag 
 | `--value`   | _(asked)_ | The record's content, exactly as the vendor shows it.     |
 | `--note`    | none      | Why it exists, such as which vendor serves the name.      |
 | `--proxied` | off       | Send traffic through the provider's proxy.                |
+| `--add`     | `TXT` on  | Add next to existing values; `--no-add` replaces.         |
 | `--yes`     | off       | Make the record without asking first.                     |
 
 It needs a `dns` provider in the `holocron.config.ts` of the directory it runs in. `MX` and `SRV` records are not taken, because they carry a priority the list does not.

@@ -10,6 +10,6 @@ export const newDomainEntry: MenuEntry = {
 		{ key: "value", flag: "--value", type: "input", message: "Value, as the vendor shows it:", required: true },
 		{ key: "note", flag: "--note", type: "input", message: "Note (which vendor serves it):" },
 	],
-	skipOptions: ["proxied", "yes"],
+	skipOptions: ["proxied", "add", "yes"],
 	supportsDryRun: true,
 };
