@@ -64,4 +64,10 @@ export interface CheckReleaseLinesInput {
 	now?: number;
 	/** A tag younger than this is `pending`, not `wedged`: its release job may still be publishing. Default 0. */
 	graceSeconds?: number;
+	/**
+	 * Whether a package was part of the repository at a tag. A package that joined its group after the tag was made
+	 * could not have been published by it, so it is not counted behind. Asked only for a package that serves less than
+	 * the tag. Without it every package of a line counts, as it does today.
+	 */
+	existedAt?: (name: string, tag: string) => boolean;
 }

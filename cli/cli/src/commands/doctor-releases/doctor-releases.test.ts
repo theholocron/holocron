@@ -76,6 +76,23 @@ describe("runDoctorReleases", () => {
 		expect(output).toContain("@x/cli serves nothing on latest, tag is 1.0.0");
 	});
 
+	it("passes when the package behind joined the group after the tag (#3481)", async () => {
+		const { report } = await run({
+			...io({ tags: [{ name: "v1.0.0" }], npm: {} }),
+			existedAt: () => false,
+		});
+		expect(report.status).toBe("ok");
+	});
+
+	it("still fails when the package behind existed at the tag", async () => {
+		const { report, output } = await run({
+			...io({ tags: [{ name: "v1.0.0" }], npm: {} }),
+			existedAt: () => true,
+		});
+		expect(report.status).toBe("fail");
+		expect(output).toContain("@x/cli serves nothing on latest, tag is 1.0.0");
+	});
+
 	it("skips a tag so new its release may still be publishing", async () => {
 		const { report } = await run(io({ tags: [{ name: "v1.0.0", createdAt: NOW - 60 }], npm: {} }));
 		expect(report.status).toBe("skip");

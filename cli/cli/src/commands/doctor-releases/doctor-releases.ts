@@ -6,7 +6,8 @@
  * a publish that fails leaves a tag npm never got, and every later run sees the tag, finds nothing new and ends green
  * (a sigstore 409 on an identical tarball, `ENEEDAUTH` from an expired Trusted Publisher entry). One row per release
  * line and channel (`latest`, `alpha`): the line's newest tag against what each of its packages serves on that
- * dist-tag. A package behind fails the row, which names the tag and the note to delete and the two known causes.
+ * dist-tag. A package behind fails the row, which names the tag and the note to delete and the two known causes. A
+ * package that joined its group after the tag was made (git has no such package at the tag) is not behind it (#3481).
  * A tag younger than the grace period is a skip: its own release may still be publishing.
  */
 
@@ -75,6 +76,7 @@ export async function runDoctorReleases(input: RunDoctorReleasesInput): Promise<
 			npm,
 			now: io.now(),
 			graceSeconds: input.graceSeconds ?? DEFAULT_GRACE_SECONDS,
+			...(io.existedAt ? { existedAt: io.existedAt.bind(io) } : {}),
 		});
 		rows =
 			checks.length > 0

@@ -31,7 +31,8 @@ function newestTags(line: ReleaseLine, tags: CheckReleaseLinesInput["tags"]) {
  * that fails leaves a tag npm never received, and every later run sees the tag, finds nothing new and ends green. A
  * package that serves an older version than the tag, or none at all, is behind. A line with no tag has nothing to
  * check and gives no entry. A tag newer than `graceSeconds` is `pending`, because its own release may still be
- * publishing. Pure: tags and npm's answers come in as data.
+ * publishing. A package that did not exist at the tag (`existedAt` says no) is not behind it. Pure: tags and npm's
+ * answers come in as data.
  */
 export function checkReleaseLines(input: CheckReleaseLinesInput): ReleaseTagCheck[] {
 	const grace = input.graceSeconds ?? 0;
@@ -41,7 +42,10 @@ export function checkReleaseLines(input: CheckReleaseLinesInput): ReleaseTagChec
 			const behind: PackageBehind[] = [];
 			for (const name of line.packages) {
 				const onNpm = input.npm.get(name)?.[distTag];
-				if (onNpm === undefined || compareVersions(onNpm, version) < 0) behind.push({ name, onNpm });
+				if (onNpm !== undefined && compareVersions(onNpm, version) >= 0) continue;
+				// A package that joined the group after this tag could not have been published by it.
+				if (input.existedAt && !input.existedAt(name, tag)) continue;
+				behind.push({ name, onNpm });
 			}
 			const fresh =
 				grace > 0 && input.now !== undefined && createdAt !== undefined && input.now - createdAt < grace;
