@@ -123,6 +123,19 @@ describe("runNewDomain", () => {
 			expect(lines.join("\n")).toContain("would be added next to 1 existing value, which stays");
 		});
 
+		it("says how many values stay when the name holds several", async () => {
+			const other: DnsRecord = { type: "TXT", name: "_vercel.example.dev", content: '"vc=other"' };
+			const { lines } = await run(TXT, fakes({ held: [old, other] }));
+			expect(lines.join("\n")).toContain("would be added next to 2 existing values, which stay");
+		});
+
+		it("says the list already has the value when it adds a value the list holds but the zone lacks", async () => {
+			const stored = JSON.stringify([{ type: "TXT", name: "_vercel.example.dev", value: "vc=new" }]);
+			const { lines, writes } = await run(TXT, fakes({ held: [old], stored }));
+			expect(lines.join("\n")).toContain("the list already has this value (vc=new); its entry is replaced");
+			expect(JSON.parse(writes[0]![1])).toHaveLength(1);
+		});
+
 		it("is a no-op when the same value is already there, and still records it in the list", async () => {
 			const { report, addRecord, upsert, writes, lines } = await run(
 				{ ...TXT, value: "VC=old" },

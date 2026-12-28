@@ -150,6 +150,18 @@ describe("CloudflareDns.addRecord", () => {
 		expect(made.id).toBe("rec-n");
 	});
 
+	it("sends the ttl and proxied it was given when it creates", async () => {
+		const { dns, calls } = makeDns([cfOk([zone]), cfOk([]), cfOk({ ...txt, id: "rec-n" })]);
+		await dns.addRecord(ZONE_NAME, {
+			type: "TXT",
+			name: "_v.example.com",
+			content: "vc=new",
+			ttl: 300,
+			proxied: false,
+		});
+		expect(calls[2]?.body).toMatchObject({ content: "vc=new", ttl: 300, proxied: false });
+	});
+
 	it("makes nothing when the value is there, whatever its quotes and case", async () => {
 		const { dns, calls } = makeDns([cfOk([zone]), cfOk([txt])]);
 		const found = await dns.addRecord(ZONE_NAME, { type: "TXT", name: "_v.example.com", content: "VC=Old" });
