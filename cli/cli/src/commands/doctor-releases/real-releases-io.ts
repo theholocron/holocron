@@ -57,5 +57,14 @@ export function realReleasesIo(repoRoot: string, deps: RealReleasesDeps = defaul
 			return (await response.json()) as Record<string, string>;
 		},
 		now: () => Math.floor(deps.nowMs() / 1000),
+		// `git grep` exits 0 when the name is in a package.json at the tag and 1 when it is not; any other status is
+		// a failure (an unreadable tag), and then the package counts as there, so a real wedge is never hidden.
+		existedAt: (name, tag) => {
+			const result = deps.spawn("git", ["grep", "-l", "-F", `"name": "${name}"`, tag, "--", "*package.json"], {
+				cwd: repoRoot,
+				encoding: "utf8",
+			});
+			return result.status !== 1;
+		},
 	};
 }

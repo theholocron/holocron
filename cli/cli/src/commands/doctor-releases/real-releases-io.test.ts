@@ -75,6 +75,32 @@ describe("realReleasesIo", () => {
 		expect(fetchStub).toHaveBeenCalledWith("https://registry.npmjs.org/-/package/pkg/dist-tags");
 	});
 
+	describe("existedAt", () => {
+		const exists = (status: number | null) => {
+			const spawn = vi.fn(() => ({ status, stdout: "", stderr: "" }));
+			return { spawn, result: realReleasesIo("/repo", deps({ spawn })).existedAt!("@x/a", "v1.0.0") };
+		};
+
+		it("is true when a package.json at the tag names the package", () => {
+			const { spawn, result } = exists(0);
+			expect(result).toBe(true);
+			expect(spawn).toHaveBeenCalledWith(
+				"git",
+				["grep", "-l", "-F", '"name": "@x/a"', "v1.0.0", "--", "*package.json"],
+				{ cwd: "/repo", encoding: "utf8" }
+			);
+		});
+
+		it("is false only when git finds no such package at the tag", () => {
+			expect(exists(1).result).toBe(false);
+		});
+
+		it("is true when git fails, so a real wedge is never hidden", () => {
+			expect(exists(128).result).toBe(true);
+			expect(exists(null).result).toBe(true);
+		});
+	});
+
 	it("uses the real git, network and workspace by default", () => {
 		const io = realReleasesIo(process.cwd());
 		expect(typeof io.now()).toBe("number");

@@ -15,6 +15,12 @@ export interface ReleasesIo {
 	distTags(name: string): Promise<NpmDistTags>;
 	/** The time now, in seconds since the epoch. */
 	now(): number;
+	/**
+	 * Whether a package was in the repository at a tag. Asked only for a package that serves less than the tag. A
+	 * package that joined its group after the tag could not have been published by it. When git cannot answer, say
+	 * `true`: the package then counts as behind, as it does without this method.
+	 */
+	existedAt?(name: string, tag: string): boolean;
 }
 
 export interface RunDoctorReleasesInput {

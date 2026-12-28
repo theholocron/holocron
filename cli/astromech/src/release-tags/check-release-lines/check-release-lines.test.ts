@@ -110,4 +110,36 @@ describe("checkReleaseLines", () => {
 		expect(stateOf(1_000)).toBe("wedged");
 		expect(stateOf()).toBe("wedged");
 	});
+
+	describe("existedAt", () => {
+		const input = {
+			lines: [configs],
+			tags: [{ name: "configs-v1.0.0-alpha.4" }],
+			npm: npm({ "@x/a": { alpha: "1.0.0-alpha.4" }, "@x/b": undefined }),
+		};
+
+		it("does not count a package that joined the group after the tag", () => {
+			const [check] = checkReleaseLines({ ...input, existedAt: (name) => name !== "@x/b" });
+			expect(check!.state).toBe("published");
+			expect(check!.behind).toEqual([]);
+		});
+
+		it("still counts a package that existed at the tag and is behind", () => {
+			const [check] = checkReleaseLines({ ...input, existedAt: () => true });
+			expect(check!.state).toBe("wedged");
+			expect(check!.behind).toEqual([{ name: "@x/b", onNpm: undefined }]);
+		});
+
+		it("asks about the tag it checks, and only for a package that is behind", () => {
+			const asked: string[] = [];
+			checkReleaseLines({
+				...input,
+				existedAt: (name, tag) => {
+					asked.push(`${name}@${tag}`);
+					return true;
+				},
+			});
+			expect(asked).toEqual(["@x/b@configs-v1.0.0-alpha.4"]);
+		});
+	});
 });
