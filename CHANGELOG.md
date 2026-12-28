@@ -1,3 +1,17 @@
+## [6.38.0](https://github.com/theholocron/holocron/compare/v6.37.0...v6.38.0) (2026-12-28)
+
+### Features
+
+* **cli:** add a flags capability, with Vercel Flags as its first provider ([#3487](https://github.com/theholocron/holocron/issues/3487)) ([14f6458](https://github.com/theholocron/holocron/commit/14f645899dc41cce1fa51427b240ff5197f04bc3)), references [#3485](https://github.com/theholocron/holocron/issues/3485) [#3484](https://github.com/theholocron/holocron/issues/3484)
+
+### Documentation
+
+* **specs:** propose a provider-neutral flags capability ([#3485](https://github.com/theholocron/holocron/issues/3485)) ([e05bc5e](https://github.com/theholocron/holocron/commit/e05bc5e8788a0e65a8ae8d88678928e51b0cb099)), references [#3484](https://github.com/theholocron/holocron/issues/3484)
+
+### Chores
+
+* **specs:** 🔄 sync spec discussions ([#3486](https://github.com/theholocron/holocron/issues/3486)) ([d6ba4ac](https://github.com/theholocron/holocron/commit/d6ba4acf63d208f371f360087e4a64e4cdba2606)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+
 ## [6.37.0](https://github.com/theholocron/holocron/compare/v6.36.2...v6.37.0) (2026-12-28)
 
 ### Features

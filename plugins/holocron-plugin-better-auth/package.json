@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-better-auth",
-  "version": "6.37.0",
+  "version": "6.38.0",
   "description": "Holocron plugin for Better Auth. Implements the auth capability against an application's own Better Auth admin API.",
   "keywords": [
     "auth",
