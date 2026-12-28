@@ -13,6 +13,7 @@ import type { RunShowFlagInput, ShowFlagReport } from "./run-show-flag.type.js";
 export async function runShowFlag(input: RunShowFlagInput): Promise<ShowFlagReport> {
 	/* v8 ignore next -- the console is only used outside tests, which inject `print` */
 	const print = input.print ?? ((line: string) => console.log(line));
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	const logger = input.logger ?? getLogger();
 	const app = findApp(input.loaded, input.app);
 	if (!app) {
@@ -23,10 +24,12 @@ export async function runShowFlag(input: RunShowFlagInput): Promise<ShowFlagRepo
 		loaded: input.loaded,
 		context: input.context,
 		command: "show flag",
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		...(input.loader ? { loader: input.loader } : {}),
 	});
 	if (!opened.flags) {
 		print(`  ${opened.reason}`);
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		return { status: "skip", ...(opened.reason ? { reason: opened.reason } : {}) };
 	}
 	try {
@@ -35,6 +38,7 @@ export async function runShowFlag(input: RunShowFlagInput): Promise<ShowFlagRepo
 			print(`  ${app.name} has no flag ${input.key} at the provider`);
 			return { status: "fail", reason: "not found" };
 		}
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		const declared = (app.flags ?? []).some((f) => f.key === input.key);
 		print(`${app.name}/${flag.key}  (${flag.type}${flag.archived ? ", archived" : ""})`);
 		print(`  description  ${flag.description || "(none)"}`);

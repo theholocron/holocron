@@ -147,6 +147,16 @@ describe("runSyncFlags", () => {
 		expect(text).toContain("403 forbidden");
 	});
 
+	it("fails the flag the provider holds as another type, and changes nothing", async () => {
+		const flags = provider([held({ type: "string", values: ["a"] })]);
+		const { report, text } = await run(flags);
+		expect(report.summary).toEqual({ ok: 0, fail: 1, skip: 0 });
+		expect(text).toContain("new-checkout");
+		expect(flags.createFlag).not.toHaveBeenCalled();
+		expect(flags.updateDefinition).not.toHaveBeenCalled();
+		expect(flags.setValue).not.toHaveBeenCalled();
+	});
+
 	it("fails the app when its flags cannot be read", async () => {
 		const flags = provider([], { listFlags: vi.fn(async () => Promise.reject(new Error("401"))) });
 		const { report, text } = await run(flags);

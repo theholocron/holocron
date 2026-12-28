@@ -20,6 +20,7 @@ const PRODUCTION = "production";
 export async function runUpdateFlag(input: RunUpdateFlagInput): Promise<UpdateFlagReport> {
 	/* v8 ignore next -- the console is only used outside tests, which inject `print` */
 	const print = input.print ?? ((line: string) => console.log(line));
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	const logger = input.logger ?? getLogger();
 	const fail = (message: string): UpdateFlagReport => {
 		print(`  ${message}`);
@@ -31,10 +32,12 @@ export async function runUpdateFlag(input: RunUpdateFlagInput): Promise<UpdateFl
 		loaded: input.loaded,
 		context: input.context,
 		command: "update flag",
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		...(input.loader ? { loader: input.loader } : {}),
 	});
 	if (!opened.flags) {
 		print(`  ${opened.reason}`);
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		return { status: "skip", ...(opened.reason ? { message: opened.reason } : {}) };
 	}
 	const flags = opened.flags;

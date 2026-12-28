@@ -105,11 +105,11 @@ describe("VercelFlags", () => {
 		await flags.createFlag("web", {
 			key: "k",
 			type: "json",
-			values: [{ a: 1 }, { a: 2 }, "Hello World", "hello-world", "!!"],
+			values: [{ a: 1 }, { a: 2 }, "Hello World", "hello-world", "!!", "--Edge--"],
 			initial: { production: { a: 1 }, preview: { a: 1 }, development: { a: 2 } },
 		});
 		const ids = (calls[0]?.body as { variants: Array<{ id: string }> }).variants.map((v) => v.id);
-		expect(ids).toEqual(["json-0", "json-1", "hello-world", "hello-world-2", "value-4"]);
+		expect(ids).toEqual(["json-0", "json-1", "hello-world", "hello-world-2", "value-4", "edge"]);
 	});
 
 	it("refuses a starting value that is not an allowed value, before sending anything", async () => {

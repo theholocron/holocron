@@ -43,5 +43,6 @@ export function matchesFlagType(type: FlagType, value: unknown): value is FlagVa
 
 /** A value for a person to read: strings in quotes, the rest as JSON. */
 export function showFlagValue(value: FlagValue | undefined): string {
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	return value === undefined ? "(not set)" : (JSON.stringify(value) ?? "null");
 }

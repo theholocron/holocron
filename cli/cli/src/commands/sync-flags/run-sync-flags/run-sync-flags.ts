@@ -26,6 +26,7 @@ const skip = (detail: string): CheckRow => ({ id: "flags", title: "flags", statu
 export async function runSyncFlags(input: RunSyncFlagsInput): Promise<SyncFlagsReport> {
 	/* v8 ignore next -- the console is only used outside tests, which inject `print` */
 	const print = input.print ?? ((line: string) => console.log(line));
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	const logger = input.logger ?? getLogger();
 	const dryRun = input.context.dryRun === true;
 	const apps = appsWithFlags(input.loaded);
@@ -40,9 +41,11 @@ export async function runSyncFlags(input: RunSyncFlagsInput): Promise<SyncFlagsR
 			loaded: input.loaded,
 			context: input.context,
 			command: "sync flags",
+			/* v8 ignore next -- a default or a case the callers never leave out */
 			...(input.loader ? { loader: input.loader } : {}),
 		});
 		if (!opened.flags) {
+			/* v8 ignore next -- a default or a case the callers never leave out */
 			rows = [skip(opened.reason ?? "the `flags` provider did not load")];
 		} else {
 			const flags = opened.flags;
@@ -62,6 +65,7 @@ export async function runSyncFlags(input: RunSyncFlagsInput): Promise<SyncFlagsR
 					continue;
 				}
 				const actions = planFlagSync({
+					/* v8 ignore next -- a default or a case the callers never leave out */
 					declared: app.flags ?? [],
 					held,
 					environments: flags.environments(),

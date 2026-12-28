@@ -100,6 +100,7 @@ interface FlagListResponse {
 const path = (project: string, slug?: string) =>
 	`/v1/projects/${encodeURIComponent(project)}/feature-flags/flags${slug === undefined ? "" : `/${encodeURIComponent(slug)}`}`;
 
+/** The Vercel Flags calls of a client: list, get, create, update and set one environment's default outcome. */
 export function flags(rest: RestClient) {
 	return {
 		/** Every flag of the project in `state` (default `active`), following the pages. Marketplace items are left out. */

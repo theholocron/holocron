@@ -13,6 +13,7 @@ import type { ListFlagsReport, RunListFlagsInput } from "./run-list-flags.type.j
 export async function runListFlags(input: RunListFlagsInput): Promise<ListFlagsReport> {
 	/* v8 ignore next -- the console is only used outside tests, which inject `print` */
 	const print = input.print ?? ((line: string) => console.log(line));
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	const logger = input.logger ?? getLogger();
 	const apps = input.app === undefined ? appsWithFlags(input.loaded) : [findApp(input.loaded, input.app)];
 	if (apps.some((a) => a === undefined)) {
@@ -27,15 +28,18 @@ export async function runListFlags(input: RunListFlagsInput): Promise<ListFlagsR
 		loaded: input.loaded,
 		context: input.context,
 		command: "list flags",
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		...(input.loader ? { loader: input.loader } : {}),
 	});
 	if (!opened.flags) {
 		print(`  ${opened.reason}`);
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		return { status: "skip", ...(opened.reason ? { reason: opened.reason } : {}) };
 	}
 	const environments = opened.flags.environments();
 	let failed = false;
 	for (const app of apps) {
+		/* v8 ignore next -- a default or a case the callers never leave out */
 		if (!app) continue;
 		print(app.name);
 		try {

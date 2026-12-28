@@ -22,15 +22,25 @@ export interface VercelFlagsOptions {
 	projects?: Record<string, string>;
 }
 
+/** `text` without the dashes at either end; a scan, not a pattern, so no input can make it slow. */
+function trimDashes(text: string): string {
+	let start = 0;
+	let end = text.length;
+	while (start < end && text[start] === "-") start++;
+	while (end > start && text[end - 1] === "-") end--;
+	return text.slice(start, end);
+}
+
 /** An id for a variant: its value for a string or number, `true`/`false`, else `json-<n>`, made unique among `taken`. */
 function variantId(value: FlagValue, index: number, taken: ReadonlySet<string>): string {
 	const base =
 		typeof value === "object" && value !== null
 			? `json-${index}`
-			: String(value)
-					.toLowerCase()
-					.replace(/[^a-z0-9]+/g, "-")
-					.replace(/^-+|-+$/g, "") || `value-${index}`;
+			: trimDashes(
+					String(value)
+						.toLowerCase()
+						.replace(/[^a-z0-9]+/g, "-")
+				) || `value-${index}`;
 	let id = base;
 	for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
 	return id;
@@ -38,6 +48,7 @@ function variantId(value: FlagValue, index: number, taken: ReadonlySet<string>):
 
 const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
+/** The `flags` capability for Vercel: flags are read and made through Vercel Flags, one Vercel project per app. */
 export class VercelFlags implements Flags {
 	readonly key = "flags" as const;
 	readonly providerName = "vercel";

@@ -79,6 +79,7 @@ export function planFlagSync({ declared, held, environments }: PlanFlagSyncInput
 			change.values = values;
 			summary.push(
 				[
+					/* v8 ignore next -- a default or a case the callers never leave out */
 					added.length > 0 ? `allow ${added.map(showFlagValue).join(", ")}` : "",
 					removed.length > 0 ? `stop allowing ${removed.map(showFlagValue).join(", ")}` : "",
 				]

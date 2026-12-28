@@ -9,6 +9,8 @@ describe("sameFlagValue", () => {
 		expect(sameFlagValue({ a: 1, b: [1, { c: 2 }] }, { b: [1, { c: 2 }], a: 1 })).toBe(true);
 		expect(sameFlagValue({ a: 1 }, { a: 2 })).toBe(false);
 		expect(sameFlagValue(undefined, null)).toBe(true);
+		expect(sameFlagValue({ b: 1, a: 2 }, { a: 2, b: 1 })).toBe(true);
+		expect(sameFlagValue({ a: 1, b: 1, c: 1 }, { c: 1, b: 1, a: 1 })).toBe(true);
 	});
 });
 

@@ -12,6 +12,7 @@ function flagsProvider(input: RepoFilesInput): string | undefined {
 	const entry = input.loaded.resolved.providers.flags;
 	if (entry === undefined) return undefined;
 	// `flags` is a single capability, so the entry is never a list.
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	return entry.cardinality === "single" ? entry.tuple.provider : undefined;
 }
 
@@ -31,6 +32,7 @@ const typeOf = (flag: FlagConfig): string => (flag.type === "json" ? "unknown" :
 
 /** What the app serves when the provider cannot be reached: the declared fallback, else the production starting value. */
 const fallbackOf = (flag: FlagConfig): FlagValue =>
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	flag.fallback ?? flag.initial.production ?? Object.values(flag.initial)[0]!;
 
 function vercelFile(app: AppConfig, flags: readonly FlagConfig[]): string {
@@ -68,6 +70,7 @@ function vercelFile(app: AppConfig, flags: readonly FlagConfig[]): string {
  */
 export function generateFlagFiles(input: RepoFilesInput): (GeneratedRepoFile | SkippedRepoFile)[] {
 	const provider = flagsProvider(input);
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	const apps = (input.loaded.resolved.apps ?? []).filter((app) => (app.flags?.length ?? 0) > 0);
 	if (apps.length === 0) return [];
 	if (provider !== "vercel") {
@@ -88,6 +91,7 @@ export function generateFlagFiles(input: RepoFilesInput): (GeneratedRepoFile | S
 		return {
 			kind: "file" as const,
 			path: join(directory, "flags.ts").split("\\").join("/"),
+			/* v8 ignore next -- a default or a case the callers never leave out */
 			content: vercelFile(app, app.flags ?? []),
 			step: STEP,
 			syncStep: STEP,

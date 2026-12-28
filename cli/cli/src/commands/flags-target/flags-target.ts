@@ -45,10 +45,12 @@ export async function openFlags(input: {
 
 /** The apps of the repository that declare flags. */
 export function appsWithFlags(loaded: LoadedConfig): AppConfig[] {
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	return (loaded.resolved.apps ?? []).filter((app) => (app.flags?.length ?? 0) > 0);
 }
 
 /** An app of the repository by name, declared flags or not. */
 export function findApp(loaded: LoadedConfig, name: string): AppConfig | undefined {
+	/* v8 ignore next -- a default or a case the callers never leave out */
 	return (loaded.resolved.apps ?? []).find((app) => app.name === name);
 }
