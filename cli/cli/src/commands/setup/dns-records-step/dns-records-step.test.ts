@@ -35,6 +35,33 @@ describe("dnsRecordsStep", () => {
 		expect(upsert).toHaveBeenCalledWith("_v.example.dev", expect.objectContaining({ proxied: true }));
 	});
 
+	it("adds each value of a name the list holds more than once, so none overwrites another (#3480)", async () => {
+		const two = JSON.stringify([
+			{ type: "TXT", name: "_v.example.dev", value: "one" },
+			{ type: "TXT", name: "_v.example.dev", value: "two" },
+		]);
+		const upsert = vi.fn();
+		const addRecord = vi.fn(async (_d: string, r: unknown) => r);
+		const loader = {
+			has: () => true,
+			get: () => ({ upsertRecord: upsert, addRecord }) as unknown as Dns,
+		} as unknown as PluginLoader;
+		const steps = await dnsRecordsStep(loader, "/r", false, io(two));
+		expect(steps.map((s) => s.status)).toEqual(["ok", "ok"]);
+		expect(addRecord).toHaveBeenCalledTimes(2);
+		expect(upsert).not.toHaveBeenCalled();
+	});
+
+	it("fails a shared name when the provider cannot add", async () => {
+		const two = JSON.stringify([
+			{ type: "TXT", name: "_v.example.dev", value: "one" },
+			{ type: "TXT", name: "_v.example.dev", value: "two" },
+		]);
+		const { loader } = fakes();
+		const steps = await dnsRecordsStep(loader, "/r", false, io(two));
+		expect(steps.map((s) => s.status)).toEqual(["fail", "fail"]);
+	});
+
 	it("has no steps when there is no list", async () => {
 		const { loader } = fakes();
 		expect(await dnsRecordsStep(loader, "/r", false, io(null))).toEqual([]);

@@ -16,13 +16,21 @@ const loaded = (domain: string | undefined = "example.dev"): LoadedConfig => ({
 });
 
 function fakes(
-	opts: { held?: DnsRecord[]; withDns?: boolean; upsert?: () => Promise<unknown>; stored?: string | null } = {}
+	opts: {
+		held?: DnsRecord[];
+		withDns?: boolean;
+		withAdd?: boolean;
+		upsert?: () => Promise<unknown>;
+		stored?: string | null;
+	} = {}
 ) {
 	const upsert = vi.fn(opts.upsert ?? (async () => ({})));
+	const addRecord = vi.fn(async () => ({}));
 	const dns = {
 		providerName: "cloudflare",
 		listRecords: vi.fn(async () => opts.held ?? []),
 		upsertRecord: upsert,
+		...(opts.withAdd === false ? {} : { addRecord }),
 	} as unknown as Dns;
 	const loader = {
 		load: async () => undefined,
@@ -36,7 +44,7 @@ function fakes(
 		read: async () => opts.stored ?? null,
 		write: async (p, t) => void writes.push([p, t]),
 	};
-	return { loader, io, upsert, writes, dns };
+	return { loader, io, upsert, addRecord, writes, dns };
 }
 
 const FULL = { type: "cname", name: "Status.example.dev", value: "target.example.net", note: "Checkly dashboard" };
@@ -96,6 +104,88 @@ describe("runNewDomain", () => {
 			fakes({ held: [{ type: "CNAME", name: "status.example.dev", content: "elsewhere.net" }] })
 		);
 		expect(other.lines.join("\n")).toContain("holds elsewhere.net; it would become target.example.net");
+	});
+
+	describe("adding next to existing values (#3480)", () => {
+		const TXT = { type: "txt", name: "_vercel.example.dev", value: "vc=new", note: undefined };
+		const old: DnsRecord = { type: "TXT", name: "_vercel.example.dev", content: '"vc=old"' };
+
+		it("adds a TXT value next to an existing one and keeps both in the list", async () => {
+			const stored = JSON.stringify([{ type: "TXT", name: "_vercel.example.dev", value: "vc=old" }]);
+			const { report, addRecord, upsert, writes, lines } = await run(TXT, fakes({ held: [old], stored }));
+			expect(report.status).toBe("ok");
+			expect(addRecord).toHaveBeenCalledWith(
+				"_vercel.example.dev",
+				expect.objectContaining({ content: "vc=new" })
+			);
+			expect(upsert).not.toHaveBeenCalled();
+			expect(JSON.parse(writes[0]![1]).map((e: { value: string }) => e.value)).toEqual(["vc=old", "vc=new"]);
+			expect(lines.join("\n")).toContain("would be added next to 1 existing value, which stays");
+		});
+
+		it("is a no-op when the same value is already there, and still records it in the list", async () => {
+			const { report, addRecord, upsert, writes, lines } = await run(
+				{ ...TXT, value: "VC=old" },
+				fakes({ held: [old] })
+			);
+			expect(report.status).toBe("ok");
+			expect(addRecord).not.toHaveBeenCalled();
+			expect(upsert).not.toHaveBeenCalled();
+			expect(lines.join("\n")).toContain("already holds that value");
+			expect(JSON.parse(writes[0]![1])).toHaveLength(1);
+		});
+
+		it("makes a first TXT value with an upsert, so a provider without addRecord still works", async () => {
+			const { report, upsert, addRecord } = await run(TXT, fakes({ withAdd: false }));
+			expect(report.status).toBe("ok");
+			expect(upsert).toHaveBeenCalledTimes(1);
+			expect(addRecord).not.toHaveBeenCalled();
+		});
+
+		it("fails, naming --no-add, when the provider cannot add next to a value", async () => {
+			const { report, writes } = await run(TXT, fakes({ held: [old], withAdd: false }));
+			expect(report.status).toBe("fail");
+			expect(report.message).toContain("--no-add");
+			expect(writes).toEqual([]);
+		});
+
+		it("replaces on --no-add, and the dry run says it would replace", async () => {
+			const f = fakes({ held: [old] });
+			const { upsert, addRecord, lines } = await run({ ...TXT, add: false }, f);
+			expect(upsert).toHaveBeenCalledTimes(1);
+			expect(addRecord).not.toHaveBeenCalled();
+			expect(lines.join("\n")).toContain('holds "vc=old"; it would become vc=new, replacing it');
+		});
+
+		it("states the choice in a dry run and writes nothing", async () => {
+			const { report, lines, addRecord, writes } = await run(
+				{ ...TXT, context: { repoRoot: "/r", dryRun: true } },
+				fakes({ held: [old] })
+			);
+			expect(report.status).toBe("dry-run");
+			expect(lines.join("\n")).toContain("would be added next to 1 existing value");
+			expect(addRecord).not.toHaveBeenCalled();
+			expect(writes).toEqual([]);
+		});
+
+		it("still replaces a CNAME, and refuses --add for one", async () => {
+			const { upsert, addRecord } = await run(
+				{},
+				fakes({ held: [{ type: "CNAME", name: "status.example.dev", content: "elsewhere.net" }] })
+			);
+			expect(upsert).toHaveBeenCalledTimes(1);
+			expect(addRecord).not.toHaveBeenCalled();
+			const err = await run({ add: true }).catch((e: unknown) => e);
+			expect((err as Error).message).toContain("--add does not apply to a CNAME");
+		});
+
+		it("--add works for an A record", async () => {
+			const { addRecord } = await run(
+				{ type: "A", name: "api.example.dev", value: "2.2.2.2", add: true },
+				fakes({ held: [{ type: "A", name: "api.example.dev", content: "1.1.1.1" }] })
+			);
+			expect(addRecord).toHaveBeenCalledTimes(1);
+		});
 	});
 
 	it("writes nothing on a dry run", async () => {

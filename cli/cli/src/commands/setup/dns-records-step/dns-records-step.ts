@@ -1,6 +1,6 @@
 import { errorMessage } from "@theholocron/misc-utils";
 
-import { type DnsRecordsIo, readDnsRecords } from "../../../dns-records/index.js";
+import { type DnsRecordsIo, entryKey, readDnsRecords } from "../../../dns-records/index.js";
 import type { PluginLoader } from "../../../plugin/index.js";
 import { describeProviderError } from "../describe-provider-error/index.js";
 import type { SetupStepResult } from "../run-step/index.js";
@@ -38,12 +38,21 @@ export async function dnsRecordsStep(
 			});
 		} else {
 			try {
-				await loader.get("dns").upsertRecord(e.name, {
-					type: e.type,
-					name: e.name,
-					content: e.value,
-					proxied: e.proxied ?? false,
-				});
+				const dns = loader.get("dns");
+				const record = { type: e.type, name: e.name, content: e.value, proxied: e.proxied ?? false };
+				// Several entries under one type and name are values to keep side by side (#3480): an upsert of
+				// each would overwrite the one before it.
+				const shared = list.some((o) => o !== e && entryKey(o) === entryKey(e));
+				if (shared) {
+					if (!dns.addRecord) {
+						throw new Error(
+							`the ${dns.providerName} dns provider cannot hold several ${e.type} values at one name`
+						);
+					}
+					await dns.addRecord(e.name, record);
+				} else {
+					await dns.upsertRecord(e.name, record);
+				}
 				steps.push({
 					capability: "dns",
 					step,

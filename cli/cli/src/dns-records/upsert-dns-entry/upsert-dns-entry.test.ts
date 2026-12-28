@@ -18,6 +18,19 @@ describe("upsertDnsEntry", () => {
 		expect(upsertDnsEntry([a, b], next)).toEqual({ list: [next, b], replaced: a });
 	});
 
+	it("with add, keys an entry by type, name and value: a second value is a new entry", () => {
+		const one: DnsListEntry = { type: "TXT", name: "_v.example.dev", value: "vc=one" };
+		const two: DnsListEntry = { ...one, value: "vc=two" };
+		expect(upsertDnsEntry([one], two, { add: true })).toEqual({ list: [one, two], replaced: undefined });
+	});
+
+	it("with add, the same value (case, quotes and final dot aside) is replaced in place", () => {
+		const one: DnsListEntry = { type: "TXT", name: "_v.example.dev", value: "vc=one" };
+		const two: DnsListEntry = { ...one, value: "vc=two" };
+		const again = { ...one, value: '"VC=one"', note: "n" };
+		expect(upsertDnsEntry([one, two], again, { add: true })).toEqual({ list: [again, two], replaced: one });
+	});
+
 	it("keeps a record of another type at the same name", () => {
 		const txt: DnsListEntry = { ...a, type: "TXT" };
 		expect(upsertDnsEntry([a], txt).list).toEqual([a, txt]);

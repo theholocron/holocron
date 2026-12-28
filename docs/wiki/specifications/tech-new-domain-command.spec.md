@@ -45,6 +45,25 @@ command can rewrite it safely; the values are public DNS data and no secret goes
 `.holocron/projects/<name>.json`, so the config does not change. A record is keyed by type and name; adding
 one that exists replaces its value and note in the file (the command says so).
 
+### One value or several (#3480)
+
+A name such as `_vercel.<domain>` holds one `TXT` value per project that verifies the domain, so replacing the record
+there breaks the project whose value was replaced. `new domain` therefore has `--add` / `--no-add`:
+
+- **Default by type.** `TXT` adds; `CNAME`, `A` and `AAAA` replace. `--add` on `A` or `AAAA` adds an address, on a
+  `CNAME` it is an error (a name holds one value); `--no-add` makes a `TXT` replace as before.
+- **Add** creates the record only when no record of the same type, name and value exists (case, a final dot and TXT
+  quotes ignored) and leaves other values alone. The same value already there is a success that touches nothing.
+- **The preview states the choice**: "would be added next to N existing value(s), which stay" against "holds X; it would
+  become Y, replacing it". The dry run prints the same line.
+- **Capability.** An optional `Dns.addRecord(domain, record)`, so no provider breaks; Cloudflare implements it. With no
+  record at the name the command still uses `upsertRecord`, so a provider without `addRecord` only fails when a value
+  is already there, and the error names `--no-add`.
+- **The list** keys an entry by type, name and value when adding (a second value is a new entry, the same value is
+  replaced in place); an existing file parses unchanged. `setup` adds, rather than upserts, every entry whose type and
+  name another entry shares, so the values do not overwrite one another.
+- **Nothing is deleted** without an explicit flag, and there is none in this command.
+
 ### Applying and checking
 
 - `holocron setup` re-applies the whole list through the `dns` provider (an upsert, so a record that is right is left

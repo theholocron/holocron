@@ -91,6 +91,23 @@ export class CloudflareDns implements Dns {
 		return mapRecord(created);
 	}
 
+	/** Creates the record unless one of the same type, name and value exists; other values at the name are left alone. */
+	async addRecord(domain: string, record: DnsRecord): Promise<DnsRecord> {
+		const client = this.client();
+		const zoneId = await this.zone(domain);
+		const existing = await client.dns.list(zoneId, { type: record.type, name: record.name });
+		const found = existing.find((r) => sameValue(r.content, record.content));
+		if (found) return mapRecord(found);
+		const created = await client.dns.create(zoneId, {
+			type: record.type,
+			name: record.name,
+			content: record.content,
+			...(record.ttl !== undefined ? { ttl: record.ttl } : {}),
+			...(record.proxied !== undefined ? { proxied: record.proxied } : {}),
+		});
+		return mapRecord(created);
+	}
+
 	/** Deletes the DNS record with this id from the zone that holds the domain. */
 	async deleteRecord(domain: string, id: string): Promise<void> {
 		const zoneId = await this.zone(domain);
@@ -102,6 +119,17 @@ export class CloudflareDns implements Dns {
 		const zones = await this.client().zones.list();
 		return { ok: true, zones: zones.length };
 	}
+}
+
+/** Two values are the same without case, a final dot or the quotes around a TXT value. */
+function sameValue(a: string, b: string): boolean {
+	const normal = (v: string): string =>
+		v
+			.trim()
+			.replace(/^"(.*)"$/s, "$1")
+			.replace(/\.$/, "")
+			.toLowerCase();
+	return normal(a) === normal(b);
 }
 
 function mapRecord(raw: {
