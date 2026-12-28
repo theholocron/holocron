@@ -15,7 +15,7 @@ A vendor that serves a hostname of yours asks for DNS records: a `CNAME` to its 
 2. It asks first (`--yes` skips the question; without a terminal `--yes` is required).
 3. It makes the record, then adds it to `.holocron/dns-records.json`, a list of `{ type, name, value, note?, proxied? }`. The values are public DNS data, so no secret goes in it. An entry with the same type and name is replaced in place; for a name that holds several values (see below) an entry is identified by type, name and value, so a second value is a new entry and only the same value is replaced. A file written before this still reads as it did.
 
-### One value or several
+## One value or several
 
 A name can hold several `TXT` values (one `_vercel` value per project that verifies the domain, SPF and other verification records), so replacing the record there would break the vendor whose value was replaced.
 
