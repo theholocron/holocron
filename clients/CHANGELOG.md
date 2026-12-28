@@ -1,3 +1,9 @@
+## [2.23.0](https://github.com/theholocron/holocron/compare/clients-v2.22.0...clients-v2.23.0) (2026-12-28)
+
+### Features
+
+* **clients,plugins:** a Better Auth client and an auth plugin ([#3475](https://github.com/theholocron/holocron/issues/3475)) ([d2a2fd3](https://github.com/theholocron/holocron/commit/d2a2fd34e3a72d9da2afb9b46a915dc4a806da8a)), closes [#3463](https://github.com/theholocron/holocron/issues/3463)
+
 ## [2.22.0](https://github.com/theholocron/holocron/compare/clients-v2.21.0...clients-v2.22.0) (2026-12-27)
 
 ### Features
