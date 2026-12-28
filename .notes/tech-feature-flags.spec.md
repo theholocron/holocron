@@ -1,8 +1,11 @@
 ---
+id: SPEC-0134
 status: draft
 issue: theholocron/holocron#3484
 blocked-by: []
 related: []
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1586996674096533515
 ---
 
 # A provider-neutral `flags` capability, Vercel Flags first and PostHog second
