@@ -26,6 +26,7 @@ coverage:
           - datapad
           - kyber
           - axiom-client
+          - better-auth-client
           - checkly-client
           - clerk-client
           - cloudflare-client
@@ -68,6 +69,7 @@ coverage:
           - vitest-config
           - holocron-plugin-1password
           - holocron-plugin-axiom
+          - holocron-plugin-better-auth
           - holocron-plugin-bruno
           - holocron-plugin-checkly
           - holocron-plugin-clerk
@@ -149,6 +151,7 @@ coverage:
           - datapad
           - kyber
           - axiom-client
+          - better-auth-client
           - checkly-client
           - clerk-client
           - cloudflare-client
@@ -191,6 +194,7 @@ coverage:
           - vitest-config
           - holocron-plugin-1password
           - holocron-plugin-axiom
+          - holocron-plugin-better-auth
           - holocron-plugin-bruno
           - holocron-plugin-checkly
           - holocron-plugin-clerk
@@ -276,6 +280,7 @@ flag_management:
     - name: datapad
     - name: kyber
     - name: axiom-client
+    - name: better-auth-client
     - name: checkly-client
     - name: clerk-client
     - name: cloudflare-client
@@ -318,6 +323,7 @@ flag_management:
     - name: vitest-config
     - name: holocron-plugin-1password
     - name: holocron-plugin-axiom
+    - name: holocron-plugin-better-auth
     - name: holocron-plugin-bruno
     - name: holocron-plugin-checkly
     - name: holocron-plugin-clerk
@@ -448,6 +454,11 @@ component_management:
       name: "axiom-client"
       paths:
         - clients/axiom-client/**
+
+    - component_id: better-auth-client
+      name: "better-auth-client"
+      paths:
+        - clients/better-auth-client/**
 
     - component_id: checkly-client
       name: "checkly-client"
@@ -739,6 +750,11 @@ component_management:
       name: "holocron-plugin-axiom"
       paths:
         - plugins/holocron-plugin-axiom/**
+
+    - component_id: holocron-plugin-better-auth
+      name: "holocron-plugin-better-auth"
+      paths:
+        - plugins/holocron-plugin-better-auth/**
 
     - component_id: holocron-plugin-bruno
       name: "holocron-plugin-bruno"

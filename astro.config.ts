@@ -22,6 +22,7 @@ const UTILS = [
 const CLIENTS = [
 	"app-store-connect-client",
 	"axiom-client",
+	"better-auth-client",
 	"checkly-client",
 	"circleci-client",
 	"clerk-client",
@@ -74,6 +75,7 @@ const PLUGINS = [
 	["1password", "1Password"],
 	["apple", "Apple"],
 	["axiom", "Axiom"],
+	["better-auth", "Better Auth"],
 	["bruno", "Bruno"],
 	["checkly", "Checkly"],
 	["circleci", "CircleCI"],

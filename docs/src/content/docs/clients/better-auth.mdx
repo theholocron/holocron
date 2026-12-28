@@ -1,0 +1,44 @@
+---
+title: Better Auth Client
+description: TypeScript client for the admin routes of an application's own Better Auth instance, built on @theholocron/http-client.
+---
+
+`@theholocron/better-auth-client` is a typed wrapper around the admin routes of a [Better Auth](https://better-auth.com)
+instance. Better Auth is a library an application runs itself, so there is no vendor API: the client talks to
+`<BETTER_AUTH_URL>/api/auth` of one application, through the admin plugin.
+
+## Installation
+
+```bash
+pnpm add @theholocron/better-auth-client
+```
+
+## Usage
+
+```ts
+import { createBetterAuthClient } from "@theholocron/better-auth-client";
+
+const client = createBetterAuthClient({
+  url: process.env.BETTER_AUTH_URL!, // the application's own address
+  token: process.env.BETTER_AUTH_API_KEY!, // an admin user's API key, sent as x-api-key
+});
+
+const page = await client.users.list({ limit: 10 });
+const user = await client.users.get("user_abc123");
+```
+
+The token is an API key of an admin user, with the API-key plugin's `enableSessionForAPIKeys` on. It is not
+`BETTER_AUTH_SECRET`, which signs the application's sessions and must never leave it.
+
+## Namespaces
+
+| Namespace | Covers                                                       |
+| --------- | ------------------------------------------------------------ |
+| `users`   | Listing, getting, creating and removing users (admin plugin) |
+
+There is no `webhooks` or `instance` namespace: Better Auth has neither.
+
+Not verified against a live instance: that `x-api-key` authorises the admin routes, and what `create-user` answers for an
+existing email. The spec `tech-better-auth-provider` records what was read and what was not.
+
+The full [API reference](/holocron/clients/better-auth-client/api/readme/) is generated from the package's TSDoc comments.
