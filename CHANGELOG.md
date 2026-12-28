@@ -1,3 +1,9 @@
+## [6.37.0](https://github.com/theholocron/holocron/compare/v6.36.2...v6.37.0) (2026-12-28)
+
+### Features
+
+* **cli:** add a TXT value next to existing ones in new domain ([#3483](https://github.com/theholocron/holocron/issues/3483)) ([92225b7](https://github.com/theholocron/holocron/commit/92225b74f169190f50b61ed0e8738558dc03c368)), closes [#3480](https://github.com/theholocron/holocron/issues/3480)
+
 ## [6.36.2](https://github.com/theholocron/holocron/compare/v6.36.1...v6.36.2) (2026-12-28)
 
 ### Bug Fixes
