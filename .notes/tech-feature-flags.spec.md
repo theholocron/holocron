@@ -130,11 +130,11 @@ For each declared flag, against `listFlags()`:
 
 Running it twice changes nothing the second time. `--dry-run` prints each row as "would create" or "would update" and calls no mutating method. On Vercel the update sends a partial update that **omits `environments` entirely**, so a value cannot be touched by accident; a test asserts the request body has no `environments` key.
 
-### `list`, `get` and `update`
+### `list`, `show` and `update`
 
 - `holocron list flags [app]`: key, type, and each environment's value.
-- `holocron get flag <app> <key>`: one flag, with its description and allowed values.
-- `holocron update flag <app> <key> --env <environment> --value <value> [--yes]`: checks the value against the allowed values, prints old and new, and asks. For `production` it **always asks, and `--yes` does not skip it**; with no terminal it refuses with a message rather than going ahead. For `preview` and `development`, `--yes` skips the question. `--dry-run` prints the change and writes nothing. The verb groups `list` and `get` may be new (the `start` group was).
+- `holocron show flag <app> <key>`: one flag, with its description and allowed values.
+- `holocron update flag <app> <key> --env <environment> --value <value> [--yes]`: checks the value against the allowed values, prints old and new, and asks. For `production` it **always asks, and `--yes` does not skip it**; with no terminal it refuses with a message rather than going ahead. For `preview` and `development`, `--yes` skips the question. `--dry-run` prints the change and writes nothing. `list` and `show` are existing verbs; `update flag` joins `update issue` and `update work`.
 
 ### `holocron doctor flags`
 
@@ -142,7 +142,7 @@ Read-only, one row per step, non-zero exit on a failure: the token reads the pro
 
 ### What `setup` writes into an app
 
-For an app with `flags`, `setup` writes one generated file (`flags.ts` in the app's source, with the `AUTO-GENERATED` header, from `generateRepoFiles()` so `probe generated check` covers it) and adds the dependencies:
+For an app with `flags`, `setup` writes one generated file (`flags.ts` in the app's source, with the `AUTO-GENERATED` header, from `generateRepoFiles()` so `probe generated check` covers it) and names the dependencies the app needs (it does not edit the app's `package.json`, which is the app's own):
 
 - **Vercel, Next.js:** `flags` and `@flags-sdk/vercel`; one `flag({ key, adapter: vercelAdapter(), defaultValue })` per declared flag, where `defaultValue` is the flag's `fallback`. With the embedded definitions (pnpm) an unreachable service serves the last snapshot, and `defaultValue` covers a flag that is missing.
 - **PostHog, Next.js:** `posthog-node`; one function that makes a single remote call for all flags per request and reads each as `flags[key] ?? fallback`, with a short timeout.
@@ -158,19 +158,21 @@ Tests use `stubFetch`, as the other plugins do. **No live flag is created, chang
 
 What the maintainer has to add. Nothing is changed until they do.
 
-| Provider | For                                       | What                                                                                                                                                                                                                                                               |
-| -------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Vercel   | `sync`, `update`, `doctor`, `list`, `get` | The existing `HOLOCRON_VERCEL_TOKEN`, for the team that owns the projects. Vercel's docs name **no flags scope**, so I cannot say which permission it needs; the first `doctor flags` run says. Also: Flags must be switched on for each project in the dashboard. |
-| Vercel   | The app at run time                       | None on Vercel (OIDC). Outside Vercel, an SDK key made in the dashboard, held as `FLAGS`.                                                                                                                                                                          |
-| PostHog  | `sync`, `update`, `doctor`, `list`, `get` | The existing `HOLOCRON_POSTHOG_TOKEN` personal API key with the scope **`feature_flag:write`** (includes read), limited to the project, for the region the project is in.                                                                                          |
-| PostHog  | The app at run time                       | The public project token only (remote evaluation). A secret key is needed only for local evaluation, which this does not use.                                                                                                                                      |
+| Provider | For                                        | What                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vercel   | `sync`, `update`, `doctor`, `list`, `show` | The existing `HOLOCRON_VERCEL_TOKEN`, for the team that owns the projects. Vercel's docs name **no flags scope**, so I cannot say which permission it needs; the first `doctor flags` run says. Also: Flags must be switched on for each project in the dashboard. |
+| Vercel   | The app at run time                        | None on Vercel (OIDC). Outside Vercel, an SDK key made in the dashboard, held as `FLAGS`.                                                                                                                                                                          |
+| PostHog  | `sync`, `update`, `doctor`, `list`, `show` | The existing `HOLOCRON_POSTHOG_TOKEN` personal API key with the scope **`feature_flag:write`** (includes read), limited to the project, for the region the project is in.                                                                                          |
+| PostHog  | The app at run time                        | The public project token only (remote evaluation). A secret key is needed only for local evaluation, which this does not use.                                                                                                                                      |
 
 ## Delivery
+
+Status, 2026-12-27: the spec is merged. Vercel is being built first because the maintainer is on Vercel Pro; PostHog waits until it is needed, and its open questions below stay open.
 
 Three pull requests, none merged by me:
 
 1. **This spec** (`#3484`).
-2. **The capability and Vercel:** `Flags` in `capabilities.type.ts` and `CARDINALITY`, the config validation, `sync flags`, `list flags`, `get flag`, `update flag`, `doctor flags`, the `setup` file, `flags` and `feature-flags` methods in `@theholocron/vercel-client`, the capability in `@theholocron/holocron-plugin-vercel`, docs, `AGENTS.md`, and the interactive-menu entries.
+2. **The capability and Vercel:** `Flags` in `capabilities.type.ts` and `CARDINALITY`, the config validation, `sync flags`, `list flags`, `show flag`, `update flag`, `doctor flags`, the `setup` file, a `flags` group in `@theholocron/vercel-client`, the capability in `@theholocron/holocron-plugin-vercel`, docs, `AGENTS.md`, and the interactive-menu entries.
 3. **PostHog:** feature-flag methods in `@theholocron/posthog-client`, the capability in `@theholocron/holocron-plugin-posthog` (which has only `analytics` today), and the generated code for it.
 
 ## Not verified
