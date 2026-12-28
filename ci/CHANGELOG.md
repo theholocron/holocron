@@ -1,3 +1,9 @@
+## [1.14.2](https://github.com/theholocron/holocron/compare/ci-v1.14.1...ci-v1.14.2) (2026-12-28)
+
+### Chores
+
+* **deps:** bump the all-actions group across 3 directories with 1 update ([#3476](https://github.com/theholocron/holocron/issues/3476)) ([d121934](https://github.com/theholocron/holocron/commit/d121934835f1bd0ed8b4eac64f20854aec649172))
+
 ## [1.14.1](https://github.com/theholocron/holocron/compare/ci-v1.14.0...ci-v1.14.1) (2026-12-25)
 
 ### Bug Fixes
