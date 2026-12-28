@@ -60,15 +60,19 @@ there breaks the project whose value was replaced. `new domain` therefore has `-
   record at the name the command still uses `upsertRecord`, so a provider without `addRecord` only fails when a value
   is already there, and the error names `--no-add`.
 - **The list** keys an entry by type, name and value when adding (a second value is a new entry, the same value is
-  replaced in place); an existing file parses unchanged. `setup` adds, rather than upserts, every entry whose type and
-  name another entry shares, so the values do not overwrite one another.
+  replaced in place); an existing file parses unchanged. `setup` adds, rather than upserts, every `TXT` entry and every
+  entry whose type and name another entry shares, so a value is never written over one the list does not name.
 - **Nothing is deleted** without an explicit flag, and there is none in this command.
 
 ### Applying and checking
 
-- `holocron setup` re-applies the whole list through the `dns` provider (an upsert, so a record that is right is left
-  alone), so a new zone or a lost record comes back with one command. With no `dns` provider each record is a failing
-  `todo` row naming what to make. `--dry-run` writes nothing. The step is `dnsRecordsStep()`.
+- `holocron setup` re-applies the whole list through the `dns` provider (a record that is right is left alone, and a
+  run again changes nothing), so a new zone or a lost record comes back with one command. A `TXT` value is added next to
+  what the name holds through `addRecord`, never upserted, because an upsert updates the first `TXT` at the name,
+  whatever it holds. A provider with no `addRecord` makes a `TXT` value only on a name that holds none, does nothing when
+  the name already holds the value, and fails, naming the value to add in the zone, when it holds another. With no `dns`
+  provider each record is a failing `todo` row naming what to make. `--dry-run` writes nothing. The step is
+  `dnsRecordsStep()`.
 - `holocron doctor dns` expects each listed record in its zone's row, with its type, name and value (TXT quotes, case and a
   trailing dot ignored), beside the records the config already makes `setup` write. Read-only. A list that cannot be
   read is a failing row of its own.

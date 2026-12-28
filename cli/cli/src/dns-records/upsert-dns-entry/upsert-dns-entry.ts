@@ -5,7 +5,7 @@ export const entryKey = (e: Pick<DnsListEntry, "type" | "name">): string =>
 	`${e.type} ${e.name.toLowerCase().replace(/\.$/, "")}`;
 
 /** A value without case, a final dot or the quotes around a TXT value. */
-const normalValue = (v: string): string =>
+export const normalValue = (v: string): string =>
 	v
 		.trim()
 		.replace(/^"(.*)"$/s, "$1")
