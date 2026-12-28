@@ -5,6 +5,8 @@ issue: theholocron/holocron#3463
 blocked-by: []
 related:
   - rando-id/rando.id#760
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1586761699728302191
 ---
 
 # A Better Auth provider for the `auth` capability
