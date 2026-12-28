@@ -135,7 +135,7 @@ catalogs:
     button-sounds: ^1.0.2
     eslint-plugin-cypress: ^6.4.4
     eslint-plugin-storybook: ^11.0.7
-    jsdom: ^26.1.0
+    jsdom: ^31.3.0
     mockdate: ^3.0.5
     msw: ^2.15.0
     msw-storybook-addon: ^2.0.7
