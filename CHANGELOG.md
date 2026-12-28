@@ -1,3 +1,9 @@
+## [6.36.2](https://github.com/theholocron/holocron/compare/v6.36.1...v6.36.2) (2026-12-28)
+
+### Bug Fixes
+
+* **cli:** doctor releases no longer fails a tag for packages that joined after it ([#3482](https://github.com/theholocron/holocron/issues/3482)) ([54b01fc](https://github.com/theholocron/holocron/commit/54b01fc530264b3a8d47ab8ec60d7d3e1bb76b05)), closes [#3481](https://github.com/theholocron/holocron/issues/3481)
+
 ## [6.36.1](https://github.com/theholocron/holocron/compare/v6.36.0...v6.36.1) (2026-12-28)
 
 ### Chores
