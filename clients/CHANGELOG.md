@@ -1,3 +1,9 @@
+## [2.24.0](https://github.com/theholocron/holocron/compare/clients-v2.23.0...clients-v2.24.0) (2026-12-28)
+
+### Features
+
+* **cli:** add a flags capability, with Vercel Flags as its first provider ([#3487](https://github.com/theholocron/holocron/issues/3487)) ([14f6458](https://github.com/theholocron/holocron/commit/14f645899dc41cce1fa51427b240ff5197f04bc3)), references [#3485](https://github.com/theholocron/holocron/issues/3485) [#3484](https://github.com/theholocron/holocron/issues/3484)
+
 ## [2.23.0](https://github.com/theholocron/holocron/compare/clients-v2.22.0...clients-v2.23.0) (2026-12-28)
 
 ### Features
