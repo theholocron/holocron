@@ -4,7 +4,7 @@ import type { Argv } from "yargs";
 import { showCommand } from "./show.command.js";
 
 describe("show", () => {
-	it("is the show verb, with config and the menu fallback under it", () => {
+	it("is the show verb, with config, flag and the menu fallback under it", () => {
 		const command = vi.fn();
 		const y = { command } as unknown as Argv;
 		command.mockReturnValue(y);
@@ -14,6 +14,7 @@ describe("show", () => {
 		expect(showCommand.command).toBe("show");
 		expect(command.mock.calls.map(([module]) => (module as { command: string }).command)).toEqual([
 			"config",
+			"flag <app> <key>",
 			expect.stringContaining("$0"),
 		]);
 	});

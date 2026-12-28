@@ -40,7 +40,8 @@ export type CapabilityKey =
 	| "coverage"
 	| "cache"
 	| "registry"
-	| "native";
+	| "native"
+	| "flags";
 
 /** How many providers a capability resolves to: one (`"single"`) or several at once (`"many"`). */
 export type Cardinality = "single" | "many";
@@ -4779,6 +4780,85 @@ export interface Workers extends ProviderIdentity, RelaySourceMethods {
 }
 
 // ───────────────────────────────────────────────────────────────────────
+// flags — feature flags an app reads at run time (spec tech-feature-flags)
+// ───────────────────────────────────────────────────────────────────────
+
+/** The value type of a flag. */
+export type FlagType = "boolean" | "string" | "number" | "json";
+
+/** What a flag can serve: a boolean, string, number or JSON value. */
+export type FlagValue = boolean | string | number | null | Record<string, unknown> | unknown[];
+
+/** A flag as the provider holds it. */
+export interface ProviderFlag {
+	/** The flag's key, unique in the app. */
+	readonly key: string;
+	/** The value type. */
+	readonly type: FlagType;
+	/** The values the flag may serve. */
+	readonly values: readonly FlagValue[];
+	/** What the flag is for; empty when none was set. */
+	readonly description: string;
+	/**
+	 * The value each environment serves right now, by environment name. An environment that serves a split or a
+	 * rollout rather than one value has no entry: its current value cannot be named.
+	 */
+	readonly current: Readonly<Record<string, FlagValue>>;
+	/** Whether the flag is archived at the provider. */
+	readonly archived: boolean;
+}
+
+/** A flag to make: its definition and the value each environment starts on. */
+export interface NewFlag {
+	/** The flag's key. */
+	readonly key: string;
+	/** The value type. */
+	readonly type: FlagType;
+	/** The allowed values. */
+	readonly values: readonly FlagValue[];
+	/** What the flag is for. */
+	readonly description?: string;
+	/** The value each environment starts on, by environment name. Every environment the provider has must be named. */
+	readonly initial: Readonly<Record<string, FlagValue>>;
+}
+
+/**
+ * Feature flags: an app asks at run time whether something is on. A repository declares each app's flags; this
+ * capability makes them and reads them from the provider. The **current value** of a flag belongs to the provider
+ * (people switch it in a dashboard while the app runs), so only {@link Flags.setValue} may change it, and a method
+ * that changes a definition has no parameter that can carry one. Optional: a repository with no flags has none.
+ */
+export interface Flags extends ProviderIdentity {
+	/** Identifies this provider as the `flags` capability. */
+	readonly key: "flags";
+	/** The environments the provider has, in the order they are shown (`production`, `preview`, `development`). */
+	environments(): readonly string[];
+	/** Every flag of the app that the provider holds, archived ones included. */
+	listFlags(app: string): Promise<ProviderFlag[]>;
+	/**
+	 * Makes a flag with the starting values, and answers the flag as the provider now holds it. A key that exists is
+	 * an error, never an overwrite: the caller lists first.
+	 */
+	createFlag(app: string, flag: NewFlag): Promise<ProviderFlag>;
+	/**
+	 * Changes the description and the allowed values. It has no environment value to send, so a current value cannot
+	 * change by this call. The caller never removes a value that an environment serves.
+	 */
+	updateDefinition(
+		app: string,
+		key: string,
+		change: { description?: string; values?: readonly FlagValue[] }
+	): Promise<ProviderFlag>;
+	/**
+	 * Makes one environment serve `value`, which must be one of the flag's allowed values. The only call that changes
+	 * a live value; only `update flag` makes it, after it has asked.
+	 */
+	setValue(app: string, key: string, environment: string, value: FlagValue): Promise<ProviderFlag>;
+	/** A `holocron doctor` smoke check: how many flags the token can see in the app. */
+	whoami?(app: string): Promise<{ ok: boolean; flags: number }>;
+}
+
+// ───────────────────────────────────────────────────────────────────────
 // tunnels — a stable public address that reaches a port on this machine
 // ───────────────────────────────────────────────────────────────────────
 
@@ -5438,6 +5518,8 @@ export interface CapabilityImpls {
 	registry: Registry;
 	/** The `native` provider. */
 	native: Native;
+	/** The `flags` provider. */
+	flags: Flags;
 }
 
 /** The cardinality (`"single"` or `"many"`) of the capability `K`. */

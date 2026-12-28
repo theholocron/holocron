@@ -4,8 +4,8 @@
 
 # `@theholocron/holocron-plugin-vercel`
 
-Vercel plugin for [Holocron](../cli). Implements the `deployment`
-capability against the [Vercel REST API](https://vercel.com/docs/rest-api).
+Vercel plugin for [Holocron](../cli). Implements the `deployment` and
+`flags` capabilities against the [Vercel REST API](https://vercel.com/docs/rest-api).
 
 ## Install
 

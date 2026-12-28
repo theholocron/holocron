@@ -120,6 +120,12 @@ export const COMMAND_CONTEXTS = {
 	"doctor wiki": "workspace",
 	// Asks the `native` provider what is missing on this machine for the Xcode apps the config declares.
 	"doctor native": "workspace",
+	// Reads and makes feature flags through the `flags` provider.
+	"doctor flags": "workspace",
+	"sync flags": "workspace",
+	"list flags": "workspace",
+	"show flag": "workspace",
+	"update flag": "workspace",
 	// Reads the tracker's organization, projects and alert rules through the `errors` provider.
 	"doctor errors": "workspace",
 	// Reads the declared Workers and deployment projects through the `workers` and `deployment` providers.

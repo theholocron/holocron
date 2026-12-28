@@ -1,16 +1,17 @@
 /**
  * `@theholocron/holocron-plugin-vercel` — entrypoint.
  *
- * Implements the `deployment` capability against Vercel's REST API.
+ * Implements the `deployment` and `flags` capabilities against Vercel's REST API.
  * See README for auth + config docs.
  */
 
-import type { BranchDomain, Deployment, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
+import type { BranchDomain, Deployment, Flags, MintTokenInput, RevokeTokenInput } from "@theholocron/cli";
 import { connectionProbe, previewDomainPattern, resolveValue, whoamiAction } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import { resolveToken, type ResolveTokenInput, tokens } from "./auth.js";
 import { VercelDeployment } from "./capabilities/deployment.js";
+import { VercelFlags } from "./capabilities/flags.js";
 import { mintVercelToken } from "./mint-token.js";
 import { tokenProbe } from "./probes/token/token.js";
 import { readVercelTokenId } from "./read-token-id.js";
@@ -35,6 +36,8 @@ export interface VercelPluginOptions extends ResolveTokenInput {
 	branchDomains?: BranchDomain[];
 	/** The pattern of the host each pull request's preview is served at, `<branch-slug>-<app>.<zone>`; checked when the plugin loads. */
 	previewDomain?: string;
+	/** The Vercel project that holds each app's feature flags (`flags` capability), by app name; an app not listed uses its own name. */
+	flagProjects?: Record<string, string>;
 	/** Override base URL for tests. */
 	baseUrl?: string;
 	/** Override `fetch` for tests. */
@@ -85,6 +88,11 @@ export function deployment(ctx: PluginContext): Deployment {
 	return new VercelDeployment(ctx.client, opts);
 }
 
+/** Builds the `flags` capability from a plugin context, passing on `flagProjects` when set. */
+export function flags(ctx: PluginContext): Flags {
+	return new VercelFlags(ctx.client, ctx.options.flagProjects ? { projects: ctx.options.flagProjects } : {});
+}
+
 /** Creates the Vercel plugin: `connection` and `token` probes, `usage` (what the team is billed) and the `deployment` capability. */
 export function createPlugin(options: VercelPluginOptions = {}) {
 	const ctx = createContext(options);
@@ -119,6 +127,7 @@ export function createPlugin(options: VercelPluginOptions = {}) {
 		readTokenId: () => readVercelTokenId(resolveToken(options), { baseUrl: options.baseUrl, fetch: options.fetch }),
 		capabilities: {
 			deployment: () => deployment(ctx),
+			flags: () => flags(ctx),
 		},
 	};
 }
@@ -135,6 +144,7 @@ export const AUTH_HINT =
 
 export * from "./auth.js";
 export { VercelDeployment } from "./capabilities/deployment.js";
+export { VercelFlags } from "./capabilities/flags.js";
 export type { VercelClient } from "./rest.js";
 export { createVercelClient, type VercelClientOptions } from "./rest.js";
 export { verifyToken } from "./verify-token.js";

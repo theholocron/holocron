@@ -188,6 +188,7 @@ export default defineConfig({
 					{ label: "install skills", slug: "commands/install-skills" },
 					{ label: "open", slug: "commands/open-app" },
 					{ label: "doctor native", slug: "commands/doctor-native" },
+					{ label: "flags", slug: "commands/flags" },
 					{ label: "skills", slug: "commands/skills" },
 					{ label: "update skills", slug: "commands/update-skills" },
 					{ label: "sync", slug: "commands/sync" },

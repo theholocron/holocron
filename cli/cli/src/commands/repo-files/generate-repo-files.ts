@@ -2,6 +2,7 @@ import { generateActionlintFiles } from "./generate-actionlint-files.js";
 import { generateAgentFiles } from "./generate-agent-files.js";
 import { generateClaudeFiles } from "./generate-claude-files.js";
 import { generateConfigFiles } from "./generate-config-files.js";
+import { generateFlagFiles } from "./generate-flag-files.js";
 import { generatePrettierFiles } from "./generate-prettier-files.js";
 import { generatePrivateDirFiles } from "./generate-private-dir-files.js";
 import { generateTurboFiles } from "./generate-turbo-files.js";
@@ -30,5 +31,6 @@ export async function generateRepoFiles(input: RepoFilesInput): Promise<RepoFile
 		...(await generatePrivateDirFiles(input)),
 		...turbo,
 		...prettier,
+		...generateFlagFiles(input),
 	];
 }

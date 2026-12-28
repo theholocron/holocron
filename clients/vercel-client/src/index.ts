@@ -3,6 +3,7 @@ import { billing } from "./billing/billing.js";
 import { deployments } from "./deployments/deployments.js";
 import { domains } from "./domains/domains.js";
 import { env } from "./env/env.js";
+import { flags } from "./flags/flags.js";
 import { projects } from "./projects/projects.js";
 import { user } from "./user/user.js";
 import { createVercelRestClient, type VercelClientOptions } from "./utils.js";
@@ -30,6 +31,16 @@ export type {
 } from "./domains/domains.js";
 export type { VercelEnvTarget, VercelEnvVar, VercelEnvVarsResponse } from "./env/env.js";
 export type {
+	VercelCreateFlagInput,
+	VercelFlag,
+	VercelFlagEnvironment,
+	VercelFlagKind,
+	VercelFlagOutcome,
+	VercelFlagVariant,
+	VercelUpdateFlagInput,
+} from "./flags/flags.js";
+export { VERCEL_FLAG_ENVIRONMENTS } from "./flags/flags.js";
+export type {
 	VercelCreateProjectInput,
 	VercelProject,
 	VercelProjectLink,
@@ -56,6 +67,7 @@ export function createVercelClient(opts: VercelClientOptions) {
 		deployments: deployments(rest),
 		domains: domains(rest),
 		env: env(rest),
+		flags: flags(rest),
 		projects: projects(rest),
 		user: user(rest),
 		webhooks: webhooks(rest),

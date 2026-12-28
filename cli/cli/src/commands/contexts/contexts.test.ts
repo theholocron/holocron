@@ -9,6 +9,11 @@ import { COMMAND_CONTEXTS, commandsInContext, contextForCommand } from "./contex
  */
 const EVERY_COMMAND = [
 	"clone",
+	"doctor flags",
+	"sync flags",
+	"list flags",
+	"show flag",
+	"update flag",
 	"completion",
 	"new repo",
 	"new plugin",

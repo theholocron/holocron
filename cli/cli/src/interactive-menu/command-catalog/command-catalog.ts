@@ -25,6 +25,7 @@ import { doctorCiEntry } from "../../commands/doctor-ci/doctor-ci.entry.js";
 import { doctorDnsEntry } from "../../commands/doctor-dns/doctor-dns.entry.js";
 import { doctorEnvironmentsEntry } from "../../commands/doctor-environments/doctor-environments.entry.js";
 import { doctorErrorsEntry } from "../../commands/doctor-errors/doctor-errors.entry.js";
+import { doctorFlagsEntry } from "../../commands/doctor-flags/doctor-flags.entry.js";
 import { doctorGitHubAppEntry } from "../../commands/doctor-github-app/doctor-github-app.entry.js";
 import { doctorLogsEntry } from "../../commands/doctor-logs/doctor-logs.entry.js";
 import { doctorMonitoringEntry } from "../../commands/doctor-monitoring/doctor-monitoring.entry.js";
@@ -43,6 +44,7 @@ import { ideasSyncEntry } from "../../commands/ideas-sync/ideas-sync.entry.js";
 import { installEntry } from "../../commands/install/install.entry.js";
 import { issueCreateEntry } from "../../commands/issue-create/issue-create.entry.js";
 import { issueUpdateEntry } from "../../commands/issue-update/issue-update.entry.js";
+import { listFlagsEntry } from "../../commands/list-flags/list-flags.entry.js";
 import { migrateIssueEntry } from "../../commands/migrate/migrate-issue/migrate-issue.entry.js";
 import { migrateIssuesEntry } from "../../commands/migrate/migrate-issues/migrate-issues.entry.js";
 import { migrateProjectEntry } from "../../commands/migrate/migrate-project/migrate-project.entry.js";
@@ -86,6 +88,7 @@ import { secretSetEntry } from "../../commands/secret-set/secret-set.entry.js";
 import { secretsListEntry } from "../../commands/secrets-list/secrets-list.entry.js";
 import { secretsSyncEntry } from "../../commands/secrets-sync/secrets-sync.entry.js";
 import { setupEntry } from "../../commands/setup/setup.entry.js";
+import { showFlagEntry } from "../../commands/show-flag/show-flag.entry.js";
 import { skillsInstallEntry } from "../../commands/skills/skills-install.entry.js";
 import { skillsListEntry } from "../../commands/skills/skills-list.entry.js";
 import { skillsRemoveEntry } from "../../commands/skills/skills-remove.entry.js";
@@ -94,6 +97,7 @@ import { specsSyncEntry } from "../../commands/specs-sync/specs-sync.entry.js";
 import { startAgentEntry } from "../../commands/start-agent/start-agent.entry.js";
 import { startWorkEntry } from "../../commands/start-work/start-work.entry.js";
 import { syncEntry } from "../../commands/sync/sync.entry.js";
+import { syncFlagsEntry } from "../../commands/sync-flags/sync-flags.entry.js";
 import { syncGithubEntry } from "../../commands/sync-github/sync-github.entry.js";
 import { syncIncidentsEntry } from "../../commands/sync-incidents/sync-incidents.entry.js";
 import { syncIssuesEntry } from "../../commands/sync-issues/sync-issues.entry.js";
@@ -105,6 +109,7 @@ import { syncTemplatesEntry } from "../../commands/sync-templates/sync-templates
 import { syncToolingEntry } from "../../commands/sync-tooling/sync-tooling.entry.js";
 import { tunnelUpEntry } from "../../commands/tunnel-up/tunnel-up.entry.js";
 import { updateCiEntry } from "../../commands/update-ci/update-ci.entry.js";
+import { updateFlagEntry } from "../../commands/update-flag/update-flag.entry.js";
 import { updateGitHubAppEntry } from "../../commands/update-github-app/update-github-app.entry.js";
 import { updateIncidentEntry } from "../../commands/update-incident/update-incident.entry.js";
 import { updateWorkEntry } from "../../commands/update-work/update-work.entry.js";
@@ -144,6 +149,11 @@ const registry = createCommandRegistry(
 		doctorLogsEntry,
 		doctorWikiEntry,
 		doctorNativeEntry,
+		doctorFlagsEntry,
+		listFlagsEntry,
+		showFlagEntry,
+		syncFlagsEntry,
+		updateFlagEntry,
 		installEntry,
 		openEntry,
 		doctorErrorsEntry,

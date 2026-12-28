@@ -8,6 +8,7 @@ import { notificationsSyncRolesCommand } from "../notifications-sync-roles/notif
 import { resolveOrg } from "../resolve-org/index.js";
 import { secretsSyncCommand } from "../secrets-sync/secrets-sync.command.js";
 import { specsSyncCommand } from "../specs-sync/specs-sync.command.js";
+import { syncFlagsCommand } from "../sync-flags/index.js";
 import { syncGithubCommand } from "../sync-github/sync-github.command.js";
 import { syncIncidentsCommand } from "../sync-incidents/index.js";
 import { syncIssuesCommand } from "../sync-issues/index.js";
@@ -33,6 +34,7 @@ export const syncCommand: CommandModule<GlobalArgs, SyncArgs> = {
 			.command(syncIncidentsCommand as never)
 			.command(syncPrsCommand as never)
 			.command(syncReleasesCommand as never)
+			.command(syncFlagsCommand as never)
 			.command(syncTemplatesCommand as never)
 			.command(syncReadmeCommand as never)
 			.command(ideasSyncCommand as never)

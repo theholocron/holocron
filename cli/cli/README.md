@@ -659,6 +659,16 @@ need `--yes` without a terminal and take `--dry-run`; `install skills` and `open
 may not be an app's. `holocron doctor native` checks what is missing on this machine and `holocron probe apple devices`
 lists the devices and simulators it can see.
 
+### Feature flags
+
+An app of the root `apps` list may declare `flags` (`{ key, type, values?, description?, initial, fallback? }`), made through
+the `flags` provider (`providers: { flags: "vercel" }`, spec `tech-feature-flags`). `holocron sync flags [--dry-run]` makes
+what is missing and keeps descriptions and allowed values; it never changes a current value (the provider owns it) and never
+deletes. `holocron list flags [app]`, `holocron show flag <app> <key>` and `holocron doctor flags` read;
+`holocron update flag <app> <key> --env <environment> --value <value>` sets a value and always asks for `production`
+(`--yes` does not skip it). `setup` writes each app's `flags.ts` (Vercel with Next.js only). The docs site has a
+`flags` page.
+
 ### `holocron run ci`
 
 ```bash
@@ -1204,7 +1214,7 @@ the local override exists to exempt.
 
 ## What's in here
 
-- `src/plugin/capabilities.ts` — the 26 capability interfaces that
+- `src/plugin/capabilities.ts` — the 27 capability interfaces that
   providers implement
 - `src/config.ts` — config schema, `defineConfig`, `resolveConfig`,
   `CapabilityConfigPackage`

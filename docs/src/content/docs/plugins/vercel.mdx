@@ -1,6 +1,6 @@
 ---
 title: Vercel Plugin
-description: Implements the deployment capability against the Vercel REST API.
+description: Implements the deployment and flags capabilities against the Vercel REST API.
 ---
 
 import { PluginHeader, Installation, CapabilitiesTable } from "../../../components/index.ts";
@@ -10,7 +10,12 @@ import { getPlugins } from "../../../lib/registry.ts";
 
 <Installation package={getPlugins()["holocron-plugin-vercel"].package} dev />
 
-<CapabilitiesTable rows={[{ capability: "deployment", token: "HOLOCRON_VERCEL_TOKEN (vercel)" }]} />
+<CapabilitiesTable
+  rows={[
+    { capability: "deployment", token: "HOLOCRON_VERCEL_TOKEN (vercel)" },
+    { capability: "flags", token: "HOLOCRON_VERCEL_TOKEN (vercel)" },
+  ]}
+/>
 
 ## Config
 
@@ -34,6 +39,18 @@ providers: {
   }],
 }
 ```
+
+## Feature flags
+
+The `flags` capability makes and reads Vercel Flags for an app. See [flags](/holocron/commands/flags/). Each app's flags live in the Vercel project of the same name; `flagProjects` maps an app to another project.
+
+```ts
+providers: {
+  flags: ["vercel", { flagProjects: { web: "my-web-project" } }],
+}
+```
+
+The token is the one above. Vercel names no permission for flags in its documentation, so `holocron doctor flags` says whether the token needs one. Flags must be switched on for the project in the dashboard.
 
 ## Authentication
 
