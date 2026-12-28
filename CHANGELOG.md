@@ -1,3 +1,10 @@
+## [6.36.1](https://github.com/theholocron/holocron/compare/v6.36.0...v6.36.1) (2026-12-28)
+
+### Chores
+
+* **deps:** bump jsdom from 26.1.0 to 31.3.0 ([#3478](https://github.com/theholocron/holocron/issues/3478)) ([3bdf114](https://github.com/theholocron/holocron/commit/3bdf1144c55ad7aeb8cf917be639dbcc769ace6a))
+* **deps:** bump the all-actions group across 3 directories with 1 update ([#3476](https://github.com/theholocron/holocron/issues/3476)) ([d121934](https://github.com/theholocron/holocron/commit/d121934835f1bd0ed8b4eac64f20854aec649172))
+
 ## [6.36.0](https://github.com/theholocron/holocron/compare/v6.35.0...v6.36.0) (2026-12-28)
 
 ### Features

@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-apple",
-  "version": "6.36.0",
+  "version": "6.36.1",
   "description": "Holocron plugin for Apple. Implements the native capability: it runs Xcode's own command line tools on this Mac to build, test, install and release Xcode apps.",
   "keywords": [
     "apple",
