@@ -82,7 +82,13 @@ export function fakeMachine(over: MachineOptions = {}) {
 			return { code: 0, stdout: "", stderr: "", ...defaults, ...answered };
 		}),
 	};
+	const locks = new Set<string>();
 	const fileOps: FileOps = {
+		tryCreateLock: vi.fn(async (path: string) => {
+			if (locks.has(path)) return false;
+			locks.add(path);
+			return true;
+		}),
 		makeTempDir: vi.fn(async (prefix: string) => {
 			files.push(`mkdtemp ${prefix}`);
 			return "/tmp/holocron-apple-test";
@@ -90,6 +96,7 @@ export function fakeMachine(over: MachineOptions = {}) {
 		read: vi.fn(async () => over.devices ?? DEVICECTL),
 		remove: vi.fn(async (path: string) => {
 			files.push(`remove ${path}`);
+			locks.delete(path);
 		}),
 		writePrivate: vi.fn(async (path: string, text: string) => {
 			written.push({ path, text });

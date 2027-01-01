@@ -183,8 +183,13 @@ export function exportArchiveArgs(
 	];
 }
 
-/** The export options that make `-exportArchive` upload to App Store Connect, as the property list Xcode reads. */
-export function exportOptionsPlist(): string {
+/**
+ * Export options for an upload. A preview is usable only in internal TestFlight, never for external testing or the
+ * App Store. Preserve the archive's build number so the release can identify exactly that build in App Store Connect.
+ *
+ * @param target - Whether the archive is for internal TestFlight or an App Store draft.
+ */
+export function exportOptionsPlist(target: "preview" | "production"): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -195,7 +200,9 @@ export function exportOptionsPlist(): string {
 	<string>upload</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
-</dict>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+${target === "preview" ? "\t<key>testFlightInternalTestingOnly</key>\n\t<true/>\n" : ""}</dict>
 </plist>
 `;
 }

@@ -8,9 +8,9 @@
  */
 
 import { existsSync, rmSync } from "node:fs";
-import { chmod, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir, platform, tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import type { Native } from "@theholocron/cli";
 import { createEnvLookup, holocronEnv } from "@theholocron/env-utils/lookup";
@@ -49,6 +49,16 @@ function defaultCacheRoot(os: string): string {
 
 /** The real file operations. A temporary folder is made by `mkdtemp`, which leaves it readable by its owner only. */
 const systemFiles: FileOps = {
+	tryCreateLock: async (path) => {
+		await mkdir(dirname(path), { recursive: true, mode: 0o700 });
+		try {
+			await mkdir(path, { mode: 0o700 });
+			return true;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+			throw error;
+		}
+	},
 	makeTempDir: (prefix) => mkdtemp(join(tmpdir(), prefix)),
 	read: (path) => readFile(path, "utf8"),
 	remove: (path) => rm(path, { recursive: true, force: true }),
