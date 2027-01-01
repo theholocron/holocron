@@ -1,3 +1,13 @@
+---
+id: SPEC-0135
+status: draft
+issue: theholocron/holocron#3492
+blocked-by: []
+related:
+  - SPEC-0132
+  - rando-id/rando.id#1121
+---
+
 # Protected native Apple internal TestFlight CI
 
 Status: draft. Tracking: #3492. First consumer: rando-id/rando.id#1121 (draft adoption PR rando-id/rando.id#1122).
