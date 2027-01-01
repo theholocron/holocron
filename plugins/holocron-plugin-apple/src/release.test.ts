@@ -41,6 +41,30 @@ const release = (
 	over: Record<string, unknown> = {}
 ) => m.native.release(app(over), target, run(options));
 
+describe("release locking", () => {
+	it("refuses an overlapping production release before reading the next build number", async () => {
+		const m = setup();
+		const [preview, production] = await Promise.all([release(m), release(m, "production")]);
+		expect(preview.status).toBe("ok");
+		expect(production.status).toBe("fail");
+		expect(production.message).toContain("another release of com.example.app");
+		expect(m.asc.calls.filter((call) => call === "builds.latestNumber")).toHaveLength(1);
+		expect(m.calls.stream).toHaveLength(2);
+	});
+
+	it("allows a later release when the prior release failed", async () => {
+		const m = setup({ streams: [{ code: 65 }] });
+		expect((await release(m)).status).toBe("fail");
+		expect((await release(m)).status).toBe("ok");
+	});
+
+	it("does not take a lock for a dry run", async () => {
+		const m = setup();
+		expect((await release(m, "preview", { dryRun: true })).status).toBe("ok");
+		expect(m.ctx.files.tryCreateLock).not.toHaveBeenCalled();
+	});
+});
+
 describe("release to TestFlight", () => {
 	it("archives with the next build number, exports to upload, waits for Apple and adds the build to the group", async () => {
 		const m = setup();
@@ -75,7 +99,10 @@ describe("release to TestFlight", () => {
 	it("asks Xcode to upload, through the export options, and not to export a file", async () => {
 		const m = setup();
 		await release(m);
-		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!.text;
+		const optionsFile = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!;
+		const exported = m.calls.stream.find((call) => call.args[0] === "-exportArchive")!;
+		expect(exported.args[exported.args.indexOf("-exportOptionsPlist") + 1]).toBe(optionsFile.path);
+		const plist = optionsFile.text;
 		expect(plist).toContain("<key>destination</key>\n\t<string>upload</string>");
 		expect(plist).toContain("<string>app-store-connect</string>");
 		expect(plist).toContain("<key>testFlightInternalTestingOnly</key>\n\t<true/>");
@@ -286,7 +313,10 @@ describe("release to the App Store", () => {
 	it("exports an App Store eligible archive without changing its build number", async () => {
 		const m = setup();
 		await production(m);
-		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!.text;
+		const optionsFile = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!;
+		const exported = m.calls.stream.find((call) => call.args[0] === "-exportArchive")!;
+		expect(exported.args[exported.args.indexOf("-exportOptionsPlist") + 1]).toBe(optionsFile.path);
+		const plist = optionsFile.text;
 		expect(plist).not.toContain("testFlightInternalTestingOnly");
 		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
 	});

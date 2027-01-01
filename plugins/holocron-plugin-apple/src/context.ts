@@ -5,6 +5,8 @@ import type { ProcessResult, Runner } from "./shell.js";
 
 /** The few file operations the capability needs; tests replace them, so nothing in a test touches a real folder. */
 export interface FileOps {
+	/** Atomically creates a private lock directory; returns false if it already exists. */
+	tryCreateLock(path: string): Promise<boolean>;
 	/** Makes a new folder only its owner can read, under the system's temp folder, and returns its path. */
 	makeTempDir(prefix: string): Promise<string>;
 	/** Reads a text file. */

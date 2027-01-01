@@ -12,6 +12,7 @@
  * is never printed.
  */
 
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 
 import type { AscBuild, AscPlatform } from "@theholocron/app-store-connect-client";
@@ -80,6 +81,37 @@ async function waitForBuild(
  * @param options - `dryRun`, `allowDirty` and where output goes.
  */
 export async function releaseApp(
+	ctx: AppleContext,
+	app: AppleApp,
+	target: "preview" | "production",
+	options: NativeReleaseOptions
+): Promise<NativeResult> {
+	// A dry run or invalid release never takes a lock or touches the filesystem.
+	if (
+		options.dryRun ||
+		ASC_PLATFORM[app.platform] === undefined ||
+		(target === "preview" && app.testflightGroup === undefined)
+	) {
+		return releaseUnlocked(ctx, app, target, options);
+	}
+	// The same app may be configured in more than one checkout. Key the lock by
+	// bundle ID, not checkout/name/target, before looking up the next build number.
+	const key = createHash("sha256").update(app.bundleId).digest("hex");
+	const lock = join(ctx.cacheRoot, "holocron", "apple", "release-locks", key);
+	if (!(await ctx.files.tryCreateLock(lock))) {
+		return result(
+			"fail",
+			`another release of ${app.bundleId} may be in progress; retry after it completes. If interrupted, remove ${lock} only after confirming no release or Xcode upload is running. Nothing was built`
+		);
+	}
+	try {
+		return await releaseUnlocked(ctx, app, target, options);
+	} finally {
+		await ctx.files.remove(lock);
+	}
+}
+
+async function releaseUnlocked(
 	ctx: AppleContext,
 	app: AppleApp,
 	target: "preview" | "production",

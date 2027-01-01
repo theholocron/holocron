@@ -60,8 +60,12 @@ Spec `tech-apple-apps` (`.notes/tech-apple-apps.spec.md`), issue #3466. Built in
 Preview export options set `testFlightInternalTestingOnly` to `true`: the uploaded build cannot be used for external testing
 or an App Store release. Production exports omit that key and remain eligible for the App Store. Both set
 `manageAppVersionAndBuildNumber` to `false` so the number selected before archiving is the one the release waits for.
-Use a **separate production archive** when the app is ready for external testing or an App Store draft. This is one
-prerequisite for protected CI delivery, not the generated workflow itself; see
+Use a **separate production archive** when the app is ready for external testing or an App Store draft. A release takes
+an atomic lock directory per bundle ID under the Holocron cache before asking Apple for the next build number. A
+second release using that cache is refused until the first ends; the lock is removed on normal completion or failure.
+After an interrupted process, verify that no release or Xcode upload remains before removing the reported lock.
+This is a local guard; the generated workflow must also use a concurrency group for releases on different runners.
+This is one prerequisite for protected CI delivery, not the generated workflow itself; see
 [the draft CI spec](../../../.notes/tech-native-testflight-ci.spec.md).
 
 ## Not verified
