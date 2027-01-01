@@ -73,19 +73,16 @@ Workflow generation and security tests must prove:
 - Cover generated positive paths plus refusal of missing config, wrong refs, PRs, invalid credentials and failing
   validation. Regeneration should be deterministic and only explicitly opted-in consumers get the task.
 
-## Rando rollout after release
+## Consumer rollout after release
 
-Rando's existing `apps/ios/scripts/testflight.sh` enforces current clean main, CloudKit schema verification,
-`RANDO_APP_ICON=AppIconBeta`, native archive validation, `check-archive.sh --testflight`, and a timestamp build
-setting override `RANDO_BUILD_NUMBER`. Its application includes extensions and a watch companion. Preserve these
-checks in the eventual declarative Apple configuration; do not replace them with a generic build that happens to
-upload. Its owner documents an export compliance declaration specific to Rando. The actual group/team/key and
-protected environment must be configured by the owner, never inferred or committed.
+Each consumer must preserve all existing app-specific release gates, custom build-number handling, preview branding,
+embedded targets and archive validation. Do not replace them with a generic build that happens to upload. Owner-specific
+export compliance declarations, Apple capabilities and schema checks remain consumer responsibility.
 
-Rando must pin a released compatible CLI/plugin version and regenerate its inline workflow via Holocron, keeping
-normal PR CI unsigned. Verify generated configuration and negative paths first. Only after both repositories'
-checks pass and owner approval, use the protected branch for a smoke run and verify the expected internal group
-shows the exact build. Never run live publishing from this draft.
+Pin a released compatible CLI/plugin version and regenerate the inline workflow via Holocron, keeping normal PR CI
+unsigned. Verify generated configuration and negative paths first. Only after both repositories' checks pass and owner
+approval, use the protected branch for a smoke run and verify the expected internal group shows the exact build.
+Never run live publishing from this draft.
 
 ## Verification
 
