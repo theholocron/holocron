@@ -58,7 +58,11 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 				const client = await ctx.asc.client(credentials);
 				const app = await client.apps.findByBundleId(bundleId);
 				if (!app || app.bundleId !== bundleId) {
-					probe.say({ status: "fail", label: "app", detail: "The configured bundle ID is not visible to this key" });
+					probe.say({
+						status: "fail",
+						label: "app",
+						detail: "The configured bundle ID is not visible to this key",
+					});
 					return;
 				}
 				probe.say({ status: "ok", label: "app", detail: "The key can read the exact app" });
@@ -74,7 +78,11 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 				probe.say({ status: "ok", label: "internal group", detail: "The intended internal group is visible" });
 				const number = nextBuildNumber(await client.builds.latestNumber(app.id, ascPlatform));
 				if (number === undefined) {
-					probe.say({ status: "fail", label: "build number", detail: "Cannot derive the next build number from App Store Connect" });
+					probe.say({
+						status: "fail",
+						label: "build number",
+						detail: "Cannot derive the next build number from App Store Connect",
+					});
 					return;
 				}
 				probe.say({

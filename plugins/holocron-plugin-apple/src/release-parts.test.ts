@@ -65,7 +65,9 @@ describe("resolveCredentials", () => {
 	});
 
 	it("normalizes escaped CRLF before handing the key to the API", () => {
-		expect(resolveCredentials({ ...env, HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: "BEGIN\\r\\nBODY\\r\\nEND" })).toEqual({
+		expect(
+			resolveCredentials({ ...env, HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: "BEGIN\\r\\nBODY\\r\\nEND" })
+		).toEqual({
 			ok: true,
 			credentials: {
 				keyId: env.HOLOCRON_APP_STORE_CONNECT_KEY_ID,

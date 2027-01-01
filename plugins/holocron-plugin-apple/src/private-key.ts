@@ -19,8 +19,7 @@ export function normalizePrivateKey(text: string): string {
  * @param credentials - The team's key.
  */
 export function teamKeyProblem(credentials: AscCredentials): string | undefined {
-	if (!/^[A-Z0-9]{10}$/.test(credentials.keyId))
-		return "KEY_ID must be the ten-character App Store Connect key ID";
+	if (!/^[A-Z0-9]{10}$/.test(credentials.keyId)) return "KEY_ID must be the ten-character App Store Connect key ID";
 	if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(credentials.issuerId))
 		return "ISSUER_ID must be the team issuer UUID (not an Apple Developer Team ID)";
 	const pem = normalizePrivateKey(credentials.privateKey).trim();

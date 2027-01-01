@@ -62,7 +62,8 @@ async function run(
 		...machine.ctx,
 		asc: {
 			...machine.ctx.asc,
-			credentials: () => over.asc?.key === false ? machine.ctx.asc.credentials() : { ok: true as const, credentials: creds },
+			credentials: () =>
+				over.asc?.key === false ? machine.ctx.asc.credentials() : { ok: true as const, credentials: creds },
 			client,
 		},
 	};
@@ -106,7 +107,10 @@ describe("testflightPreflightProbe", () => {
 	});
 
 	it("refuses missing and malformed credentials without contacting Apple", async () => {
-		for (const seen of [await run({ asc: { key: false } }), await run({}, undefined, { ...credentials, privateKey: "not-a-key" })]) {
+		for (const seen of [
+			await run({ asc: { key: false } }),
+			await run({}, undefined, { ...credentials, privateKey: "not-a-key" }),
+		]) {
 			expect(seen.rows[0]).toMatchObject({ label: "credentials", status: "fail" });
 			expect(seen.client).not.toHaveBeenCalled();
 		}
