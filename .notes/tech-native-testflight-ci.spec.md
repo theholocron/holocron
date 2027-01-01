@@ -79,7 +79,7 @@ Workflow generation and security tests must prove:
   CI artifacts. Print non-secret version/build number, stage and result with the App Store Connect link.
 - Separate run status from installability. Missing groups, signing permission, provisioning, export compliance and
   processing timeout must yield actionable diagnostics. Never change environment protection/permissions automatically.
-- Cover generated positive paths plus refusal of missing config, wrong refs, PRs, invalid credentials and failing
+- Cover generated positive paths plus refusal of missing config, wrong refs, PRs, bad credentials and failing
   validation. Regeneration should be deterministic and only explicitly opted-in consumers get the task.
 
 ## Consumer rollout after release
