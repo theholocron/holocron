@@ -19,6 +19,7 @@ import { type AppleContext, AppleNative } from "./capabilities/native.js";
 import type { AscContext, FileOps } from "./context.js";
 import { resolveCredentials } from "./credentials.js";
 import { devicesProbe } from "./probes/devices.js";
+import { testflightPreflightProbe } from "./probes/testflight-preflight.js";
 import { systemRunner } from "./shell.js";
 
 export type { AppleApp, ApplePlatform, AppleRequirement } from "./apple-app.js";
@@ -132,13 +133,14 @@ export function native(options: ApplePluginOptions = {}): Native {
 	return new AppleNative(createContext(options));
 }
 
-/** Creates the Apple plugin: its `native` capability and its `devices` probe. */
+/** Creates the Apple plugin: its `native` capability and its read-only probes. */
 export function createPlugin(options: ApplePluginOptions = {}) {
 	const context = createContext(options);
 	return {
 		name: "@theholocron/holocron-plugin-apple",
 		probes: {
 			devices: devicesProbe(context),
+			"testflight-preflight": testflightPreflightProbe(context),
 		},
 		capabilities: {
 			native: () => new AppleNative(context),

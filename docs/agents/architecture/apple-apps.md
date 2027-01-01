@@ -68,6 +68,15 @@ This is a local guard; the generated workflow must also use a concurrency group 
 This is one prerequisite for protected CI delivery, not the generated workflow itself; see
 [the draft CI spec](../../../.notes/tech-native-testflight-ci.spec.md).
 
+## Read-only TestFlight preflight (#3492)
+
+`holocron probe apple testflight-preflight <bundle-id> <platform> "<internal-group>"` runs on any platform with no Xcode:
+the team's credentials are checked for ten-character key ID, issuer UUID and PKCS#8 P-256 EC private key. Both API
+credentials and the Xcode key file use normalized line endings. The probe reads the exact app, exactly one matching
+internal TestFlight group and the latest build number. It registers key values as secrets and reports a safe HTTP
+status rather than the raw response or error. It never provisions, signs, uploads or changes a group. Certificate
+access, upload rights, archive validation and generated protected CI are not implemented by this increment.
+
 ## Not verified
 
 A real `xcodebuild` build and test run on a Mac, a real archive, upload and TestFlight or App Store step, the client against the live API, a real install on a device or in `/Applications`, and `simctl` and `devicectl` output from every Xcode version.

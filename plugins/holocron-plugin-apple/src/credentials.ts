@@ -2,6 +2,7 @@ import { resolveValue } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import type { AscContext, AscCredentials } from "./context.js";
+import { normalizePrivateKey } from "./private-key.js";
 
 /** The names of the three values a team key is made of, as `HOLOCRON_<NAME>` (the bare name is read too). */
 export const KEY_NAMES = {
@@ -31,5 +32,6 @@ export function resolveCredentials(env?: Record<string, string | undefined>): Re
 		.filter((field) => found[field] === undefined)
 		.map((field) => `${PREFIX}_${KEY_NAMES[field]}`);
 	if (missing.length > 0) return { ok: false, missing };
-	return { ok: true, credentials: found as AscCredentials };
+	const credentials = found as AscCredentials;
+	return { ok: true, credentials: { ...credentials, privateKey: normalizePrivateKey(credentials.privateKey) } };
 }

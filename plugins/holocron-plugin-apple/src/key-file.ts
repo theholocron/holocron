@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import type { AppleContext, AscCredentials } from "./context.js";
+import { normalizePrivateKey } from "./private-key.js";
 
 /** The arguments that hand Xcode the key as a file. They hold a path, never the key. */
 export function authArgs(credentials: Pick<AscCredentials, "keyId" | "issuerId">, keyPath: string): string[] {
@@ -33,7 +34,7 @@ export async function withPrivateKey<T>(
 	const stopListening = ctx.asc.onStop(() => ctx.files.removeNow(folder));
 	try {
 		const keyPath = join(folder, "AuthKey.p8");
-		await ctx.files.writePrivate(keyPath, privateKey);
+		await ctx.files.writePrivate(keyPath, normalizePrivateKey(privateKey));
 		return await use(folder, keyPath);
 	} finally {
 		stopListening();
