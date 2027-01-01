@@ -191,7 +191,7 @@ export async function releaseApp(
 	const uploaded = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
 		const auth = authArgs(credentials, keyPath);
 		const plist = join(folder, "ExportOptions.plist");
-		await ctx.files.writePrivate(plist, exportOptionsPlist());
+		await ctx.files.writePrivate(plist, exportOptionsPlist(target));
 		const archived = await ctx.runner.stream(
 			"xcodebuild",
 			archiveArgs(app, destination, archivePath, derivedData, number, auth),

@@ -78,6 +78,8 @@ describe("release to TestFlight", () => {
 		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!.text;
 		expect(plist).toContain("<key>destination</key>\n\t<string>upload</string>");
 		expect(plist).toContain("<string>app-store-connect</string>");
+		expect(plist).toContain("<key>testFlightInternalTestingOnly</key>\n\t<true/>");
+		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
 	});
 
 	it("hands Xcode the key as a file in a private folder, removes the folder afterwards, and never prints the key", async () => {
@@ -279,6 +281,14 @@ describe("release to the App Store", () => {
 		expect(result.message).toContain("Nothing was submitted or released.");
 		expect(m.asc.calls).toContain("appStoreVersions.attachBuild v1 build-42");
 		expect(m.asc.calls.some((call) => /submit|release|review/i.test(call))).toBe(false);
+	});
+
+	it("exports an App Store eligible archive without changing its build number", async () => {
+		const m = setup();
+		await production(m);
+		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!.text;
+		expect(plist).not.toContain("testFlightInternalTestingOnly");
+		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
 	});
 
 	it("makes the draft from the app's marketing version when there is none", async () => {

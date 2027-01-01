@@ -155,11 +155,20 @@ describe("archive and export", () => {
 		]);
 	});
 
-	it("writes export options whose destination is upload", () => {
-		const plist = exportOptionsPlist();
+	it("writes upload options for internal TestFlight without a managed build number", () => {
+		const plist = exportOptionsPlist("preview");
 		expect(plist).toContain("<key>destination</key>\n\t<string>upload</string>");
 		expect(plist).toContain("<key>method</key>\n\t<string>app-store-connect</string>");
 		expect(plist).not.toContain("teamID");
+		expect(plist).toContain("<key>testFlightInternalTestingOnly</key>\n\t<true/>");
+		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
+	});
+
+	it("preserves the build number and leaves a production archive eligible for the App Store", () => {
+		const plist = exportOptionsPlist("production");
+		expect(plist).toContain("<key>destination</key>\n\t<string>upload</string>");
+		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
+		expect(plist).not.toContain("testFlightInternalTestingOnly");
 	});
 });
 
