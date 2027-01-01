@@ -1,10 +1,9 @@
 ---
-id: SPEC-0135
 status: draft
 issue: theholocron/holocron#3492
 blocked-by: []
 related:
-  - SPEC-0132
+  - theholocron/holocron#3466
   - rando-id/rando.id#1121
 ---
 
