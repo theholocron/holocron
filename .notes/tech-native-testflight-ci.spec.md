@@ -1,10 +1,13 @@
 ---
+id: SPEC-0135
 status: draft
 issue: theholocron/holocron#3492
 blocked-by: []
 related:
   - theholocron/holocron#3466
   - rando-id/rando.id#1121
+discussion:
+  url: https://discord.com/channels/1303969001822486568/1588675450648002674
 ---
 
 # Protected native Apple internal TestFlight CI
