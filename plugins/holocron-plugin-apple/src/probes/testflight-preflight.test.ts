@@ -47,7 +47,7 @@ describe("team key format", () => {
 
 async function run(
 	over: MachineOptions = {},
-	args: readonly string[] = ["com.example.app", "ios", "Team"],
+	args: readonly string[] | null = ["com.example.app", "ios", "Team"],
 	creds: AscCredentials = credentials,
 	apiError?: unknown
 ) {
@@ -70,7 +70,7 @@ async function run(
 	const probe = testflightPreflightProbe(ctx);
 	const write = vi.fn();
 	await probe.run({
-		args,
+		...(args === null ? {} : { args }),
 		dryRun: false,
 		say: (row: ProbeRow) => rows.push(row),
 		write,
@@ -99,7 +99,13 @@ describe("testflightPreflightProbe", () => {
 	});
 
 	it("requires all arguments and a platform that can be released", async () => {
-		for (const args of [[], ["com.example.app", "watchos", "Team"], ["com.example.app", "ios", "Team", "extra"]]) {
+		for (const args of [
+			null,
+			[],
+			["com.example.app", "ios"],
+			["com.example.app", "watchos", "Team"],
+			["com.example.app", "ios", "Team", "extra"],
+		]) {
 			const seen = await run({}, args);
 			expect(seen.rows[0]).toMatchObject({ label: "arguments", status: "fail" });
 			expect(seen.client).not.toHaveBeenCalled();
