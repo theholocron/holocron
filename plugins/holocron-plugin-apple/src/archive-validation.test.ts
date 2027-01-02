@@ -22,10 +22,7 @@ const responses: readonly (readonly [string, CapturedResult])[] = [
 	["plutil CFBundleVersion", { code: 0, stdout: "42\n", stderr: "" }],
 	["plutil CFBundleShortVersionString", { code: 0, stdout: "1.2.0\n", stderr: "" }],
 	["codesign --verify", { code: 0, stdout: "", stderr: "" }],
-	[
-		"codesign --display",
-		{ code: 0, stdout: "", stderr: "Identifier=com.example.app\nTeamIdentifier=ABC1234567\n" },
-	],
+	["codesign --display", { code: 0, stdout: "", stderr: "Identifier=com.example.app\nTeamIdentifier=ABC1234567\n" }],
 ];
 
 function setup(over?: { i: number; response: Partial<CapturedResult> }) {
@@ -93,7 +90,12 @@ describe("archiveProblem", () => {
 				["-extract", "CFBundleShortVersionString", "raw", "-o", "-", plist],
 				bounded
 			);
-			expect(m.capture).toHaveBeenNthCalledWith(5, "codesign", ["--verify", "--deep", "--strict", product], bounded);
+			expect(m.capture).toHaveBeenNthCalledWith(
+				5,
+				"codesign",
+				["--verify", "--deep", "--strict", product],
+				bounded
+			);
 			expect(m.capture).toHaveBeenNthCalledWith(6, "codesign", ["--display", "--verbose=4", product], bounded);
 		}
 	});
