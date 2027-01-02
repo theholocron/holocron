@@ -212,7 +212,11 @@ async function releaseUnlocked(
 	const captureRun = { cwd: app.dir, env: releaseScriptEnvironment() };
 	let version: string | undefined;
 	if (target === "production") {
-		const settings = await ctx.runner.capture("xcodebuild", buildSettingsArgs(app, destination, derivedData), captureRun);
+		const settings = await ctx.runner.capture(
+			"xcodebuild",
+			buildSettingsArgs(app, destination, derivedData),
+			captureRun
+		);
 		version = settings.code === 0 ? marketingVersion(settings.stdout, app.bundleId) : undefined;
 		if (version === undefined) {
 			return result(

@@ -105,9 +105,14 @@ function parseRelease(value: unknown, at: string): AppleReleaseSettings | undefi
 	if (!isObject(value)) throw new AppleConfigError(`\`${at}\` must be an object`);
 	for (const key of Object.keys(value)) {
 		if (
-			!["buildNumberSetting", "buildNumberFormat", "previewBuildSettings", "preArchive", "postArchive", "hookTimeoutMs"].includes(
-				key
-			)
+			![
+				"buildNumberSetting",
+				"buildNumberFormat",
+				"previewBuildSettings",
+				"preArchive",
+				"postArchive",
+				"hookTimeoutMs",
+			].includes(key)
 		) {
 			throw new AppleConfigError(`\`${at}\` contains an unsupported field`);
 		}
@@ -129,7 +134,10 @@ function parseRelease(value: unknown, at: string): AppleReleaseSettings | undefi
 	const hookTimeoutMs = value["hookTimeoutMs"];
 	if (
 		hookTimeoutMs !== undefined &&
-		(typeof hookTimeoutMs !== "number" || !Number.isInteger(hookTimeoutMs) || hookTimeoutMs < 1 || hookTimeoutMs > 900_000)
+		(typeof hookTimeoutMs !== "number" ||
+			!Number.isInteger(hookTimeoutMs) ||
+			hookTimeoutMs < 1 ||
+			hookTimeoutMs > 900_000)
 	) {
 		throw new AppleConfigError(`\`${at}.hookTimeoutMs\` must be an integer between 1 and 900000 milliseconds`);
 	}

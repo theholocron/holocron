@@ -124,7 +124,9 @@ function run(program: string, args: readonly string[], options: RunOptions, coll
 			err?.push(chunk);
 		});
 		child.on("error", (error) => finish({ code: undefined, spawnError: error.message }));
-		child.on("close", (code) => finish(timedOut ? { code: undefined, timedOut: true } : { code: code ?? undefined }));
+		child.on("close", (code) =>
+			finish(timedOut ? { code: undefined, timedOut: true } : { code: code ?? undefined })
+		);
 	});
 }
 

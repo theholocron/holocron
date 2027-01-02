@@ -79,21 +79,33 @@ describe("systemRunner", () => {
 	});
 
 	it("stops a timed hook and descendants holding its output pipes", async () => {
-		const result = await systemRunner.capture(node, ["-e",
-			"const { spawn } = require('node:child_process'); spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); console.log('started');"
-		], { timeoutMs: 1000 });
+		const result = await systemRunner.capture(
+			node,
+			[
+				"-e",
+				"const { spawn } = require('node:child_process'); spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); console.log('started');",
+			],
+			{ timeoutMs: 1000 }
+		);
 		expect(result).toMatchObject({ code: undefined, timedOut: true, stdout: "started\n" });
 	});
 
 	it("clears the timeout for completed or missing programs", async () => {
 		expect(await systemRunner.stream(node, ["-e", ""], { timeoutMs: 1000 })).toMatchObject({ code: 0 });
-		expect(await systemRunner.stream("holocron-no-such-program", [], { timeoutMs: 1000 })).toMatchObject({ code: undefined, spawnError: expect.stringContaining("ENOENT") });
+		expect(await systemRunner.stream("holocron-no-such-program", [], { timeoutMs: 1000 })).toMatchObject({
+			code: undefined,
+			spawnError: expect.stringContaining("ENOENT"),
+		});
 	});
 
 	it("falls back to stopping the child if the process group is unavailable", async () => {
-		const kill = vi.spyOn(process, "kill").mockImplementationOnce(() => { throw new Error("ESRCH"); });
+		const kill = vi.spyOn(process, "kill").mockImplementationOnce(() => {
+			throw new Error("ESRCH");
+		});
 		try {
-			expect(await systemRunner.stream(node, ["-e", "setInterval(() => {}, 1000)"], { timeoutMs: 100 })).toMatchObject({ code: undefined, timedOut: true });
+			expect(
+				await systemRunner.stream(node, ["-e", "setInterval(() => {}, 1000)"], { timeoutMs: 100 })
+			).toMatchObject({ code: undefined, timedOut: true });
 		} finally {
 			kill.mockRestore();
 		}

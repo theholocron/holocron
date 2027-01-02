@@ -135,7 +135,16 @@ describe("release to TestFlight", () => {
 		expect(m.calls.stream[0]!.cwd).toBe("/repo/apps/ios");
 		expect(m.calls.stream[3]!.cwd).toBe("/repo/apps/ios");
 		expect(m.files.filter((entry) => entry === "remove /tmp/holocron-apple-test")).toHaveLength(2);
-		expect(m.events.filter((event) => event.includes("AuthKey.p8") || event === "remove /tmp/holocron-apple-test" || event.includes("./scripts/check-archive.sh") || event === "stream xcodebuild archive" || event === "stream xcodebuild -exportArchive")).toEqual([
+		expect(
+			m.events.filter(
+				(event) =>
+					event.includes("AuthKey.p8") ||
+					event === "remove /tmp/holocron-apple-test" ||
+					event.includes("./scripts/check-archive.sh") ||
+					event === "stream xcodebuild archive" ||
+					event === "stream xcodebuild -exportArchive"
+			)
+		).toEqual([
 			"write /tmp/holocron-apple-test/AuthKey.p8",
 			"stream xcodebuild archive",
 			"remove /tmp/holocron-apple-test",
@@ -162,8 +171,15 @@ describe("release to TestFlight", () => {
 	});
 
 	it("stops on a pre- or post-archive hook deadline, cleans up the archive and permits a retry", async () => {
-		const settings = { preArchive: ["./scripts/schema.sh"], postArchive: ["./scripts/check.sh"], hookTimeoutMs: 25 };
-		for (const streams of [[{ code: undefined, timedOut: true as const }], [{ code: 0 }, { code: 0 }, { code: undefined, timedOut: true as const }]]) {
+		const settings = {
+			preArchive: ["./scripts/schema.sh"],
+			postArchive: ["./scripts/check.sh"],
+			hookTimeoutMs: 25,
+		};
+		for (const streams of [
+			[{ code: undefined, timedOut: true as const }],
+			[{ code: 0 }, { code: 0 }, { code: undefined, timedOut: true as const }],
+		]) {
 			const m = setup({ streams });
 			const failed = await release(m, "preview", {}, { release: settings });
 			expect(failed.message).toContain("exceeded its deadline");
@@ -434,7 +450,9 @@ describe("release to the App Store", () => {
 		try {
 			const m = setup();
 			expect((await production(m)).status).toBe("ok");
-			const probe = vi.mocked(m.runner.capture).mock.calls.find(([, args]) => args.includes("-showBuildSettings"));
+			const probe = vi
+				.mocked(m.runner.capture)
+				.mock.calls.find(([, args]) => args.includes("-showBuildSettings"));
 			const archive = vi.mocked(m.runner.stream).mock.calls.find(([, args]) => args[0] === "archive");
 			expect(probe?.[2]?.env).toBeDefined();
 			expect(probe?.[2]?.env).toEqual(archive?.[2]?.env);
@@ -447,8 +465,16 @@ describe("release to the App Store", () => {
 
 	it("does not restrict production numbering or run preview-only hooks", async () => {
 		const m = setup({ asc: { latest: "1.2.9" } });
-		await production(m, { release: { buildNumberSetting: "EXAMPLE_BUILD_NUMBER", buildNumberFormat: "integer", preArchive: ["./scripts/schema.sh"] } });
-		expect(m.calls.stream.find((call) => call.args[0] === "archive")?.args).toContain("EXAMPLE_BUILD_NUMBER=1.2.10");
+		await production(m, {
+			release: {
+				buildNumberSetting: "EXAMPLE_BUILD_NUMBER",
+				buildNumberFormat: "integer",
+				preArchive: ["./scripts/schema.sh"],
+			},
+		});
+		expect(m.calls.stream.find((call) => call.args[0] === "archive")?.args).toContain(
+			"EXAMPLE_BUILD_NUMBER=1.2.10"
+		);
 		expect(m.calls.stream.some((call) => call.program === "./scripts/schema.sh")).toBe(false);
 	});
 
