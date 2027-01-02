@@ -2,7 +2,6 @@ import type { TaskEntry } from "../../config/schema/index.js";
 import { generateThinCallerContent } from "../github-action-thin-callers/index.js";
 import { inlineCaller } from "../inline-caller/index.js";
 import { renameCaller } from "../rename-caller/index.js";
-
 import { field } from "./field.js";
 import { refuse } from "./refuse.js";
 import type { TestflightApp } from "./testflight-caller.type.js";
