@@ -63,10 +63,12 @@ describe("provisioning", () => {
 		const { client } = clientWith([
 			{
 				body: {
-					data: ["DISTRIBUTION", "IOS_DISTRIBUTION", "MAC_APP_DISTRIBUTION"].map((certificateType, index) => ({
-						id: String(index),
-						attributes: { certificateType },
-					})),
+					data: ["DISTRIBUTION", "IOS_DISTRIBUTION", "MAC_APP_DISTRIBUTION"].map(
+						(certificateType, index) => ({
+							id: String(index),
+							attributes: { certificateType },
+						})
+					),
 				},
 			},
 		]);
@@ -86,7 +88,12 @@ describe("provisioning", () => {
 			{ data: [{ attributes: { certificateType: "SECRET_RESPONSE" } }] },
 		]) {
 			const { client } = clientWith([
-				{ body: { data: [valid], links: { next: "https://api.appstoreconnect.apple.com/v1/certificates?cursor=2" } } },
+				{
+					body: {
+						data: [valid],
+						links: { next: "https://api.appstoreconnect.apple.com/v1/certificates?cursor=2" },
+					},
+				},
 				{ body },
 			]);
 			await expect(client.provisioning.readDistributionCertificates()).rejects.toMatchObject({

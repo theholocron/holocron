@@ -36,7 +36,9 @@ export function provisioning(rest: RestClient) {
 			for (const certificate of certificates) {
 				const type = certificate?.attributes?.certificateType;
 				if (typeof type !== "string" || !DISTRIBUTION_TYPES.has(type)) {
-					throw new IncompleteAscListError("App Store Connect returned incomplete distribution certificate metadata");
+					throw new IncompleteAscListError(
+						"App Store Connect returned incomplete distribution certificate metadata"
+					);
 				}
 			}
 		},

@@ -60,8 +60,8 @@ Returns a client with six resource namespaces:
 |                           | `createDraft(appId, platform, versionString)` | Makes a version to prepare                                                                    |
 |                           | `attachBuild(versionId, buildId)`             | Attaches a build to a version. Submits nothing                                                |
 | `client.buildUploads`     | `list(appId)` / `get(uploadId)`               | Apple's record of builds that were sent. Read only                                            |
-| `client.provisioning`     | `hasBundleId(bundleId)`                       | Checks whether exactly one registered identifier matches the full bundle ID                  |
-|                           | `readDistributionCertificates()`            | Checks read access to distribution certificate type metadata, not certificate contents       |
+| `client.provisioning`     | `hasBundleId(bundleId)`                       | Checks whether exactly one registered identifier matches the full bundle ID                   |
+|                           | `readDistributionCertificates()`              | Checks read access to distribution certificate type metadata, not certificate contents        |
 
 The provisioning methods are read-only. A complete, explicitly empty certificate list establishes read access only;
 malformed pages or certificate types stop verification. Neither method proves Developer Team ID, certificate availability,
