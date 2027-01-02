@@ -130,7 +130,7 @@ stops at the exact matching ID.
 
 The local cache lock serializes releases of a bundle on one shared cache. The generated CI task must serialize the
 same bundle across its repository's runners. Assign one publishing repository per bundle ID and do not run direct CLI
-or other publishers concurrently, because neither lock coordinates independent repositories or hosts.
+or other publishers concurrently, because neither lock coordinates independent repositories or servers.
 
 Do not automatically rerun a release after an upload may have occurred. Check TestFlight and finish assignment
 there if needed. The provider cannot identify the Git revision of an earlier successfully processed upload

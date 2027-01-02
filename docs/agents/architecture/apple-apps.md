@@ -66,7 +66,7 @@ second release using that cache is refused until the first ends; the lock is rem
 After an interrupted process, verify that neither a release nor an Xcode upload is still active before removing the reported lock.
 This is a local guard; the generated workflow must use repository-wide concurrency keyed by bundle ID, independent
 of task name, branch or environment, and must not cancel active uploads. A bundle must have one publishing repository;
-other repositories, hosts and manual runs must be serialized by the publisher. Neither lock is a global reservation.
+other repositories, servers and manual runs must be serialized by the publisher. Neither lock is a global reservation.
 This is one prerequisite for protected CI delivery, not the generated workflow itself; see
 [the draft CI spec](../../../.notes/tech-native-testflight-ci.spec.md).
 

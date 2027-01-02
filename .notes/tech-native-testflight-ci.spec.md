@@ -89,7 +89,7 @@ Proposed semantic settings, not yet valid keys in a released config:
 | concurrency  | Serialize per repository/bundle ID across task names, branches and environments; never cancel an active upload. |
 
 The local cache lock and generated repository concurrency do not coordinate other repositories or direct CLI runs on
-other hosts. Use one publishing repository per bundle ID; serialize any manual or external publisher separately.
+other servers. Use one publishing repository per bundle ID; serialize any manual or external publisher separately.
 
 Workflow generation and security tests must prove:
 
