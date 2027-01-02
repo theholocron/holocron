@@ -367,6 +367,22 @@ describe("release to TestFlight", () => {
 		expect(failed.calls.stream[0]!.args).toContain("CURRENT_PROJECT_VERSION=43");
 	});
 
+	it("reconciles uploads whose platform is unknown for every non-iOS release", async () => {
+		const unknown = { id: "unknown", version: "1.2.0", buildNumber: "42", state: "PROCESSING" };
+		for (const platform of ["macos", "tvos", "visionos"] as const) {
+			const pending = setup({ asc: { uploads: [unknown] } });
+			expect((await release(pending, "preview", {}, { platform })).status).toBe("fail");
+			expect(pending.calls.stream).toEqual([]);
+			const completed = setup({ asc: { uploads: [{ ...unknown, state: "COMPLETE", buildNumber: "41" }] } });
+			expect((await release(completed, "preview", {}, { platform })).status).toBe("ok");
+			const failed = setup({
+				asc: { uploads: [{ ...unknown, state: "FAILED" }], processedBuildNumber: "43" },
+			});
+			expect((await release(failed, "preview", {}, { platform })).status).toBe("ok");
+			expect(failed.calls.stream[0]!.args).toContain("CURRENT_PROJECT_VERSION=43");
+		}
+	});
+
 	it("refuses expired or ambiguous processed builds and ambiguous internal groups", async () => {
 		for (const asc of [
 			{ expired: true },
@@ -487,14 +503,15 @@ describe("release refusals", () => {
 
 	it("reports safe HTTP status and omits API error bodies", async () => {
 		for (const [fails, detail] of [
-			[{ status: 401, message: "SENSITIVE" }, "HTTP 401"],
-			["SENSITIVE", "could not be completed"],
+			[{ status: 401, message: "Provider error", details: "SENSITIVE_DETAILS" }, "HTTP 401"],
+			["SENSITIVE_MESSAGE", "could not be completed"],
 		] as const) {
 			const m = setup({ asc: { fails } });
 			const answer = await release(m);
 			expect(answer.status).toBe("fail");
 			expect(answer.message).toContain(detail);
-			expect(answer.message).not.toContain("SENSITIVE");
+			expect(JSON.stringify(answer)).not.toContain("SENSITIVE_DETAILS");
+			expect(JSON.stringify(answer)).not.toContain("SENSITIVE_MESSAGE");
 			expect(m.written).toEqual([]);
 		}
 	});

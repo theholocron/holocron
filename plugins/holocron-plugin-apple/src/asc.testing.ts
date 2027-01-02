@@ -44,7 +44,7 @@ export interface AscOptions {
 	/** The platforms the app has a version for. */
 	platforms?: AscPlatform[];
 	/** Makes the first call to the API fail with this message. */
-	fails?: string | { status: number; message: string };
+	fails?: string | { status: number; message: string; details?: string };
 	/** How long Apple may take, in milliseconds. */
 	timeoutMs?: number;
 }

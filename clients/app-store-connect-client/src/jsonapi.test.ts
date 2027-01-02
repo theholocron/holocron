@@ -1,7 +1,7 @@
 import { createRestClient } from "@theholocron/http-client";
 import { describe, expect, it } from "vitest";
 
-import { listAll, nextPath } from "./jsonapi.js";
+import { listAll, nextPath, scanList } from "./jsonapi.js";
 import { clientWith, stubFetch, T0 } from "./test-helpers.js";
 
 const BASE = "https://api.appstoreconnect.apple.com";
@@ -118,5 +118,63 @@ describe("listAll", () => {
 		const builds = await client.builds.list("app-1");
 		expect(builds.map((build) => build.id)).toEqual(["b1", "b2"]);
 		expect(calls[1]!.headers.authorization).not.toBe(calls[0]!.headers.authorization);
+	});
+});
+
+describe("scanList", () => {
+	it("fails closed on an unsafe continuation or malformed late page", async () => {
+		for (const pages of [
+			[{ body: { data: [], links: { next: "https://other.example/x" } } }],
+			[
+				{ body: { data: [], links: { next: `${BASE}/v1/builds?cursor=2` } } },
+				{ body: { data: null } },
+			],
+		]) {
+			const { fetch, calls } = stubFetch(pages);
+			const rest = createRestClient({ baseUrl: BASE, token: "t", fetch });
+			await expect(scanList(rest, "/v1/builds", {}, () => false)).rejects.toMatchObject({
+				name: "IncompleteAscListError",
+			});
+			expect(calls).toHaveLength(pages.length);
+		}
+	});
+
+	it("detects a repeated continuation even with query parameters reordered", async () => {
+		const { fetch, calls } = stubFetch([
+			{ body: { data: [], links: { next: `${BASE}/v1/builds?cursor=2&limit=50` } } },
+			{ body: { data: [], links: { next: `${BASE}/v1/builds?limit=50&cursor=2` } } },
+		]);
+		const rest = createRestClient({ baseUrl: BASE, token: "t", fetch });
+		await expect(scanList(rest, "/v1/builds", { limit: "50" }, () => false)).rejects.toThrow(
+			"repeated pagination link"
+		);
+		expect(calls.map((call) => call.url)).toEqual([
+			`${BASE}/v1/builds?limit=50`,
+			`${BASE}/v1/builds?cursor=2&limit=50`,
+		]);
+	});
+
+	it("aborts a stalled continuation at the scan deadline rather than leaving its request running", async () => {
+		let calls = 0;
+		const signals: (AbortSignal | null | undefined)[] = [];
+		const rest = createRestClient({
+			baseUrl: BASE,
+			token: "t",
+			fetch: async (_input, init) => {
+				if (calls++ === 0) return Response.json({ data: [], links: { next: `${BASE}/v1/builds?cursor=2` } });
+				return new Promise<Response>((_resolve, reject) => {
+					const signal = init?.signal;
+					signals.push(signal);
+					if (!signal) {
+						reject(new Error("No deadline signal"));
+						return;
+					}
+					signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+				});
+			},
+		});
+		await expect(scanList(rest, "/v1/builds", {}, () => false, 250)).rejects.toMatchObject({ name: "AbortError" });
+		expect(calls).toBe(2);
+		expect(signals[0]?.aborted).toBe(true);
 	});
 });

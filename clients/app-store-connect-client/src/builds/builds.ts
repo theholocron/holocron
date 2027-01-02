@@ -1,4 +1,4 @@
-import { type AscResource, listAll } from "../jsonapi.js";
+import { type AscResource, listHistory } from "../jsonapi.js";
 import type { RestClient } from "../utils.js";
 
 /** The platforms App Store Connect names (`IOS`, `MAC_OS`, `TV_OS`, `VISION_OS`). */
@@ -53,7 +53,7 @@ export function compareBuildNumbers(a: string, b: string): number {
 export function builds(rest: RestClient) {
 	const list = async (appId: string, platform?: AscPlatform): Promise<AscBuild[]> =>
 		(
-			await listAll<AscResource<BuildAttributes>>(rest, "/v1/builds", {
+			await listHistory<AscResource<BuildAttributes>>(rest, "/v1/builds", {
 				"filter[app]": appId,
 				sort: "-uploadedDate",
 				limit: "50",
@@ -70,7 +70,7 @@ export function builds(rest: RestClient) {
 
 		/**
 		 * The highest build number Apple has for an app, or `undefined` when it has none. A release uses the next one for its
-		 * archive, so two uploads never collide.
+		 * archive. Callers must serialize publishers for the same bundle across machines.
 		 */
 		async latestNumber(appId: string, platform?: AscPlatform): Promise<string | undefined> {
 			const numbers = (await list(appId, platform))

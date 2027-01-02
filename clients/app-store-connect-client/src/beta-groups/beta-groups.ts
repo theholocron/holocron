@@ -1,4 +1,4 @@
-import { type AscResource, listAll } from "../jsonapi.js";
+import { type AscResource, listAll, scanList } from "../jsonapi.js";
 import type { RestClient } from "../utils.js";
 
 /** A TestFlight group of an app. */
@@ -32,13 +32,14 @@ export function betaGroups(rest: RestClient) {
 			}));
 		},
 
-		/** Read every page of builds in the group, and confirm the exact build ID. */
+		/** Confirm the exact build ID; scan the complete group only when the ID has not been found. */
 		async hasBuild(groupId: string, buildId: string): Promise<boolean> {
-			const builds = await listAll<AscResource>(rest, `/v1/betaGroups/${encodeURIComponent(groupId)}/builds`, {
-				"fields[builds]": "version",
-				limit: "200",
-			});
-			return builds.some((build) => build.id === buildId);
+			return scanList<AscResource>(
+				rest,
+				`/v1/betaGroups/${encodeURIComponent(groupId)}/builds`,
+				{ "fields[builds]": "version", limit: "200" },
+				(builds) => builds.some((build) => build.id === buildId)
+			);
 		},
 
 		/**

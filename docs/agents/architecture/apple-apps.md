@@ -64,7 +64,9 @@ Use a **separate production archive** when the app is ready for external testing
 an atomic lock directory per bundle ID under the Holocron cache before asking Apple for the next build number. A
 second release using that cache is refused until the first ends; the lock is removed on normal completion or failure.
 After an interrupted process, verify that neither a release nor an Xcode upload is still active before removing the reported lock.
-This is a local guard; the generated workflow must also use a concurrency group for releases on different runners.
+This is a local guard; the generated workflow must use repository-wide concurrency keyed by bundle ID, independent
+of task name, branch or environment, and must not cancel active uploads. A bundle must have one publishing repository;
+other repositories, hosts and manual runs must be serialized by the publisher. Neither lock is a global reservation.
 This is one prerequisite for protected CI delivery, not the generated workflow itself; see
 [the draft CI spec](../../../.notes/tech-native-testflight-ci.spec.md).
 
@@ -92,8 +94,10 @@ actual app's Info.plist and `codesign` team and identifier against exact resolve
 local recursive signature before export. Each archive validation capture has a two-minute deadline; a rejected
 archive is removed before returning. Production without an explicit team retains the original default-build marketing
 version lookup. Apple's server-side validation and delivery still require an upload. Preview checks existing app/platform upload
-records, stops on unresolved uploads, and confirms exact nonexpired processed build membership using
-`betaGroups.hasBuild` (complete GET pagination). A group membership timeout returns `fail`; API errors are
+records, including any with unknown platform, stops on unresolved uploads, and confirms exact nonexpired processed
+build membership using `betaGroups.hasBuild`. Build/upload histories use a bounded, cancellation-aware scan with
+same-origin continuation and cycle checks, not a page-count cap. Group membership stops at the matching ID; a
+negative result requires complete traversal. A group membership timeout returns `fail`; API errors are
 reported without raw responses. A previous successful upload cannot be correlated with a Git revision by ASC alone.
 
 ## Not verified

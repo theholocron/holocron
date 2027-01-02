@@ -123,7 +123,8 @@ export async function releaseApp(
 		return releaseUnlocked(ctx, app, target, options);
 	}
 	// The same app may be configured in more than one checkout. Key the lock by
-	// bundle ID, not checkout/name/target, before looking up the next build number.
+	// bundle ID, not checkout/name/target, before looking up the next build number. This is a local cache lock;
+	// generated CI also serializes the bundle across its repository, and callers must not publish from other hosts concurrently.
 	const key = createHash("sha256").update(app.bundleId).digest("hex");
 	const lock = join(ctx.cacheRoot, "holocron", "apple", "release-locks", key);
 	if (!(await ctx.files.tryCreateLock(lock))) {
@@ -234,7 +235,9 @@ async function releaseUnlocked(
 	if (target === "preview") {
 		const { compareBuildNumbers } = await import("@theholocron/app-store-connect-client");
 		const visibleLatest = latest;
-		const uploads = (await client.buildUploads.list(found.id)).filter((upload) => upload.platform === platform);
+		const uploads = (await client.buildUploads.list(found.id)).filter(
+			(upload) => upload.platform === undefined || upload.platform === platform
+		);
 		for (const upload of uploads) {
 			if (
 				!/^\d+(?:\.\d+)*$/.test(upload.buildNumber) ||

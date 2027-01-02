@@ -77,7 +77,28 @@ describe("createAppStoreConnectClient", () => {
 			expect(request).rejects.toMatchObject({ name: "AbortError" }),
 			secondRequest.then(() => controller.abort()),
 		]);
-		expect(signals).toEqual([controller.signal, controller.signal]);
+		expect(signals).toHaveLength(2);
+		for (const signal of signals) {
+			expect(signal?.aborted).toBe(true);
+			expect(signal?.reason).toBe(controller.signal.reason);
+		}
+	});
+
+	it("keeps the caller signal for operations without a separate deadline", async () => {
+		const controller = new AbortController();
+		let observed: AbortSignal | null | undefined;
+		const client = createAppStoreConnectClient({
+			keyId: KEY_ID,
+			issuerId: ISSUER_ID,
+			privateKey: PRIVATE_KEY,
+			signal: controller.signal,
+			fetch: async (_input, init) => {
+				observed = init?.signal;
+				return Response.json({ data: [] });
+			},
+		});
+		await client.apps.findByBundleId("app");
+		expect(observed).toBe(controller.signal);
 	});
 
 	it("can be pointed at another host for a test", async () => {
