@@ -1,6 +1,6 @@
 {
   "name": "@theholocron/holocron-plugin-vercel",
-  "version": "6.38.0",
+  "version": "6.38.1",
   "description": "Holocron plugin for Vercel. Implements the deployment and flags capabilities against the Vercel REST API.",
   "keywords": [
     "deployment",

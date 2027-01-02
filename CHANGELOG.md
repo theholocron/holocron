@@ -1,3 +1,13 @@
+## [6.38.1](https://github.com/theholocron/holocron/compare/v6.38.0...v6.38.1) (2027-01-02)
+
+### Bug Fixes
+
+* **apple:** restrict preview export to internal TestFlight ([#3493](https://github.com/theholocron/holocron/issues/3493)) ([130f3e9](https://github.com/theholocron/holocron/commit/130f3e98b70394ea40591617aa0337dedd9daed0)), references [#3492](https://github.com/theholocron/holocron/issues/3492) [rando-id/rando.id#1122](https://github.com/rando-id/rando.id/issues/1122) [#3466](https://github.com/theholocron/holocron/issues/3466)
+
+### Chores
+
+* **specs:** 🔄 sync spec discussions ([#3494](https://github.com/theholocron/holocron/issues/3494)) ([f2b664a](https://github.com/theholocron/holocron/commit/f2b664aaa9c42738cbfbc7d4af00ef9e415f3ae0)), references [#1535](https://github.com/theholocron/holocron/issues/1535)
+
 ## [6.38.0](https://github.com/theholocron/holocron/compare/v6.37.0...v6.38.0) (2026-12-28)
 
 ### Features
