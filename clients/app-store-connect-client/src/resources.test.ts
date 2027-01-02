@@ -239,11 +239,11 @@ describe("buildUploads", () => {
 		expect(calls[1]!.url).toContain("/v1/buildUploads/u%2F2");
 	});
 
-	it("fills what Apple leaves out", async () => {
+	it("preserves unknown upload platform rather than assuming iOS", async () => {
 		const { client } = clientWith([{ body: { data: [{ id: "u", type: "buildUploads" }] } }]);
-		expect(await client.buildUploads.list("100")).toEqual([
-			{ id: "u", version: "", buildNumber: "", platform: "IOS", state: "" },
-		]);
+		const uploads = await client.buildUploads.list("100");
+		expect(uploads).toEqual([{ id: "u", version: "", buildNumber: "", state: "" }]);
+		expect(uploads[0]).not.toHaveProperty("platform");
 	});
 });
 
