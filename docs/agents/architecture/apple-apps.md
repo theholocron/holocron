@@ -78,7 +78,7 @@ internal TestFlight group, the latest build number and exactly one registered bu
 list establishes read access only. It registers key values as secrets and reports a safe HTTP status rather than the
 raw response or error. The complete probe has a two-minute deadline; its cancellation signal is passed through the
 client to fetch and retry waits. Incomplete pagination prevents verification. It never provisions, signs, uploads
-or changes a group. Certificate availability and signing/upload rights, archive validation and generated protected CI are outstanding.
+or changes a group. Certificate availability and signing/upload rights, and generated protected CI are outstanding.
 The optional checked `apple.developerTeamId` sets `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE=Automatic` for the archive
 and the export options `teamID`; unsigned builds and tests do not use it. The optional `apple.release` block
 (`apple-app.ts`) sets the build-number alias and preview-only build settings and verification hooks. Hooks are
@@ -87,7 +87,11 @@ appended to the latter. Each hook has a finite deadline (default five minutes, `
 1–900,000 ms); a deadline terminates its POSIX process group. Hooks must not detach children into separate groups.
 A failed archive or post-archive hook removes the cached archive to permit retry. The integer number restriction is preview-only.
 Archive, generation, version lookup and export subprocesses use a small environment allowlist rather than
-inheriting credentials; archive and export use separate private key lifetimes, so post-archive validation runs after key removal.
+inheriting credentials; archive and export use separate private key lifetimes, so post-archive validation runs after key removal. For explicit-team releases, `archive-validation.ts` checks the
+actual app's Info.plist and `codesign` team and identifier against exact resolved settings and validates the
+local recursive signature before export. Each archive validation capture has a two-minute deadline; a rejected
+archive is removed before returning. Production without an explicit team retains the original default-build marketing
+version lookup. Apple's server-side validation and delivery still require an upload.
 
 ## Not verified
 
