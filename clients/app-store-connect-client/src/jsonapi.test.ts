@@ -44,19 +44,37 @@ describe("listAll", () => {
 		expect(calls.map((call) => call.url)).toEqual([`${BASE}/v1/builds?limit=2`, `${BASE}/v1/builds?cursor=p2`]);
 	});
 
-	it("stops at a link to another host and does not send it a request", async () => {
-		const { rest: client, calls } = rest([
-			{ body: { data: [{ id: "1" }], links: { next: "https://evil.example/v1/builds?cursor=p2" } } },
-		]);
-		expect(await listAll(client, "/v1/builds")).toEqual([{ id: "1" }]);
-		expect(calls).toHaveLength(1);
+	it("refuses an incomplete list with an unsafe or malformed link and never follows it", async () => {
+		for (const next of ["https://evil.example/v1/builds?cursor=p2", "not a URL"]) {
+			const { rest: client, calls } = rest([{ body: { data: [{ id: "1" }], links: { next } } }]);
+			await expect(listAll(client, "/v1/builds")).rejects.toMatchObject({ name: "IncompleteAscListError" });
+			expect(calls).toHaveLength(1);
+		}
 	});
 
 	it("stops after the most pages it was told, so a link that loops cannot run for ever", async () => {
 		const page = { body: { data: [{ id: "x" }], links: { next: `${BASE}/v1/builds?cursor=again` } } };
 		const { rest: client, calls } = rest(Array.from({ length: 10 }, () => page));
-		expect(await listAll(client, "/v1/builds", {}, 3)).toHaveLength(3);
+		await expect(listAll(client, "/v1/builds", {}, 3)).rejects.toMatchObject({ name: "IncompleteAscListError" });
 		expect(calls).toHaveLength(3);
+	});
+
+	it("accepts a complete twentieth page but refuses a continuation after the cap", async () => {
+		const pages = Array.from({ length: 20 }, (_, index) => ({
+			body: {
+				data: [{ id: String(index + 1) }],
+				links: { next: index === 19 ? null : `${BASE}/v1/builds?cursor=${index + 2}` },
+			},
+		}));
+		const complete = rest(pages);
+		expect(await listAll(complete.rest, "/v1/builds")).toHaveLength(20);
+		expect(complete.calls).toHaveLength(20);
+		const incomplete = rest([
+			...pages.slice(0, -1),
+			{ body: { data: [{ id: "20" }], links: { next: `${BASE}/v1/builds?cursor=21` } } },
+		]);
+		await expect(listAll(incomplete.rest, "/v1/builds")).rejects.toThrow("pagination limit reached");
+		expect(incomplete.calls).toHaveLength(20);
 	});
 
 	it("reads an empty list, and a page with no data", async () => {

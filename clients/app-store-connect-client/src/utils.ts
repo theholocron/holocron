@@ -20,6 +20,8 @@ export interface AppStoreConnectClientOptions {
 	baseUrl?: string;
 	/** Override fetch for testing. Defaults to globalThis.fetch. */
 	fetch?: typeof fetch;
+	/** Cancels all requests, including retry waits and pagination, for a bounded operation. */
+	signal?: AbortSignal;
 	/** The clock in milliseconds since the epoch, for the token's times. Injectable for tests. Defaults to `Date.now`. */
 	now?: () => number;
 	/** Structured logger for request/response diagnostics. Defaults to a no-op. */
@@ -44,12 +46,12 @@ function appleDetails(body: unknown): string | undefined {
 }
 
 /** Makes Apple's own explanation part of the error's message, so a failed call says why without a person reading `details`. */
-function withAppleDetails(rest: RestClient): RestClient {
+function withAppleDetails(rest: RestClient, signal?: AbortSignal): RestClient {
 	return {
 		baseUrl: rest.baseUrl,
 		async request<T>(path: string, opts?: RequestOptions): Promise<T> {
 			try {
-				return await rest.request<T>(path, opts);
+				return await rest.request<T>(path, signal ? { ...opts, signal } : opts);
 			} catch (error) {
 				if (!(error instanceof ProviderApiError)) throw error;
 				const detail = appleDetails(error.details);
@@ -79,6 +81,7 @@ export function createAppStoreConnectRestClient(opts: AppStoreConnectClientOptio
 			fetch: opts.fetch,
 			logger: opts.logger,
 			errors: opts.errors,
-		})
+		}),
+		opts.signal
 	);
 }

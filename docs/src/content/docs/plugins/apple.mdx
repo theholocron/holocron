@@ -91,7 +91,8 @@ holocron probe apple testflight-preflight com.example.app ios "Internal Team"
 Provide the three team key environment variables above through your protected environment, not as command arguments.
 The probe accepts the complete PKCS#8 P-256 PEM with ordinary or escaped line endings. It checks the key's format, the
 exact app, the named internal group, and whether its build list is readable. It works on Linux and does not create,
-provision, sign, archive, upload, or modify any Apple resource. A passing probe does not prove certificate, cloud
+provision, sign, archive, upload, or modify any Apple resource. Its two-minute deadline cancels in-flight API reads and incomplete pagination fails.
+A passing probe does not prove certificate, cloud
 signing, upload, or group assignment rights. A failing probe reports the field or HTTP status without the key or
 response body.
 

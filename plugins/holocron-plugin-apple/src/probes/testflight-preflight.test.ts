@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AscCredentials } from "../context.js";
 import { fakeMachine, type MachineOptions } from "../machine.testing.js";
 import { normalizePrivateKey, teamKeyProblem } from "../private-key.js";
-import { testflightPreflightProbe } from "./testflight-preflight.js";
+import { PREFLIGHT_TIMEOUT_MS, testflightPreflightProbe } from "./testflight-preflight.js";
 
 const key = (namedCurve: string): string =>
 	generateKeyPairSync("ec", {
@@ -49,14 +49,42 @@ async function run(
 	over: MachineOptions = {},
 	args: readonly string[] | null = ["com.example.app", "ios", "Team"],
 	creds: AscCredentials = credentials,
-	apiError?: unknown
+	failure?: { stage: "client" | "app" | "groups" | "builds" | "stall"; error?: unknown }
 ) {
 	const machine = fakeMachine({ platform: "linux", ...over });
 	const rows: ProbeRow[] = [];
 	const secret = vi.fn();
-	const client = vi.fn(async (value: AscCredentials) => {
-		if (apiError !== undefined) throw apiError;
-		return machine.ctx.asc.client(value);
+	const requests: unknown[][] = [];
+	const client = vi.fn(async (value: AscCredentials, signal?: AbortSignal) => {
+		if (failure?.stage === "client") throw failure.error;
+		const api = await machine.ctx.asc.client(value);
+		const invoke = async <T>(stage: "app" | "groups" | "builds", args: unknown[], fn: () => Promise<T>): Promise<T> => {
+			requests.push([stage, ...args]);
+			if (failure?.stage === stage) throw failure.error;
+			if (stage === "app" && failure?.stage === "stall")
+				return new Promise<T>((_resolve, reject) =>
+					signal!.addEventListener("abort", () => reject(signal!.reason), { once: true })
+				);
+			return fn();
+		};
+		return {
+			...api,
+			apps: {
+				...api.apps,
+				findByBundleId: (...args: Parameters<typeof api.apps.findByBundleId>) =>
+					invoke("app", args, () => api.apps.findByBundleId(...args)),
+			},
+			betaGroups: {
+				...api.betaGroups,
+				list: (...args: Parameters<typeof api.betaGroups.list>) =>
+					invoke("groups", args, () => api.betaGroups.list(...args)),
+			},
+			builds: {
+				...api.builds,
+				latestNumber: (...args: Parameters<typeof api.builds.latestNumber>) =>
+					invoke("builds", args, () => api.builds.latestNumber(...args)),
+			},
+		};
 	});
 	const ctx = {
 		...machine.ctx,
@@ -82,16 +110,34 @@ async function run(
 	expect(machine.calls.stream).toEqual([]);
 	expect(machine.calls.capture).toEqual([]);
 	expect(machine.written).toEqual([]);
-	return { rows, client, secret, calls: machine.asc.calls };
+	return { rows, client, secret, requests, calls: machine.asc.calls };
 }
 
 describe("testflightPreflightProbe", () => {
 	it("only reads the exact app, internal group and build list on Linux, masking provided key values", async () => {
 		const escaped = credentials.privateKey.replaceAll("\n", "\\n");
-		const seen = await run({}, undefined, { ...credentials, privateKey: escaped });
+		const seen = await run(
+			{
+				asc: {
+					app: { id: "987654", name: "Other Example", bundleId: "org.other.example" },
+					groups: [
+						{ id: "external", name: "Staff Release", isInternal: false },
+						{ id: "internal", name: "Staff Release", isInternal: true },
+						{ id: "decoy", name: "Team", isInternal: false },
+					],
+				},
+			},
+			["org.other.example", "visionos", "Staff Release"],
+			{ ...credentials, privateKey: escaped }
+		);
 		expect(seen.calls).toEqual(["apps.findByBundleId", "betaGroups.list", "builds.latestNumber"]);
+		expect(seen.requests).toEqual([
+			["app", "org.other.example"],
+			["groups", "987654"],
+			["builds", "987654", "VISION_OS"],
+		]);
 		expect(seen.rows.map((row) => row.status)).toEqual(["ok", "ok", "ok", "info"]);
-		expect(seen.client).toHaveBeenCalledWith(credentials);
+		expect(seen.client).toHaveBeenCalledWith(credentials, expect.any(AbortSignal));
 		expect(seen.secret).toHaveBeenCalledWith(escaped);
 		expect(seen.secret).toHaveBeenCalledWith(credentials.privateKey);
 		expect(JSON.stringify(seen.rows)).not.toContain(credentials.privateKey);
@@ -132,7 +178,12 @@ describe("testflightPreflightProbe", () => {
 
 	it("fails when the named group is external, missing or ambiguous", async () => {
 		const internal = { id: "g1", name: "Team", isInternal: true };
-		for (const groups of [[], [{ ...internal, isInternal: false }], [internal, { ...internal, id: "g2" }]]) {
+		for (const groups of [
+			[],
+			[{ ...internal, isInternal: false }],
+			[{ ...internal, name: "Different Team" }],
+			[internal, { ...internal, id: "g2" }],
+		]) {
 			const seen = await run({ asc: { groups } });
 			expect(seen.rows.at(-1)).toMatchObject({ label: "internal group", status: "fail" });
 			expect(seen.calls).toEqual(["apps.findByBundleId", "betaGroups.list"]);
@@ -144,12 +195,50 @@ describe("testflightPreflightProbe", () => {
 		expect(seen.rows.at(-1)).toMatchObject({ label: "build number", status: "fail" });
 	});
 
-	it("reports an HTTP status but never the response body or exception", async () => {
-		for (const error of [{ status: 403, message: "SECRET_RESPONSE" }, new Error("SECRET_RESPONSE")]) {
-			const seen = await run({}, undefined, credentials, error);
+	it("reports endpoint HTTP errors after client creation without leaking the body or making later requests", async () => {
+		for (const [stage, count] of [["app", 1], ["groups", 2], ["builds", 3]] as const) {
+			const seen = await run({}, undefined, credentials, { stage, error: { status: 403, message: "SECRET_RESPONSE" } });
+			expect(seen.client).toHaveBeenCalledOnce();
+			expect(seen.requests).toHaveLength(count);
+			expect(seen.requests.at(-1)?.[0]).toBe(stage);
 			expect(seen.rows.at(-1)).toMatchObject({ label: "App Store Connect", status: "fail" });
+			expect(seen.rows.at(-1)?.detail).toContain("HTTP 403");
 			expect(JSON.stringify(seen.rows)).not.toContain("SECRET_RESPONSE");
-			expect(seen.rows[0]?.detail).toContain("status" in error ? "HTTP 403" : "could not be reached");
+		}
+	});
+
+	it("reports a client or network error without leaking the exception", async () => {
+		const seen = await run({}, undefined, credentials, { stage: "client", error: new Error("SECRET_RESPONSE") });
+		expect(seen.requests).toEqual([]);
+		expect(seen.rows.at(-1)?.detail).toContain("could not be reached");
+		expect(JSON.stringify(seen.rows)).not.toContain("SECRET_RESPONSE");
+	});
+
+	it("rejects an incomplete paginated group or build list", async () => {
+		for (const stage of ["groups", "builds"] as const) {
+			const error = new Error("SECRET_RESPONSE");
+			error.name = "IncompleteAscListError";
+			const seen = await run({}, undefined, credentials, { stage, error });
+			expect(seen.rows.at(-1)).toMatchObject({ label: "App Store Connect", status: "fail" });
+			expect(seen.rows.at(-1)?.detail).toContain("incomplete list");
+			expect(JSON.stringify(seen.rows)).not.toContain("SECRET_RESPONSE");
+		}
+	});
+
+	it("aborts a stalled request at the deadline, reports a safe failure and clears the timer", async () => {
+		vi.useFakeTimers();
+		try {
+			const pending = run({}, undefined, credentials, { stage: "stall" });
+			await vi.advanceTimersByTimeAsync(PREFLIGHT_TIMEOUT_MS);
+			const seen = await pending;
+			expect(seen.client.mock.calls[0]?.[1]?.aborted).toBe(true);
+			expect(seen.rows.at(-1)).toMatchObject({ status: "fail", label: "App Store Connect" });
+			expect(seen.rows.at(-1)?.detail).toContain("timed out");
+			expect(vi.getTimerCount()).toBe(0);
+			await run();
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
 		}
 	});
 });

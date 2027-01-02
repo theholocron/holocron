@@ -41,6 +41,45 @@ describe("createAppStoreConnectClient", () => {
 		expect(third).not.toBe(first);
 	});
 
+	it("forwards the operation signal to each page and aborts a stalled fetch", async () => {
+		const controller = new AbortController();
+		const signals: (AbortSignal | null | undefined)[] = [];
+		let waiting!: () => void;
+		const secondRequest = new Promise<void>((resolve) => {
+			waiting = resolve;
+		});
+		const client = createAppStoreConnectClient({
+			keyId: KEY_ID,
+			issuerId: ISSUER_ID,
+			privateKey: PRIVATE_KEY,
+			signal: controller.signal,
+			fetch: async (_input, init) => {
+				signals.push(init?.signal);
+				if (signals.length === 1) {
+					return Response.json({
+						data: [{ id: "b1", attributes: { version: "1" } }],
+						links: { next: "https://api.appstoreconnect.apple.com/v1/builds?cursor=p2" },
+					});
+				}
+				return new Promise<Response>((_resolve, reject) => {
+					const signal = init?.signal;
+					waiting();
+					if (!signal) {
+						reject(new Error("Expected the operation signal"));
+						return;
+					}
+					signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+				});
+			},
+		});
+		const request = client.builds.latestNumber("app");
+		const rejected = expect(request).rejects.toMatchObject({ name: "AbortError" });
+		await secondRequest;
+		controller.abort();
+		await rejected;
+		expect(signals).toEqual([controller.signal, controller.signal]);
+	});
+
 	it("can be pointed at another host for a test", async () => {
 		const { fetch, calls } = stubFetch([{ body: { data: [] } }]);
 		const client = createAppStoreConnectClient({

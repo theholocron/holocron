@@ -17,8 +17,9 @@ export const KEY_NAMES = {
 /**
  * Finds the team's App Store Connect key: the environment, then the variables the `credentials` providers returned (a
  * vault Environment), as every other value does. It is asked for only by the commands that talk to App Store Connect
- * (`deploy`, and the App Store Connect rows of `doctor native`), so the plugin loads, and `run`, `install` and `open`
- * work, with none of it set. When something is missing the answer names the variables, never a value.
+ * (`deploy`, the App Store Connect rows of `doctor native`, and the read-only `probe apple testflight-preflight`).
+ * The plugin loads, and `run`, `install` and `open` work, with none of it set.
+ * When something is missing the answer names the variables, never a value.
  *
  * @param env - The environment to read; the process environment when left out.
  */

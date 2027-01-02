@@ -6,8 +6,13 @@ import type { AppleContext } from "../context.js";
 import { normalizePrivateKey, teamKeyProblem } from "../private-key.js";
 import { ASC_PLATFORM } from "../release.js";
 
+/** Bounds the full read-only operation, including all requests and pagination. */
+export const PREFLIGHT_TIMEOUT_MS = 120_000;
+
 /** Report the HTTP status, when available, without copying the response or exception text into CI logs. */
 function apiFailure(error: unknown): string {
+	if (error instanceof Error && error.name === "IncompleteAscListError")
+		return "App Store Connect returned an incomplete list; cannot verify all groups or build numbers";
 	const status = (error as { status?: unknown } | null)?.status;
 	return typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599
 		? `App Store Connect returned HTTP ${status}; check team key access and the application settings`
@@ -54,8 +59,10 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 				probe.say({ status: "fail", label: "credentials", detail: problem });
 				return;
 			}
+			const controller = new AbortController();
+			const timer = setTimeout(() => controller.abort(), PREFLIGHT_TIMEOUT_MS);
 			try {
-				const client = await ctx.asc.client(credentials);
+				const client = await ctx.asc.client(credentials, controller.signal);
 				const app = await client.apps.findByBundleId(bundleId);
 				if (!app || app.bundleId !== bundleId) {
 					probe.say({
@@ -96,7 +103,15 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 					detail: "Read checks do not prove provisioning, cloud signing or upload permissions",
 				});
 			} catch (error) {
-				probe.say({ status: "fail", label: "App Store Connect", detail: apiFailure(error) });
+				probe.say({
+					status: "fail",
+					label: "App Store Connect",
+					detail: controller.signal.aborted
+						? "App Store Connect preflight timed out; retry after checking connectivity"
+						: apiFailure(error),
+				});
+			} finally {
+				clearTimeout(timer);
 			}
 		},
 	};

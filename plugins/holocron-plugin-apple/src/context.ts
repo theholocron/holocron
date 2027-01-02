@@ -36,7 +36,7 @@ export interface AscContext {
 	/** The team key, or the names of the variables that are not set. Left to the caller, so a command that needs none never asks. */
 	readonly credentials: () => { ok: true; credentials: AscCredentials } | { ok: false; missing: readonly string[] };
 	/** The API client for a key. Made when asked for, so the plugin loads without the client package. */
-	readonly client: (credentials: AscCredentials) => Promise<AppStoreConnectClient>;
+	readonly client: (credentials: AscCredentials, signal?: AbortSignal) => Promise<AppStoreConnectClient>;
 	/** Waits. */
 	readonly sleep: (ms: number) => Promise<void>;
 	/** The clock, in milliseconds. */

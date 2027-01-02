@@ -97,10 +97,10 @@ function onStop(handler: () => void): () => void {
 function defaultAsc(): AscContext {
 	return {
 		credentials: () => resolveCredentials(),
-		client: async (credentials) => {
+		client: async (credentials, signal) => {
 			// Loaded when asked for, so `run`, `install` and `open` work where the client package is not installed.
 			const { createAppStoreConnectClient } = await import("@theholocron/app-store-connect-client");
-			return createAppStoreConnectClient(credentials);
+			return createAppStoreConnectClient({ ...credentials, ...(signal ? { signal } : {}) });
 		},
 		sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 		now: () => Date.now(),
