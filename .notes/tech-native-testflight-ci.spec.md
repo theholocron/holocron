@@ -19,7 +19,7 @@ The release provider has an explicit target. Preview exports set Xcode's `testFl
 production exports omit it and still create an App Store draft without submitting. Both exports preserve the build
 number selected before archiving (`manageAppVersionAndBuildNumber=false`). Internal TestFlight builds cannot be
 promoted to external testing or an App Store release; archive again for production. Unit tests inspect both export
-documents and verify that each target actually passes its document to Xcode. Existing private-key handling remains.
+documents and verify that each target actually passes its document to Xcode. Keep existing private-key handling.
 
 ## Increment 2: preflight and native application contract (partially implemented)
 
@@ -40,9 +40,9 @@ Continue extending the Apple provider, not consumer build scripts:
   values in command arguments, outputs, caches or artifacts.
 - Extend the Apple block with validated optional release configuration: build-number-setting alias, preview-only
   non-signing build settings, an argv pre-archive verification hook, and an argv post-archive validation hook.
-  Reject malformed keys/values, flags, reserved signing/version overrides and shell interpolation. Hooks run only
-  from the trusted checkout and receive explicit app/temporary archive path, not credentials. Propagate nonzero exit
-  before upload. Avoid arbitrary script interpolation at the workflow level.
+  Disallow malformed keys/values, flags, reserved signing/version overrides and shell interpolation. Hooks run
+  only from the trusted checkout and receive explicit app/temporary archive path, not credentials. Propagate
+  nonzero exit before upload. Avoid arbitrary script interpolation at the workflow level.
 - Verify the archive matches the configured app, marketing/build number, embedded targets, signing team and expected
   application-specific requirements; validate it with Xcode before export. An upload is not successful delivery until
   confirmed processed and in the named internal group; a processing timeout should be distinguishable from a
