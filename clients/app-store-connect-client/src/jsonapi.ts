@@ -62,7 +62,8 @@ export async function listAll<Resource>(
 		const link = page.links?.next;
 		if (link === undefined || link === null) return all;
 		const next = nextPath(link, rest.baseUrl);
-		if (next === undefined) throw new IncompleteAscListError("App Store Connect returned an invalid pagination link");
+		if (next === undefined)
+			throw new IncompleteAscListError("App Store Connect returned an invalid pagination link");
 		if (n >= limit) throw new IncompleteAscListError("App Store Connect pagination limit reached");
 		page = await rest.request<AscList<Resource>>(next);
 	}

@@ -58,7 +58,11 @@ async function run(
 	const client = vi.fn(async (value: AscCredentials, signal?: AbortSignal) => {
 		if (failure?.stage === "client") throw failure.error;
 		const api = await machine.ctx.asc.client(value);
-		const invoke = async <T>(stage: "app" | "groups" | "builds", args: unknown[], fn: () => Promise<T>): Promise<T> => {
+		const invoke = async <T>(
+			stage: "app" | "groups" | "builds",
+			args: unknown[],
+			fn: () => Promise<T>
+		): Promise<T> => {
 			requests.push([stage, ...args]);
 			if (failure?.stage === stage) throw failure.error;
 			if (stage === "app" && failure?.stage === "stall")
@@ -196,8 +200,15 @@ describe("testflightPreflightProbe", () => {
 	});
 
 	it("reports endpoint HTTP errors after client creation without leaking the body or making later requests", async () => {
-		for (const [stage, count] of [["app", 1], ["groups", 2], ["builds", 3]] as const) {
-			const seen = await run({}, undefined, credentials, { stage, error: { status: 403, message: "SECRET_RESPONSE" } });
+		for (const [stage, count] of [
+			["app", 1],
+			["groups", 2],
+			["builds", 3],
+		] as const) {
+			const seen = await run({}, undefined, credentials, {
+				stage,
+				error: { status: 403, message: "SECRET_RESPONSE" },
+			});
 			expect(seen.client).toHaveBeenCalledOnce();
 			expect(seen.requests).toHaveLength(count);
 			expect(seen.requests.at(-1)?.[0]).toBe(stage);
