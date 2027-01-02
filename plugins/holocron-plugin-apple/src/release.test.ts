@@ -1,5 +1,5 @@
 import type { NativeApp, NativeReleaseOptions } from "@theholocron/cli";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { SECRET_KEY_TEXT } from "./asc.testing.js";
 import { AppleNative } from "./capabilities/native.js";
@@ -104,10 +104,102 @@ describe("release to TestFlight", () => {
 		expect(dry.calls.stream).toEqual([]);
 	});
 
+	it("runs preview gates before generation and between archive and export with the archive path", async () => {
+		const m = setup();
+		const releaseSettings = {
+			buildNumberSetting: "RANDO_BUILD_NUMBER",
+			buildNumberFormat: "integer",
+			previewBuildSettings: { RANDO_APP_ICON: "AppIconBeta" },
+			preArchive: ["./scripts/schema.sh"],
+			postArchive: ["./scripts/check-archive.sh", "--testflight"],
+		};
+		const answer = await release(
+			m,
+			"preview",
+			{},
+			{ release: releaseSettings, generate: ["xcodegen", "generate"] }
+		);
+		expect(answer.status).toBe("ok");
+		expect(m.calls.stream.map((call) => call.program)).toEqual([
+			"./scripts/schema.sh",
+			"xcodegen",
+			"xcodebuild",
+			"./scripts/check-archive.sh",
+			"xcodebuild",
+		]);
+		const archive = m.calls.stream[2]!;
+		const path = archive.args[archive.args.indexOf("-archivePath") + 1]!;
+		expect(archive.args).toContain("RANDO_BUILD_NUMBER=42");
+		expect(archive.args).toContain("RANDO_APP_ICON=AppIconBeta");
+		expect(m.calls.stream[3]!.args).toEqual(["--testflight", path]);
+		expect(m.calls.stream[0]!.cwd).toBe("/repo/apps/ios");
+		expect(m.calls.stream[3]!.cwd).toBe("/repo/apps/ios");
+		expect(m.files.filter((entry) => entry === "remove /tmp/holocron-apple-test")).toHaveLength(2);
+		expect(m.events.filter((event) => event.includes("AuthKey.p8") || event === "remove /tmp/holocron-apple-test" || event.includes("./scripts/check-archive.sh") || event === "stream xcodebuild archive" || event === "stream xcodebuild -exportArchive")).toEqual([
+			"write /tmp/holocron-apple-test/AuthKey.p8",
+			"stream xcodebuild archive",
+			"remove /tmp/holocron-apple-test",
+			"stream ./scripts/check-archive.sh --testflight",
+			"write /tmp/holocron-apple-test/AuthKey.p8",
+			"stream xcodebuild -exportArchive",
+			"remove /tmp/holocron-apple-test",
+		]);
+		expect(vi.mocked(m.runner.stream).mock.calls[0]?.[2]?.timeoutMs).toBe(300_000);
+		expect(vi.mocked(m.runner.stream).mock.calls[3]?.[2]?.timeoutMs).toBe(300_000);
+		const dry = setup();
+		const plan = await release(dry, "preview", { dryRun: true }, { release: releaseSettings });
+		expect(plan.commands[0]).toContain("./scripts/schema.sh");
+		expect(plan.commands[2]).toContain("./scripts/check-archive.sh --testflight");
+		expect(dry.calls.stream).toEqual([]);
+	});
+
+	it("refuses a dotted ASC build number for an integer-only app before running a gate or Xcode", async () => {
+		const m = setup({ asc: { latest: "1.2.9" } });
+		const answer = await release(m, "preview", {}, { release: { buildNumberFormat: "integer" } });
+		expect(answer.status).toBe("fail");
+		expect(answer.message).toContain("requires an integer build number");
+		expect(m.calls.stream).toEqual([]);
+	});
+
+	it("stops on a pre- or post-archive hook deadline, cleans up the archive and permits a retry", async () => {
+		const settings = { preArchive: ["./scripts/schema.sh"], postArchive: ["./scripts/check.sh"], hookTimeoutMs: 25 };
+		for (const streams of [[{ code: undefined, timedOut: true as const }], [{ code: 0 }, { code: 0 }, { code: undefined, timedOut: true as const }]]) {
+			const m = setup({ streams });
+			const failed = await release(m, "preview", {}, { release: settings });
+			expect(failed.message).toContain("exceeded its deadline");
+			expect(failed.status).toBe("fail");
+			expect(m.calls.stream.some((call) => call.args.includes("-exportArchive"))).toBe(false);
+			const hookCalls = vi.mocked(m.runner.stream).mock.calls.filter(([program]) => program.startsWith("./"));
+			expect(hookCalls.every((call) => call[2]?.timeoutMs === 25)).toBe(true);
+			const archive = m.calls.stream.find((call) => call.args[0] === "archive");
+			if (archive) {
+				const path = archive.args[archive.args.indexOf("-archivePath") + 1];
+				expect(m.files.filter((entry) => entry === `remove ${path}`)).toHaveLength(2);
+			}
+			expect((await release(m, "preview", {}, { release: settings })).status).toBe("ok");
+		}
+	});
+
+	it("prevents export when either preview gate exits with a nonzero code", async () => {
+		const releaseSettings = { preArchive: ["./scripts/schema.sh"], postArchive: ["./scripts/check.sh"] };
+		for (const streams of [[{ code: 2 }], [{ code: 0 }, { code: 0 }, { code: 3 }]]) {
+			const m = setup({ streams });
+			const answer = await release(m, "preview", {}, { release: releaseSettings });
+			expect(answer.status).toBe("fail");
+			expect(answer.message).toContain("nothing was uploaded");
+			expect(m.calls.stream.some((call) => call.args.includes("-exportArchive"))).toBe(false);
+			expect(m.written.some((file) => file.path.endsWith("ExportOptions.plist"))).toBe(false);
+		}
+	});
+
 	it("changes no file: the build number is a build setting, and nothing is written but the key and the options", async () => {
 		const m = setup();
 		await release(m);
-		expect(m.written.map((file) => file.path.split("/").at(-1))).toEqual(["AuthKey.p8", "ExportOptions.plist"]);
+		expect(m.written.map((file) => file.path.split("/").at(-1))).toEqual([
+			"AuthKey.p8",
+			"AuthKey.p8",
+			"ExportOptions.plist",
+		]);
 		expect(m.files.filter((line) => line.startsWith("rename"))).toEqual([]);
 	});
 
@@ -334,6 +426,30 @@ describe("release to the App Store", () => {
 		const plist = optionsFile.text;
 		expect(plist).not.toContain("testFlightInternalTestingOnly");
 		expect(plist).toContain("<key>manageAppVersionAndBuildNumber</key>\n\t<false/>");
+	});
+
+	it("uses the same restricted environment for the marketing version probe and archive", async () => {
+		vi.stubEnv("XCODE_XCCONFIG_FILE", "/untrusted/config.xcconfig");
+		vi.stubEnv("HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY", "not-for-child-processes");
+		try {
+			const m = setup();
+			expect((await production(m)).status).toBe("ok");
+			const probe = vi.mocked(m.runner.capture).mock.calls.find(([, args]) => args.includes("-showBuildSettings"));
+			const archive = vi.mocked(m.runner.stream).mock.calls.find(([, args]) => args[0] === "archive");
+			expect(probe?.[2]?.env).toBeDefined();
+			expect(probe?.[2]?.env).toEqual(archive?.[2]?.env);
+			expect(probe?.[2]?.env).not.toHaveProperty("XCODE_XCCONFIG_FILE");
+			expect(probe?.[2]?.env).not.toHaveProperty("HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY");
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it("does not restrict production numbering or run preview-only hooks", async () => {
+		const m = setup({ asc: { latest: "1.2.9" } });
+		await production(m, { release: { buildNumberSetting: "EXAMPLE_BUILD_NUMBER", buildNumberFormat: "integer", preArchive: ["./scripts/schema.sh"] } });
+		expect(m.calls.stream.find((call) => call.args[0] === "archive")?.args).toContain("EXAMPLE_BUILD_NUMBER=1.2.10");
+		expect(m.calls.stream.some((call) => call.program === "./scripts/schema.sh")).toBe(false);
 	});
 
 	it("makes the draft from the app's marketing version when there is none", async () => {

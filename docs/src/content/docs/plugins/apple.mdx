@@ -88,6 +88,33 @@ options include `teamID`. Existing apps can omit it to use their Xcode project's
 require an explicit team ID. Unsigned builds and tests do not use the setting. This selects a team but does not
 verify the resulting archive or establish signing rights.
 
+### Preview release settings and gates
+
+An app may declare a `release` block in its `apple` config. For example:
+
+```ts
+release: {
+  buildNumberSetting: "EXAMPLE_BUILD_NUMBER",
+  buildNumberFormat: "integer",
+  previewBuildSettings: { EXAMPLE_APP_ICON: "AppIconBeta" },
+  preArchive: ["./scripts/verify-schema.sh"],
+  postArchive: ["./scripts/check-archive.sh", "--testflight"],
+  hookTimeoutMs: 300_000,
+},
+```
+
+The build number setting defaults to `CURRENT_PROJECT_VERSION`. A custom setting must end in `_BUILD_NUMBER`.
+If configured, the integer format stops a preview release before build when ASC returns a dotted next number.
+Preview build settings use literal project-defined names and values and cannot override the selected build number
+or signing settings. The hooks run from the app directory, before project generation and after archive creation,
+respectively; the archive path is appended to the latter command. Each hook has a deadline (default five minutes,
+configurable with `hookTimeoutMs`, from 1 to 900,000 milliseconds). A nonzero exit or deadline stops delivery before
+export; a failed archive or post-archive hook removes the cached archive. Timed hooks stop their POSIX process group;
+trusted hooks must not detach children into other process groups.
+Hooks, generation, version lookup, archive and export run without inherited credential environment variables; the temporary archive key has been
+removed before the post-archive hook runs. Only the build-number setting is used by production releases.
+Ordinary build, test and install operations do not run the hooks or apply these release settings.
+
 ### TestFlight access preflight
 
 Use the read-only probe before allocating a macOS CI runner:

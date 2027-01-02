@@ -180,6 +180,30 @@ describe("archive and export", () => {
 		);
 	});
 
+	it("uses the custom build-number alias and applies preview settings only to preview", () => {
+		const custom = {
+			...app,
+			release: {
+				buildNumberSetting: "RANDO_BUILD_NUMBER",
+				previewBuildSettings: { RANDO_APP_ICON: "AppIconBeta" },
+			},
+		};
+		for (const target of ["preview", "production"] as const) {
+			const args = archiveArgs(
+				custom,
+				"generic/platform=iOS",
+				"/c/Example.xcarchive",
+				"/c/dd",
+				"42",
+				auth,
+				target
+			);
+			expect(args).toContain("RANDO_BUILD_NUMBER=42");
+			expect(args).not.toContain("CURRENT_PROJECT_VERSION=42");
+			expect(args.includes("RANDO_APP_ICON=AppIconBeta")).toBe(target === "preview");
+		}
+	});
+
 	it("exports with the options file and the key", () => {
 		expect(exportArchiveArgs("/c/Example.xcarchive", "/t/ExportOptions.plist", "/c/Export", auth)).toEqual([
 			"-exportArchive",

@@ -82,6 +82,7 @@ export const result = (
 
 /** Why a process that did not exit with 0 did not finish, in a sentence. */
 export function failure(tool: string, run: ProcessResult): string {
+	if (run.timedOut) return `${tool} exceeded its deadline`;
 	if (run.spawnError !== undefined) {
 		return `${tool} could not start (${run.spawnError}); install Xcode and its command line tools`;
 	}

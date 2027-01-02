@@ -22,7 +22,7 @@ import { devicesProbe } from "./probes/devices.js";
 import { testflightPreflightProbe } from "./probes/testflight-preflight.js";
 import { systemRunner } from "./shell.js";
 
-export type { AppleApp, ApplePlatform, AppleRequirement } from "./apple-app.js";
+export type { AppleApp, ApplePlatform, AppleReleaseSettings, AppleRequirement } from "./apple-app.js";
 export { AppleConfigError, parseAppleApp, PLATFORMS } from "./apple-app.js";
 export { nextBuildNumber } from "./build-number.js";
 export type { AppleContext } from "./capabilities/native.js";

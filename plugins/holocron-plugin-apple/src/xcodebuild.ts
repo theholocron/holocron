@@ -131,6 +131,7 @@ export function builtProductPath(json: string, bundleId: string): string | undef
  * @param derivedData - Where the build's products go.
  * @param buildNumber - The `CURRENT_PROJECT_VERSION` for this archive.
  * @param auth - The `-authenticationKey…` arguments.
+ * @param target - Apply additional settings only to preview archives.
  */
 export function archiveArgs(
 	app: AppleApp,
@@ -138,7 +139,8 @@ export function archiveArgs(
 	archivePath: string,
 	derivedData: string,
 	buildNumber: string,
-	auth: readonly string[]
+	auth: readonly string[],
+	target: "preview" | "production" = "preview"
 ): string[] {
 	return [
 		"archive",
@@ -151,7 +153,10 @@ export function archiveArgs(
 		derivedData,
 		"-allowProvisioningUpdates",
 		...auth,
-		`CURRENT_PROJECT_VERSION=${buildNumber}`,
+		...Object.entries(target === "preview" ? (app.release?.previewBuildSettings ?? {}) : {}).map(
+			([key, value]) => `${key}=${value}`
+		),
+		`${app.release?.buildNumberSetting ?? "CURRENT_PROJECT_VERSION"}=${buildNumber}`,
 		...(app.developerTeamId === undefined
 			? []
 			: [`DEVELOPMENT_TEAM=${app.developerTeamId}`, "CODE_SIGN_STYLE=Automatic"]),

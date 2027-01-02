@@ -9,12 +9,16 @@
 
 import { spawn } from "node:child_process";
 
+import { createEnvLookup } from "@theholocron/env-utils/lookup";
+
 /** What a finished process reports. */
 export interface ProcessResult {
 	/** The exit code, or `undefined` when the process was ended by a signal or could not start. */
 	readonly code: number | undefined;
 	/** Why it could not start (the program is not installed), when that is what happened. */
 	readonly spawnError?: string;
+	/** The process group was stopped at its deadline. */
+	readonly timedOut?: true;
 }
 
 /** What a captured call returns: the result and everything the process wrote. */
@@ -29,6 +33,10 @@ export interface CapturedResult extends ProcessResult {
 export interface RunOptions {
 	/** The folder to run it in. */
 	readonly cwd?: string;
+	/** Explicit child environment, replacing inherited variables when present. */
+	readonly env?: Readonly<Record<string, string>>;
+	/** Maximum duration in milliseconds for a POSIX release hook and its process group. */
+	readonly timeoutMs?: number;
 	/** Called with each line the process writes, standard error included, as it arrives. */
 	readonly onOutput?: (line: string) => void;
 }
@@ -39,6 +47,18 @@ export interface Runner {
 	stream(program: string, args: readonly string[], options?: RunOptions): Promise<ProcessResult>;
 	/** Runs a short command and collects what it wrote. */
 	capture(program: string, args: readonly string[], options?: RunOptions): Promise<CapturedResult>;
+}
+
+/** The minimal noncredential environment inherited by trusted release scripts and generation. */
+export function releaseScriptEnvironment(
+	lookup: Pick<ReturnType<typeof createEnvLookup>, "get"> = createEnvLookup()
+): Record<string, string> {
+	const env: Record<string, string> = {};
+	for (const name of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "DEVELOPER_DIR", "SDKROOT", "CI"]) {
+		const value = lookup.get(name);
+		if (value !== undefined) env[name] = value;
+	}
+	return env;
 }
 
 /** Splits a stream of chunks into lines, keeping a partial last line until it is finished. */
@@ -63,9 +83,12 @@ function run(program: string, args: readonly string[], options: RunOptions, coll
 		let stdout = "";
 		let stderr = "";
 		let settled = false;
+		let timedOut = false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
 		const finish = (result: ProcessResult) => {
 			if (settled) return;
 			settled = true;
+			clearTimeout(timer);
 			out?.end();
 			err?.end();
 			resolve({ ...result, stdout, stderr });
@@ -74,8 +97,22 @@ function run(program: string, args: readonly string[], options: RunOptions, coll
 		const err = options.onOutput ? lineSplitter(options.onOutput) : undefined;
 		const child = spawn(program, [...args], {
 			...(options.cwd ? { cwd: options.cwd } : {}),
+			...(options.env !== undefined ? { env: options.env } : {}),
 			stdio: ["ignore", "pipe", "pipe"],
+			detached: options.timeoutMs !== undefined,
 		});
+		if (options.timeoutMs !== undefined) {
+			timer = setTimeout(() => {
+				timedOut = true;
+				// Preview hooks run on macOS. Stop the whole POSIX group, including children holding output pipes.
+				try {
+					process.kill(-child.pid!, "SIGKILL");
+				} catch {
+					// If the group already exited, there may be no remaining process to stop.
+					child.kill("SIGKILL");
+				}
+			}, options.timeoutMs);
+		}
 		child.stdout.setEncoding("utf8");
 		child.stderr.setEncoding("utf8");
 		child.stdout.on("data", (chunk: string) => {
@@ -87,7 +124,7 @@ function run(program: string, args: readonly string[], options: RunOptions, coll
 			err?.push(chunk);
 		});
 		child.on("error", (error) => finish({ code: undefined, spawnError: error.message }));
-		child.on("close", (code) => finish({ code: code ?? undefined }));
+		child.on("close", (code) => finish(timedOut ? { code: undefined, timedOut: true } : { code: code ?? undefined }));
 	});
 }
 

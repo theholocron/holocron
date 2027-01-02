@@ -117,3 +117,56 @@ describe("explicit Developer Team ID", () => {
 		}
 	});
 });
+
+describe("consumer release settings", () => {
+	it("accepts literal preview settings and app-relative hooks", () => {
+		const release = {
+			buildNumberSetting: "RANDO_BUILD_NUMBER",
+			buildNumberFormat: "integer",
+			previewBuildSettings: { RANDO_APP_ICON: "AppIconBeta" },
+			preArchive: ["./scripts/schema.sh"],
+			postArchive: ["./scripts/check-archive.sh", "--testflight"],
+			hookTimeoutMs: 20_000,
+		};
+		expect(parseAppleApp(app({ ...VALID, release })).release).toEqual(release);
+		expect(parseAppleApp(app({ ...VALID, release: {} })).release).toEqual({});
+		expect(
+			parseAppleApp(app({ ...VALID, release: { buildNumberSetting: "CURRENT_PROJECT_VERSION" } })).release
+		).toEqual({ buildNumberSetting: "CURRENT_PROJECT_VERSION" });
+	});
+
+	it("names unsupported release settings and prevents argument interpolation or signing overrides", () => {
+		for (const release of [
+			null,
+			[],
+			"release",
+			{ typo: true },
+			{ buildNumberSetting: 3 },
+			{ buildNumberFormat: "dotted" },
+			{ hookTimeoutMs: "1000" },
+			{ hookTimeoutMs: 1.5 },
+			{ hookTimeoutMs: 0 },
+			{ hookTimeoutMs: 900_001 },
+			{ previewBuildSettings: { AD_HOC_CODE_SIGNING_ALLOWED: "YES" } },
+			{ buildNumberSetting: "CODE_SIGN_IDENTITY" },
+			{ buildNumberSetting: "APPLE_BUILD_NUMBER" },
+			{ previewBuildSettings: [] },
+			{ previewBuildSettings: { "-flag": "x" } },
+			{ previewBuildSettings: { DEVELOPMENT_TEAM: "ABC1234567" } },
+			{ buildNumberSetting: "RANDO_BUILD_NUMBER", previewBuildSettings: { RANDO_BUILD_NUMBER: "1" } },
+			{ previewBuildSettings: { OTHERAPP_BUILD_NUMBER: "1" } },
+			{ previewBuildSettings: { RANDO_ICON: 3 } },
+			{ previewBuildSettings: { RANDO_ICON: "$(command)" } },
+			{ previewBuildSettings: { RANDO_ICON: " AppIcon" } },
+			{ preArchive: "script" },
+			{ preArchive: [] },
+			{ preArchive: ["./script", "$SECRET"] },
+			{ preArchive: ["bash", "-c", "echo"] },
+			{ preArchive: ["./../script"] },
+			{ postArchive: ["./scripts/"] },
+			{ postArchive: ["./script", 3] },
+		]) {
+			expect(message({ ...VALID, release })).toMatch(/\.release/);
+		}
+	});
+});

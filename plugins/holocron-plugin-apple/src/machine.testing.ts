@@ -60,12 +60,14 @@ export interface MachineOptions {
 export function fakeMachine(over: MachineOptions = {}) {
 	const calls = { stream: [] as Call[], capture: [] as Call[] };
 	const files: string[] = [];
+	const events: string[] = [];
 	const written: { path: string; text: string }[] = [];
 	const stops: string[] = [];
 	const asc = fakeAsc(over.asc ?? {});
 	const streams = [...(over.streams ?? [])];
 	const runner: Runner = {
 		stream: vi.fn(async (program, args, options) => {
+			events.push(`stream ${program} ${args[0] ?? ""}`);
 			calls.stream.push({ program, args, ...(options?.cwd ? { cwd: options.cwd } : {}) });
 			for (const line of over.output ?? [`${program} says hello`]) options?.onOutput?.(line);
 			return streams.shift() ?? { code: 0 };
@@ -96,10 +98,12 @@ export function fakeMachine(over: MachineOptions = {}) {
 		read: vi.fn(async () => over.devices ?? DEVICECTL),
 		remove: vi.fn(async (path: string) => {
 			files.push(`remove ${path}`);
+			events.push(`remove ${path}`);
 			locks.delete(path);
 		}),
 		writePrivate: vi.fn(async (path: string, text: string) => {
 			written.push({ path, text });
+			events.push(`write ${path}`);
 		}),
 		removeNow: vi.fn((path: string) => {
 			stops.push(path);
@@ -119,5 +123,5 @@ export function fakeMachine(over: MachineOptions = {}) {
 		env: (name) => over.env?.[name],
 		asc: asc.ctx,
 	};
-	return { ctx, calls, files, runner, written, stops, asc };
+	return { ctx, calls, files, events, runner, written, stops, asc };
 }
