@@ -1,9 +1,15 @@
-import { type AscResource, listAll } from "../jsonapi.js";
+import { type AscResource, IncompleteAscListError, listAll } from "../jsonapi.js";
 import type { RestClient } from "../utils.js";
 
 interface BundleIdAttributes {
 	identifier?: string;
 }
+
+interface CertificateAttributes {
+	certificateType?: string;
+}
+
+const DISTRIBUTION_TYPES = new Set(["DISTRIBUTION", "IOS_DISTRIBUTION", "MAC_APP_DISTRIBUTION"]);
 
 /** Read-only access to the team's registered identifiers and distribution certificate metadata. */
 export function provisioning(rest: RestClient) {
@@ -22,11 +28,17 @@ export function provisioning(rest: RestClient) {
 		 * An empty list still establishes read access, not signing readiness.
 		 */
 		async readDistributionCertificates(): Promise<void> {
-			await listAll<AscResource>(rest, "/v1/certificates", {
-				"filter[certificateType]": "DISTRIBUTION,IOS_DISTRIBUTION,MAC_APP_DISTRIBUTION",
+			const certificates = await listAll<AscResource<CertificateAttributes>>(rest, "/v1/certificates", {
+				"filter[certificateType]": [...DISTRIBUTION_TYPES].join(","),
 				"fields[certificates]": "certificateType",
 				limit: "200",
 			});
+			for (const certificate of certificates) {
+				const type = certificate?.attributes?.certificateType;
+				if (typeof type !== "string" || !DISTRIBUTION_TYPES.has(type)) {
+					throw new IncompleteAscListError("App Store Connect returned incomplete distribution certificate metadata");
+				}
+			}
 		},
 	};
 }

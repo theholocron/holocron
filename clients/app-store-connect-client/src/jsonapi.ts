@@ -35,7 +35,7 @@ export function nextPath(next: string | undefined, baseUrl: string): string | un
 }
 
 /** A list could not be read in full. Its message deliberately contains no response data or page URL. */
-class IncompleteAscListError extends Error {
+export class IncompleteAscListError extends Error {
 	override name = "IncompleteAscListError";
 }
 
@@ -47,7 +47,7 @@ class IncompleteAscListError extends Error {
  * @param path - The first page's path.
  * @param query - The first page's query.
  * @param limit - The most pages to read (default 20), so a runaway link cannot loop forever.
- * @throws {IncompleteAscListError} When the page cap or an invalid next link prevents a complete result.
+ * @throws {IncompleteAscListError} When page data, a continuation link, or the page cap prevents a complete result.
  */
 export async function listAll<Resource>(
 	rest: RestClient,
@@ -58,7 +58,10 @@ export async function listAll<Resource>(
 	const all: Resource[] = [];
 	let page = await rest.request<AscList<Resource>>(path, { query });
 	for (let n = 1; ; n++) {
-		all.push(...(page.data ?? []));
+		if (!Array.isArray(page?.data)) {
+			throw new IncompleteAscListError("App Store Connect returned a page without a resource list");
+		}
+		all.push(...page.data);
 		const link = page.links?.next;
 		if (link === undefined || link === null) return all;
 		const next = nextPath(link, rest.baseUrl);

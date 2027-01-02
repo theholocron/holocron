@@ -16,11 +16,11 @@ describe("provisioning", () => {
 		expect(await client.provisioning.hasBundleId("com.example.app")).toBe(true);
 		const first = new URL(calls[0]!.url);
 		expect(first.pathname).toBe("/v1/bundleIds");
-		expect(Object.fromEntries(first.searchParams)).toEqual({
-			"filter[identifier]": "com.example.app",
-			"fields[bundleIds]": "identifier",
-			limit: "200",
-		});
+		expect([...first.searchParams]).toEqual([
+			["filter[identifier]", "com.example.app"],
+			["fields[bundleIds]", "identifier"],
+			["limit", "200"],
+		]);
 		expect(calls[1]!.url).toBe("https://api.appstoreconnect.apple.com/v1/bundleIds?cursor=page2");
 		expect(calls.map((call) => call.method)).toEqual(["GET", "GET"]);
 	});
@@ -50,13 +50,50 @@ describe("provisioning", () => {
 		await client.provisioning.readDistributionCertificates();
 		const first = new URL(calls[0]!.url);
 		expect(first.pathname).toBe("/v1/certificates");
-		expect(Object.fromEntries(first.searchParams)).toEqual({
-			"filter[certificateType]": "DISTRIBUTION,IOS_DISTRIBUTION,MAC_APP_DISTRIBUTION",
-			"fields[certificates]": "certificateType",
-			limit: "200",
-		});
+		expect([...first.searchParams]).toEqual([
+			["filter[certificateType]", "DISTRIBUTION,IOS_DISTRIBUTION,MAC_APP_DISTRIBUTION"],
+			["fields[certificates]", "certificateType"],
+			["limit", "200"],
+		]);
 		expect(calls[1]!.url).toBe("https://api.appstoreconnect.apple.com/v1/certificates?cursor=page2");
 		expect(calls.map((call) => call.method)).toEqual(["GET", "GET"]);
+	});
+
+	it("accepts all listed distribution types without requesting certificate contents", async () => {
+		const { client } = clientWith([
+			{
+				body: {
+					data: ["DISTRIBUTION", "IOS_DISTRIBUTION", "MAC_APP_DISTRIBUTION"].map((certificateType, index) => ({
+						id: String(index),
+						attributes: { certificateType },
+					})),
+				},
+			},
+		]);
+		await expect(client.provisioning.readDistributionCertificates()).resolves.toBeUndefined();
+	});
+
+	it("refuses missing lists or certificate types anywhere in the response without repeating metadata", async () => {
+		const valid = { id: "good", attributes: { certificateType: "DISTRIBUTION" } };
+		for (const body of [
+			{},
+			{ data: null },
+			{ data: [null] },
+			{ data: [{ id: "missing" }] },
+			{ data: [{ id: "missing", attributes: {} }] },
+			{ data: [{ attributes: { certificateType: 123 } }] },
+			{ data: [{ attributes: { certificateType: "" } }] },
+			{ data: [{ attributes: { certificateType: "SECRET_RESPONSE" } }] },
+		]) {
+			const { client } = clientWith([
+				{ body: { data: [valid], links: { next: "https://api.appstoreconnect.apple.com/v1/certificates?cursor=2" } } },
+				{ body },
+			]);
+			await expect(client.provisioning.readDistributionCertificates()).rejects.toMatchObject({
+				name: "IncompleteAscListError",
+				message: expect.not.stringContaining("SECRET_RESPONSE"),
+			});
+		}
 	});
 
 	it("propagates errors and refuses incomplete certificate lists", async () => {

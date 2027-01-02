@@ -1,6 +1,7 @@
 # @theholocron/app-store-connect-client
 
-A TypeScript client for the App Store Connect API — apps, builds, TestFlight groups, App Store versions and build uploads.
+A TypeScript client for the App Store Connect API — apps, builds, TestFlight groups, App Store versions, build uploads
+and read-only provisioning.
 
 ## Installation
 
@@ -24,7 +25,7 @@ const latest = await client.builds.latestNumber(app!.id, "IOS");
 ```
 
 Every request carries a JWT signed with ES256 and the team's key (header `alg`, `kid`, `typ`; payload `iss`, `iat`,
-`exp`, `aud: "appstoreconnect-v1"`). Apple rejects a token that lasts more than 20 minutes, so the client signs one for 15,
+`exp`, `aud: "appstoreconnect-v1"`). Apple does not accept a token that lasts more than 20 minutes, so the client signs one for 15,
 reuses it until 2 minutes before it ends and then signs another: a long-lived client, or a list that spans two pages,
 never sends one Apple would refuse. It uses Web Crypto, so it needs no JWT library and runs in Node and on an edge runtime.
 Only a **team key** works: an individual key has a different payload and cannot use the provisioning endpoints.
@@ -44,7 +45,7 @@ Only a **team key** works: an individual key has a different payload and cannot 
 | `logger`     | `Logger`       | no-op                                   | Request and response diagnostics                  |
 | `errors`     | `ErrorSink`    | no-op                                   | Reports transport failures and unexpected 5xx     |
 
-Returns a client with five resource namespaces:
+Returns a client with six resource namespaces:
 
 | Namespace                 | Method                                        | What it does                                                                                  |
 | ------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -59,9 +60,16 @@ Returns a client with five resource namespaces:
 |                           | `createDraft(appId, platform, versionString)` | Makes a version to prepare                                                                    |
 |                           | `attachBuild(versionId, buildId)`             | Attaches a build to a version. Submits nothing                                                |
 | `client.buildUploads`     | `list(appId)` / `get(uploadId)`               | Apple's record of builds that were sent. Read only                                            |
+| `client.provisioning`     | `hasBundleId(bundleId)`                       | Checks whether exactly one registered identifier matches the full bundle ID                  |
+|                           | `readDistributionCertificates()`            | Checks read access to distribution certificate type metadata, not certificate contents       |
+
+The provisioning methods are read-only. A complete, explicitly empty certificate list establishes read access only;
+malformed pages or certificate types stop verification. Neither method proves Developer Team ID, certificate availability,
+cloud signing, or upload permissions. They never create or modify profiles, certificates or identifiers.
 
 Lists are JSON:API pages; the client follows `links.next`, and only a link on Apple's own host, so the token never goes
-anywhere else. Errors are `ProviderApiError` (from `@theholocron/http-client`) with Apple's `errors[].detail` in the
+anywhere else. Every page must explicitly supply its resource list; an incomplete page or continuation throws a safe
+list error. HTTP errors are `ProviderApiError` (from `@theholocron/http-client`) with Apple's `errors[].detail` in the
 message and the raw body in `details`.
 
 This client was written against Apple's documentation and is tested with a stubbed `fetch`; it has not been run against
