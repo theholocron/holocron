@@ -112,7 +112,9 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 	const developerTeamId = block["developerTeamId"];
 	if (
 		developerTeamId !== undefined &&
-		(typeof developerTeamId !== "string" || developerTeamId.length !== 10 || !/^[A-Z0-9]{10}$/.test(developerTeamId))
+		(typeof developerTeamId !== "string" ||
+			developerTeamId.length !== 10 ||
+			!/^[A-Z0-9]{10}$/.test(developerTeamId))
 	) {
 		throw new AppleConfigError(`\`${at}.developerTeamId\` must be a ten-character Apple Developer Team ID`);
 	}
