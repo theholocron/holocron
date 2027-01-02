@@ -96,6 +96,10 @@ describe("release to TestFlight", () => {
 		expect(answer.status).toBe("ok");
 		expect(m.calls.stream[0]!.args).toContain(`DEVELOPMENT_TEAM=${developerTeamId}`);
 		expect(m.calls.stream[0]!.args).toContain("CODE_SIGN_STYLE=Automatic");
+		const lookup = m.calls.capture.find((call) => call.args.includes("-showBuildSettings"))!;
+		expect(lookup.args[0]).toBe("archive");
+		expect(lookup.args).toContain("CURRENT_PROJECT_VERSION=42");
+		expect(lookup.args).toContain(`DEVELOPMENT_TEAM=${developerTeamId}`);
 		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!;
 		expect(plist.text).toContain(`<key>teamID</key>\n\t<string>${developerTeamId}</string>`);
 		const dry = setup();
@@ -104,18 +108,32 @@ describe("release to TestFlight", () => {
 		expect(dry.calls.stream).toEqual([]);
 	});
 
-	it("does not export a configured-team archive whose actual build number differs", async () => {
-		const m = setup({
-			capture: (program, args) => {
-				if (program === "plutil" && args[1] === "CFBundleVersion") return { stdout: "999" };
-				return CLEAN(program);
-			},
-		});
-		const answer = await release(m, "preview", {}, { developerTeamId: "ABC1234567" });
-		expect(answer.status).toBe("fail");
-		expect(answer.message).toContain("archive CFBundleVersion did not match");
-		expect(m.calls.stream.map((call) => call.args[0])).toEqual(["archive"]);
-		expect(m.written.some((file) => file.path.endsWith("ExportOptions.plist"))).toBe(false);
+	it("rejects and removes a mismatched or timed-out configured-team archive before export and permits retry", async () => {
+		for (const [response, message] of [
+			[{ stdout: "999" }, "archive CFBundleVersion did not match"],
+			[{ code: undefined, timedOut: true }, "archive validation exceeded its deadline"],
+		] as const) {
+			let rejectFirst = true;
+			const m = setup({
+				capture: (program, args) => {
+					if (rejectFirst && program === "plutil" && args[1] === "CFBundleVersion") {
+						rejectFirst = false;
+						return response;
+					}
+					return CLEAN(program);
+				},
+			});
+			const settings = { developerTeamId: "ABC1234567" };
+			const answer = await release(m, "preview", {}, settings);
+			expect(answer.status).toBe("fail");
+			expect(answer.message).toContain(message);
+			expect(m.calls.stream.map((call) => call.args[0])).toEqual(["archive"]);
+			expect(m.written.some((file) => file.path.endsWith("ExportOptions.plist"))).toBe(false);
+			const archived = m.calls.stream[0]!;
+			const path = archived.args[archived.args.indexOf("-archivePath") + 1];
+			expect(m.files.filter((entry) => entry === `remove ${path}`)).toHaveLength(2);
+			expect((await release(m, "preview", {}, settings)).status).toBe("ok");
+		}
 	});
 
 	it("runs preview gates before generation and between archive and export with the archive path", async () => {
@@ -489,6 +507,34 @@ describe("release to the App Store", () => {
 			"EXAMPLE_BUILD_NUMBER=1.2.10"
 		);
 		expect(m.calls.stream.some((call) => call.program === "./scripts/schema.sh")).toBe(false);
+	});
+
+	it("keeps the original default-build version context for production without an explicit team", async () => {
+		const m = setup({
+			capture: (program, args) => {
+				if (program === "xcodebuild" && args.includes("-showBuildSettings")) {
+					const hasReleaseOverride = args.includes("archive") || args.includes("EXAMPLE_BUILD_NUMBER=42");
+					return {
+						stdout: JSON.stringify([
+							{
+								buildSettings: {
+									PRODUCT_BUNDLE_IDENTIFIER: "com.example.app",
+									MARKETING_VERSION: hasReleaseOverride ? "2.0.0" : "1.2.0",
+								},
+							},
+						]),
+					};
+				}
+				return CLEAN(program);
+			},
+		});
+		const answer = await production(m, { release: { buildNumberSetting: "EXAMPLE_BUILD_NUMBER" } });
+		expect(answer.status).toBe("ok");
+		const lookup = m.calls.capture.find((call) => call.args.includes("-showBuildSettings"))!;
+		expect(lookup.args).not.toContain("archive");
+		expect(lookup.args).not.toContain("EXAMPLE_BUILD_NUMBER=42");
+		expect(m.calls.stream[0]!.args).toContain("EXAMPLE_BUILD_NUMBER=42");
+		expect(m.asc.calls).toContain("appStoreVersions.createDraft IOS 1.2.0");
 	});
 
 	it("makes the draft from the app's marketing version when there is none", async () => {

@@ -225,13 +225,13 @@ async function releaseUnlocked(
 	}
 	let version: string | undefined;
 	if (target === "production" || app.developerTeamId !== undefined) {
+		const args = buildSettingsArgs(app, destination, derivedData);
+		// Without an explicit team, retain the original production default-build version lookup.
 		const settings = await ctx.runner.capture(
 			"xcodebuild",
-			[
-				"archive",
-				...buildSettingsArgs(app, destination, derivedData),
-				...releaseBuildSettings(app, number, target),
-			],
+			app.developerTeamId === undefined
+				? args
+				: ["archive", ...args, ...releaseBuildSettings(app, number, target)],
 			captureRun
 		);
 		version =
@@ -283,7 +283,10 @@ async function releaseUnlocked(
 			version!,
 			app.developerTeamId
 		);
-		if (problem !== undefined) return result("fail", `${problem}; nothing was uploaded`, shown);
+		if (problem !== undefined) {
+			await ctx.files.remove(archivePath);
+			return result("fail", `${problem}; nothing was uploaded`, shown);
+		}
 	}
 	const exported = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
 		const plist = join(folder, "ExportOptions.plist");

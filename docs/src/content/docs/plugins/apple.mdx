@@ -87,7 +87,9 @@ Connect issuer UUID). When configured, release archives use `DEVELOPMENT_TEAM` w
 options include `teamID`. Existing apps can omit it to use their Xcode project's settings; protected CI will
 require an explicit team ID. Unsigned builds and tests do not use the setting. When an explicit team is configured, the release also checks the actual archived app's bundle ID, build number,
 marketing version, signing identity and team, and verifies its local recursive code signature before export. This
-local validation does not establish Apple provisioning or upload rights.
+local validation has a two-minute deadline per tool call, and removes a rejected archive before returning.
+Production releases without an explicit team retain the default-build marketing version lookup. Local validation does
+not establish Apple provisioning or upload rights.
 
 ### Preview release settings and gates
 

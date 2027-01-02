@@ -89,7 +89,9 @@ A failed archive or post-archive hook removes the cached archive to permit retry
 Archive, generation, version lookup and export subprocesses use a small environment allowlist rather than
 inheriting credentials; archive and export use separate private key lifetimes, so post-archive validation runs after key removal. For explicit-team releases, `archive-validation.ts` checks the
 actual app's Info.plist and `codesign` team and identifier against exact resolved settings and validates the
-local recursive signature before export. Apple's server-side validation and delivery still require an upload.
+local recursive signature before export. Each archive validation capture has a two-minute deadline; a rejected
+archive is removed before returning. Production without an explicit team retains the original default-build marketing
+version lookup. Apple's server-side validation and delivery still require an upload.
 
 ## Not verified
 

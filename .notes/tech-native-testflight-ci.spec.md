@@ -34,7 +34,9 @@ selects a custom build-number alias, preview-only integer numbering and settings
 Hooks use bounded process-group deadlines (`hookTimeoutMs`, default five minutes); failed archives and post-archive
 hooks remove the cache archive. Version lookup and archive use the same restricted child environment. Releases with an explicit
 Developer Team ID now check exact resolved marketing version, actual archived app identity/version/build and local
-recursive code signature, including its signing team, after the consumer gate and before export.
+recursive code signature, including its signing team, after the consumer gate and before export. Each archive
+validation capture has a two-minute deadline; failed checks remove the rejected archive. Production without an
+explicit team retains the original default-build version lookup.
 
 Continue extending the Apple provider, not consumer build scripts:
 
