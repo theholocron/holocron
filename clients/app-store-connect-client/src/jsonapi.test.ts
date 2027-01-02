@@ -77,8 +77,27 @@ describe("listAll", () => {
 		expect(incomplete.calls).toHaveLength(20);
 	});
 
-	it("reads an empty list, and a page with no data", async () => {
-		expect(await listAll(rest([{ body: {} }]).rest, "/v1/builds")).toEqual([]);
+	it("permits an explicit empty list but refuses a missing or malformed data array", async () => {
+		expect(await listAll(rest([{ body: { data: [] } }]).rest, "/v1/builds")).toEqual([]);
+		for (const body of [{}, { data: null }, { data: {} }, { data: "SECRET_RESPONSE" }]) {
+			const { rest: client, calls } = rest([{ body }]);
+			await expect(listAll(client, "/v1/builds")).rejects.toMatchObject({
+				name: "IncompleteAscListError",
+				message: "App Store Connect returned a page without a resource list",
+			});
+			expect(calls).toHaveLength(1);
+		}
+		const absent = rest([{ text: "null" }]);
+		await expect(listAll(absent.rest, "/v1/builds")).rejects.toMatchObject({ name: "IncompleteAscListError" });
+	});
+
+	it("refuses a missing list on a later page instead of returning partial resources", async () => {
+		const { rest: client, calls } = rest([
+			{ body: { data: [{ id: "1" }], links: { next: `${BASE}/v1/builds?cursor=p2` } } },
+			{ body: { links: { next: `${BASE}/v1/builds?cursor=p3` } } },
+		]);
+		await expect(listAll(client, "/v1/builds")).rejects.toMatchObject({ name: "IncompleteAscListError" });
+		expect(calls).toHaveLength(2);
 	});
 
 	it("signs a new token for the second page when the first ended in between", async () => {

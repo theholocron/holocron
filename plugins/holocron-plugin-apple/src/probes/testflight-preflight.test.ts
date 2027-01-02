@@ -49,7 +49,7 @@ async function run(
 	over: MachineOptions = {},
 	args: readonly string[] | null = ["com.example.app", "ios", "Team"],
 	creds: AscCredentials = credentials,
-	failure?: { stage: "client" | "app" | "groups" | "builds" | "stall"; error?: unknown }
+	failure?: { stage: "client" | "app" | "groups" | "builds" | "bundle" | "certificates" | "stall"; error?: unknown }
 ) {
 	const machine = fakeMachine({ platform: "linux", ...over });
 	const rows: ProbeRow[] = [];
@@ -59,7 +59,7 @@ async function run(
 		if (failure?.stage === "client") throw failure.error;
 		const api = await machine.ctx.asc.client(value);
 		const invoke = async <T>(
-			stage: "app" | "groups" | "builds",
+			stage: "app" | "groups" | "builds" | "bundle" | "certificates",
 			args: unknown[],
 			fn: () => Promise<T>
 		): Promise<T> => {
@@ -87,6 +87,12 @@ async function run(
 				...api.builds,
 				latestNumber: (...args: Parameters<typeof api.builds.latestNumber>) =>
 					invoke("builds", args, () => api.builds.latestNumber(...args)),
+			},
+			provisioning: {
+				hasBundleId: (...args: Parameters<typeof api.provisioning.hasBundleId>) =>
+					invoke("bundle", args, () => api.provisioning.hasBundleId(...args)),
+				readDistributionCertificates: () =>
+					invoke("certificates", [], () => api.provisioning.readDistributionCertificates()),
 			},
 		};
 	});
@@ -134,13 +140,21 @@ describe("testflightPreflightProbe", () => {
 			["org.other.example", "visionos", "Staff Release"],
 			{ ...credentials, privateKey: escaped }
 		);
-		expect(seen.calls).toEqual(["apps.findByBundleId", "betaGroups.list", "builds.latestNumber"]);
+		expect(seen.calls).toEqual([
+			"apps.findByBundleId",
+			"betaGroups.list",
+			"builds.latestNumber",
+			"provisioning.hasBundleId",
+			"provisioning.readDistributionCertificates",
+		]);
 		expect(seen.requests).toEqual([
 			["app", "org.other.example"],
 			["groups", "987654"],
 			["builds", "987654", "VISION_OS"],
+			["bundle", "org.other.example"],
+			["certificates"],
 		]);
-		expect(seen.rows.map((row) => row.status)).toEqual(["ok", "ok", "ok", "info"]);
+		expect(seen.rows.map((row) => row.status)).toEqual(["ok", "ok", "ok", "ok", "ok", "info"]);
 		expect(seen.client).toHaveBeenCalledWith(credentials, expect.any(AbortSignal));
 		expect(seen.secret).toHaveBeenCalledWith(escaped);
 		expect(seen.secret).toHaveBeenCalledWith(credentials.privateKey);
@@ -199,11 +213,20 @@ describe("testflightPreflightProbe", () => {
 		expect(seen.rows.at(-1)).toMatchObject({ label: "build number", status: "fail" });
 	});
 
+	it("requires registered bundle ID access before checking certificate metadata", async () => {
+		const seen = await run({ asc: { registeredBundleId: false } });
+		expect(seen.rows.at(-1)).toMatchObject({ label: "registered bundle ID", status: "fail" });
+		expect(seen.requests.at(-1)).toEqual(["bundle", "com.example.app"]);
+		expect(seen.calls).not.toContain("provisioning.readDistributionCertificates");
+	});
+
 	it("reports endpoint HTTP errors after client creation without leaking the body or making later requests", async () => {
 		for (const [stage, count] of [
 			["app", 1],
 			["groups", 2],
 			["builds", 3],
+			["bundle", 4],
+			["certificates", 5],
 		] as const) {
 			const seen = await run({}, undefined, credentials, {
 				stage,
@@ -226,7 +249,7 @@ describe("testflightPreflightProbe", () => {
 	});
 
 	it("rejects an incomplete paginated group or build list", async () => {
-		for (const stage of ["groups", "builds"] as const) {
+		for (const stage of ["groups", "builds", "bundle", "certificates"] as const) {
 			const error = new Error("SECRET_RESPONSE");
 			error.name = "IncompleteAscListError";
 			const seen = await run({}, undefined, credentials, { stage, error });

@@ -73,10 +73,13 @@ This is one prerequisite for protected CI delivery, not the generated workflow i
 `holocron probe apple testflight-preflight <bundle-id> <platform> "<internal-group>"` runs on any platform with no Xcode:
 the team's credentials are checked for ten-character key ID, issuer UUID and PKCS#8 P-256 EC private key. Both API
 credentials and the Xcode key file use normalized line endings. The probe reads the exact app, exactly one matching
-internal TestFlight group and the latest build number. It registers key values as secrets and reports a safe HTTP
-status rather than the raw response or error. The complete probe has a two-minute deadline; its cancellation signal is
-passed through the client to fetch and retry waits. Incomplete pagination fails rather than treating partial data as verified. It never provisions,
-signs, uploads or changes a group. Certificate access, upload rights, archive validation and generated protected CI are not implemented by this increment.
+internal TestFlight group, the latest build number and exactly one registered bundle identifier. The client's
+`provisioning` group reads distribution certificate metadata without requesting certificate contents; a complete empty
+list establishes read access only. It registers key values as secrets and reports a safe HTTP status rather than the
+raw response or error. The complete probe has a two-minute deadline; its cancellation signal is passed through the
+client to fetch and retry waits. Incomplete pagination prevents verification. It never provisions, signs, uploads
+or changes a group. Explicit Developer Team ID selection, certificate availability and signing/upload rights,
+archive validation and generated protected CI are outstanding.
 
 ## Not verified
 

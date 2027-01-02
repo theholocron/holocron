@@ -12,7 +12,7 @@ export const PREFLIGHT_TIMEOUT_MS = 120_000;
 /** Report the HTTP status, when available, without copying the response or exception text into CI logs. */
 function apiFailure(error: unknown): string {
 	if (error instanceof Error && error.name === "IncompleteAscListError")
-		return "App Store Connect returned an incomplete list; cannot verify all groups or build numbers";
+		return "App Store Connect returned an incomplete list; cannot verify all requested resources";
 	const status = (error as { status?: unknown } | null)?.status;
 	return typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599
 		? `App Store Connect returned HTTP ${status}; check team key access and the application settings`
@@ -21,13 +21,13 @@ function apiFailure(error: unknown): string {
 
 /**
  * Read-only release preflight, independent of Xcode and usable on Linux. Checks the key, app, internal group and build
- * list. Provisioning permissions and signing are not proved by these reads.
+ * list plus registered bundle ID and distribution certificate metadata. Signing rights are not proved by these reads.
  *
  * @param ctx - The machine.
  */
 export function testflightPreflightProbe(ctx: AppleContext): Probe {
 	return {
-		summary: "Check access to an app, internal TestFlight group and build list. Read-only; works without Xcode.",
+		summary: "Check app, internal TestFlight group, build and provisioning read access without Xcode.",
 		writes: false,
 		async run(probe) {
 			const [bundleId, platform, groupName] = probe.args ?? [];
@@ -97,10 +97,29 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 					label: "build number",
 					detail: "The build list is readable and a next build number is available",
 				});
+				if (!(await client.provisioning.hasBundleId(bundleId))) {
+					probe.say({
+						status: "fail",
+						label: "registered bundle ID",
+						detail: "Exactly one registered bundle ID must match the configured identifier",
+					});
+					return;
+				}
+				probe.say({
+					status: "ok",
+					label: "registered bundle ID",
+					detail: "The registered identifier is visible",
+				});
+				await client.provisioning.readDistributionCertificates();
+				probe.say({
+					status: "ok",
+					label: "distribution certificates",
+					detail: "Distribution certificate metadata is readable; the list may be empty",
+				});
 				probe.say({
 					status: "info",
 					label: "signing",
-					detail: "Read checks do not prove provisioning, cloud signing or upload permissions",
+					detail: "Read checks do not prove provisioning changes, certificate availability, cloud signing or upload permissions",
 				});
 			} catch (error) {
 				probe.say({

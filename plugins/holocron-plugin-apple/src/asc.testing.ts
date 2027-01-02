@@ -21,6 +21,8 @@ export interface AscOptions {
 	key?: boolean;
 	/** The app for the bundle ID; `null` means the team has none. */
 	app?: AscApp | null;
+	/** Whether the configured bundle ID is registered. */
+	registeredBundleId?: boolean;
 	/** The highest build number Apple has; `""` means it has none. */
 	latest?: string;
 	/** What each look at the build list shows, in order, the last one repeating: a state, or `none` for not received yet. */
@@ -61,6 +63,10 @@ export function fakeAsc(over: AscOptions = {}) {
 	const draft = over.draft ?? undefined;
 	const client = {
 		apps: { findByBundleId: () => record("apps.findByBundleId", app) },
+		provisioning: {
+			hasBundleId: () => record("provisioning.hasBundleId", over.registeredBundleId ?? true),
+			readDistributionCertificates: () => record("provisioning.readDistributionCertificates", undefined),
+		},
 		builds: {
 			latestNumber: () => record("builds.latestNumber", latest === "" ? undefined : latest),
 			list: () => {
