@@ -152,6 +152,9 @@ export function archiveArgs(
 		"-allowProvisioningUpdates",
 		...auth,
 		`CURRENT_PROJECT_VERSION=${buildNumber}`,
+		...(app.developerTeamId === undefined
+			? []
+			: [`DEVELOPMENT_TEAM=${app.developerTeamId}`, "CODE_SIGN_STYLE=Automatic"]),
 	];
 }
 
@@ -188,8 +191,9 @@ export function exportArchiveArgs(
  * App Store. Preserve the archive's build number so the release can identify exactly that build in App Store Connect.
  *
  * @param target - Whether the archive is for internal TestFlight or an App Store draft.
+ * @param developerTeamId - The checked Apple Developer Team ID, if configured.
  */
-export function exportOptionsPlist(target: "preview" | "production"): string {
+export function exportOptionsPlist(target: "preview" | "production", developerTeamId?: string): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -202,7 +206,7 @@ export function exportOptionsPlist(target: "preview" | "production"): string {
 	<string>automatic</string>
 	<key>manageAppVersionAndBuildNumber</key>
 	<false/>
-${target === "preview" ? "\t<key>testFlightInternalTestingOnly</key>\n\t<true/>\n" : ""}</dict>
+${developerTeamId === undefined ? "" : `\t<key>teamID</key>\n\t<string>${developerTeamId}</string>\n`}${target === "preview" ? "\t<key>testFlightInternalTestingOnly</key>\n\t<true/>\n" : ""}</dict>
 </plist>
 `;
 }

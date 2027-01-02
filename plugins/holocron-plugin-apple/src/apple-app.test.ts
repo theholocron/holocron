@@ -95,3 +95,21 @@ describe("parseAppleApp and the TestFlight group", () => {
 		);
 	});
 });
+
+describe("explicit Developer Team ID", () => {
+	it("keeps a checked team ID and names its field for other formats", () => {
+		expect(parseAppleApp(app({ ...VALID, developerTeamId: "ABC1234567" })).developerTeamId).toBe("ABC1234567");
+		for (const developerTeamId of [
+			"",
+			"abc1234567",
+			"ABC123456",
+			"00000000-0000-4000-8000-000000000000",
+			1234567890,
+			null,
+		]) {
+			expect(message({ ...VALID, developerTeamId })).toMatch(
+				/\.developerTeamId` must be a ten-character Apple Developer Team ID/
+			);
+		}
+	});
+});

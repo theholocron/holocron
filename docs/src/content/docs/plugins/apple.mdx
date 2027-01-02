@@ -80,6 +80,14 @@ A device is chosen from `--device` (a kind, a name or an ID), then `HOLOCRON_APP
 
 `release()` backs [`deploy <app> --env preview|production`](/holocron/commands/deploy/#an-xcode-app): TestFlight, or the App Store's draft. It never submits for review, never releases and never answers Apple's encryption, privacy or age questions. It uses [`@theholocron/app-store-connect-client`](/holocron/clients/app-store-connect/) (a peer dependency, loaded only when a release or an App Store Connect check runs, so `run`, `install` and `open` work without it) and a **team** key from `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `HOLOCRON_APP_STORE_CONNECT_ISSUER_ID` and `HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY`; nothing else in the plugin needs a token. Xcode wants the key as a file, so it is written to a new private folder for the run and removed in a `finally` and on a stop signal.
 
+### Explicit release signing team
+
+Set `apple.developerTeamId` to the Apple Developer Team ID (ten uppercase letters or digits, not the App Store
+Connect issuer UUID). When configured, release archives use `DEVELOPMENT_TEAM` with automatic signing and export
+options include `teamID`. Existing apps can omit it to use their Xcode project's settings; protected CI will
+require an explicit team ID. Unsigned builds and tests do not use the setting. This selects a team but does not
+verify the resulting archive or establish signing rights.
+
 ### TestFlight access preflight
 
 Use the read-only probe before allocating a macOS CI runner:

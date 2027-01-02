@@ -78,8 +78,9 @@ internal TestFlight group, the latest build number and exactly one registered bu
 list establishes read access only. It registers key values as secrets and reports a safe HTTP status rather than the
 raw response or error. The complete probe has a two-minute deadline; its cancellation signal is passed through the
 client to fetch and retry waits. Incomplete pagination prevents verification. It never provisions, signs, uploads
-or changes a group. Explicit Developer Team ID selection, certificate availability and signing/upload rights,
-archive validation and generated protected CI are outstanding.
+or changes a group. Certificate availability and signing/upload rights, archive validation and generated protected CI are outstanding.
+The optional checked `apple.developerTeamId` sets `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE=Automatic` for the archive
+and the export options `teamID`; unsigned builds and tests do not use it.
 
 ## Not verified
 

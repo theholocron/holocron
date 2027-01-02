@@ -223,7 +223,7 @@ async function releaseUnlocked(
 	const uploaded = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
 		const auth = authArgs(credentials, keyPath);
 		const plist = join(folder, "ExportOptions.plist");
-		await ctx.files.writePrivate(plist, exportOptionsPlist(target));
+		await ctx.files.writePrivate(plist, exportOptionsPlist(target, app.developerTeamId));
 		const archived = await ctx.runner.stream(
 			"xcodebuild",
 			archiveArgs(app, destination, archivePath, derivedData, number, auth),

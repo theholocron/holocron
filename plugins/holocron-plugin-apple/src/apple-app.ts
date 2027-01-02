@@ -43,6 +43,8 @@ export interface AppleApp {
 	readonly simulator?: string;
 	/** The internal TestFlight group a preview release adds the build to. Needed by `deploy --env preview` only. */
 	readonly testflightGroup?: string;
+	/** Explicit Apple Developer Team ID for signed archives and export; distinct from the ASC issuer UUID. */
+	readonly developerTeamId?: string;
 }
 
 /** The `apple` block of an app is wrong. The message names the field. */
@@ -107,6 +109,13 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 	if (testflightGroup !== undefined && !text(testflightGroup)) {
 		throw new AppleConfigError(`\`${at}.testflightGroup\` must be the internal TestFlight group's name`);
 	}
+	const developerTeamId = block["developerTeamId"];
+	if (
+		developerTeamId !== undefined &&
+		(typeof developerTeamId !== "string" || !/^[A-Z0-9]{10}$/.test(developerTeamId))
+	) {
+		throw new AppleConfigError(`\`${at}.developerTeamId\` must be a ten-character Apple Developer Team ID`);
+	}
 	return {
 		name: app.name,
 		dir: app.dir,
@@ -119,5 +128,6 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 		requires: checked,
 		...(simulator !== undefined ? { simulator: simulator } : {}),
 		...(testflightGroup !== undefined ? { testflightGroup: testflightGroup } : {}),
+		...(developerTeamId !== undefined ? { developerTeamId } : {}),
 	};
 }

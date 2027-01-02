@@ -29,7 +29,7 @@ documents and verify that each target actually passes its document to Xcode. Kee
 The read-only probe checks key format, app, internal group, build-number access, the registered bundle identifier
 and distribution certificate metadata on Linux. It normalizes the PEM for API and Xcode use and reports safe
 diagnostics. An empty certificate list establishes only read access; it does not prove usable signing credentials.
-Explicit release team selection and archive validation are outstanding.
+Explicit release team selection is available through `apple.developerTeamId`; archive validation is outstanding.
 
 Continue extending the Apple provider, not consumer build scripts:
 
