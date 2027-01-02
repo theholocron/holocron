@@ -26,16 +26,20 @@ documents and verify that each target actually passes its document to Xcode. Kee
 
 ## Increment 2: preflight and native application contract (partially implemented)
 
-The read-only probe checks key format, app, internal group and build-number access on Linux. It normalizes the PEM
-for API and Xcode use and reports safe diagnostics. Provisioning endpoints and archive validation remain pending.
+The read-only probe checks key format, app, internal group, build-number access, the registered bundle identifier
+and distribution certificate metadata on Linux. It normalizes the PEM for API and Xcode use and reports safe
+diagnostics. An empty certificate list establishes only read access; it does not prove usable signing credentials.
+Explicit release team selection and archive validation are outstanding.
 
 Continue extending the Apple provider, not consumer build scripts:
 
 - Add a **read-only preflight** usable on Linux, using the App Store Connect client to authenticate, find the exact
   app and identify the intended internal group, check build readability, and read team provisioning access
   (bundle ID and distribution certificates). It never creates a profile, certificate, build, or group. It must fail
-  closed on missing/malformed credentials, wrong team, inaccessible resources, absent app/group or provider errors.
-  Retain Apple's HTTP status and safe remediation without raw token, PEM or provider response.
+  closed on missing/malformed credentials, inaccessible resources, absent app/group/identifier or provider errors.
+  Retain Apple's HTTP status and safe remediation without raw token, PEM or provider response. The team's App Store
+  Connect issuer UUID and the bundle identifier's seed prefix cannot be treated as the Developer Team ID; verify
+  the signing team separately during archive validation.
 - Keep the existing `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `..._ISSUER_ID`, `..._PRIVATE_KEY` naming. Require a
   **team** API key, not an individual key. Require explicit Apple Developer Team ID in CI; do not confuse it with
   the issuer UUID. Normalize only recognized escaped newlines or CRLF, validate a PKCS#8 EC P-256 private key,
