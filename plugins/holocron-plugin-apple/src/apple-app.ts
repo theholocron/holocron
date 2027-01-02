@@ -14,6 +14,22 @@ export interface AppleRequirement {
 	readonly hint?: string;
 }
 
+/** Optional release settings, validated before running any tool. */
+export interface AppleReleaseSettings {
+	/** Project-specific alias for CURRENT_PROJECT_VERSION, used only when releasing. */
+	readonly buildNumberSetting?: string;
+	/** Require the selected ASC preview build number to be an integer when the project cannot use dots. */
+	readonly buildNumberFormat?: "integer";
+	/** Additional non-signing settings for a preview archive. */
+	readonly previewBuildSettings?: Readonly<Record<string, string>>;
+	/** App-relative executable and literal arguments, run before preview generation. */
+	readonly preArchive?: readonly string[];
+	/** App-relative executable and literal arguments; the preview archive path is appended. */
+	readonly postArchive?: readonly string[];
+	/** Maximum duration of each preview hook, in milliseconds (default five minutes). */
+	readonly hookTimeoutMs?: number;
+}
+
 /** An app's `apple` block, checked. */
 export interface AppleApp {
 	/** The app's name, from `apps[].name`. */
@@ -45,6 +61,8 @@ export interface AppleApp {
 	readonly testflightGroup?: string;
 	/** Explicit Apple Developer Team ID for signed archives and export; distinct from the ASC issuer UUID. */
 	readonly developerTeamId?: string;
+	/** Optional consumer release settings. */
+	readonly release?: AppleReleaseSettings;
 }
 
 /** The `apple` block of an app is wrong. The message names the field. */
@@ -57,6 +75,105 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
 
 const text = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+const CUSTOM_BUILD_NUMBER = /^[A-Z][A-Z0-9]*_BUILD_NUMBER$/;
+const BUILD_SETTING_KEY = /^[A-Z][A-Z0-9]*_[A-Z0-9_]+$/;
+const BUILD_SETTING_VALUE = /^[A-Za-z0-9 ._/-]+$/;
+const RESERVED_SETTING =
+	/^(?:APPLE_|XCODE_|CODE_SIGN|SIGNING_|DEVELOPMENT_|PROVISIONING_|PRODUCT_|INFOPLIST_|OTHER_|LD_|DYLD_|SWIFT_|GCC_|CLANG_|BUILD_|TARGET_|CONFIGURATION_|SDKROOT$|ARCHS$|CURRENT_PROJECT_VERSION$|MARKETING_VERSION$|TEAM_ID$|AD_HOC_CODE_SIGNING_ALLOWED$)/;
+const HOOK_PROGRAM = /^\.\/[A-Za-z0-9_./-]+$/;
+const HOOK_ARG = /^[A-Za-z0-9 ._/:=+,-]+$/;
+
+function parseHook(value: unknown, at: string): readonly string[] | undefined {
+	if (value === undefined) return undefined;
+	const args: unknown[] = Array.isArray(value) ? value : [];
+	const program = args[0];
+	if (
+		typeof program !== "string" ||
+		!args.every((arg): arg is string => typeof arg === "string" && HOOK_ARG.test(arg)) ||
+		!HOOK_PROGRAM.test(program) ||
+		program.split("/").includes("..") ||
+		program.endsWith("/")
+	) {
+		throw new AppleConfigError(`\`${at}\` must be an app-relative executable and literal arguments`);
+	}
+	return args;
+}
+
+function parseRelease(value: unknown, at: string): AppleReleaseSettings | undefined {
+	if (value === undefined) return undefined;
+	if (!isObject(value)) throw new AppleConfigError(`\`${at}\` must be an object`);
+	for (const key of Object.keys(value)) {
+		if (
+			![
+				"buildNumberSetting",
+				"buildNumberFormat",
+				"previewBuildSettings",
+				"preArchive",
+				"postArchive",
+				"hookTimeoutMs",
+			].includes(key)
+		) {
+			throw new AppleConfigError(`\`${at}\` contains an unsupported field`);
+		}
+	}
+	const alias = value["buildNumberSetting"];
+	if (
+		alias !== undefined &&
+		(typeof alias !== "string" ||
+			(alias !== "CURRENT_PROJECT_VERSION" && (!CUSTOM_BUILD_NUMBER.test(alias) || RESERVED_SETTING.test(alias))))
+	) {
+		throw new AppleConfigError(
+			`\`${at}.buildNumberSetting\` must be CURRENT_PROJECT_VERSION or a custom *_BUILD_NUMBER setting`
+		);
+	}
+	const format = value["buildNumberFormat"];
+	if (format !== undefined && format !== "integer") {
+		throw new AppleConfigError(`\`${at}.buildNumberFormat\` must be integer`);
+	}
+	const hookTimeoutMs = value["hookTimeoutMs"];
+	if (
+		hookTimeoutMs !== undefined &&
+		(typeof hookTimeoutMs !== "number" ||
+			!Number.isInteger(hookTimeoutMs) ||
+			hookTimeoutMs < 1 ||
+			hookTimeoutMs > 900_000)
+	) {
+		throw new AppleConfigError(`\`${at}.hookTimeoutMs\` must be an integer between 1 and 900000 milliseconds`);
+	}
+	const settings = value["previewBuildSettings"];
+	let previewBuildSettings: Record<string, string> | undefined;
+	if (settings !== undefined) {
+		if (!isObject(settings)) throw new AppleConfigError(`\`${at}.previewBuildSettings\` must be an object`);
+		const entries = Object.entries(settings);
+		for (const [key, entry] of entries) {
+			if (
+				!BUILD_SETTING_KEY.test(key) ||
+				RESERVED_SETTING.test(key) ||
+				key === alias ||
+				CUSTOM_BUILD_NUMBER.test(key) ||
+				typeof entry !== "string" ||
+				!BUILD_SETTING_VALUE.test(entry) ||
+				entry.trim() !== entry
+			) {
+				throw new AppleConfigError(
+					`\`${at}.previewBuildSettings\` must contain only literal non-signing build settings`
+				);
+			}
+		}
+		previewBuildSettings = Object.fromEntries(entries) as Record<string, string>;
+	}
+	const preArchive = parseHook(value["preArchive"], `${at}.preArchive`);
+	const postArchive = parseHook(value["postArchive"], `${at}.postArchive`);
+	return {
+		...(alias !== undefined ? { buildNumberSetting: alias } : {}),
+		...(format !== undefined ? { buildNumberFormat: format } : {}),
+		...(previewBuildSettings !== undefined ? { previewBuildSettings } : {}),
+		...(preArchive !== undefined ? { preArchive } : {}),
+		...(postArchive !== undefined ? { postArchive } : {}),
+		...(hookTimeoutMs !== undefined ? { hookTimeoutMs } : {}),
+	};
+}
 
 /**
  * Checks the `apple` block the CLI passed on unread and returns the app with it typed. The CLI never looks inside the
@@ -118,6 +235,7 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 	) {
 		throw new AppleConfigError(`\`${at}.developerTeamId\` must be a ten-character Apple Developer Team ID`);
 	}
+	const release = parseRelease(block["release"], `${at}.release`);
 	return {
 		name: app.name,
 		dir: app.dir,
@@ -131,5 +249,6 @@ export function parseAppleApp(app: NativeApp): AppleApp {
 		...(simulator !== undefined ? { simulator: simulator } : {}),
 		...(testflightGroup !== undefined ? { testflightGroup: testflightGroup } : {}),
 		...(developerTeamId !== undefined ? { developerTeamId } : {}),
+		...(release !== undefined ? { release } : {}),
 	};
 }

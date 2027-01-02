@@ -80,7 +80,14 @@ raw response or error. The complete probe has a two-minute deadline; its cancell
 client to fetch and retry waits. Incomplete pagination prevents verification. It never provisions, signs, uploads
 or changes a group. Certificate availability and signing/upload rights, archive validation and generated protected CI are outstanding.
 The optional checked `apple.developerTeamId` sets `DEVELOPMENT_TEAM`, `CODE_SIGN_STYLE=Automatic` for the archive
-and the export options `teamID`; unsigned builds and tests do not use it.
+and the export options `teamID`; unsigned builds and tests do not use it. The optional `apple.release` block
+(`apple-app.ts`) sets the build-number alias and preview-only build settings and verification hooks. Hooks are
+app-relative executables with literal argv, run before generation and after archive creation, with the archive path
+appended to the latter. Each hook has a finite deadline (default five minutes, `hookTimeoutMs` overrides within
+1–900,000 ms); a deadline terminates its POSIX process group. Hooks must not detach children into separate groups.
+A failed archive or post-archive hook removes the cached archive to permit retry. The integer number restriction is preview-only.
+Archive, generation, version lookup and export subprocesses use a small environment allowlist rather than
+inheriting credentials; archive and export use separate private key lifetimes, so post-archive validation runs after key removal.
 
 ## Not verified
 

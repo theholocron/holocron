@@ -23,7 +23,7 @@ import { nextBuildNumber } from "./build-number.js";
 import { type AppleContext, type AscCredentials, failure, result } from "./context.js";
 import { archiveDestination } from "./destination.js";
 import { authArgs, withPrivateKey } from "./key-file.js";
-import { displayCommand } from "./shell.js";
+import { displayCommand, releaseScriptEnvironment } from "./shell.js";
 import {
 	archiveArgs,
 	buildSettingsArgs,
@@ -133,9 +133,13 @@ async function releaseUnlocked(
 	const archivePath = join(base, "Archive", `${app.name}.xcarchive`);
 	const exportPath = join(base, "Export");
 	const destination = archiveDestination(app.platform);
+	const pre = target === "preview" ? app.release?.preArchive : undefined;
+	const post = target === "preview" ? app.release?.postArchive : undefined;
 	const commandsFor = (number: string, auth: readonly string[], plist: string): string[] => [
+		...(pre ? [displayCommand(pre[0]!, pre.slice(1))] : []),
 		...(app.generate ? [displayCommand(app.generate[0]!, app.generate.slice(1))] : []),
-		displayCommand("xcodebuild", archiveArgs(app, destination, archivePath, derivedData, number, auth)),
+		displayCommand("xcodebuild", archiveArgs(app, destination, archivePath, derivedData, number, auth, target)),
+		...(post ? [displayCommand(post[0]!, [...post.slice(1), archivePath])] : []),
 		displayCommand("xcodebuild", exportArchiveArgs(archivePath, plist, exportPath, auth)),
 	];
 	const placeholderAuth = authArgs({ keyId: "<key id>", issuerId: "<issuer id>" }, "<key file>");
@@ -198,11 +202,21 @@ async function releaseUnlocked(
 		);
 	}
 
+	if (target === "preview" && app.release?.buildNumberFormat === "integer" && !/^\d+$/.test(number)) {
+		return result(
+			"fail",
+			"The app requires an integer build number but App Store Connect has a dotted build number. Nothing was built"
+		);
+	}
+
+	const captureRun = { cwd: app.dir, env: releaseScriptEnvironment() };
 	let version: string | undefined;
 	if (target === "production") {
-		const settings = await ctx.runner.capture("xcodebuild", buildSettingsArgs(app, destination, derivedData), {
-			cwd: app.dir,
-		});
+		const settings = await ctx.runner.capture(
+			"xcodebuild",
+			buildSettingsArgs(app, destination, derivedData),
+			captureRun
+		);
 		version = settings.code === 0 ? marketingVersion(settings.stdout, app.bundleId) : undefined;
 		if (version === undefined) {
 			return result(
@@ -212,7 +226,16 @@ async function releaseUnlocked(
 		}
 	}
 
-	const run = { cwd: app.dir, ...(options.onOutput ? { onOutput: options.onOutput } : {}) };
+	const run = {
+		...captureRun,
+		...(options.onOutput ? { onOutput: options.onOutput } : {}),
+	};
+	const hookRun = { ...run, timeoutMs: app.release?.hookTimeoutMs ?? 300_000 };
+	if (pre) {
+		const verified = await ctx.runner.stream(pre[0]!, pre.slice(1), hookRun);
+		if (verified.code !== 0)
+			return result("fail", `pre-archive verification: ${failure(pre[0]!, verified)}; nothing was uploaded`);
+	}
 	if (app.generate) {
 		const generated = await ctx.runner.stream(app.generate[0]!, app.generate.slice(1), run);
 		if (generated.code !== 0) return result("fail", failure(app.generate[0]!, generated));
@@ -220,31 +243,42 @@ async function releaseUnlocked(
 	const shown = commandsFor(number, placeholderAuth, "<export options>");
 	options.onOutput?.(`Releasing ${app.name} as build ${number}`);
 
-	const uploaded = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
-		const auth = authArgs(credentials, keyPath);
-		const plist = join(folder, "ExportOptions.plist");
-		await ctx.files.writePrivate(plist, exportOptionsPlist(target, app.developerTeamId));
-		const archived = await ctx.runner.stream(
+	// A previous interrupted or rejected archive must not be reused by a new release.
+	await ctx.files.remove(archivePath);
+	const archived = await withPrivateKey(ctx, credentials.privateKey, async (_folder, keyPath) =>
+		ctx.runner.stream(
 			"xcodebuild",
-			archiveArgs(app, destination, archivePath, derivedData, number, auth),
+			archiveArgs(app, destination, archivePath, derivedData, number, authArgs(credentials, keyPath), target),
 			run
-		);
-		if (archived.code !== 0)
-			return result("fail", `${failure("xcodebuild archive", archived)}; nothing was uploaded`, shown);
-		const exported = await ctx.runner.stream(
-			"xcodebuild",
-			exportArchiveArgs(archivePath, plist, exportPath, auth),
-			run
-		);
-		if (exported.code !== 0)
+		)
+	);
+	if (archived.code !== 0) {
+		await ctx.files.remove(archivePath);
+		return result("fail", `${failure("xcodebuild archive", archived)}; nothing was uploaded`, shown);
+	}
+	// The archive key has been removed before any application-specific validation script runs.
+	if (post) {
+		const checked = await ctx.runner.stream(post[0]!, [...post.slice(1), archivePath], hookRun);
+		if (checked.code !== 0) {
+			await ctx.files.remove(archivePath);
 			return result(
 				"fail",
-				`${failure("xcodebuild -exportArchive", exported)}; the upload did not finish`,
+				`post-archive validation: ${failure(post[0]!, checked)}; nothing was uploaded`,
 				shown
 			);
-		return undefined;
+		}
+	}
+	const exported = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
+		const plist = join(folder, "ExportOptions.plist");
+		await ctx.files.writePrivate(plist, exportOptionsPlist(target, app.developerTeamId));
+		return ctx.runner.stream(
+			"xcodebuild",
+			exportArchiveArgs(archivePath, plist, exportPath, authArgs(credentials, keyPath)),
+			run
+		);
 	});
-	if (uploaded) return uploaded;
+	if (exported.code !== 0)
+		return result("fail", `${failure("xcodebuild -exportArchive", exported)}; the upload did not finish`, shown);
 
 	const waited = await waitForBuild(ctx, () => client.builds.list(found.id, platform), number, options.onOutput);
 	if (waited.state === "failed") {

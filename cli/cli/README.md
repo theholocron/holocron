@@ -647,6 +647,12 @@ The optional `apple.developerTeamId` selects the Apple Developer Team for a sign
 exactly ten uppercase letters or digits. This is a public project setting, not the App Store Connect issuer UUID
 or any credential. Omit it to use the Xcode project settings. Unsigned build and test commands ignore this setting.
 
+An optional `apple.release` block supports `buildNumberSetting` (`CURRENT_PROJECT_VERSION` or a custom
+`*_BUILD_NUMBER` alias), preview-only `buildNumberFormat: "integer"` and `previewBuildSettings` (literal non-signing
+settings), `preArchive` and `postArchive` (app-relative executable and arguments, archive path appended to the latter),
+and `hookTimeoutMs` (per-hook deadline in milliseconds, default 300,000, range 1–900,000). The hooks and preview
+settings are not used by ordinary builds, tests, installs or production releases; the alias applies to both release targets.
+
 ### `holocron install <app>` and `holocron open <app>`
 
 ```bash

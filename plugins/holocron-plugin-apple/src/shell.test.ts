@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { displayCommand, lineSplitter, systemRunner } from "./shell.js";
+import { displayCommand, lineSplitter, releaseScriptEnvironment, systemRunner } from "./shell.js";
 
 describe("lineSplitter", () => {
 	it("hands over whole lines and keeps a partial one until it is finished", () => {
@@ -64,6 +64,51 @@ describe("systemRunner", () => {
 			}
 		);
 		expect(result.stdout).toBe(`a b;$HOME ${process.cwd()}\n`);
+	});
+
+	it("uses an explicit child environment without inheriting other variables", async () => {
+		const source: Record<string, string> = {
+			PATH: "/safe",
+			CI: "true",
+			HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: "do-not-pass",
+		};
+		const env = releaseScriptEnvironment({ get: (name: string) => source[name] });
+		expect(env).toEqual({ PATH: "/safe", CI: "true" });
+		const result = await systemRunner.capture(node, ["-e", "console.log(JSON.stringify(process.env))"], { env });
+		expect(JSON.parse(result.stdout)).toEqual(env);
+	});
+
+	it("stops a timed hook and descendants holding its output pipes", async () => {
+		const result = await systemRunner.capture(
+			node,
+			[
+				"-e",
+				"const { spawn } = require('node:child_process'); spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'inherit' }); console.log('started');",
+			],
+			{ timeoutMs: 1000 }
+		);
+		expect(result).toMatchObject({ code: undefined, timedOut: true, stdout: "started\n" });
+	});
+
+	it("clears the timeout for completed or missing programs", async () => {
+		expect(await systemRunner.stream(node, ["-e", ""], { timeoutMs: 1000 })).toMatchObject({ code: 0 });
+		expect(await systemRunner.stream("holocron-no-such-program", [], { timeoutMs: 1000 })).toMatchObject({
+			code: undefined,
+			spawnError: expect.stringContaining("ENOENT"),
+		});
+	});
+
+	it("falls back to stopping the child if the process group is unavailable", async () => {
+		const kill = vi.spyOn(process, "kill").mockImplementationOnce(() => {
+			throw new Error("ESRCH");
+		});
+		try {
+			expect(
+				await systemRunner.stream(node, ["-e", "setInterval(() => {}, 1000)"], { timeoutMs: 100 })
+			).toMatchObject({ code: undefined, timedOut: true });
+		} finally {
+			kill.mockRestore();
+		}
 	});
 
 	it("reports a program that is not installed instead of throwing", async () => {
