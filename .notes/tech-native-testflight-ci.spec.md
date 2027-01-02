@@ -22,11 +22,14 @@ The release provider has an explicit target. Preview exports set Xcode's `testFl
 production exports omit it and still create an App Store draft without submitting. Both exports preserve the build
 number selected before archiving (`manageAppVersionAndBuildNumber=false`). Internal TestFlight builds cannot be
 promoted to external testing or an App Store release; archive again for production. Unit tests inspect both export
-documents and verify that each target actually passes its document to Xcode. Existing private-key handling remains.
+documents and verify that each target actually passes its document to Xcode. Keep existing private-key handling.
 
-## Increment 2: preflight and native application contract (not implemented)
+## Increment 2: preflight and native application contract (partially implemented)
 
-Extend the Apple provider, not consumer build scripts:
+The read-only probe checks key format, app, internal group and build-number access on Linux. It normalizes the PEM
+for API and Xcode use and reports safe diagnostics. Provisioning endpoints and archive validation remain pending.
+
+Continue extending the Apple provider, not consumer build scripts:
 
 - Add a **read-only preflight** usable on Linux, using the App Store Connect client to authenticate, find the exact
   app and identify the intended internal group, check build readability, and read team provisioning access
@@ -40,13 +43,13 @@ Extend the Apple provider, not consumer build scripts:
   values in command arguments, outputs, caches or artifacts.
 - Extend the Apple block with validated optional release configuration: build-number-setting alias, preview-only
   non-signing build settings, an argv pre-archive verification hook, and an argv post-archive validation hook.
-  Reject malformed keys/values, flags, reserved signing/version overrides and shell interpolation. Hooks run only
-  from the trusted checkout and receive explicit app/temporary archive path, not credentials. Propagate nonzero exit
-  before upload. Avoid arbitrary script interpolation at the workflow level.
+  Disallow malformed keys/values, flags, reserved signing/version overrides and shell interpolation. Hooks run
+  only from the trusted checkout and receive explicit app/temporary archive path, not credentials. Propagate
+  nonzero exit before upload. Avoid arbitrary script interpolation at the workflow level.
 - Verify the archive matches the configured app, marketing/build number, embedded targets, signing team and expected
   application-specific requirements; validate it with Xcode before export. An upload is not successful delivery until
   confirmed processed and in the named internal group; a processing timeout should be distinguishable from a
-  completed group assignment. Retrying after upload must not blindly create duplicates.
+  completed group assignment. Retrying after upload must check existing uploads before creating another build.
 - Export compliance is app-specific: never set a blanket exemption. The owner must confirm and declare the correct
   Info.plist value or complete App Store Connect compliance; surface the unresolved status.
 
@@ -93,7 +96,7 @@ export compliance declarations, Apple capabilities and schema checks remain cons
 
 Pin a released compatible CLI/plugin version and regenerate the inline workflow via Holocron, keeping normal PR CI
 unsigned. Verify generated configuration and negative paths first. Only after both repositories' checks pass and owner
-approval, use the protected branch for a smoke run and verify the expected internal group shows the exact build.
+approval, use the protected branch for an end-to-end verification run and verify the expected internal group shows the exact build.
 Never run live publishing from this draft.
 
 ## Verification
@@ -101,4 +104,4 @@ Never run live publishing from this draft.
 Increment 1: XML/boolean unit tests, provider fake-machine integration tests, no network or Xcode required.
 Increment 2: malformed/valid credential fixtures, fake ASC HTTP status matrix, archive-validation failure and
 cleanup tests. Increment 3: generator snapshots and workflow event/ref/credential assertions, dry run on Linux,
-then an owner-approved macOS/ASC smoke test. A passing unit test is not proof of successful Apple delivery.
+then an owner-approved macOS/ASC end-to-end verification. A passing unit test is not proof of successful Apple delivery.

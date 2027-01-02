@@ -64,6 +64,19 @@ describe("resolveCredentials", () => {
 		).toEqual({ ok: true, credentials: { keyId: "K", issuerId: "I", privateKey: "P" } });
 	});
 
+	it("normalizes escaped CRLF before handing the key to the API", () => {
+		expect(
+			resolveCredentials({ ...env, HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: "BEGIN\\r\\nBODY\\r\\nEND" })
+		).toEqual({
+			ok: true,
+			credentials: {
+				keyId: env.HOLOCRON_APP_STORE_CONNECT_KEY_ID,
+				issuerId: env.HOLOCRON_APP_STORE_CONNECT_ISSUER_ID,
+				privateKey: "BEGIN\nBODY\nEND",
+			},
+		});
+	});
+
 	it("names what is missing and never a value", () => {
 		const answer = resolveCredentials({ HOLOCRON_APP_STORE_CONNECT_KEY_ID: "ABC1234567" });
 		expect(answer).toEqual({
@@ -104,6 +117,14 @@ describe("withPrivateKey", () => {
 			})
 		).rejects.toThrow("archive failed");
 		expect(broken.files).toContain("remove /tmp/holocron-apple-test");
+	});
+
+	it("writes real newlines to the key file when CI provided escaped ones", async () => {
+		const m = fakeMachine();
+		await withPrivateKey(m.ctx, "BEGIN\\nBODY\\nEND", async (_folder, keyPath) => {
+			expect(m.written).toEqual([{ path: keyPath, text: "BEGIN\nBODY\nEND" }]);
+		});
+		expect(m.files).toContain("remove /tmp/holocron-apple-test");
 	});
 
 	it("removes the folder at once when the process is told to stop, and stops listening afterwards", async () => {

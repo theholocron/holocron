@@ -15,7 +15,7 @@ export interface AscList<Resource> {
 	/** This page's resources. */
 	data?: Resource[];
 	/** `next` is the full address of the next page, on Apple's own host. */
-	links?: { next?: string };
+	links?: { next?: string | null };
 }
 
 /** The path and query of a page the API linked to, only when the link is on the API's own host. */
@@ -34,6 +34,11 @@ export function nextPath(next: string | undefined, baseUrl: string): string | un
 	return `${link.pathname}${link.search}`;
 }
 
+/** A list could not be read in full. Its message deliberately contains no response data or page URL. */
+class IncompleteAscListError extends Error {
+	override name = "IncompleteAscListError";
+}
+
 /**
  * Reads every page of a list: the first request, then each `links.next` while it is on Apple's host. A token that ends
  * between two pages is no problem, because each request asks the signer for a valid one.
@@ -42,6 +47,7 @@ export function nextPath(next: string | undefined, baseUrl: string): string | un
  * @param path - The first page's path.
  * @param query - The first page's query.
  * @param limit - The most pages to read (default 20), so a runaway link cannot loop forever.
+ * @throws {IncompleteAscListError} When the page cap or an invalid next link prevents a complete result.
  */
 export async function listAll<Resource>(
 	rest: RestClient,
@@ -53,8 +59,12 @@ export async function listAll<Resource>(
 	let page = await rest.request<AscList<Resource>>(path, { query });
 	for (let n = 1; ; n++) {
 		all.push(...(page.data ?? []));
-		const next = nextPath(page.links?.next, rest.baseUrl);
-		if (next === undefined || n >= limit) return all;
+		const link = page.links?.next;
+		if (link === undefined || link === null) return all;
+		const next = nextPath(link, rest.baseUrl);
+		if (next === undefined)
+			throw new IncompleteAscListError("App Store Connect returned an invalid pagination link");
+		if (n >= limit) throw new IncompleteAscListError("App Store Connect pagination limit reached");
 		page = await rest.request<AscList<Resource>>(next);
 	}
 }

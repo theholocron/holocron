@@ -2,6 +2,7 @@ import { resolveValue } from "@theholocron/cli";
 import { PREFIX } from "@theholocron/env-utils/lookup";
 
 import type { AscContext, AscCredentials } from "./context.js";
+import { normalizePrivateKey } from "./private-key.js";
 
 /** The names of the three values a team key is made of, as `HOLOCRON_<NAME>` (the bare name is read too). */
 export const KEY_NAMES = {
@@ -16,8 +17,9 @@ export const KEY_NAMES = {
 /**
  * Finds the team's App Store Connect key: the environment, then the variables the `credentials` providers returned (a
  * vault Environment), as every other value does. It is asked for only by the commands that talk to App Store Connect
- * (`deploy`, and the App Store Connect rows of `doctor native`), so the plugin loads, and `run`, `install` and `open`
- * work, with none of it set. When something is missing the answer names the variables, never a value.
+ * (`deploy`, the App Store Connect rows of `doctor native`, and the read-only `probe apple testflight-preflight`).
+ * The plugin loads, and `run`, `install` and `open` work, with none of it set.
+ * When something is missing the answer names the variables, never a value.
  *
  * @param env - The environment to read; the process environment when left out.
  */
@@ -31,5 +33,6 @@ export function resolveCredentials(env?: Record<string, string | undefined>): Re
 		.filter((field) => found[field] === undefined)
 		.map((field) => `${PREFIX}_${KEY_NAMES[field]}`);
 	if (missing.length > 0) return { ok: false, missing };
-	return { ok: true, credentials: found as AscCredentials };
+	const credentials = found as AscCredentials;
+	return { ok: true, credentials: { ...credentials, privateKey: normalizePrivateKey(credentials.privateKey) } };
 }
