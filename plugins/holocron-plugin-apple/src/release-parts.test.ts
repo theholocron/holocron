@@ -247,6 +247,13 @@ describe("marketingVersion", () => {
 		expect(marketingVersion(settings([{ MARKETING_VERSION: "3.0" }]), "com.example.app")).toBe("3.0");
 	});
 
+	it("requires exactly one matching bundle target in strict release mode", () => {
+		const target = { PRODUCT_BUNDLE_IDENTIFIER: "com.example.app", MARKETING_VERSION: "1.2.0" };
+		expect(marketingVersion(settings([target]), "com.example.app", true)).toBe("1.2.0");
+		expect(marketingVersion(settings([target, target]), "com.example.app", true)).toBeUndefined();
+		expect(marketingVersion(settings([target]), "com.other.app", true)).toBeUndefined();
+	});
+
 	it("finds none in text that is not that, or with no version", () => {
 		expect(marketingVersion("not json", "x")).toBeUndefined();
 		expect(marketingVersion("{}", "x")).toBeUndefined();

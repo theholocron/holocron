@@ -26,6 +26,22 @@ export const BUILD_SETTINGS = JSON.stringify([
 	},
 ]);
 
+const ARCHIVE_PLIST_FIELDS: Readonly<Record<string, string>> = {
+	"ApplicationProperties.ApplicationPath": "Applications/Example.app",
+	CFBundleIdentifier: "com.example.app",
+	CFBundleVersion: "42",
+	CFBundleShortVersionString: "1.2.0",
+};
+
+function capturedDefaults(program: string, args: readonly string[]): Partial<CapturedResult> {
+	if (program === "xcodebuild" && args.includes("-showBuildSettings")) return { stdout: BUILD_SETTINGS };
+	if (program === "plutil") return { stdout: ARCHIVE_PLIST_FIELDS[args[1]!] ?? "" };
+	if (program === "codesign" && args.includes("--display"))
+		return { stderr: "Identifier=com.example.app\nTeamIdentifier=ABC1234567\n" };
+	if (args.includes("simctl")) return { stdout: SIMCTL };
+	return {};
+}
+
 /** One call the capability made to the fake machine. */
 export interface Call {
 	program: string;
@@ -75,12 +91,7 @@ export function fakeMachine(over: MachineOptions = {}) {
 		capture: vi.fn(async (program, args) => {
 			calls.capture.push({ program, args });
 			const answered = over.capture?.(program, args);
-			const defaults: Partial<CapturedResult> =
-				program === "xcodebuild" && args.includes("-showBuildSettings")
-					? { stdout: BUILD_SETTINGS }
-					: args.includes("simctl")
-						? { stdout: SIMCTL }
-						: {};
+			const defaults = capturedDefaults(program, args);
 			return { code: 0, stdout: "", stderr: "", ...defaults, ...answered };
 		}),
 	};

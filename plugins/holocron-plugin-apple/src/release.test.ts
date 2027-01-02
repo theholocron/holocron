@@ -104,6 +104,20 @@ describe("release to TestFlight", () => {
 		expect(dry.calls.stream).toEqual([]);
 	});
 
+	it("does not export a configured-team archive whose actual build number differs", async () => {
+		const m = setup({
+			capture: (program, args) => {
+				if (program === "plutil" && args[1] === "CFBundleVersion") return { stdout: "999" };
+				return CLEAN(program);
+			},
+		});
+		const answer = await release(m, "preview", {}, { developerTeamId: "ABC1234567" });
+		expect(answer.status).toBe("fail");
+		expect(answer.message).toContain("archive CFBundleVersion did not match");
+		expect(m.calls.stream.map((call) => call.args[0])).toEqual(["archive"]);
+		expect(m.written.some((file) => file.path.endsWith("ExportOptions.plist"))).toBe(false);
+	});
+
 	it("runs preview gates before generation and between archive and export with the archive path", async () => {
 		const m = setup();
 		const releaseSettings = {

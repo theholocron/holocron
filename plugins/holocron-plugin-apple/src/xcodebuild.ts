@@ -153,13 +153,7 @@ export function archiveArgs(
 		derivedData,
 		"-allowProvisioningUpdates",
 		...auth,
-		...Object.entries(target === "preview" ? (app.release?.previewBuildSettings ?? {}) : {}).map(
-			([key, value]) => `${key}=${value}`
-		),
-		`${app.release?.buildNumberSetting ?? "CURRENT_PROJECT_VERSION"}=${buildNumber}`,
-		...(app.developerTeamId === undefined
-			? []
-			: [`DEVELOPMENT_TEAM=${app.developerTeamId}`, "CODE_SIGN_STYLE=Automatic"]),
+		...releaseBuildSettings(app, buildNumber, target),
 	];
 }
 
@@ -216,8 +210,21 @@ ${developerTeamId === undefined ? "" : `\t<key>teamID</key>\n\t<string>${develop
 `;
 }
 
+/** Exact resolved release build settings, shared by archive and its version lookup. */
+export function releaseBuildSettings(app: AppleApp, buildNumber: string, target: "preview" | "production"): string[] {
+	return [
+		...Object.entries(target === "preview" ? (app.release?.previewBuildSettings ?? {}) : {}).map(
+			([key, value]) => `${key}=${value}`
+		),
+		`${app.release?.buildNumberSetting ?? "CURRENT_PROJECT_VERSION"}=${buildNumber}`,
+		...(app.developerTeamId === undefined
+			? []
+			: [`DEVELOPMENT_TEAM=${app.developerTeamId}`, "CODE_SIGN_STYLE=Automatic"]),
+	];
+}
+
 /** The marketing version (`MARKETING_VERSION`) in the JSON `xcodebuild -showBuildSettings -json` prints, or `undefined`. */
-export function marketingVersion(json: string, bundleId: string): string | undefined {
+export function marketingVersion(json: string, bundleId: string, exact = false): string | undefined {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(json);
@@ -232,7 +239,8 @@ export function marketingVersion(json: string, bundleId: string): string | undef
 				: undefined
 		)
 		.filter((value): value is Record<string, unknown> => typeof value === "object" && value !== null);
-	const chosen = settings.find((value) => value["PRODUCT_BUNDLE_IDENTIFIER"] === bundleId) ?? settings[0];
+	const matches = settings.filter((value) => value["PRODUCT_BUNDLE_IDENTIFIER"] === bundleId);
+	const chosen = exact ? (matches.length === 1 ? matches[0] : undefined) : (matches[0] ?? settings[0]);
 	const version = chosen?.["MARKETING_VERSION"];
 	return typeof version === "string" && version !== "" ? version : undefined;
 }

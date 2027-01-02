@@ -19,6 +19,7 @@ import type { AscBuild, AscPlatform } from "@theholocron/app-store-connect-clien
 import type { NativeReleaseOptions, NativeResult } from "@theholocron/cli";
 
 import type { AppleApp, ApplePlatform } from "./apple-app.js";
+import { archiveProblem } from "./archive-validation.js";
 import { nextBuildNumber } from "./build-number.js";
 import { type AppleContext, type AscCredentials, failure, result } from "./context.js";
 import { archiveDestination } from "./destination.js";
@@ -31,6 +32,7 @@ import {
 	exportArchiveArgs,
 	exportOptionsPlist,
 	marketingVersion,
+	releaseBuildSettings,
 } from "./xcodebuild.js";
 
 /** The platform App Store Connect names for each of ours. A watchOS app is delivered inside its iOS app, so it has none. */
@@ -210,26 +212,7 @@ async function releaseUnlocked(
 	}
 
 	const captureRun = { cwd: app.dir, env: releaseScriptEnvironment() };
-	let version: string | undefined;
-	if (target === "production") {
-		const settings = await ctx.runner.capture(
-			"xcodebuild",
-			buildSettingsArgs(app, destination, derivedData),
-			captureRun
-		);
-		version = settings.code === 0 ? marketingVersion(settings.stdout, app.bundleId) : undefined;
-		if (version === undefined) {
-			return result(
-				"fail",
-				"could not read the app's marketing version (MARKETING_VERSION) to make the draft. Nothing was built"
-			);
-		}
-	}
-
-	const run = {
-		...captureRun,
-		...(options.onOutput ? { onOutput: options.onOutput } : {}),
-	};
+	const run = { ...captureRun, ...(options.onOutput ? { onOutput: options.onOutput } : {}) };
 	const hookRun = { ...run, timeoutMs: app.release?.hookTimeoutMs ?? 300_000 };
 	if (pre) {
 		const verified = await ctx.runner.stream(pre[0]!, pre.slice(1), hookRun);
@@ -239,6 +222,28 @@ async function releaseUnlocked(
 	if (app.generate) {
 		const generated = await ctx.runner.stream(app.generate[0]!, app.generate.slice(1), run);
 		if (generated.code !== 0) return result("fail", failure(app.generate[0]!, generated));
+	}
+	let version: string | undefined;
+	if (target === "production" || app.developerTeamId !== undefined) {
+		const settings = await ctx.runner.capture(
+			"xcodebuild",
+			[
+				"archive",
+				...buildSettingsArgs(app, destination, derivedData),
+				...releaseBuildSettings(app, number, target),
+			],
+			captureRun
+		);
+		version =
+			settings.code === 0
+				? marketingVersion(settings.stdout, app.bundleId, app.developerTeamId !== undefined)
+				: undefined;
+		if (version === undefined) {
+			return result(
+				"fail",
+				"could not read the app's marketing version (MARKETING_VERSION); nothing was uploaded"
+			);
+		}
 	}
 	const shown = commandsFor(number, placeholderAuth, "<export options>");
 	options.onOutput?.(`Releasing ${app.name} as build ${number}`);
@@ -267,6 +272,18 @@ async function releaseUnlocked(
 				shown
 			);
 		}
+	}
+	if (app.developerTeamId !== undefined) {
+		const problem = await archiveProblem(
+			ctx.runner,
+			captureRun,
+			app,
+			archivePath,
+			number,
+			version!,
+			app.developerTeamId
+		);
+		if (problem !== undefined) return result("fail", `${problem}; nothing was uploaded`, shown);
 	}
 	const exported = await withPrivateKey(ctx, credentials.privateKey, async (folder, keyPath) => {
 		const plist = join(folder, "ExportOptions.plist");
