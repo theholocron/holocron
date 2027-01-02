@@ -89,6 +89,21 @@ describe("release to TestFlight", () => {
 		]);
 	});
 
+	it("passes the configured signing team to the real archive command and export file", async () => {
+		const developerTeamId = "ABC1234567";
+		const m = setup();
+		const answer = await release(m, "preview", {}, { developerTeamId });
+		expect(answer.status).toBe("ok");
+		expect(m.calls.stream[0]!.args).toContain(`DEVELOPMENT_TEAM=${developerTeamId}`);
+		expect(m.calls.stream[0]!.args).toContain("CODE_SIGN_STYLE=Automatic");
+		const plist = m.written.find((file) => file.path.endsWith("ExportOptions.plist"))!;
+		expect(plist.text).toContain(`<key>teamID</key>\n\t<string>${developerTeamId}</string>`);
+		const dry = setup();
+		const planned = await release(dry, "preview", { dryRun: true }, { developerTeamId });
+		expect(planned.commands.join("\n")).toContain(`DEVELOPMENT_TEAM=${developerTeamId}`);
+		expect(dry.calls.stream).toEqual([]);
+	});
+
 	it("changes no file: the build number is a build setting, and nothing is written but the key and the options", async () => {
 		const m = setup();
 		await release(m);

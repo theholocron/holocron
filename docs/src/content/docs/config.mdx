@@ -765,8 +765,9 @@ Any repo with a docs site gets the structure — it costs nothing and is ready w
 ## Native apps
 
 The root `apps` list names the apps of the repository. An app whose `kind` is the name of the `native` provider
-(`"apple"`) is built by that provider, and the provider's own block (`apple`) says how. Anything else about one person,
-a device ID or a team ID, stays out of the config and comes from the environment.
+(`"apple"`) is built by that provider, and the provider's own block (`apple`) says how. Personal device IDs and App
+Store Connect credentials come from the environment or credential vault. The optional public Apple Developer Team
+ID (`apple.developerTeamId`) is a repository release setting, distinct from the App Store Connect issuer UUID.
 
 ```ts
 export default defineConfig({
@@ -784,6 +785,7 @@ export default defineConfig({
         requires: [{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." }], // optional
         simulator: "iPhone 17", // optional
         testflightGroup: "Team", // optional, the internal TestFlight group `deploy --env preview` adds a build to
+        developerTeamId: "ABC1234567", // optional, public Apple Developer Team ID for release signing
       },
     },
   ],
@@ -792,6 +794,8 @@ export default defineConfig({
 ```
 
 - `kind` is a free string; an app of any other kind is ignored by `run`, `install`, `open` and `deploy`.
+- `apple.developerTeamId` selects the team for release archive and export (exactly ten uppercase letters or digits).
+  Omit it to use the project settings. It does not affect unsigned build or test commands or supply credentials.
 - `requires` lists files a clone may not have, relative to the app's folder. A missing one stops the command with its
   hint before Xcode starts.
 - A name may not be a subcommand of the verb it is typed after (`install skills`, `open requests`, `deploy stage`,

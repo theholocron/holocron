@@ -20,7 +20,7 @@ Holocron deploys web apps and knows nothing about an app made with Xcode. A repo
 2. **One new capability, `native`** (single). `deployment` doesn't fit: its required methods are about web projects, branches and environment variables, and building or installing on a device is none of those.
 3. **Apps are declared in `apps`,** the root config key that exists today and that nothing reads. `resolveApp()` finds an app only when its folder is a pnpm package, and an Xcode app's folder isn't one.
 4. **No new verbs.** `run`, `install`, `open`, `deploy` and `doctor` each learn that a word can be the name of a native app.
-5. **Nothing about one person goes in the config.** Device IDs, team IDs and keys come from the environment or the vault.
+5. **Personal details and credentials stay out of the config.** Personal device IDs and App Store Connect keys come from the environment or vault. The public Apple Developer Team ID is a repository release setting, not an issuer UUID or credential.
 
 ## Config
 
@@ -40,6 +40,7 @@ export default defineConfig({
         requires: [{ path: "Artwork/Icons.xcassets", hint: "Copy it from the design folder." }], // optional
         simulator: "iPhone 17", // optional
         testflightGroup: "Team", // optional; the internal TestFlight group `deploy --env preview` adds the build to
+        developerTeamId: "ABC1234567", // optional; public Apple Developer Team ID for release signing
       },
     },
   ],
@@ -50,6 +51,7 @@ export default defineConfig({
 - `kind` stays a free string. An app of any other kind is ignored by all of this.
 - `AppConfig` (`cli/cli/src/config/config/config.type.ts`) has only `name`, `path` and `kind` today. It gains one optional block named for the provider (`apple`). The CLI types it as an open record and the plugin validates it, so the CLI never learns what an Xcode project is.
 - An app name may not be a subcommand of the verb it is typed after: `install skills`, `open requests`, and `deploy cleanup-preview`, `on-release` and `stage`. Read the set from the registered commands, not from a list written here, so a new subcommand is covered. That is a `ConfigError` at load.
+- `apple.developerTeamId` selects the release archive and export signing team; exactly ten uppercase letters or digits. Omitted values use the project settings. Unsigned build and test do not use this field.
 - `requires` is for files a clone may not have. A missing one stops the command with its hint before Xcode starts.
 - Anything unusual stays in the repository. This isn't a place for hooks.
 

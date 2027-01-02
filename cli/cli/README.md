@@ -643,6 +643,10 @@ It builds unsigned and touches no installed app; `--dry-run` prints the exact Xc
 reported as skipped with the reason. An `apps` entry needs a `name` and a `path`, names are unique, and a name may not be
 a subcommand of `install`, `open` or `deploy` (`ConfigError` at load).
 
+The optional `apple.developerTeamId` selects the Apple Developer Team for a signed release archive and export; use
+exactly ten uppercase letters or digits. This is a public project setting, not the App Store Connect issuer UUID
+or any credential. Omit it to use the Xcode project settings. Unsigned build and test commands ignore this setting.
+
 ### `holocron install <app>` and `holocron open <app>`
 
 ```bash

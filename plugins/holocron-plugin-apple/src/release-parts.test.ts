@@ -11,7 +11,7 @@ import { KEY_NAMES, resolveCredentials } from "./credentials.js";
 import { createContext } from "./index.js";
 import { authArgs, withPrivateKey } from "./key-file.js";
 import { fakeMachine } from "./machine.testing.js";
-import { archiveArgs, exportArchiveArgs, exportOptionsPlist, marketingVersion } from "./xcodebuild.js";
+import { archiveArgs, exportArchiveArgs, exportOptionsPlist, marketingVersion, xcodebuildArgs } from "./xcodebuild.js";
 
 const app: AppleApp = {
 	name: "ios",
@@ -160,6 +160,24 @@ describe("archive and export", () => {
 			...auth,
 			"CURRENT_PROJECT_VERSION=42",
 		]);
+	});
+
+	it("uses the configured Developer Team ID for archive and export, leaving unsigned builds alone", () => {
+		const configured = { ...app, developerTeamId: "ABC1234567" };
+		const args = archiveArgs(configured, "generic/platform=iOS", "/c/Example.xcarchive", "/c/dd", "42", auth);
+		expect(args).toContain("DEVELOPMENT_TEAM=ABC1234567");
+		expect(args).toContain("CODE_SIGN_STYLE=Automatic");
+		for (const target of ["preview", "production"] as const) {
+			expect(exportOptionsPlist(target, configured.developerTeamId)).toContain(
+				"<key>teamID</key>\n\t<string>ABC1234567</string>"
+			);
+		}
+		expect(xcodebuildArgs(configured, "test", "platform=iOS Simulator", "/c/dd")).not.toContain(
+			"DEVELOPMENT_TEAM=ABC1234567"
+		);
+		expect(xcodebuildArgs(configured, "build", "platform=iOS Simulator", "/c/dd")).toContain(
+			"CODE_SIGNING_ALLOWED=NO"
+		);
 	});
 
 	it("exports with the options file and the key", () => {
