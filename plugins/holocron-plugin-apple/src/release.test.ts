@@ -84,8 +84,10 @@ describe("release to TestFlight", () => {
 			"apps.findByBundleId",
 			"betaGroups.list",
 			"builds.latestNumber",
+			"buildUploads.list",
 			"builds.list",
 			"betaGroups.addBuild g1 build-42",
+			"betaGroups.hasBuild g1 build-42",
 		]);
 	});
 
@@ -326,15 +328,76 @@ describe("release to TestFlight", () => {
 		expect(m.asc.clock() - Date.parse("2026-01-01T00:00:00Z")).toBe(60_000);
 	});
 
-	it("says the upload worked, and where to look, when Apple is still processing when time runs out", async () => {
+	it("reports preview delivery as unconfirmed when Apple is still processing at the deadline", async () => {
 		const m = setup({ asc: { buildStates: ["PROCESSING"], timeoutMs: 3 * 60_000 } });
 		const result = await release(m);
-		expect(result.status).toBe("ok");
-		expect(result.message).toContain(
-			"uploaded build 42, which worked; Apple had not finished processing it after 3 minutes"
-		);
+		expect(result.status).toBe("fail");
+		expect(result.message).toContain("uploaded build 42; Apple had not finished processing it after 3 minutes");
 		expect(result.message).toContain("https://appstoreconnect.apple.com/apps/100/testflight");
 		expect(m.asc.calls.some((call) => call.startsWith("betaGroups.addBuild"))).toBe(false);
+	});
+
+	it("requires exact group membership on read-back rather than a successful assignment alone", async () => {
+		const delayed = setup({ asc: { groupMembership: [false, true] } });
+		expect((await release(delayed)).status).toBe("ok");
+		expect(delayed.asc.calls.filter((call) => call.startsWith("betaGroups.hasBuild"))).toHaveLength(2);
+		const missing = setup({ asc: { groupMembership: [false] } });
+		const result = await release(missing);
+		expect(result.status).toBe("fail");
+		expect(result.message).toContain("group membership is not confirmed");
+		expect(missing.asc.calls.filter((call) => call.startsWith("betaGroups.hasBuild"))).toHaveLength(5);
+	});
+
+	it("checks existing uploads before archive and refuses an unresolved upload or malformed metadata", async () => {
+		const upload = { id: "u1", version: "1.2.0", buildNumber: "42", platform: "IOS" as const, state: "PROCESSING" };
+		for (const existing of [upload, { ...upload, state: "COMPLETE" }, { ...upload, buildNumber: "bad" }]) {
+			const m = setup({ asc: { uploads: [existing] } });
+			expect((await release(m)).status).toBe("fail");
+			expect(m.calls.stream).toEqual([]);
+		}
+		for (const existing of [
+			{ ...upload, platform: "MAC_OS" as const },
+			{ ...upload, state: "COMPLETE", buildNumber: "41" },
+		]) {
+			const m = setup({ asc: { uploads: [existing] } });
+			expect((await release(m)).status).toBe("ok");
+		}
+		const failed = setup({ asc: { uploads: [{ ...upload, state: "FAILED" }], processedBuildNumber: "43" } });
+		expect((await release(failed)).status).toBe("ok");
+		expect(failed.calls.stream[0]!.args).toContain("CURRENT_PROJECT_VERSION=43");
+	});
+
+	it("reconciles uploads whose platform is unknown for every non-iOS release", async () => {
+		const unknown = { id: "unknown", version: "1.2.0", buildNumber: "42", state: "PROCESSING" };
+		for (const platform of ["macos", "tvos", "visionos"] as const) {
+			const pending = setup({ asc: { uploads: [unknown] } });
+			expect((await release(pending, "preview", {}, { platform })).status).toBe("fail");
+			expect(pending.calls.stream).toEqual([]);
+			const completed = setup({ asc: { uploads: [{ ...unknown, state: "COMPLETE", buildNumber: "41" }] } });
+			expect((await release(completed, "preview", {}, { platform })).status).toBe("ok");
+			const failed = setup({
+				asc: { uploads: [{ ...unknown, state: "FAILED" }], processedBuildNumber: "43" },
+			});
+			expect((await release(failed, "preview", {}, { platform })).status).toBe("ok");
+			expect(failed.calls.stream[0]!.args).toContain("CURRENT_PROJECT_VERSION=43");
+		}
+	});
+
+	it("refuses expired or ambiguous processed builds and ambiguous internal groups", async () => {
+		for (const asc of [
+			{ expired: true },
+			{ duplicateBuild: true },
+			{
+				groups: [
+					{ id: "g1", name: "Team", isInternal: true },
+					{ id: "g2", name: "Team", isInternal: true },
+				],
+			},
+		]) {
+			const m = setup({ asc });
+			expect((await release(m)).status).toBe("fail");
+			expect(m.asc.calls.some((call) => call.startsWith("betaGroups.addBuild"))).toBe(false);
+		}
 	});
 
 	it("fails, naming where to look, when Apple cannot process the build", async () => {
@@ -438,10 +501,19 @@ describe("release refusals", () => {
 		expect((await wrong.native.release(app({ scheme: "" }), "preview", run())).message).toMatch(/apple\.scheme/);
 	});
 
-	it("lets an error from App Store Connect reach the caller, with the key already removed or never written", async () => {
-		const m = setup({ asc: { fails: "App Store Connect GET /v1/apps → 401" } });
-		await expect(release(m)).rejects.toThrow("401");
-		expect(m.written).toEqual([]);
+	it("reports safe HTTP status and omits API error bodies", async () => {
+		for (const [fails, detail] of [
+			[{ status: 401, message: "Provider error", details: "SENSITIVE_DETAILS" }, "HTTP 401"],
+			["SENSITIVE_MESSAGE", "could not be completed"],
+		] as const) {
+			const m = setup({ asc: { fails } });
+			const answer = await release(m);
+			expect(answer.status).toBe("fail");
+			expect(answer.message).toContain(detail);
+			expect(JSON.stringify(answer)).not.toContain("SENSITIVE_DETAILS");
+			expect(JSON.stringify(answer)).not.toContain("SENSITIVE_MESSAGE");
+			expect(m.written).toEqual([]);
+		}
 	});
 });
 

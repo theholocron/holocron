@@ -4,6 +4,7 @@ import type {
 	AscAppStoreVersion,
 	AscBetaGroup,
 	AscBuild,
+	AscBuildUpload,
 	AscPlatform,
 } from "@theholocron/app-store-connect-client";
 
@@ -29,12 +30,21 @@ export interface AscOptions {
 	buildStates?: ("none" | AscBuild["processingState"])[];
 	/** The TestFlight groups. */
 	groups?: AscBetaGroup[];
+	/** Read-back group membership on each poll, last value repeats. */
+	groupMembership?: boolean[];
+	/** Existing uploads, before they appear as builds. */
+	uploads?: AscBuildUpload[];
+	/** The visible processed build number (when an earlier failed upload consumed a number). */
+	processedBuildNumber?: string;
+	/** Test the expired and ambiguous processing paths. */
+	expired?: boolean;
+	duplicateBuild?: boolean;
 	/** The version being prepared; `null` for none. */
 	draft?: AscAppStoreVersion | null;
 	/** The platforms the app has a version for. */
 	platforms?: AscPlatform[];
 	/** Makes the first call to the API fail with this message. */
-	fails?: string;
+	fails?: string | { status: number; message: string; details?: string };
 	/** How long Apple may take, in milliseconds. */
 	timeoutMs?: number;
 }
@@ -47,19 +57,21 @@ export function fakeAsc(over: AscOptions = {}) {
 	const calls: string[] = [];
 	let clock = Date.parse("2026-01-01T00:00:00Z");
 	let looks = 0;
+	let groupLooks = 0;
+	const membership = over.groupMembership ?? [true];
 	let failed = false;
 	const record = <T>(name: string, value: T): Promise<T> => {
 		calls.push(name);
 		if (over.fails && !failed) {
 			failed = true;
-			return Promise.reject(new Error(over.fails));
+			return Promise.reject(typeof over.fails === "string" ? new Error(over.fails) : over.fails);
 		}
 		return Promise.resolve(value);
 	};
 	const app = over.app === undefined ? ASC_APP : (over.app ?? undefined);
 	const states = over.buildStates ?? ["VALID"];
 	const latest = over.latest ?? "41";
-	const next = String(Number.parseInt(latest || "0", 10) + 1);
+	const next = over.processedBuildNumber ?? String(Number.parseInt(latest || "0", 10) + 1);
 	const draft = over.draft ?? undefined;
 	const client = {
 		apps: { findByBundleId: () => record("apps.findByBundleId", app) },
@@ -74,12 +86,28 @@ export function fakeAsc(over: AscOptions = {}) {
 				const found: AscBuild[] =
 					state === "none"
 						? []
-						: [{ id: `build-${next}`, version: next, processingState: state, expired: false }];
-				return record("builds.list", found);
+						: [
+								{
+									id: `build-${next}`,
+									version: next,
+									processingState: state,
+									expired: over.expired ?? false,
+								},
+							];
+				return record(
+					"builds.list",
+					over.duplicateBuild && found[0] ? [...found, { ...found[0], id: "duplicate" }] : found
+				);
 			},
 		},
+		buildUploads: { list: () => record("buildUploads.list", over.uploads ?? []) },
 		betaGroups: {
 			list: () => record("betaGroups.list", over.groups ?? [{ id: "g1", name: "Team", isInternal: true }]),
+			hasBuild: (groupId: string, buildId: string) =>
+				record(
+					`betaGroups.hasBuild ${groupId} ${buildId}`,
+					membership[Math.min(groupLooks++, membership.length - 1)]!
+				),
 			addBuild: (groupId: string, buildId: string) =>
 				record(`betaGroups.addBuild ${groupId} ${buildId}`, undefined),
 		},

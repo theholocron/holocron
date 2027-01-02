@@ -71,3 +71,64 @@ export async function listAll<Resource>(
 		page = await rest.request<AscList<Resource>>(next);
 	}
 }
+
+/** Canonical key for cycle checks; keep the original continuation path for the actual request. */
+function pageKey(path: string, baseUrl: string): string {
+	const url = new URL(path, baseUrl);
+	url.searchParams.sort();
+	return `${url.pathname}${url.search}`;
+}
+
+/**
+ * Scan a potentially large history without an arbitrary page ceiling. The visitor may stop after finding a positive
+ * match; a negative result requires the entire history. Every request and retry shares a bounded operation signal.
+ */
+export async function scanList<Resource>(
+	rest: RestClient,
+	path: string,
+	query: Record<string, string>,
+	visit: (resources: Resource[]) => boolean,
+	deadlineMs = 120_000
+): Promise<boolean> {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), deadlineMs);
+	try {
+		const initial = new URL(path, rest.baseUrl);
+		for (const [key, value] of Object.entries(query)) initial.searchParams.set(key, value);
+		const seen = new Set([pageKey(initial.href, rest.baseUrl)]);
+		let page = await rest.request<AscList<Resource>>(path, { query, signal: controller.signal });
+		for (;;) {
+			controller.signal.throwIfAborted();
+			if (!Array.isArray(page?.data)) {
+				throw new IncompleteAscListError("App Store Connect returned a page without a resource list");
+			}
+			if (visit(page.data)) return true;
+			const link = page.links?.next;
+			if (link === undefined || link === null) return false;
+			const next = nextPath(link, rest.baseUrl);
+			if (next === undefined)
+				throw new IncompleteAscListError("App Store Connect returned an invalid pagination link");
+			const key = pageKey(next, rest.baseUrl);
+			if (seen.has(key))
+				throw new IncompleteAscListError("App Store Connect returned a repeated pagination link");
+			seen.add(key);
+			page = await rest.request<AscList<Resource>>(next, { signal: controller.signal });
+		}
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+/** Read an entire history with the scalable scanner; never return incomplete results. */
+export async function listHistory<Resource>(
+	rest: RestClient,
+	path: string,
+	query: Record<string, string>
+): Promise<Resource[]> {
+	const all: Resource[] = [];
+	await scanList<Resource>(rest, path, query, (resources) => {
+		all.push(...resources);
+		return false;
+	});
+	return all;
+}

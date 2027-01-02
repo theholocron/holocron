@@ -1,5 +1,5 @@
 import type { AscPlatform } from "../builds/builds.js";
-import { type AscResource, listAll } from "../jsonapi.js";
+import { type AscResource, listHistory } from "../jsonapi.js";
 import type { RestClient } from "../utils.js";
 
 /** A build upload: Apple's record of a build that was sent, before it becomes a build. Read only here. */
@@ -10,8 +10,8 @@ export interface AscBuildUpload {
 	version: string;
 	/** The build number (`CFBundleVersion`). */
 	buildNumber: string;
-	/** Which platform it is for. */
-	platform: AscPlatform;
+	/** Which platform it is for, when the provider identifies a known platform. */
+	platform?: AscPlatform;
 	/** Where Apple is with it (`AWAITING_UPLOAD`, `PROCESSING`, `FAILED`, `COMPLETE`), when it says. */
 	state: string;
 }
@@ -19,23 +19,30 @@ export interface AscBuildUpload {
 interface UploadAttributes {
 	cfBundleShortVersionString?: string;
 	cfBundleVersion?: string;
-	platform?: AscPlatform;
-	state?: { state?: string };
+	platform?: unknown;
+	state?: string | { state?: unknown };
 }
 
-const toUpload = (resource: AscResource<UploadAttributes>): AscBuildUpload => ({
-	id: resource.id,
-	version: resource.attributes?.cfBundleShortVersionString ?? "",
-	buildNumber: resource.attributes?.cfBundleVersion ?? "",
-	platform: resource.attributes?.platform ?? "IOS",
-	state: resource.attributes?.state?.state ?? "",
-});
+const toUpload = (resource: AscResource<UploadAttributes>): AscBuildUpload => {
+	const platform = resource.attributes?.platform;
+	const state = resource.attributes?.state;
+	const decodedState = typeof state === "string" ? state : state?.state;
+	return {
+		id: resource.id,
+		version: resource.attributes?.cfBundleShortVersionString ?? "",
+		buildNumber: resource.attributes?.cfBundleVersion ?? "",
+		...(platform === "IOS" || platform === "MAC_OS" || platform === "TV_OS" || platform === "VISION_OS"
+			? { platform }
+			: {}),
+		state: typeof decodedState === "string" ? decodedState : "",
+	};
+};
 
 export function buildUploads(rest: RestClient) {
 	return {
 		/** The uploads Apple has for an app (`GET /v1/apps/{id}/buildUploads`), every page. */
 		async list(appId: string): Promise<AscBuildUpload[]> {
-			const uploads = await listAll<AscResource<UploadAttributes>>(
+			const uploads = await listHistory<AscResource<UploadAttributes>>(
 				rest,
 				`/v1/apps/${encodeURIComponent(appId)}/buildUploads`,
 				{ limit: "50" }

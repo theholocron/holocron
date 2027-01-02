@@ -50,7 +50,7 @@ Spec `tech-apple-apps` (`.notes/tech-apple-apps.spec.md`), issue #3466. Built in
 
 ## What phase 4 adds
 
-- **`Native.release?(app, target, options)`** and `NativeReleaseOptions` (`allowDirty`). `holocron deploy <app> --env preview|production` (`runNativeDeploy()`, looked up in `apps` before `deployApp()`; one environment at a time; `--allow-dirty` on `deploy`) calls it. `releaseApp()` (`plugins/holocron-plugin-apple/src/release.ts`): refuses a checkout with uncommitted changes (`git status --porcelain`), finds the app by bundle ID, checks the internal TestFlight group exists (before building), takes `nextBuildNumber()` of the newest build and passes it as `CURRENT_PROJECT_VERSION` (no file changes), `xcodebuild archive`, `xcodebuild -exportArchive` with `exportOptionsPlist()` (destination `upload`, method `app-store-connect`), then `waitForBuild()` (poll 30 s, limit 30 min; on timeout the result is `ok` and says the upload worked and where to look), then `betaGroups.addBuild` or the draft (`findDraft`, else `createDraft` from `MARKETING_VERSION`) and `attachBuild`. A watchOS app is refused (it ships inside its iOS app).
+- **`Native.release?(app, target, options)`** and `NativeReleaseOptions` (`allowDirty`). `holocron deploy <app> --env preview|production` (`runNativeDeploy()`, looked up in `apps` before `deployApp()`; one environment at a time; `--allow-dirty` on `deploy`) calls it. `releaseApp()` (`plugins/holocron-plugin-apple/src/release.ts`): refuses a checkout with uncommitted changes (`git status --porcelain`), finds the app by bundle ID, checks the internal TestFlight group exists (before building), takes `nextBuildNumber()` of the newest build and passes it as `CURRENT_PROJECT_VERSION` (no file changes), `xcodebuild archive`, `xcodebuild -exportArchive` with `exportOptionsPlist()` (destination `upload`, method `app-store-connect`), then `waitForBuild()` (poll 30 s, limit 30 min; preview timeout returns `fail` with the App Store Connect link; production retains its existing draft workflow), then `betaGroups.addBuild` or the draft (`findDraft`, else `createDraft` from `MARKETING_VERSION`) and `attachBuild`. A watchOS app is refused (it ships inside its iOS app).
 - **The key** (`credentials.ts`: `resolveValue()` of `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `…_ISSUER_ID`, `…_PRIVATE_KEY`) is asked for only by a real release, the App Store Connect rows of `checkApps()`, and the named read-only TestFlight preflight; an ordinary dry run needs none. `withPrivateKey()` (`key-file.ts`) writes it to a `mkdtemp` folder (0700, file 0600) and removes the folder in a `finally` and on SIGINT, SIGTERM and SIGHUP (`AscContext.onStop`, which then re-raises the signal). The commands the result lists carry `<key file>`, never the path or the text. The client is a peer dependency imported on first use, so `run`, `install` and `open` load without it.
 - **`doctor native`** gained `app-store-connect`, `app:<name>` and `platform:<name>` rows (one skipped row without a key).
 - **Tests** use `fakeAsc()` (`asc.testing.ts`): a recorded fake API with a clock that `sleep` moves, so waiting ends at once. Not verified: a real upload.
@@ -64,7 +64,9 @@ Use a **separate production archive** when the app is ready for external testing
 an atomic lock directory per bundle ID under the Holocron cache before asking Apple for the next build number. A
 second release using that cache is refused until the first ends; the lock is removed on normal completion or failure.
 After an interrupted process, verify that neither a release nor an Xcode upload is still active before removing the reported lock.
-This is a local guard; the generated workflow must also use a concurrency group for releases on different runners.
+This is a local guard; the generated workflow must use repository-wide concurrency keyed by bundle ID, independent
+of task name, branch or environment, and must not cancel active uploads. A bundle must have one publishing repository;
+other repositories, servers and manual runs must be serialized by the publisher. Neither lock is a global reservation.
 This is one prerequisite for protected CI delivery, not the generated workflow itself; see
 [the draft CI spec](../../../.notes/tech-native-testflight-ci.spec.md).
 
@@ -91,7 +93,12 @@ inheriting credentials; archive and export use separate private key lifetimes, s
 actual app's Info.plist and `codesign` team and identifier against exact resolved settings and validates the
 local recursive signature before export. Each archive validation capture has a two-minute deadline; a rejected
 archive is removed before returning. Production without an explicit team retains the original default-build marketing
-version lookup. Apple's server-side validation and delivery still require an upload.
+version lookup. Apple's server-side validation and delivery still require an upload. Preview checks existing app/platform upload
+records, including any with unknown platform, stops on unresolved uploads, and confirms exact nonexpired processed
+build membership using `betaGroups.hasBuild`. Build/upload histories use a bounded, cancellation-aware scan with
+same-origin continuation and cycle checks, not a page-count cap. Group membership stops at the matching ID; a
+negative result requires complete traversal. A group membership timeout returns `fail`; API errors are
+reported without raw responses. A previous successful upload cannot be correlated with a Git revision by ASC alone.
 
 ## Not verified
 

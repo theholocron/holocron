@@ -47,7 +47,11 @@ export const ASC_PLATFORM: Partial<Record<ApplePlatform, AscPlatform>> = {
 const STILL_TO_DO =
 	"Still to do there, by a person: the version's release notes and screenshots, the encryption, privacy and age-rating answers, and the submission for review. Nothing was submitted or released.";
 
-type Waited = { state: "valid"; build: AscBuild } | { state: "failed"; build: AscBuild } | { state: "timeout" };
+type Waited =
+	| { state: "valid"; build: AscBuild }
+	| { state: "failed"; build: AscBuild }
+	| { state: "timeout" }
+	| { state: "ambiguous" };
 
 /** Looks at the upload until Apple has processed it, gives up after the context's limit, and says what it sees. */
 async function waitForBuild(
@@ -58,11 +62,13 @@ async function waitForBuild(
 ): Promise<Waited> {
 	const deadline = ctx.asc.now() + ctx.asc.processingTimeoutMs;
 	for (;;) {
-		const found = (await list()).find((build) => build.version === number);
+		const matches = (await list()).filter((build) => build.version === number);
+		if (matches.length > 1) return { state: "ambiguous" };
+		const found = matches[0];
 		if (found) {
 			say?.(`Apple has build ${number}: ${found.processingState}`);
-			if (found.processingState === "VALID") return { state: "valid", build: found };
-			if (found.processingState === "FAILED" || found.processingState === "INVALID") {
+			if (found.processingState === "VALID" && !found.expired) return { state: "valid", build: found };
+			if (found.expired || found.processingState === "FAILED" || found.processingState === "INVALID") {
 				return { state: "failed", build: found };
 			}
 		} else {
@@ -70,6 +76,26 @@ async function waitForBuild(
 		}
 		if (ctx.asc.now() >= deadline) return { state: "timeout" };
 		await ctx.asc.sleep(ctx.asc.pollIntervalMs);
+	}
+}
+
+/** Report status only, rather than the response body or details that may contain credentials. */
+function safeReleaseError(error: unknown): NativeResult {
+	const status = (error as { status?: unknown } | null)?.status;
+	const detail =
+		typeof status === "number" && Number.isInteger(status) && status >= 400 && status <= 599
+			? `App Store Connect returned HTTP ${status}`
+			: "The release operation could not be completed";
+	return result("fail", `${detail}; inspect App Store Connect before retrying an upload`);
+}
+
+/** Poll for read-back within two minutes, so a successful POST alone does not prove delivery. */
+async function groupConfirmed(ctx: AppleContext, check: () => Promise<boolean>): Promise<boolean> {
+	const deadline = ctx.asc.now() + 120_000;
+	for (;;) {
+		if (await check()) return true;
+		if (ctx.asc.now() >= deadline) return false;
+		await ctx.asc.sleep(Math.max(0, Math.min(ctx.asc.pollIntervalMs, deadline - ctx.asc.now())));
 	}
 }
 
@@ -97,7 +123,8 @@ export async function releaseApp(
 		return releaseUnlocked(ctx, app, target, options);
 	}
 	// The same app may be configured in more than one checkout. Key the lock by
-	// bundle ID, not checkout/name/target, before looking up the next build number.
+	// bundle ID, not checkout/name/target, before looking up the next build number. This is a local cache lock;
+	// generated CI also serializes the bundle across its repository, and callers must not publish from other hosts concurrently.
 	const key = createHash("sha256").update(app.bundleId).digest("hex");
 	const lock = join(ctx.cacheRoot, "holocron", "apple", "release-locks", key);
 	if (!(await ctx.files.tryCreateLock(lock))) {
@@ -108,6 +135,8 @@ export async function releaseApp(
 	}
 	try {
 		return await releaseUnlocked(ctx, app, target, options);
+	} catch (error) {
+		return safeReleaseError(error);
 	} finally {
 		await ctx.files.remove(lock);
 	}
@@ -185,7 +214,13 @@ async function releaseUnlocked(
 	let groupId: string | undefined;
 	if (target === "preview") {
 		const groups = await client.betaGroups.list(found.id);
-		const group = groups.find((candidate) => candidate.isInternal && candidate.name === app.testflightGroup);
+		const matches = groups.filter((candidate) => candidate.isInternal && candidate.name === app.testflightGroup);
+		if (matches.length > 1)
+			return result(
+				"fail",
+				"More than one internal TestFlight group matches the configured name. Nothing was built"
+			);
+		const group = matches[0];
 		if (!group) {
 			const internal = groups.filter((candidate) => candidate.isInternal).map((candidate) => candidate.name);
 			return result(
@@ -196,7 +231,30 @@ async function releaseUnlocked(
 		groupId = group.id;
 	}
 
-	const number = nextBuildNumber(await client.builds.latestNumber(found.id, platform));
+	let latest = await client.builds.latestNumber(found.id, platform);
+	if (target === "preview") {
+		const { compareBuildNumbers } = await import("@theholocron/app-store-connect-client");
+		const visibleLatest = latest;
+		const uploads = (await client.buildUploads.list(found.id)).filter(
+			(upload) => upload.platform === undefined || upload.platform === platform
+		);
+		for (const upload of uploads) {
+			if (
+				!/^\d+(?:\.\d+)*$/.test(upload.buildNumber) ||
+				(upload.state !== "FAILED" && upload.state !== "COMPLETE") ||
+				(upload.state === "COMPLETE" &&
+					(visibleLatest === undefined || compareBuildNumbers(upload.buildNumber, visibleLatest) > 0))
+			) {
+				return result(
+					"fail",
+					`An existing build upload is not reconciled; inspect ${appUrl}/testflight before retrying. Nothing was built`
+				);
+			}
+			if (latest === undefined || compareBuildNumbers(upload.buildNumber, latest) > 0)
+				latest = upload.buildNumber;
+		}
+	}
+	const number = nextBuildNumber(latest);
 	if (number === undefined) {
 		return result(
 			"fail",
@@ -301,6 +359,13 @@ async function releaseUnlocked(
 		return result("fail", `${failure("xcodebuild -exportArchive", exported)}; the upload did not finish`, shown);
 
 	const waited = await waitForBuild(ctx, () => client.builds.list(found.id, platform), number, options.onOutput);
+	if (waited.state === "ambiguous") {
+		return result(
+			"fail",
+			`More than one build matches ${number}; inspect ${appUrl}/testflight before retrying`,
+			shown
+		);
+	}
 	if (waited.state === "failed") {
 		return result(
 			"fail",
@@ -311,14 +376,21 @@ async function releaseUnlocked(
 	if (waited.state === "timeout") {
 		const minutes = Math.round(ctx.asc.processingTimeoutMs / 60_000);
 		return result(
-			"ok",
-			`uploaded build ${number}, which worked; Apple had not finished processing it after ${minutes} minutes. Check ${appUrl}/testflight, and ${target === "preview" ? "add it to the group there when it is ready" : "attach it to the version there when it is ready"}`,
+			target === "preview" ? "fail" : "ok",
+			`uploaded build ${number}; Apple had not finished processing it after ${minutes} minutes. Check ${appUrl}/testflight, and ${target === "preview" ? "add it to the group there when it is ready" : "attach it to the version there when it is ready"}`,
 			shown
 		);
 	}
 
 	if (target === "preview") {
 		await client.betaGroups.addBuild(groupId!, waited.build.id);
+		if (!(await groupConfirmed(ctx, () => client.betaGroups.hasBuild(groupId!, waited.build.id)))) {
+			return result(
+				"fail",
+				`Build ${number} is processed but group membership is not confirmed; inspect ${appUrl}/testflight before retrying`,
+				shown
+			);
+		}
 		return result("ok", `uploaded build ${number} and added it to the "${app.testflightGroup}" group`, shown);
 	}
 	const draft =

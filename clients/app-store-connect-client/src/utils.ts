@@ -51,7 +51,8 @@ function withAppleDetails(rest: RestClient, signal?: AbortSignal): RestClient {
 		baseUrl: rest.baseUrl,
 		async request<T>(path: string, opts?: RequestOptions): Promise<T> {
 			try {
-				return await rest.request<T>(path, signal ? { ...opts, signal } : opts);
+				const requestSignal = signal && opts?.signal ? AbortSignal.any([signal, opts.signal]) : signal;
+				return await rest.request<T>(path, requestSignal ? { ...opts, signal: requestSignal } : opts);
 			} catch (error) {
 				if (!(error instanceof ProviderApiError)) throw error;
 				const detail = appleDetails(error.details);

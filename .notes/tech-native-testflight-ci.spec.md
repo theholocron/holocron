@@ -60,7 +60,12 @@ Continue extending the Apple provider, not consumer build scripts:
 - Verify the archive matches the configured app, marketing/build number, embedded targets, signing team and expected
   application-specific requirements; validate it with Xcode before export. An upload is not successful delivery until
   confirmed processed and in the named internal group; a processing timeout should be distinguishable from a
-  completed group assignment. Retrying after upload must check existing uploads before creating another build.
+  completed group assignment. The provider now checks existing app/platform upload records before a preview archive,
+  includes unknown-platform records conservatively, refuses unresolved uploads, and reads the exact build ID back
+  from the named internal group after assignment. History and group scans have bounded cancellable deadlines,
+  follow same-origin links with cycle detection, and do not impose an arbitrary page count.
+  An unconfirmed preview is a nonzero result; do not automatically retry an upload. The API cannot identify the
+  source commit of an earlier successfully processed build; full commit-level idempotency is not implemented.
 - Export compliance is app-specific: never set a blanket exemption. The owner must confirm and declare the correct
   Info.plist value or complete App Store Connect compliance; surface the unresolved status.
 
@@ -74,14 +79,17 @@ reusable workflow calls do not carry caller environment credentials as documente
 
 Proposed semantic settings, not yet valid keys in a released config:
 
-| Setting      | Required behavior                                                                      |
-| ------------ | -------------------------------------------------------------------------------------- |
-| app          | Resolve exactly one native Apple app from `apps`, require an internal group.           |
-| ref          | Explicit trusted protected branch, default disabled. Restrict both dispatch and push.  |
-| environment  | Explicit GitHub Environment containing team credentials, restricted to that branch.    |
-| runner/Xcode | Explicit supported macOS runner and Xcode installation; verify version before archive. |
-| delivery     | Internal-only; never invoke production, never use `--allow-dirty`.                     |
-| concurrency  | Serialize per repository/app/environment; never cancel an active upload.               |
+| Setting      | Required behavior                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| app          | Resolve exactly one native Apple app from `apps`, require an internal group.                                    |
+| ref          | Explicit trusted protected branch, default disabled. Restrict both dispatch and push.                           |
+| environment  | Explicit GitHub Environment containing team credentials, restricted to that branch.                             |
+| runner/Xcode | Explicit supported macOS runner and Xcode installation; verify version before archive.                          |
+| delivery     | Internal-only; never invoke production, never use `--allow-dirty`.                                              |
+| concurrency  | Serialize per repository/bundle ID across task names, branches and environments; never cancel an active upload. |
+
+The local cache lock and generated repository concurrency do not coordinate other repositories or direct CLI runs on
+other servers. Use one publishing repository per bundle ID; serialize any manual or external publisher separately.
 
 Workflow generation and security tests must prove:
 

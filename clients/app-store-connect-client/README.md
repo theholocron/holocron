@@ -54,6 +54,7 @@ Returns a client with six resource namespaces:
 |                           | `latestNumber(appId, platform?)`              | The highest build number Apple has, comparing the dotted numbers as numbers                   |
 |                           | `get(buildId)`                                | One build, for its `processingState`                                                          |
 | `client.betaGroups`       | `list(appId)`                                 | The app's TestFlight groups, and whether each is internal                                     |
+|                           | `hasBuild(groupId, buildId)`                  | Confirms the exact ID in the group, stopping at the match                                     |
 |                           | `addBuild(groupId, buildId)`                  | Adds a build to a group; an external group still needs Apple's review, which is not asked for |
 | `client.appStoreVersions` | `list(appId)` / `platforms(appId)`            | The versions, or the platforms the app has a version for                                      |
 |                           | `findDraft(appId, platform)`                  | The version still being prepared (`PREPARE_FOR_SUBMISSION`), or `undefined`                   |
@@ -69,7 +70,10 @@ cloud signing, or upload permissions. They never create or modify profiles, cert
 
 Lists are JSON:API pages; the client follows `links.next`, and only a link on Apple's own host, so the token never goes
 anywhere else. Every page must explicitly supply its resource list; an incomplete page or continuation throws a safe
-list error. HTTP errors are `ProviderApiError` (from `@theholocron/http-client`) with Apple's `errors[].detail` in the
+list error. Build and upload histories and group membership use a separate two-minute, cancellation-aware scan with
+repeated-link detection rather than a fixed page count. A positive membership check stops at the exact build ID;
+a negative check requires the complete list. Upload records retain unknown platform as absent and accept both string
+and nested state values; an unknown state is not treated as a completed upload. HTTP errors are `ProviderApiError` (from `@theholocron/http-client`) with Apple's `errors[].detail` in the
 message and the raw body in `details`.
 
 This client was written against Apple's documentation and is tested with a stubbed `fetch`; it has not been run against
