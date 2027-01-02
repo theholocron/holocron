@@ -73,10 +73,10 @@ describe("createAppStoreConnectClient", () => {
 			},
 		});
 		const request = client.builds.latestNumber("app");
-		const rejected = expect(request).rejects.toMatchObject({ name: "AbortError" });
-		await secondRequest;
-		controller.abort();
-		await rejected;
+		await Promise.all([
+			expect(request).rejects.toMatchObject({ name: "AbortError" }),
+			secondRequest.then(() => controller.abort()),
+		]);
 		expect(signals).toEqual([controller.signal, controller.signal]);
 	});
 
