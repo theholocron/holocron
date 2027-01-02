@@ -1,3 +1,9 @@
+## [2.25.0](https://github.com/theholocron/holocron/compare/clients-v2.24.0...clients-v2.25.0) (2027-01-02)
+
+### Features
+
+* **apple:** add read-only TestFlight access preflight ([#3495](https://github.com/theholocron/holocron/issues/3495)) ([15c392d](https://github.com/theholocron/holocron/commit/15c392df4e898f857ad77587d4bf7de670d7c258)), references [#3492](https://github.com/theholocron/holocron/issues/3492) [#3493](https://github.com/theholocron/holocron/issues/3493) [rando-id/rando.id#1122](https://github.com/rando-id/rando.id/issues/1122) [PKCS#8](https://github.com/PKCS/issues/8) [#3493](https://github.com/theholocron/holocron/issues/3493)
+
 ## [2.24.0](https://github.com/theholocron/holocron/compare/clients-v2.23.0...clients-v2.24.0) (2026-12-28)
 
 ### Features
