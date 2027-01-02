@@ -653,6 +653,41 @@ settings), `preArchive` and `postArchive` (app-relative executable and arguments
 and `hookTimeoutMs` (per-hook deadline in milliseconds, default 300,000, range 1–900,000). The hooks and preview
 settings are not used by ordinary builds, tests, installs or production releases; the alias applies to both release targets.
 
+### Generated internal TestFlight delivery
+
+For an Apple app in the root `apps` list with a bundle ID, platform, internal `testflightGroup` and
+`developerTeamId`, add this entry to the root task manifest (choose the actual branch, Environment and exact
+tool versions for your app):
+
+```ts
+{
+  name: "deploy-testflight",
+  inline: true,
+  local: false,
+  with: {
+    app: "ios",
+    ref: "beta/internal",
+    environment: "internal-testflight",
+    runner: "macos-26",
+    "xcode-version": "26.2",
+    "node-version": "22.22.0",
+  },
+}
+```
+
+First protect the release branch in GitHub and create the named Environment with deployment limited to that branch.
+Keep the three App Store Connect team-key values (`HOLOCRON_APP_STORE_CONNECT_KEY_ID`,
+`HOLOCRON_APP_STORE_CONNECT_ISSUER_ID` and `HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY`) in that Environment only.
+Use a published compatible CLI and Apple plugin, pin pnpm in the root `packageManager` and commit the lockfile.
+Use `holocron sync github` to generate the inline workflow and `holocron probe generated check` to check it.
+
+The workflow runs only for the protected branch's current revision on push or manual dispatch. It checks Apple
+access on Linux before macOS, skips dependency lifecycle scripts and calls `holocron deploy <app> --env preview`
+for internal TestFlight delivery. It serializes active runs by bundle ID within the repository, not across machines
+or repositories. Use one delivery repository and publisher per bundle; do not run direct CLI delivery in parallel.
+See the [task manifest architecture](../../docs/agents/architecture/task-manifest-astromech.md) for the full setup
+and trust requirements.
+
 ### `holocron install <app>` and `holocron open <app>`
 
 ```bash
