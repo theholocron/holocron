@@ -54,7 +54,7 @@ Returns a client with six resource namespaces:
 |                           | `latestNumber(appId, platform?)`              | The highest build number Apple has, comparing the dotted numbers as numbers                   |
 |                           | `get(buildId)`                                | One build, for its `processingState`                                                          |
 | `client.betaGroups`       | `list(appId)`                                 | The app's TestFlight groups, and whether each is internal                                     |
-|                           | `hasBuild(groupId, buildId)`                  | Confirms the exact ID in the group, stopping at the match                                    |
+|                           | `hasBuild(groupId, buildId)`                  | Confirms the exact ID in the group, stopping at the match                                     |
 |                           | `addBuild(groupId, buildId)`                  | Adds a build to a group; an external group still needs Apple's review, which is not asked for |
 | `client.appStoreVersions` | `list(appId)` / `platforms(appId)`            | The versions, or the platforms the app has a version for                                      |
 |                           | `findDraft(appId, platform)`                  | The version still being prepared (`PREPARE_FOR_SUBMISSION`), or `undefined`                   |

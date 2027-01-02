@@ -60,7 +60,9 @@ describe("buildUploads", () => {
 		const pages = Array.from({ length: 21 }, (_, page) => ({
 			body: {
 				data: [{ id: String(page), attributes: { version: String(page) } }],
-				links: { next: page === 20 ? null : `https://api.appstoreconnect.apple.com/v1/builds?cursor=${page + 2}` },
+				links: {
+					next: page === 20 ? null : `https://api.appstoreconnect.apple.com/v1/builds?cursor=${page + 2}`,
+				},
 			},
 		}));
 		const { client, calls } = clientWith(pages);

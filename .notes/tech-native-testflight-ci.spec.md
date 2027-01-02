@@ -79,14 +79,14 @@ reusable workflow calls do not carry caller environment credentials as documente
 
 Proposed semantic settings, not yet valid keys in a released config:
 
-| Setting      | Required behavior                                                                      |
-| ------------ | -------------------------------------------------------------------------------------- |
-| app          | Resolve exactly one native Apple app from `apps`, require an internal group.           |
-| ref          | Explicit trusted protected branch, default disabled. Restrict both dispatch and push.  |
-| environment  | Explicit GitHub Environment containing team credentials, restricted to that branch.    |
-| runner/Xcode | Explicit supported macOS runner and Xcode installation; verify version before archive. |
-| delivery     | Internal-only; never invoke production, never use `--allow-dirty`.                     |
-| concurrency  | Serialize per repository/bundle ID across task names, branches and environments; never cancel an active upload.               |
+| Setting      | Required behavior                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| app          | Resolve exactly one native Apple app from `apps`, require an internal group.                                    |
+| ref          | Explicit trusted protected branch, default disabled. Restrict both dispatch and push.                           |
+| environment  | Explicit GitHub Environment containing team credentials, restricted to that branch.                             |
+| runner/Xcode | Explicit supported macOS runner and Xcode installation; verify version before archive.                          |
+| delivery     | Internal-only; never invoke production, never use `--allow-dirty`.                                              |
+| concurrency  | Serialize per repository/bundle ID across task names, branches and environments; never cancel an active upload. |
 
 The local cache lock and generated repository concurrency do not coordinate other repositories or direct CLI runs on
 other hosts. Use one publishing repository per bundle ID; serialize any manual or external publisher separately.

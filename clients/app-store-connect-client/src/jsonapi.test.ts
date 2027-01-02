@@ -125,10 +125,7 @@ describe("scanList", () => {
 	it("fails closed on an unsafe continuation or malformed late page", async () => {
 		for (const pages of [
 			[{ body: { data: [], links: { next: "https://other.example/x" } } }],
-			[
-				{ body: { data: [], links: { next: `${BASE}/v1/builds?cursor=2` } } },
-				{ body: { data: null } },
-			],
+			[{ body: { data: [], links: { next: `${BASE}/v1/builds?cursor=2` } } }, { body: { data: null } }],
 		]) {
 			const { fetch, calls } = stubFetch(pages);
 			const rest = createRestClient({ baseUrl: BASE, token: "t", fetch });
