@@ -5,6 +5,7 @@ import type {
 	OrgContext,
 	StatusContext,
 } from "./generators/index.js";
+import type { TestflightApp } from "./generators/testflight-caller/index.js";
 import type { CiOptions, CiReport, ExecFn, GroupReport, RunLogger, RunTaskReport } from "./tasks/index.js";
 
 /** Everything `createAstromech` needs from the repo and the outside world; only `cwd` is required. */
@@ -22,6 +23,8 @@ export interface AstromechOptions {
 	 * derive the Cloudflare Pages project / domain when they are not spelt out.
 	 */
 	orgContext?: OrgContext;
+	/** The root apps declaration, used only by the opt-in native TestFlight workflow generator. */
+	nativeApps?: readonly TestflightApp[];
 	/**
 	 * The commit statuses a `coverage` provider reports (`Coverage.statusContexts()`, names only), which the CLI passes
 	 * in because astromech imports no provider. {@link Astromech.requiredChecks} adds the required ones and

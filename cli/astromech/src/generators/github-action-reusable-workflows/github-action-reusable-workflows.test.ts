@@ -71,12 +71,12 @@ describe("reusableTemplates()", () => {
 		const kept = Object.keys(REUSABLE_WORKFLOWS).filter((id) => !hosted.has(id));
 		expect(kept.sort()).toEqual(["sync-dispatch", "tag"]);
 		expect(batch.size).toBe(
-			kept.length + Object.keys(WORKFLOW_TEMPLATES).length + Object.keys(WORKFLOW_TEMPLATE_PROPERTIES).length
+			kept.length + Object.keys(WORKFLOW_TEMPLATES).length - 1 + Object.keys(WORKFLOW_TEMPLATE_PROPERTIES).length
 		);
 		for (const id of kept) {
 			expect(batch.has(`.github/workflows/${workflowFile(id)}`)).toBe(true);
 		}
-		for (const id of Object.keys(WORKFLOW_TEMPLATES)) {
+		for (const id of Object.keys(WORKFLOW_TEMPLATES).filter((name) => name !== "deploy-testflight")) {
 			expect(batch.has(`workflow-templates/${workflowFile(id)}`)).toBe(true);
 		}
 	});
@@ -90,7 +90,8 @@ describe("reusableTemplates()", () => {
 		]);
 	});
 
-	it("writes a starter for every caller, named for the task id: each leaf of the old formatting and validate workflows has its own", () => {
+	it("writes starters for general-purpose callers but not protected TestFlight delivery", () => {
+		expect(batch.has("workflow-templates/deploy-testflight.yml")).toBe(false);
 		for (const name of ["lint-editorconfig", "lint-markdown", "validate-specs", "validate-docs", "test-unit"]) {
 			expect([name, batch.has(`workflow-templates/${name}.yml`)]).toEqual([name, true]);
 		}
@@ -101,7 +102,7 @@ describe("reusableTemplates()", () => {
 		expect(unit).toMatch(/^name: test:unit$/m);
 		expect(unit).toContain("uses: theholocron/holocron/.github/workflows/test-unit.yml@ci-v1");
 		const starters = [...batch].filter(([path]) => path.startsWith("workflow-templates/") && path.endsWith(".yml"));
-		expect(starters.length).toBe(Object.keys(WORKFLOW_TEMPLATES).length);
+		expect(starters.length).toBe(Object.keys(WORKFLOW_TEMPLATES).length - 1);
 		expect(starters.filter(([, text]) => text.includes("theholocron/.github/.github/"))).toEqual([]);
 		expect(
 			starters.filter(([, text]) => /@main\b/.test(text.replace(/actions\/[\w-]+@[0-9a-f]{40}/g, "")))

@@ -29,6 +29,7 @@ import {
 } from "./generators/index.js";
 import { inlineCaller } from "./generators/inline-caller/index.js";
 import { renameCaller } from "./generators/rename-caller/index.js";
+import { testflightCaller } from "./generators/testflight-caller/index.js";
 import { TASKS } from "./registry/index.js";
 import { runCi, type RunDeps, runWords } from "./tasks/index.js";
 import { noopLogger, realExec, realListIgnored, realLookPath } from "./utils/index.js";
@@ -137,6 +138,7 @@ export function createAstromech(options: AstromechOptions): Astromech {
 		thinCallers: () => {
 			const orgCtx = options.orgContext ?? {};
 			const out = new Map<string, string>();
+			const testflightBundles = new Set<string>();
 			for (const entry of items()) {
 				const key = workflowKey(entry.name);
 				// `deploy`, `deploy-docs`, and `deploy-components` all
@@ -160,6 +162,9 @@ export function createAstromech(options: AstromechOptions): Astromech {
 				const isComponents = key === "deploy-components";
 				const id = resolveTaskName(entry.name);
 				if (id === undefined || TASKS[id]?.workflow === false) continue;
+				if (key === "deploy-testflight" && entry.sentinel === true) {
+					throw new Error("deploy-testflight must not be a Sentinel check");
+				}
 				if (
 					entry.ci === false ||
 					entry.sentinel === true ||
@@ -217,6 +222,16 @@ export function createAstromech(options: AstromechOptions): Astromech {
 				const file = `${callerId ?? key}.yml`;
 				if (callerId !== undefined && out.has(file))
 					throw new Error(`task "${entry.name}": two entries write ${file}; give each its own \`id\``);
+				if (key === "deploy-testflight") {
+					if (out.has(file)) throw new Error("deploy-testflight: two entries write " + file);
+					const { bundleId, content } = testflightCaller(entry, options.nativeApps ?? []);
+					if (testflightBundles.has(bundleId)) {
+						throw new Error("deploy-testflight: declare at most one delivery task per bundle ID");
+					}
+					testflightBundles.add(bundleId);
+					out.set(file, content);
+					continue;
+				}
 				const generated = generateThinCallerContent(key, withOverrides, additionalPaths, deps.logger);
 				const caller = callerId === undefined ? generated : renameCaller(generated, key, callerId);
 				out.set(file, entry.inline === true ? inlineCaller(caller, key) : caller);

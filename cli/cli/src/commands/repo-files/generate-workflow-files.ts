@@ -48,6 +48,8 @@ export function generateWorkflowFiles(input: RepoFilesInput): (GeneratedWorkflow
 			...(config.ci === undefined ? {} : { ci: config.ci }),
 		},
 		orgContext: { org: config.org, domain: config.domain },
+		// Native delivery takes its app/team/group from the same declaration the release command reads.
+		nativeApps: config.apps,
 		...(input.statusContexts ? { statusContexts: input.statusContexts } : {}),
 		logger: input.logger ?? getLogger(),
 	});
