@@ -95,6 +95,8 @@ export function reusableTemplates(): Map<string, string> {
 	// The starter workflows are thin callers into holocron at `ci-v1`, named for the task id like every other caller.
 	// (Starters pushed before the flip, under the old names, stay where they are; nothing here deletes them.)
 	for (const [id, template] of Object.entries(WORKFLOW_TEMPLATES)) {
+		// Native delivery is generated from a validated root app and trusted ref, never a standalone starter.
+		if (id === "deploy-testflight") continue;
 		const name = workflowFile(id).replace(/\.yml$/, "");
 		out.set(`workflow-templates/${name}.yml`, `${header}${template}`);
 		const props = WORKFLOW_TEMPLATE_PROPERTIES[name];

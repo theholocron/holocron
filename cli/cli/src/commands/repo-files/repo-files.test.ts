@@ -185,6 +185,49 @@ describe("generateConfigFiles", () => {
 });
 
 describe("generateWorkflowFiles", () => {
+	it("generates protected native delivery from the root Apple app declaration", () => {
+		const entries = generateWorkflowFiles({
+			loaded: loadedFrom({
+				name: "x",
+				apps: [
+					{
+						name: "ios",
+						path: "apps/ios",
+						kind: "apple",
+						apple: {
+							bundleId: "com.example.app",
+							platform: "ios",
+							testflightGroup: "Core Team",
+							developerTeamId: "ABCD123456",
+						},
+					},
+				],
+				tasks: [
+					{
+						name: "deploy-testflight",
+						inline: true,
+						local: false,
+						with: {
+							app: "ios",
+							ref: "beta/internal",
+							environment: "internal-testflight",
+							runner: "macos-26",
+							"xcode-version": "26.2",
+							"node-version": "22.22.0",
+						},
+					},
+				],
+			}),
+			repoRoot: root,
+		});
+		const file = entries.find((e) => e.kind === "file" && e.path === ".github/workflows/deploy-testflight.yml");
+		expect(file).toMatchObject({
+			kind: "file",
+			content: expect.stringContaining('TESTFLIGHT_GROUP: "Core Team"'),
+			workflow: { task: "deploy-testflight", filename: "deploy-testflight.yml" },
+		});
+	});
+
 	it("is empty without tasks, skips a task with no template and names the preview", () => {
 		expect(generateWorkflowFiles({ loaded: loadedFrom({ name: "x" }), repoRoot: root })).toEqual([]);
 

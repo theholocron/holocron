@@ -1,0 +1,214 @@
+name: Deploy internal TestFlight
+
+# The task generator fills these inputs from a root Apple app and an explicit protected branch.
+# Use the generated inline workflow so the consumer's GitHub Environment supplies the team key.
+on: # yamllint disable-line rule:truthy
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+      bundle-id:
+        type: string
+        required: true
+      platform:
+        type: string
+        required: true
+      group:
+        type: string
+        required: true
+      developer-team-id:
+        type: string
+        required: true
+      ref:
+        type: string
+        required: true
+      environment:
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      xcode-version:
+        type: string
+        required: true
+      node-version:
+        type: string
+        required: true
+    secrets:
+      HOLOCRON_APP_STORE_CONNECT_KEY_ID:
+        required: false
+      HOLOCRON_APP_STORE_CONNECT_ISSUER_ID:
+        required: false
+      HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY:
+        required: false
+
+jobs:
+  guard:
+    name: Verify protected revision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check event and trusted branch head
+        env:
+          TRUSTED_REF: "${{ inputs.ref }}"
+          IS_FORK: ${{ github.event.repository.fork }}
+          BASH_ENV: /dev/null
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          refuse() { echo "::error title=TestFlight::$1"; exit 1; }
+          [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]] || refuse "Use a push or manual run."
+          [[ "$IS_FORK" == false ]] || refuse "Delivery is unavailable for repository forks."
+          [[ "$GITHUB_REF" == "refs/heads/$TRUSTED_REF" && "$GITHUB_REF_TYPE" == branch ]] || refuse "Select the configured branch."
+          [[ "$GITHUB_REF_PROTECTED" == true ]] || refuse "Protect the configured branch in GitHub before delivery."
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || refuse "Expected an immutable revision SHA."
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TRUSTED_REF" --jq '.object.sha')" == "$GITHUB_SHA" ]] || refuse "The trusted branch moved; start a run for its current revision."
+
+  preflight:
+    name: Check Apple access
+    needs: guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment: "${{ inputs.environment }}"
+    steps:
+      - name: Locate runner GitHub tools
+        id: runner-tools
+        env:
+          BASH_ENV: /dev/null
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh_bin="$(type -P gh)"
+          git_bin="$(type -P git)"
+          [[ "$gh_bin" == /* && -x "$gh_bin" && "$git_bin" == /* && -x "$git_bin" ]] || { echo "::error::Runner GitHub tools not found."; exit 1; }
+          printf 'gh=%s\ngit=%s\n' "$gh_bin" "$git_bin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "${{ inputs.node-version }}"
+          package-manager-cache: false
+      - name: Require pinned dependency tooling
+        run: |
+          node --input-type=commonjs -e 'const { packageManager } = require("./package.json"); if (!/^pnpm@\d+\.\d+\.\d+(?:\+sha\d+\.[a-zA-Z0-9]+)?$/.test(packageManager ?? "")) throw Error("Pin pnpm in package.json packageManager");'
+          test -f pnpm-lock.yaml
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify generated configuration
+        run: |
+          test -x node_modules/.bin/holocron
+          pnpm exec holocron probe generated check
+      - name: Confirm current checkout and branch head
+        env:
+          GH_BIN: ${{ steps.runner-tools.outputs.gh }}
+          GIT_BIN: ${{ steps.runner-tools.outputs.git }}
+          TRUSTED_REF: "${{ inputs.ref }}"
+          BASH_ENV: /dev/null
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$("$GIT_BIN" rev-parse HEAD)" == "$GITHUB_SHA" ]] || { echo "::error::Checkout does not match the event revision."; exit 1; }
+          [[ "$("$GH_BIN" api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TRUSTED_REF" --jq '.object.sha')" == "$GITHUB_SHA" ]] || { echo "::error::The trusted branch moved; start a new run."; exit 1; }
+      - name: Read Apple app, group, build list and provisioning access
+        env:
+          BUNDLE_ID: "${{ inputs.bundle-id }}"
+          APP_PLATFORM: "${{ inputs.platform }}"
+          TESTFLIGHT_GROUP: "${{ inputs.group }}"
+          DEVELOPER_TEAM_ID: "${{ inputs.developer-team-id }}"
+          BASH_ENV: /dev/null
+          HOLOCRON_APP_STORE_CONNECT_KEY_ID: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_KEY_ID }}
+          HOLOCRON_APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_ISSUER_ID }}
+          HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Checking $BUNDLE_ID for configured developer team $DEVELOPER_TEAM_ID."
+          pnpm exec holocron probe apple testflight-preflight "$BUNDLE_ID" "$APP_PLATFORM" "$TESTFLIGHT_GROUP"
+
+  deliver:
+    name: Deliver internal TestFlight build
+    needs: preflight
+    runs-on: "${{ inputs.runner }}"
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    environment: "${{ inputs.environment }}"
+    steps:
+      - name: Locate runner GitHub tools
+        id: runner-tools
+        env:
+          BASH_ENV: /dev/null
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh_bin="$(type -P gh)"
+          git_bin="$(type -P git)"
+          [[ "$gh_bin" == /* && -x "$gh_bin" && "$git_bin" == /* && -x "$git_bin" ]] || { echo "::error::Runner GitHub tools not found."; exit 1; }
+          printf 'gh=%s\ngit=%s\n' "$gh_bin" "$git_bin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "${{ inputs.node-version }}"
+          package-manager-cache: false
+      - name: Require pinned dependency tooling
+        run: |
+          node --input-type=commonjs -e 'const { packageManager } = require("./package.json"); if (!/^pnpm@\d+\.\d+\.\d+(?:\+sha\d+\.[a-zA-Z0-9]+)?$/.test(packageManager ?? "")) throw Error("Pin pnpm in package.json packageManager");'
+          test -f pnpm-lock.yaml
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Verify generated configuration
+        run: |
+          test -x node_modules/.bin/holocron
+          pnpm exec holocron probe generated check
+      - name: Select exact Xcode installation
+        env:
+          XCODE_VERSION: "${{ inputs.xcode-version }}"
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR="/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          [[ -d "$DEVELOPER_DIR" ]] || { echo "::error::Configured Xcode is not installed on this runner."; exit 1; }
+          [[ "$(xcodebuild -version | head -n 1)" == "Xcode $XCODE_VERSION" ]] || { echo "::error::Xcode version does not match configuration."; exit 1; }
+          xcodebuild -version
+          printf 'DEVELOPER_DIR=%s\n' "$DEVELOPER_DIR" >> "$GITHUB_ENV"
+      - name: Confirm current checkout and branch head
+        env:
+          GH_BIN: ${{ steps.runner-tools.outputs.gh }}
+          GIT_BIN: ${{ steps.runner-tools.outputs.git }}
+          TRUSTED_REF: "${{ inputs.ref }}"
+          BASH_ENV: /dev/null
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$("$GIT_BIN" rev-parse HEAD)" == "$GITHUB_SHA" ]] || { echo "::error::Checkout does not match the event revision."; exit 1; }
+          [[ "$("$GH_BIN" api "repos/$GITHUB_REPOSITORY/git/ref/heads/$TRUSTED_REF" --jq '.object.sha')" == "$GITHUB_SHA" ]] || { echo "::error::The trusted branch moved; start a new run."; exit 1; }
+      - name: Archive, validate, export and confirm internal TestFlight delivery
+        env:
+          APP_NAME: "${{ inputs.app }}"
+          BASH_ENV: /dev/null
+          HOLOCRON_APP_STORE_CONNECT_KEY_ID: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_KEY_ID }}
+          HOLOCRON_APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_ISSUER_ID }}
+          HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec holocron deploy "$APP_NAME" --env preview

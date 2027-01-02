@@ -241,6 +241,8 @@ export const TASKS: Record<string, TaskDef> = {
 	// with no reviewer. Both need the Vercel token and have no local runner (a person runs `holocron deploy`).
 	"deploy-app": { group: "Delivery", scope: "repo", local: null },
 	"deploy-main": { group: "Delivery", scope: "repo", local: null },
+	// Protected native delivery: explicit opt-in, always inlined, never a required PR check.
+	"deploy-testflight": { group: "Delivery", scope: "repo", local: null },
 
 	// ── Platform — operating the repo itself ──────────────────────────────
 	// Process/governance checks that rode inside the old monolithic `lint` task with no linter connection at all.

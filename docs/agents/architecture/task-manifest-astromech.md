@@ -85,3 +85,59 @@ The `turbo.inputs` of `test:unit`, `typecheck`, `lint:code` and `build` in `regi
 **Inline workflows** (`inline: true` on a task entry, #3368). GitHub passes a reusable workflow of another organization no secrets (`secrets: inherit` carries nothing, and the called job's `environment:` secrets arrive empty; measured on rando-id/rando.id with a diagnostic reusable). A task that sets `inline: true` gets the whole workflow in the repository instead of a thin caller: `thinCallers()` hands the caller it would have written to `inlineCaller()` (`generators/inline-caller/`, which finds the reusable the caller's `uses:` names in `WORKFLOWS`), and `inlineWorkflow()` (`generators/inline-workflow/`) merges the two as text, with no YAML library (astromech is bundled into Sentinel) and no pattern that backtracks over the whole text (CodeQL's `js/polynomial-redos`: lines and `indexOf`, and `usesRefs()` in `generators/uses-refs/` for the `uses:` values): the caller's name, `run-name`, triggers and top-level `permissions` and `concurrency` (the reusable's own win), then the reusable's jobs with each `inputs.<name>` replaced by the caller's `with:` value, else the input's default (a plain literal that is the whole expression is written as text, so `environment: ${{ inputs.environment }}` becomes `environment: production`), and the caller job's `if:` put on the jobs that wait for no other. A condition the caller's values make constant (`'' == ''`, `false == true`) is settled by `foldConstantConditions()` (`generators/fold-constant-conditions/`), because actionlint rejects a constant `if:`, `if: false` too: always true loses its `if:` line, never true removes the step or job (a job another job needs keeps `if: false`). It throws for a caller with more than one job, a `with:` key the reusable has no input for, and a reusable that calls another workflow or a local action. It is the same bytes from `sync`, `setup` and `probe generated check`. Not verified live: rando-id/rando.id's first `deploy-main` and `release` runs from the inlined files.
 
 **A task entry's own `id`** (#3375). `id` on a task entry names its caller: `thinCallers()` keys the output `<id>.yml` instead of `<workflow key>.yml`, and `renameCaller()` (`generators/rename-caller/`, a line scan) renames the workflow and starts its concurrency group with the id, so two callers of one task never share a group (a queued run would cancel the other's). The job keeps the task's name, so the check context is unchanged. An id must be lowercase letters, digits and hyphens; two entries that write one file throw. `compose()` keys an entry by its id (`taskName()`), so entries of one task survive a merge, and `generateWorkflowFiles()` names the file, the notifications watch list and the `workflow.task` from the id. `inline: true` works on each. Made for rando-id/rando.id's per-app `deploy-preview` callers.
+
+## Protected native TestFlight delivery (#3492)
+
+This is an explicit, CI-only task; no preset includes it. Declare it in the root task manifest together with an Apple
+app in the root apps list, with its real bundle ID, platform, internal TestFlight group and Developer Team ID:
+
+```ts
+{
+  name: "deploy-testflight",
+  inline: true,
+  local: false,
+  with: {
+    app: "ios",
+    ref: "beta/internal",
+    environment: "internal-testflight",
+    runner: "macos-26",
+    "xcode-version": "26.2",
+    "node-version": "22.22.0",
+  },
+}
+```
+
+Select versions supported by the application and the named runner. The generator needs exact versions and an explicit
+macOS 15 or 26 runner label (including their Intel variants), not a floating label. It derives the app identity from
+the root declaration; task inputs cannot override the bundle ID, platform, internal group or team. The task accepts
+literal branch and app names, a lowercase environment name, and group names made of letters, digits, spaces, dots,
+underscores and hyphens (no surrounding spaces). A separate task ID can name its file, but only one task may
+deliver a given bundle ID. The workflow uses repository-wide concurrency by lowercased bundle ID, independent of the task ID, branch or Environment. Active runs are kept alive; a newer pending run can replace an older pending run. GitHub does not coordinate across repositories or direct CLI runs on other machines. Use one delivery repository and one publisher for each bundle; do not start a parallel manual delivery.
+
+Before opting in, the repository owner must protect the exact branch, require review of changes that can reach it
+(including dependencies, workflow configuration and application scripts), and create the GitHub Environment with
+deployment branches restricted to that exact branch. Required reviewers may approve both credentialed jobs. Set the
+three ASC team-key secrets in this Environment only:
+HOLOCRON_APP_STORE_CONNECT_KEY_ID, HOLOCRON_APP_STORE_CONNECT_ISSUER_ID and
+HOLOCRON_APP_STORE_CONNECT_PRIVATE_KEY. Keep these out of repository and organization secrets, logs, artifacts and
+application files. The generator never creates the Environment or changes protection settings.
+
+Run Holocron sync to generate the inline workflow and verify it with the generated-files probe. Commit the generated
+file with the manifest. The task does not have a general-purpose starter or a required pull-request check. It runs
+on the configured branch's pushes and accepts manual dispatch with no caller-controlled inputs. Ensure the generated
+workflow exists on the default branch for manual dispatch. The first Linux job has no Apple credentials, allows only
+those two event types and a protected branch, refuses forks, and verifies the event SHA is the current branch head.
+Preflight and delivery checkout that immutable SHA and verify the head again. If a newer commit arrived while a run
+was waiting, start a run for the current commit.
+
+Both jobs use pinned action commits, exact Node and the repository's pinned pnpm packageManager, frozen lockfile
+and locally installed Holocron packages. Dependency lifecycle scripts do not run. The checked-out application, pinned CLI, its dependencies and release scripts must be trusted. The token-bearing head checks use runner tool paths captured before checkout or dependency setup, and credentialed Bash steps use an empty startup file. Use a released CLI, Apple plugin and App Store Connect client that implement
+the delivery contract; commit the corresponding lockfile. Dependency installation and configuration checks do not
+receive the Apple secrets. Do not configure another ASC credential source (including a vault or bare environment variables) in the delivery context. Only the CLI reads the three protected Environment values and reports missing credentials. Keep any project generation tools pinned in the trusted checkout. The preflight only uses
+the three secrets at its Apple access check; success permits the macOS job, which selects and verifies the exact
+Xcode installation, then calls Holocron deploy for preview. The provider owns signing, archive validation, upload
+and processing/group confirmation; the workflow does not implement another publisher.
+
+No credentials, archives, packages or Xcode distribution logs are uploaded as workflow artifacts. A successful CI
+status is not a guarantee of immediate availability on a particular device; verify the build in App Store Connect.
+The owner must still confirm the application's export compliance and tester setup.

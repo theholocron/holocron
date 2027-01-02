@@ -69,7 +69,7 @@ Continue extending the Apple provider, not consumer build scripts:
 - Export compliance is app-specific: never set a blanket exemption. The owner must confirm and declare the correct
   Info.plist value or complete App Store Connect compliance; surface the unresolved status.
 
-## Increment 3: generated protected CI task (not implemented)
+## Increment 3: generated protected CI task (implemented in draft; not activated)
 
 Declare a single opt-in native TestFlight task in the Holocron/Astromech registry and generated workflow templates.
 Reuse the standard task-manifest generation; for cross-organization consumers use the registry's **inline**
@@ -77,19 +77,20 @@ generation path to run in the caller repository. This is not a hand-maintained a
 reusable workflow calls do not carry caller environment credentials as documented in
 [task manifest architecture](../docs/agents/architecture/task-manifest-astromech.md).
 
-Proposed semantic settings, not yet valid keys in a released config:
+The draft accepts a `deploy-testflight` task with `inline: true` and `with` fields `app`, `ref`, `environment`, `runner`, `xcode-version` and `node-version`. The task derives the platform, bundle identifier, internal group and developer team from the root Apple app, not caller overrides. The app must match exactly one root declaration. The GitHub Environment and exact branch protection must already exist before opt-in; generation cannot create or change them.
 
-| Setting      | Required behavior                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| app          | Resolve exactly one native Apple app from `apps`, require an internal group.                                    |
-| ref          | Explicit trusted protected branch, default disabled. Restrict both dispatch and push.                           |
-| environment  | Explicit GitHub Environment containing team credentials, restricted to that branch.                             |
-| runner/Xcode | Explicit supported macOS runner and Xcode installation; verify version before archive.                          |
-| delivery     | Internal-only; never invoke production, never use `--allow-dirty`.                                              |
-| concurrency  | Serialize per repository/bundle ID across task names, branches and environments; never cancel an active upload. |
+| Setting                             | Required behavior                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| app                                 | Resolve exactly one root Apple app with bundle ID, platform, internal group and Apple developer team.        |
+| ref                                 | Explicit protected branch; restrict push and dispatch to the latest exact branch revision.                   |
+| environment                         | Explicit GitHub Environment restricted to that branch.                                                       |
+| runner, xcode-version, node-version | Explicit macOS runner label and exact Xcode and Node versions; pin pnpm through packageManager.              |
+| delivery                            | Internal preview only; no alternate delivery mode or arbitrary command.                                      |
+| concurrency                         | Serialize per repository and bundle ID, independent of task, branch or Environment; preserve active uploads. |
 
-The local cache lock and generated repository concurrency do not coordinate other repositories or direct CLI runs on
-other servers. Use one publishing repository per bundle ID; serialize any manual or external publisher separately.
+GitHub concurrency has repository scope. Use one publisher and repository per bundle identifier, with no parallel direct CLI delivery. New pending runs may replace earlier pending runs; the active run continues.
+
+The source workflow is available to the inline generator but omitted from the generic starter templates. No repository receives the task until opted in. See the task-manifest architecture for the exact example and owner setup. Local tests of generation, YAML and shell guards use fixtures only; live Apple and Xcode verification has yet to happen.
 
 Workflow generation and security tests must prove:
 
@@ -99,7 +100,7 @@ Workflow generation and security tests must prove:
   execute a credentialed job. Explicitly verify the protected ref and exact commit; checkout without persisting
   tokens and use only minimum permissions (`contents: read`).
 - Install lockfile-frozen dependencies and signed/pinned toolchain inputs without signing credentials in scope.
-  Pin action revisions and Holocron release; credentialed jobs only run after prerequisites and owner setup.
+  Pin action revisions and Holocron release; do not run dependency lifecycle scripts. Capture runner tool paths before checkout or setup, use those paths for later token-bearing checks, and override Bash startup with an empty file. Only the CLI checks the Apple key values. The owner must trust the checked-out code and pinned packages, and must not configure an alternate Apple credential source. Credentialed jobs only run after prerequisites and owner setup.
 - Keep archive and export in a single macOS job; no key, unredacted distribution log, archive or exported package in
   CI artifacts. Print non-secret version/build number, stage and result with the App Store Connect link.
 - Separate run status from installability. Missing groups, signing permission, provisioning, export compliance and

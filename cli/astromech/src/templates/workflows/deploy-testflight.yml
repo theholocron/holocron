@@ -1,0 +1,19 @@
+name: deploy-testflight
+
+on: # yamllint disable-line rule:truthy
+  push:
+    branches: [__HOLOCRON_TESTFLIGHT_REF__]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-__HOLOCRON_TESTFLIGHT_BUNDLE__
+  cancel-in-progress: false
+
+jobs:
+  deploy-testflight:
+    name: deploy-testflight
+    uses: theholocron/holocron/.github/workflows/deploy-testflight.yml@ci-v1
+    secrets: inherit

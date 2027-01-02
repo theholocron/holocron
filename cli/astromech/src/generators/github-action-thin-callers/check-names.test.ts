@@ -118,6 +118,11 @@ const EXPECTED_CHECK_NAMES: Record<string, string[]> = {
 	"scan:secrets": ["scan:secrets / Run betterleaks"],
 	"sync-repo": ["sync-repo / Run holocron sync", "sync-repo / Notify of a failed sync"],
 	"deploy-sentinel": ["deploy-sentinel / Build, stage and deploy Sentinel"],
+	"deploy-testflight": [
+		"deploy-testflight / Verify protected revision",
+		"deploy-testflight / Check Apple access",
+		"deploy-testflight / Deliver internal TestFlight build",
+	],
 	"sync-secrets": ["sync-secrets / Sync 1Password to Vercel"],
 	"switch-circleci": ["switch-circleci / Switch the CircleCI backup run"],
 	"sync-issues": ["sync-issues / Sync issues between trackers"],
