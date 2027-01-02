@@ -40,7 +40,10 @@ describe("provisioning", () => {
 	it("requests only distribution certificate metadata and permits an empty complete list", async () => {
 		const { client, calls } = clientWith([
 			{
-				body: { data: [], links: { next: "https://api.appstoreconnect.apple.com/v1/certificates?cursor=page2" } },
+				body: {
+					data: [],
+					links: { next: "https://api.appstoreconnect.apple.com/v1/certificates?cursor=page2" },
+				},
 			},
 			{ body: { data: [] } },
 		]);

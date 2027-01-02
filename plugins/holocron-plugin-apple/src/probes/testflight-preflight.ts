@@ -105,7 +105,11 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 					});
 					return;
 				}
-				probe.say({ status: "ok", label: "registered bundle ID", detail: "The registered identifier is visible" });
+				probe.say({
+					status: "ok",
+					label: "registered bundle ID",
+					detail: "The registered identifier is visible",
+				});
 				await client.provisioning.readDistributionCertificates();
 				probe.say({
 					status: "ok",
@@ -115,8 +119,7 @@ export function testflightPreflightProbe(ctx: AppleContext): Probe {
 				probe.say({
 					status: "info",
 					label: "signing",
-					detail:
-						"Read checks do not prove provisioning changes, certificate availability, cloud signing or upload permissions",
+					detail: "Read checks do not prove provisioning changes, certificate availability, cloud signing or upload permissions",
 				});
 			} catch (error) {
 				probe.say({
