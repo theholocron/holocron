@@ -60,7 +60,10 @@ Continue extending the Apple provider, not consumer build scripts:
 - Verify the archive matches the configured app, marketing/build number, embedded targets, signing team and expected
   application-specific requirements; validate it with Xcode before export. An upload is not successful delivery until
   confirmed processed and in the named internal group; a processing timeout should be distinguishable from a
-  completed group assignment. Retrying after upload must check existing uploads before creating another build.
+  completed group assignment. The provider now checks existing app/platform upload records before a preview archive,
+  refuses unresolved uploads, and reads the exact build ID back from the named internal group after assignment.
+  An unconfirmed preview is a nonzero result; do not automatically retry an upload. The API cannot identify the
+  source commit of an earlier successfully processed build; full commit-level idempotency is not implemented.
 - Export compliance is app-specific: never set a blanket exemption. The owner must confirm and declare the correct
   Info.plist value or complete App Store Connect compliance; surface the unresolved status.
 

@@ -32,6 +32,15 @@ export function betaGroups(rest: RestClient) {
 			}));
 		},
 
+		/** Read every page of builds in the group, and confirm the exact build ID. */
+		async hasBuild(groupId: string, buildId: string): Promise<boolean> {
+			const builds = await listAll<AscResource>(rest, `/v1/betaGroups/${encodeURIComponent(groupId)}/builds`, {
+				"fields[builds]": "version",
+				limit: "200",
+			});
+			return builds.some((build) => build.id === buildId);
+		},
+
 		/**
 		 * Adds a build to a group (`POST /v1/betaGroups/{id}/relationships/builds`). Adding a build the group already has is
 		 * not an error. An external group needs Apple's review of the build, which this does not ask for.

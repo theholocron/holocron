@@ -50,7 +50,7 @@ Spec `tech-apple-apps` (`.notes/tech-apple-apps.spec.md`), issue #3466. Built in
 
 ## What phase 4 adds
 
-- **`Native.release?(app, target, options)`** and `NativeReleaseOptions` (`allowDirty`). `holocron deploy <app> --env preview|production` (`runNativeDeploy()`, looked up in `apps` before `deployApp()`; one environment at a time; `--allow-dirty` on `deploy`) calls it. `releaseApp()` (`plugins/holocron-plugin-apple/src/release.ts`): refuses a checkout with uncommitted changes (`git status --porcelain`), finds the app by bundle ID, checks the internal TestFlight group exists (before building), takes `nextBuildNumber()` of the newest build and passes it as `CURRENT_PROJECT_VERSION` (no file changes), `xcodebuild archive`, `xcodebuild -exportArchive` with `exportOptionsPlist()` (destination `upload`, method `app-store-connect`), then `waitForBuild()` (poll 30 s, limit 30 min; on timeout the result is `ok` and says the upload worked and where to look), then `betaGroups.addBuild` or the draft (`findDraft`, else `createDraft` from `MARKETING_VERSION`) and `attachBuild`. A watchOS app is refused (it ships inside its iOS app).
+- **`Native.release?(app, target, options)`** and `NativeReleaseOptions` (`allowDirty`). `holocron deploy <app> --env preview|production` (`runNativeDeploy()`, looked up in `apps` before `deployApp()`; one environment at a time; `--allow-dirty` on `deploy`) calls it. `releaseApp()` (`plugins/holocron-plugin-apple/src/release.ts`): refuses a checkout with uncommitted changes (`git status --porcelain`), finds the app by bundle ID, checks the internal TestFlight group exists (before building), takes `nextBuildNumber()` of the newest build and passes it as `CURRENT_PROJECT_VERSION` (no file changes), `xcodebuild archive`, `xcodebuild -exportArchive` with `exportOptionsPlist()` (destination `upload`, method `app-store-connect`), then `waitForBuild()` (poll 30 s, limit 30 min; preview timeout returns `fail` with the App Store Connect link; production retains its existing draft workflow), then `betaGroups.addBuild` or the draft (`findDraft`, else `createDraft` from `MARKETING_VERSION`) and `attachBuild`. A watchOS app is refused (it ships inside its iOS app).
 - **The key** (`credentials.ts`: `resolveValue()` of `HOLOCRON_APP_STORE_CONNECT_KEY_ID`, `…_ISSUER_ID`, `…_PRIVATE_KEY`) is asked for only by a real release, the App Store Connect rows of `checkApps()`, and the named read-only TestFlight preflight; an ordinary dry run needs none. `withPrivateKey()` (`key-file.ts`) writes it to a `mkdtemp` folder (0700, file 0600) and removes the folder in a `finally` and on SIGINT, SIGTERM and SIGHUP (`AscContext.onStop`, which then re-raises the signal). The commands the result lists carry `<key file>`, never the path or the text. The client is a peer dependency imported on first use, so `run`, `install` and `open` load without it.
 - **`doctor native`** gained `app-store-connect`, `app:<name>` and `platform:<name>` rows (one skipped row without a key).
 - **Tests** use `fakeAsc()` (`asc.testing.ts`): a recorded fake API with a clock that `sleep` moves, so waiting ends at once. Not verified: a real upload.
@@ -91,7 +91,10 @@ inheriting credentials; archive and export use separate private key lifetimes, s
 actual app's Info.plist and `codesign` team and identifier against exact resolved settings and validates the
 local recursive signature before export. Each archive validation capture has a two-minute deadline; a rejected
 archive is removed before returning. Production without an explicit team retains the original default-build marketing
-version lookup. Apple's server-side validation and delivery still require an upload.
+version lookup. Apple's server-side validation and delivery still require an upload. Preview checks existing app/platform upload
+records, stops on unresolved uploads, and confirms exact nonexpired processed build membership using
+`betaGroups.hasBuild` (complete GET pagination). A group membership timeout returns `fail`; API errors are
+reported without raw responses. A previous successful upload cannot be correlated with a Git revision by ASC alone.
 
 ## Not verified
 

@@ -118,6 +118,17 @@ Hooks, generation, version lookup, archive and export run without inherited cred
 removed before the post-archive hook runs. Only the build-number setting is used by production releases.
 Ordinary build, test and install operations do not run the hooks or apply these release settings.
 
+### Internal TestFlight delivery result
+
+A preview release checks existing app/platform upload records and stops if an upload is unresolved. It advances
+past a number consumed by an earlier unsuccessful upload. After upload, success requires exactly one nonexpired
+processed build and confirmation that its exact ID appears in the configured internal group. A processing or
+group confirmation timeout returns a nonzero result with the App Store Connect link.
+
+Do not automatically rerun a release after an upload may have occurred. Check TestFlight and finish assignment
+there if needed. The provider cannot identify the Git revision of an earlier successfully processed upload
+from App Store Connect alone. API errors report HTTP status when available without raw response details.
+
 ### TestFlight access preflight
 
 Use the read-only probe before allocating a macOS CI runner:
