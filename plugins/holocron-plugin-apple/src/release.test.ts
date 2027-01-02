@@ -187,11 +187,10 @@ describe("release to TestFlight", () => {
 			expect(m.calls.stream.some((call) => call.args.includes("-exportArchive"))).toBe(false);
 			const hookCalls = vi.mocked(m.runner.stream).mock.calls.filter(([program]) => program.startsWith("./"));
 			expect(hookCalls.every((call) => call[2]?.timeoutMs === 25)).toBe(true);
-			const archive = m.calls.stream.find((call) => call.args[0] === "archive");
-			if (archive) {
-				const path = archive.args[archive.args.indexOf("-archivePath") + 1];
-				expect(m.files.filter((entry) => entry === `remove ${path}`)).toHaveLength(2);
-			}
+			const archiveRemovals = m.files.filter(
+				(entry) => entry.startsWith("remove ") && entry.endsWith(".xcarchive")
+			);
+			expect(archiveRemovals).toHaveLength(streams.length === 1 ? 0 : 2);
 			expect((await release(m, "preview", {}, { release: settings })).status).toBe("ok");
 		}
 	});
